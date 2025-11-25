@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
@@ -32,7 +31,6 @@ interface CategoryCardProps {
   gradientClass: string;
 }
 
-// Helper to determine icon based on category name keywords
 const getCategoryIcon = (name: string) => {
   const n = name.toLowerCase();
 
@@ -57,22 +55,19 @@ const getCategoryIcon = (name: string) => {
   if (n.includes('birikim') || n.includes('yatırım')) return PiggyBank;
   if (n.includes('kredi') || n.includes('kart') || n.includes('borç')) return CreditCard;
 
-  return Wallet; // Default fallback
+  return Wallet;
 };
 
 export const CategoryCard: React.FC<CategoryCardProps> = ({ category, gradientClass }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Determine Icon
   const IconComponent = getCategoryIcon(category.categoryName);
 
-  // Aggregate transactions by Payee
   const payeeStats = useMemo(() => {
     const stats: Record<string, number> = {};
     
     category.transactions.forEach(t => {
       const payee = t.payee_name || 'Bilinmeyen Satıcı';
-      // Use net spending: Inflows decrease the total
       const amount = -t.amount / 1000;
       stats[payee] = (stats[payee] || 0) + amount;
     });
@@ -82,35 +77,25 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, gradientCl
       .sort((a, b) => b.total - a.total);
   }, [category.transactions]);
 
-  // Generate an array for the pattern grid
-  // Use a denser grid for a better tiled effect
-  const patternItems = useMemo(() => Array.from({ length: 200 }), []);
+  // High density pattern for better tiling on all screens
+  const patternItems = useMemo(() => Array.from({ length: 250 }), []);
 
   return (
     <div 
       className={`${gradientClass} rounded-2xl p-6 text-white shadow-lg transition-all duration-300 cursor-pointer mb-4 relative overflow-hidden group hover:scale-[1.01] hover:shadow-xl ring-1 ring-white/10`}
       onClick={() => setIsExpanded(!isExpanded)}
     >
-      {/* 
-        Louis Vuitton Style Pattern Overlay 
-        - Tiled small icons in the empty space (mostly right side).
-        - Mask: Fades from transparent (left) to visible (right/center).
-        - Opacity: 40% (opacity-40).
-        - Pattern is rotated 45 degrees.
-      */}
+      {/* Background Pattern Container */}
       <div 
-        className="absolute inset-0 z-0 overflow-hidden pointer-events-none"
+        className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none"
         style={{ 
-            // Start fading in from 20% width, fully visible by 70% width.
-            // This leaves the left side (text area) clear.
-            maskImage: 'linear-gradient(to right, transparent 20%, black 70%)',
-            WebkitMaskImage: 'linear-gradient(to right, transparent 20%, black 70%)'
+            // Mask: Left side is transparent (text clear), Right side shows icons
+            maskImage: 'linear-gradient(to right, transparent 25%, black 85%)',
+            WebkitMaskImage: 'linear-gradient(to right, transparent 25%, black 85%)'
         }}
       >
         <div 
-            // Rotated inner container with icons
-            // Denser grid (gap-6) and smaller icons (size 16)
-            className="w-[250%] h-[250%] -ml-[50%] -mt-[50%] flex flex-wrap gap-6 justify-center content-center opacity-40 transform -rotate-45"
+            className="w-[200%] h-[200%] -ml-[25%] -mt-[25%] flex flex-wrap gap-6 justify-center content-center opacity-30 transform -rotate-45"
         >
             {patternItems.map((_, i) => (
                 <IconComponent key={i} size={16} strokeWidth={2.5} className="flex-shrink-0 text-white" />
@@ -118,7 +103,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, gradientCl
         </div>
       </div>
 
-      {/* Glossy reflection effect and noise texture overlay for more premium feel */}
+      {/* Gloss and Lighting Effects */}
       <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-white/15 to-transparent pointer-events-none z-0"></div>
       <div className="absolute -top-24 -right-24 w-48 h-48 bg-white/20 rounded-full blur-3xl pointer-events-none z-0 mix-blend-overlay"></div>
 
@@ -130,7 +115,6 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, gradientCl
         </div>
 
         <div className="flex flex-col items-end justify-between h-full min-h-[80px]">
-           {/* Liquid Glass Expand Button */}
            <div className={`
                 w-10 h-10 flex items-center justify-center rounded-full
                 transition-all duration-500 ease-spring
@@ -145,11 +129,10 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, gradientCl
         </div>
       </div>
 
-      {/* Expanded Content: Aggregated Payee List */}
       <div 
         className={`mt-0 overflow-hidden transition-all duration-500 ease-in-out ${isExpanded ? 'max-h-[1000px] opacity-100 pt-5' : 'max-h-0 opacity-0'}`}
       >
-        <div className="bg-black/20 rounded-xl p-4 backdrop-blur-xl border border-white/10 shadow-inner relative z-10">
+        <div className="bg-white/10 dark:bg-white/5 rounded-xl p-4 backdrop-blur-xl border border-white/10 shadow-inner relative z-10">
           <table className="w-full text-sm font-medium text-white/95">
              <tbody>
                {payeeStats.map((stat, index) => (

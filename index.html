@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="antialiased">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0, viewport-fit=cover" />
     <title>YNAB Harcama Raporu</title>
     
     <!-- iOS Web App Meta Tags -->
@@ -10,11 +10,11 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Harcama Takip">
 
-    <!-- Tailwind CSS CDN -->
+    <!-- Tailwind CSS (Standalone) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
-        darkMode: 'class', // Changed from 'media' to 'class' for manual toggle support
+        darkMode: 'class',
         theme: {
           extend: {
             animation: {
@@ -22,18 +22,10 @@
             },
             keyframes: {
               blob: {
-                "0%": {
-                  transform: "translate(0px, 0px) scale(1)",
-                },
-                "33%": {
-                  transform: "translate(30px, -50px) scale(1.1)",
-                },
-                "66%": {
-                  transform: "translate(-20px, 20px) scale(0.9)",
-                },
-                "100%": {
-                  transform: "translate(0px, 0px) scale(1)",
-                },
+                "0%": { transform: "translate(0px, 0px) scale(1)" },
+                "33%": { transform: "translate(30px, -50px) scale(1.1)" },
+                "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
+                "100%": { transform: "translate(0px, 0px) scale(1)" },
               },
             },
           },
@@ -41,8 +33,26 @@
       }
     </script>
 
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="./index.css">
+
+    <!-- Prevent Flash of Wrong Theme -->
     <script>
-      // Dynamic Favicon Generation for iOS and Desktop
+      (function() {
+        try {
+          const localTheme = localStorage.getItem('theme');
+          const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (localTheme === 'dark' || (!localTheme && supportDarkMode)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Dynamic Favicon -->
+    <script>
       (function() {
         const size = 180;
         const canvas = document.createElement('canvas');
@@ -93,7 +103,7 @@
         document.head.appendChild(linkApple);
       })();
     </script>
-<script type="importmap">
+  <script type="importmap">
 {
   "imports": {
     "react": "https://aistudiocdn.com/react@^19.2.0",
@@ -108,13 +118,15 @@
 }
 </script>
 </head>
-  <body class="text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-200 selection:text-blue-900 transition-colors duration-300">
-    <!-- Ambient Background Blobs for Liquid Effect -->
-    <div class="bg-blob bg-blue-300 dark:bg-blue-900 w-96 h-96 rounded-full top-0 left-[-100px] mix-blend-multiply dark:mix-blend-screen animate-blob"></div>
-    <div class="bg-blob bg-purple-300 dark:bg-purple-900 w-96 h-96 rounded-full top-0 right-[-100px] mix-blend-multiply dark:mix-blend-screen animate-blob animation-delay-2000"></div>
-    <div class="bg-blob bg-pink-300 dark:bg-pink-900 w-96 h-96 rounded-full bottom-[-100px] left-[20%] mix-blend-multiply dark:mix-blend-screen animate-blob animation-delay-4000"></div>
+  <body class="bg-[#f3f4f6] dark:bg-black text-slate-900 dark:text-white transition-colors duration-300 selection:bg-blue-500 selection:text-white overscroll-none">
+    <!-- Ambient Background Blobs -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute bg-blue-400 dark:bg-blue-600 w-96 h-96 rounded-full top-[-10%] left-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-70 dark:opacity-20 blur-[100px] animate-blob"></div>
+        <div class="absolute bg-purple-400 dark:bg-purple-600 w-96 h-96 rounded-full top-[-10%] right-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-70 dark:opacity-20 blur-[100px] animate-blob animation-delay-2000"></div>
+        <div class="absolute bg-pink-400 dark:bg-pink-600 w-96 h-96 rounded-full bottom-[-10%] left-[20%] mix-blend-multiply dark:mix-blend-normal opacity-70 dark:opacity-20 blur-[100px] animate-blob animation-delay-4000"></div>
+    </div>
     
-    <div id="root"></div>
+    <div id="root" class="relative z-10"></div>
     <script type="module" src="/index.tsx"></script>
   </body>
 </html>

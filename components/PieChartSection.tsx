@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { CategorySpending } from '../types';
@@ -27,13 +26,10 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
     chartData.push({ name: 'Diğer', value: otherTotal });
   }
 
-  // Custom label renderer to show percentage inside the slice
   const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
-    // Only show label if the slice is larger than 5% to avoid clutter
     if (percent < 0.05) return null;
 
     const RADIAN = Math.PI / 180;
-    // Position the label in the center of the slice width
     const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
     const x = cx + radius * Math.cos(-midAngle * RADIAN);
     const y = cy + radius * Math.sin(-midAngle * RADIAN);
@@ -45,7 +41,7 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
         fill="white" 
         textAnchor="middle" 
         dominantBaseline="central" 
-        className="text-[11px] sm:text-sm font-bold drop-shadow-[0_1.5px_1.5px_rgba(0,0,0,0.6)] pointer-events-none"
+        className="text-[11px] sm:text-sm font-bold drop-shadow-[0_1.5px_1.5px_rgba(0,0,0,0.8)] pointer-events-none"
       >
         %{`${(percent * 100).toFixed(0)}`}
       </text>
@@ -53,11 +49,12 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
   };
 
   return (
-    <div className="bg-white/65 backdrop-blur-xl border border-white/50 rounded-2xl p-6 text-slate-800 shadow-xl shadow-slate-200/50 mb-4 relative overflow-hidden">
-      <div className="absolute top-0 left-0 w-24 h-24 bg-blue-400/10 rounded-full blur-2xl -ml-10 -mt-10"></div>
+    <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 mb-4 relative overflow-hidden">
+      <div className="absolute top-0 left-0 w-24 h-24 bg-blue-400/10 dark:bg-blue-500/10 rounded-full blur-2xl -ml-10 -mt-10"></div>
       
       <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-4 relative z-10">Kategori Dağılımı</div>
       
+      {/* Force column layout for better spacing */}
       <div className="flex flex-col items-center relative z-10">
         {/* Chart */}
         <div className="w-48 h-48 sm:w-56 sm:h-56 flex-shrink-0 mb-6 drop-shadow-xl">
@@ -84,19 +81,19 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
           </ResponsiveContainer>
         </div>
 
-        {/* Legend - Always below chart now */}
+        {/* Legend */}
         <div className="flex-1 w-full">
            <ul className="space-y-2">
              {chartData.map((entry, index) => (
-               <li key={index} className="flex justify-between items-center py-2 border-b border-black/5 last:border-0 text-sm sm:text-base group hover:bg-white/30 rounded-lg px-2 transition-colors">
+               <li key={index} className="flex justify-between items-center py-2 border-b border-black/5 dark:border-white/5 last:border-0 text-sm sm:text-base group hover:bg-white/30 dark:hover:bg-white/5 rounded-lg px-2 transition-colors">
                  <div className="flex items-center min-w-0 pr-2">
                    <span 
                       className="w-3 h-3 rounded-full mr-3 flex-shrink-0 shadow-sm" 
                       style={{ backgroundColor: COLORS[index % COLORS.length] }}
                    ></span>
-                   <span className="truncate font-semibold text-slate-700 text-xs sm:text-sm">{entry.name}</span>
+                   <span className="truncate font-semibold text-slate-700 dark:text-zinc-200 text-xs sm:text-sm">{entry.name}</span>
                  </div>
-                 <span className="font-bold flex-shrink-0 text-slate-900 tabular-nums text-sm sm:text-base">{formatCurrency(entry.value)}</span>
+                 <span className="font-bold flex-shrink-0 text-slate-900 dark:text-white tabular-nums text-sm sm:text-base">{formatCurrency(entry.value)}</span>
                </li>
              ))}
            </ul>

@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { ComparisonDataPoint } from '../types';
@@ -10,9 +9,7 @@ interface MonthComparisonChartProps {
 }
 
 export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data, type }) => {
-  // Get the final values (cumulative total at the end of the period/current date)
   const lastPoint = data[data.length - 1];
-  // Since lines are cumulative, the last point represents the total sum
   const currentTotal = lastPoint ? lastPoint.current : 0;
   const prevTotal = lastPoint ? lastPoint.previous : 0;
   
@@ -24,7 +21,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
   const subtitle = type === 'daily' ? 'Bu Ay vs Geçen Ay' : 'Bu Yıl vs Geçen Yıl';
 
   return (
-    <div className="bg-white/65 backdrop-blur-xl border border-white/50 rounded-2xl p-6 text-slate-800 shadow-xl shadow-slate-200/50 mb-4 relative overflow-hidden">
+    <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 mb-4 relative overflow-hidden">
       {/* Decorative Blob */}
       <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl -mr-10 -mt-10 ${isLess ? 'bg-emerald-400/10' : 'bg-red-400/10'}`}></div>
       
@@ -32,10 +29,10 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
         <div>
             <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-1">{title}</div>
             <div className="flex items-baseline space-x-2">
-                <span className="text-lg font-bold text-slate-700">{subtitle}</span>
+                <span className="text-lg font-bold text-slate-700 dark:text-white">{subtitle}</span>
             </div>
         </div>
-        <div className={`text-xs font-bold px-2 py-1 rounded-lg backdrop-blur-md border ${isLess ? 'bg-green-100/50 text-green-700 border-green-200' : 'bg-red-100/50 text-red-700 border-red-200'}`}>
+        <div className={`text-xs font-bold px-2 py-1 rounded-lg backdrop-blur-md border ${isLess ? 'bg-green-100/50 dark:bg-green-900/30 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800' : 'bg-red-100/50 dark:bg-red-900/30 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800'}`}>
             {isLess 
                 ? `▼ ${formatCurrency(diffAmount)} daha az harcama` 
                 : `▲ ${formatCurrency(diffAmount)} daha fazla harcama`
@@ -52,30 +49,32 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
                 <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#000000" strokeOpacity={0.05} />
+            <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.1} />
             <XAxis 
                 dataKey="label" 
                 axisLine={false} 
                 tickLine={false} 
-                tick={{ fontSize: 10, fill: '#64748b' }} 
-                interval={type === 'daily' ? 4 : 0} // Show all months, skip days
+                tick={{ fontSize: 10, fill: '#888' }} 
+                interval={type === 'daily' ? 4 : 0} 
             />
             <YAxis 
                 axisLine={false} 
                 tickLine={false} 
-                tick={{ fontSize: 10, fill: '#64748b' }}
+                tick={{ fontSize: 10, fill: '#888' }}
                 tickFormatter={(val) => `₺${val/1000}k`}
             />
             <Tooltip 
                 contentStyle={{ 
-                    backgroundColor: 'rgba(255, 255, 255, 0.8)', 
+                    backgroundColor: 'rgba(30, 30, 30, 0.9)', 
                     backdropFilter: 'blur(8px)', 
                     borderRadius: '12px', 
-                    border: '1px solid rgba(255,255,255,0.5)',
-                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    color: '#fff',
+                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)'
                 }}
+                itemStyle={{ color: '#fff' }}
                 formatter={(value: number) => formatCurrency(value)}
-                labelStyle={{ fontWeight: 'bold', color: '#334155', marginBottom: '0.25rem' }}
+                labelStyle={{ fontWeight: 'bold', color: '#ccc', marginBottom: '0.25rem' }}
             />
             
             {/* Previous Period - Dark Grey Line */}
@@ -83,7 +82,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
                 type="monotone" 
                 dataKey="previous" 
                 name={type === 'daily' ? "Geçen Ay" : "Geçen Yıl"}
-                stroke="#374151" 
+                stroke="#6b7280" 
                 strokeWidth={2}
                 strokeDasharray="4 4" 
                 fill="none" 
@@ -108,9 +107,9 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
       </div>
       
       {/* Legend */}
-      <div className="flex justify-center space-x-6 mt-2 text-[10px] font-semibold text-slate-500">
+      <div className="flex justify-center space-x-6 mt-2 text-[10px] font-semibold text-slate-500 dark:text-zinc-500">
         <div className="flex items-center">
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-700 mr-1.5 opacity-50"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-500 dark:bg-slate-600 mr-1.5 opacity-50"></span>
             {type === 'daily' ? 'Geçen Ay (Kümülatif)' : 'Geçen Yıl (Kümülatif)'}
         </div>
         <div className="flex items-center">
