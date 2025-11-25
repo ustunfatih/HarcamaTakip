@@ -5,7 +5,7 @@ import { CategoryCard } from './components/CategoryCard';
 import { PieChartSection } from './components/PieChartSection';
 import { MonthComparisonChart } from './components/MonthComparisonChart';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
-import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, Laptop, ArrowLeft } from 'lucide-react';
+import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft } from 'lucide-react';
 
 // Default token provided by user
 const DEFAULT_TOKEN = 'g7lIv1H9ZuRqnpHGVgGWkblg4HPMCugg-89lZ_RvRnE';
@@ -105,17 +105,13 @@ const App: React.FC = () => {
   }, [theme]);
 
   const toggleTheme = () => {
-      setTheme(prev => {
-          if (prev === 'light') return 'dark';
-          if (prev === 'dark') return 'system';
-          return 'light';
-      });
+      setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
   };
 
   const getThemeIcon = () => {
-      if (theme === 'light') return <Sun className="w-5 h-5" />;
-      if (theme === 'dark') return <Moon className="w-5 h-5" />;
-      return <Laptop className="w-5 h-5" />;
+      const isDark = theme === 'dark' || (theme === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (isDark) return <Moon className="w-5 h-5" />;
+      return <Sun className="w-5 h-5" />;
   };
 
   // YNAB Data State
