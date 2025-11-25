@@ -1,0 +1,123 @@
+
+import React from 'react';
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { ComparisonDataPoint } from '../types';
+import { formatCurrency } from '../utils';
+
+interface MonthComparisonChartProps {
+  data: ComparisonDataPoint[];
+  type: 'daily' | 'monthly';
+}
+
+export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data, type }) => {
+  // Get the final values (cumulative total at the end of the period/current date)
+  const lastPoint = data[data.length - 1];
+  // Since lines are cumulative, the last point represents the total sum
+  const currentTotal = lastPoint ? lastPoint.current : 0;
+  const prevTotal = lastPoint ? lastPoint.previous : 0;
+  
+  const diff = currentTotal - prevTotal;
+  const isLess = diff < 0;
+  const diffAmount = Math.abs(diff);
+
+  const title = type === 'daily' ? 'Aylık Kümülatif Karşılaştırma' : 'Yıllık Kümülatif Karşılaştırma';
+  const subtitle = type === 'daily' ? 'Bu Ay vs Geçen Ay' : 'Bu Yıl vs Geçen Yıl';
+
+  return (
+    <div className="bg-white/65 backdrop-blur-xl border border-white/50 rounded-2xl p-6 text-slate-800 shadow-xl shadow-slate-200/50 mb-4 relative overflow-hidden">
+      {/* Decorative Blob */}
+      <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl -mr-10 -mt-10 ${isLess ? 'bg-emerald-400/10' : 'bg-red-400/10'}`}></div>
+      
+      <div className="flex justify-between items-end mb-6 relative z-10">
+        <div>
+            <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-1">{title}</div>
+            <div className="flex items-baseline space-x-2">
+                <span className="text-lg font-bold text-slate-700">{subtitle}</span>
+            </div>
+        </div>
+        <div className={`text-xs font-bold px-2 py-1 rounded-lg backdrop-blur-md border ${isLess ? 'bg-green-100/50 text-green-700 border-green-200' : 'bg-red-100/50 text-red-700 border-red-200'}`}>
+            {isLess 
+                ? `▼ ${formatCurrency(diffAmount)} daha az harcama` 
+                : `▲ ${formatCurrency(diffAmount)} daha fazla harcama`
+            }
+        </div>
+      </div>
+
+      <div className="h-48 w-full relative z-10">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
+            <defs>
+              <linearGradient id="colorCurrent" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#10B981" stopOpacity={0.4}/>
+                <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#000000" strokeOpacity={0.05} />
+            <XAxis 
+                dataKey="label" 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 10, fill: '#64748b' }} 
+                interval={type === 'daily' ? 4 : 0} // Show all months, skip days
+            />
+            <YAxis 
+                axisLine={false} 
+                tickLine={false} 
+                tick={{ fontSize: 10, fill: '#64748b' }}
+                tickFormatter={(val) => `₺${val/1000}k`}
+            />
+            <Tooltip 
+                contentStyle={{ 
+                    backgroundColor: 'rgba(255, 255, 255, 0.8)', 
+                    backdropFilter: 'blur(8px)', 
+                    borderRadius: '12px', 
+                    border: '1px solid rgba(255,255,255,0.5)',
+                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+                }}
+                formatter={(value: number) => formatCurrency(value)}
+                labelStyle={{ fontWeight: 'bold', color: '#334155', marginBottom: '0.25rem' }}
+            />
+            
+            {/* Previous Period - Dark Grey Line */}
+            <Area 
+                type="monotone" 
+                dataKey="previous" 
+                name={type === 'daily' ? "Geçen Ay" : "Geçen Yıl"}
+                stroke="#374151" 
+                strokeWidth={2}
+                strokeDasharray="4 4" 
+                fill="none" 
+                activeDot={{ r: 4 }}
+                animationDuration={1500}
+            />
+
+            {/* Current Period - Green Line with Gradient Fill */}
+            <Area 
+                type="monotone" 
+                dataKey="current" 
+                name={type === 'daily' ? "Bu Ay" : "Bu Yıl"}
+                stroke="#10B981" 
+                strokeWidth={3}
+                fillOpacity={1} 
+                fill="url(#colorCurrent)" 
+                activeDot={{ r: 6, strokeWidth: 0 }}
+                animationDuration={1500}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      
+      {/* Legend */}
+      <div className="flex justify-center space-x-6 mt-2 text-[10px] font-semibold text-slate-500">
+        <div className="flex items-center">
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-700 mr-1.5 opacity-50"></span>
+            {type === 'daily' ? 'Geçen Ay (Kümülatif)' : 'Geçen Yıl (Kümülatif)'}
+        </div>
+        <div className="flex items-center">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1.5 shadow-sm shadow-emerald-500/50"></span>
+            {type === 'daily' ? 'Bu Ay (Kümülatif)' : 'Bu Yıl (Kümülatif)'}
+        </div>
+      </div>
+    </div>
+  );
+};

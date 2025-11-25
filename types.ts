@@ -1,0 +1,63 @@
+
+export interface YNABBudgetSummary {
+  id: string;
+  name: string;
+  last_modified_on: string;
+  first_month: string;
+  last_month: string;
+}
+
+export interface YNABAccount {
+  id: string;
+  name: string;
+  type: string;
+  on_budget: boolean;
+  closed: boolean;
+  balance: number;
+  cleared_balance: number;
+  uncleared_balance: number;
+}
+
+export interface YNABTransaction {
+  id: string;
+  date: string;
+  amount: number;
+  memo: string | null;
+  cleared: string;
+  approved: boolean;
+  flag_color: string | null;
+  account_id: string;
+  payee_id: string | null;
+  category_id: string | null;
+  transfer_account_id: string | null;
+  import_id: string | null;
+  deleted: boolean;
+  account_name: string;
+  payee_name: string;
+  category_name: string;
+}
+
+// Internal types for the report
+export interface CategorySpending {
+  categoryId: string;
+  categoryName: string;
+  totalAmount: number;
+  transactions: YNABTransaction[];
+  color: string; // Hex color for UI
+}
+
+export interface ComparisonDataPoint {
+  index: number; // Day (1-31) or Month (0-11)
+  label: string; // "1. Gün" or "Ocak"
+  current: number;
+  previous: number;
+}
+
+export interface ReportData {
+  totalSpent: number;
+  startDate: string;
+  endDate: string;
+  categories: CategorySpending[];
+  comparisonData?: ComparisonDataPoint[];
+  comparisonType?: 'daily' | 'monthly'; // To determine chart formatting
+}

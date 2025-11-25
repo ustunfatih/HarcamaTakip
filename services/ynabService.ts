@@ -1,0 +1,95 @@
+import { YNABBudgetSummary, YNABAccount, YNABTransaction } from '../types';
+
+const BASE_URL = 'https://api.ynab.com/v1';
+
+export class YNABService {
+  private token: string;
+
+  constructor(token: string) {
+    this.token = token;
+  }
+
+  private getHeaders() {
+    return {
+      'Authorization': `Bearer ${this.token}`,
+      'Content-Type': 'application/json',
+    };
+  }
+
+  private async handleResponse(response: Response) {
+    if (!response.ok) {
+      let errorMessage = `Hata kodu: ${response.status}`;
+      try {
+        const errorBody = await response.json();
+        if (errorBody.error && errorBody.error.detail) {
+          errorMessage = `YNAB Hatası: ${errorBody.error.detail}`;
+        } else if (errorBody.error && errorBody.error.name) {
+           errorMessage = `YNAB Hatası: ${errorBody.error.name}`;
+        }
+      } catch (e) {
+        // If response is not JSON or parsing fails, fall back to status text
+        errorMessage = `Bağlantı Hatası: ${response.status} ${response.statusText}`;
+      }
+      
+      if (response.status === 401) {
+        errorMessage = "Yetkisiz Giriş (401). Token hatalı veya süresi dolmuş.";
+      }
+      
+      throw new Error(errorMessage);
+    }
+    return response.json();
+  }
+
+  async getBudgets(): Promise<YNABBudgetSummary[]> {
+    const response = await fetch(`${BASE_URL}/budgets`, {
+      headers: this.getHeaders(),
+    });
+    const data = await this.handleResponse(response);
+    return data.data.budgets;
+  }
+
+  async getAccounts(budgetId: string): Promise<YNABAccount[]> {
+    const response = await fetch(`${BASE_URL}/budgets/${budgetId}/accounts`, {
+      headers: this.getHeaders(),
+    });
+    const data = await this.handleResponse(response);
+    return data.data.accounts.filter((acc: YNABAccount) => !acc.closed && acc.on_budget);
+  }
+
+  async getTransactions(budgetId: string, accountId: string, startDate: string, endDate: string, flagColor: string | null = null): Promise<YNABTransaction[]> {
+    // Determine fetch URL based on account selection
+    let url = `${BASE_URL}/budgets/${budgetId}/transactions`;
+    
+    // If a specific account is selected (not "all"), filter by it
+    if (accountId !== 'all') {
+      url = `${BASE_URL}/budgets/${budgetId}/accounts/${accountId}/transactions`;
+    }
+
+    const params = new URLSearchParams({
+      since_date: startDate,
+    });
+
+    const response = await fetch(`${url}?${params.toString()}`, {
+      headers: this.getHeaders(),
+    });
+    
+    const data = await this.handleResponse(response);
+    let transactions: YNABTransaction[] = data.data.transactions;
+
+    // Client-side filtering
+    return transactions.filter(t => {
+      const tDate = new Date(t.date);
+      const start = new Date(startDate);
+      const end = new Date(endDate);
+      const isSpending = t.amount < 0; 
+      const isNotTransfer = !t.transfer_account_id; // Exclude transfers
+      
+      // Flag Filter
+      // If flagColor is provided, we only keep transactions with that flag_color
+      // If flagColor is null or empty, we ignore this filter (keep all)
+      const matchesFlag = flagColor ? t.flag_color === flagColor : true;
+
+      return tDate >= start && tDate <= end && isSpending && isNotTransfer && matchesFlag;
+    });
+  }
+}

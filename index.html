@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YNAB Harcama Raporu</title>
+    <!-- Custom Favicon: White TL symbol on Blue-Green Gradient -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%2338bdf8;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%234ade80;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' fill='url(%23grad)' rx='128' ry='128'/%3E%3Ctext x='50%25' y='54%25' font-family='Arial, sans-serif' font-weight='bold' font-size='320' fill='white' text-anchor='middle' dominant-baseline='middle'%3E₺%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='grad' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%2338bdf8;stop-opacity:1' /%3E%3Cstop offset='100%25' style='stop-color:%234ade80;stop-opacity:1' /%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' fill='url(%23grad)' rx='128' ry='128'/%3E%3Ctext x='50%25' y='54%25' font-family='Arial, sans-serif' font-weight='bold' font-size='320' fill='white' text-anchor='middle' dominant-baseline='middle'%3E₺%3C/text%3E%3C/svg%3E">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+      body {
+        font-family: 'Inter', sans-serif;
+        /* Apple-style subtle mesh gradient background */
+        background-color: #f3f4f6;
+        background-image: 
+          radial-gradient(at 0% 0%, hsla(253,16%,7%,0) 0, hsla(253,16%,7%,0) 50%), 
+          radial-gradient(at 50% 0%, hsla(225,39%,30%,0) 0, hsla(225,39%,30%,0) 50%), 
+          radial-gradient(at 100% 0%, hsla(339,49%,30%,0) 0, hsla(339,49%,30%,0) 50%);
+        background-attachment: fixed;
+      }
+      
+      /* Enhance backdrop filter support */
+      .glass-panel {
+        background: rgba(255, 255, 255, 0.65);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+      }
+
+      /* Liquid background blobs */
+      .bg-blob {
+        position: fixed;
+        filter: blur(80px);
+        z-index: -1;
+        opacity: 0.6;
+      }
+
+      /* Print styles for PDF generation */
+      @media print {
+        .no-print {
+          display: none !important;
+        }
+        body {
+          background-color: white;
+          background-image: none;
+        }
+        .report-container {
+          box-shadow: none;
+          padding: 0;
+          margin: 0;
+        }
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "recharts": "https://aistudiocdn.com/recharts@^3.4.1",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0",
+    "lz-string": "https://esm.sh/lz-string@1.5.0"
+  }
+}
+</script>
+</head>
+  <body class="text-slate-900 antialiased selection:bg-blue-200 selection:text-blue-900">
+    <!-- Ambient Background Blobs for Liquid Effect -->
+    <div class="bg-blob bg-blue-300 w-96 h-96 rounded-full top-0 left-[-100px] mix-blend-multiply animate-blob"></div>
+    <div class="bg-blob bg-purple-300 w-96 h-96 rounded-full top-0 right-[-100px] mix-blend-multiply animate-blob animation-delay-2000"></div>
+    <div class="bg-blob bg-pink-300 w-96 h-96 rounded-full bottom-[-100px] left-[20%] mix-blend-multiply animate-blob animation-delay-4000"></div>
+    
+    <div id="root"></div>
+  </body>
+</html>
