@@ -4,6 +4,7 @@ import { YNABBudgetSummary, YNABAccount, ReportData, CategorySpending, YNABTrans
 import { CategoryCard } from './components/CategoryCard';
 import { PieChartSection } from './components/PieChartSection';
 import { MonthComparisonChart } from './components/MonthComparisonChart';
+import { Chatbot } from './components/Chatbot';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
 import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft } from 'lucide-react';
 
@@ -52,7 +53,7 @@ const RICH_GRADIENTS = [
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
-type Theme = 'light' | 'dark' | 'system';
+type Theme = 'light' | 'dark';
 
 // Skeleton Component for Loading State
 const SkeletonReport = () => (
@@ -85,22 +86,21 @@ const App: React.FC = () => {
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
         const saved = localStorage.getItem('theme') as Theme;
-        return saved || 'system';
+        // Fallback to system preference if nothing saved or 'system' was previously saved
+        if (saved === 'dark' || saved === 'light') return saved;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
-    return 'system';
+    return 'light';
   });
 
   // Apply Theme Effect
   useEffect(() => {
     const root = window.document.documentElement;
-    const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    
-    if (isDark) {
+    if (theme === 'dark') {
         root.classList.add('dark');
     } else {
         root.classList.remove('dark');
     }
-    
     localStorage.setItem('theme', theme);
   }, [theme]);
 
@@ -109,8 +109,7 @@ const App: React.FC = () => {
   };
 
   const getThemeIcon = () => {
-      const isDark = theme === 'dark' || (theme === 'system' && typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      if (isDark) return <Moon className="w-5 h-5" />;
+      if (theme === 'dark') return <Moon className="w-5 h-5" />;
       return <Sun className="w-5 h-5" />;
   };
 
@@ -720,6 +719,9 @@ const App: React.FC = () => {
             <div>
                <PieChartSection categories={reportData.categories} />
             </div>
+
+            {/* AI Chatbot */}
+            <Chatbot reportData={reportData} />
 
             {/* Category List */}
             <div className="space-y-4 pb-12">
