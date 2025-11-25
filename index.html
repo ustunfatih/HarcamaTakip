@@ -14,6 +14,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
+        darkMode: 'class', // Changed from 'media' to 'class' for manual toggle support
         theme: {
           extend: {
             animation: {
@@ -107,11 +108,11 @@
 }
 </script>
 </head>
-  <body class="text-slate-900 antialiased selection:bg-blue-200 selection:text-blue-900">
+  <body class="text-slate-900 dark:text-slate-100 antialiased selection:bg-blue-200 selection:text-blue-900 transition-colors duration-300">
     <!-- Ambient Background Blobs for Liquid Effect -->
-    <div class="bg-blob bg-blue-300 w-96 h-96 rounded-full top-0 left-[-100px] mix-blend-multiply animate-blob"></div>
-    <div class="bg-blob bg-purple-300 w-96 h-96 rounded-full top-0 right-[-100px] mix-blend-multiply animate-blob animation-delay-2000"></div>
-    <div class="bg-blob bg-pink-300 w-96 h-96 rounded-full bottom-[-100px] left-[20%] mix-blend-multiply animate-blob animation-delay-4000"></div>
+    <div class="bg-blob bg-blue-300 dark:bg-blue-900 w-96 h-96 rounded-full top-0 left-[-100px] mix-blend-multiply dark:mix-blend-screen animate-blob"></div>
+    <div class="bg-blob bg-purple-300 dark:bg-purple-900 w-96 h-96 rounded-full top-0 right-[-100px] mix-blend-multiply dark:mix-blend-screen animate-blob animation-delay-2000"></div>
+    <div class="bg-blob bg-pink-300 dark:bg-pink-900 w-96 h-96 rounded-full bottom-[-100px] left-[20%] mix-blend-multiply dark:mix-blend-screen animate-blob animation-delay-4000"></div>
     
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>

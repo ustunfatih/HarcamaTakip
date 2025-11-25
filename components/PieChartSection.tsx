@@ -58,9 +58,9 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
       
       <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-4 relative z-10">Kategori Dağılımı</div>
       
-      <div className="flex flex-col sm:flex-row items-center relative z-10">
+      <div className="flex flex-col items-center relative z-10">
         {/* Chart */}
-        <div className="w-48 h-48 sm:w-56 sm:h-56 flex-shrink-0 mb-6 sm:mb-0 drop-shadow-xl">
+        <div className="w-48 h-48 sm:w-56 sm:h-56 flex-shrink-0 mb-6 drop-shadow-xl">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -84,8 +84,8 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
           </ResponsiveContainer>
         </div>
 
-        {/* Legend */}
-        <div className="sm:ml-8 flex-1 w-full">
+        {/* Legend - Always below chart now */}
+        <div className="flex-1 w-full">
            <ul className="space-y-2">
              {chartData.map((entry, index) => (
                <li key={index} className="flex justify-between items-center py-2 border-b border-black/5 last:border-0 text-sm sm:text-base group hover:bg-white/30 rounded-lg px-2 transition-colors">

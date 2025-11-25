@@ -1,3 +1,4 @@
+
 import LZString from 'lz-string';
 import { ReportData, CategorySpending, YNABTransaction } from './types';
 
@@ -62,8 +63,8 @@ export const compressData = (data: ReportData): string => {
         const payeeMap: Record<string, number> = {};
         c.transactions.forEach(t => {
             const p = t.payee_name || 'Bilinmeyen';
-            // Store absolute amount for the report view
-            const amt = Math.abs(t.amount / 1000); 
+            // Store signed amount (Net Spending)
+            const amt = -t.amount / 1000;
             payeeMap[p] = (payeeMap[p] || 0) + amt;
         });
 

@@ -1,3 +1,4 @@
+
 import React, { useState, useMemo } from 'react';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
@@ -71,7 +72,8 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, gradientCl
     
     category.transactions.forEach(t => {
       const payee = t.payee_name || 'Bilinmeyen Satıcı';
-      const amount = Math.abs(t.amount / 1000);
+      // Use net spending: Inflows decrease the total
+      const amount = -t.amount / 1000;
       stats[payee] = (stats[payee] || 0) + amount;
     });
 

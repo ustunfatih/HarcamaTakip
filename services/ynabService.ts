@@ -82,8 +82,10 @@ export class YNABService {
       const tDate = new Date(t.date);
       const start = new Date(startDate);
       const end = new Date(endDate);
-      const isSpending = t.amount < 0; 
-      const isNotTransfer = !t.transfer_account_id; // Exclude transfers
+      
+      // Removed 'isSpending = t.amount < 0' to allow inflows (refunds/income)
+      // Strictly exclude transfers between accounts
+      const isNotTransfer = !t.transfer_account_id; 
       
       // Flag Filter Logic
       let matchesFlag = true;
@@ -98,7 +100,7 @@ export class YNABService {
         matchesFlag = t.flag_color === flagFilter;
       }
 
-      return tDate >= start && tDate <= end && isSpending && isNotTransfer && matchesFlag;
+      return tDate >= start && tDate <= end && isNotTransfer && matchesFlag;
     });
   }
 }

@@ -1,3 +1,4 @@
+
 import { ReportData, CategorySpending } from '../types';
 import { formatCurrency, formatDateRange, getRandomColorClass } from '../utils';
 
@@ -45,7 +46,7 @@ export const generateStandaloneHtml = (data: ReportData): string => {
     const stats: Record<string, number> = {};
     cat.transactions.forEach(t => {
       const payee = t.payee_name || 'Bilinmeyen Satıcı';
-      const amount = Math.abs(t.amount / 1000);
+      const amount = -t.amount / 1000;
       stats[payee] = (stats[payee] || 0) + amount;
     });
     const payeeStats = Object.entries(stats)
