@@ -1,3 +1,4 @@
+
 import { YNABBudgetSummary, YNABAccount, YNABTransaction } from '../types';
 
 const BASE_URL = 'https://api.ynab.com/v1';
@@ -56,7 +57,7 @@ export class YNABService {
     return data.data.accounts.filter((acc: YNABAccount) => !acc.closed && acc.on_budget);
   }
 
-  async getTransactions(budgetId: string, accountId: string, startDate: string, endDate: string, flagColor: string | null = null): Promise<YNABTransaction[]> {
+  async getTransactions(budgetId: string, accountId: string, startDate: string, endDate: string, flagFilter: string | null = null): Promise<YNABTransaction[]> {
     // Determine fetch URL based on account selection
     let url = `${BASE_URL}/budgets/${budgetId}/transactions`;
     
@@ -84,10 +85,18 @@ export class YNABService {
       const isSpending = t.amount < 0; 
       const isNotTransfer = !t.transfer_account_id; // Exclude transfers
       
-      // Flag Filter
-      // If flagColor is provided, we only keep transactions with that flag_color
-      // If flagColor is null or empty, we ignore this filter (keep all)
-      const matchesFlag = flagColor ? t.flag_color === flagColor : true;
+      // Flag Filter Logic
+      let matchesFlag = true;
+      
+      if (flagFilter === 'fatih') {
+        // Special logic for "Fatih": Match flag NAMES "Bonus", "MasterCard", "AMEX"
+        // Note: YNAB API returns flag_name if set. We check case-insensitive.
+        const fName = t.flag_name ? t.flag_name.toLowerCase() : '';
+        matchesFlag = ['bonus', 'mastercard', 'amex'].includes(fName);
+      } else if (flagFilter) {
+        // Standard logic: Match by flag COLOR value (orange, purple, etc.)
+        matchesFlag = t.flag_color === flagFilter;
+      }
 
       return tDate >= start && tDate <= end && isSpending && isNotTransfer && matchesFlag;
     });

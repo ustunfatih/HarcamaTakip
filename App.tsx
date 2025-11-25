@@ -31,6 +31,12 @@ const FLAGS = [
     activeClass: 'bg-purple-600 text-white shadow-lg shadow-purple-500/30 ring-0', 
     inactiveClass: 'bg-purple-50/40 text-purple-700 hover:bg-purple-100/50 border border-purple-200/30'
   },
+  { 
+    value: 'fatih', 
+    label: 'Fatih', 
+    activeClass: 'bg-blue-600 text-white shadow-lg shadow-blue-500/30 ring-0', 
+    inactiveClass: 'bg-blue-50/40 text-blue-700 hover:bg-blue-100/50 border border-blue-200/30'
+  },
 ];
 
 // Rich Gradients specifically ordered to alternate temperatures (Cold -> Hot -> Nature -> Deep)

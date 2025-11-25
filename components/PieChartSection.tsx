@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { CategorySpending } from '../types';
@@ -44,7 +45,7 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
         fill="white" 
         textAnchor="middle" 
         dominantBaseline="central" 
-        className="text-[10px] sm:text-xs font-bold drop-shadow-md pointer-events-none"
+        className="text-[11px] sm:text-sm font-bold drop-shadow-[0_1.5px_1.5px_rgba(0,0,0,0.6)] pointer-events-none"
       >
         %{`${(percent * 100).toFixed(0)}`}
       </text>
@@ -66,7 +67,7 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
                 data={chartData}
                 cx="50%"
                 cy="50%"
-                innerRadius={60} 
+                innerRadius={50} 
                 outerRadius={80}
                 paddingAngle={4}
                 dataKey="value"

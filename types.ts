@@ -26,6 +26,7 @@ export interface YNABTransaction {
   cleared: string;
   approved: boolean;
   flag_color: string | null;
+  flag_name: string | null; // Added for specific flag label filtering
   account_id: string;
   payee_id: string | null;
   category_id: string | null;
