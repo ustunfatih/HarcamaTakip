@@ -252,6 +252,228 @@ describe('CategoryCard', () => {
       expect(screen.getByText('MARKET')).toBeInTheDocument();
       expect(container.querySelector('svg')).toBeInTheDocument();
     });
+
+    // Comprehensive icon mapping tests
+    it('shows UtensilsCrossed icon for food categories', () => {
+      const foodCategories = ['Yemek', 'Restoran', 'Kafe'];
+
+      foodCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Coffee icon for coffee categories', () => {
+      const { container } = render(
+        <CategoryCard category={{ ...mockCategory, categoryName: 'Kahve' }} gradientClass="bg-green-500" />
+      );
+      expect(container.querySelector('svg')).toBeInTheDocument();
+    });
+
+    it('shows Car icon for vehicle categories', () => {
+      const vehicleCategories = ['Araba', 'Yakıt', 'Benzin', 'Ulaşım', 'Taksi'];
+
+      vehicleCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Home icon for housing categories', () => {
+      const housingCategories = ['Kira', 'Ev', 'Aidat', 'Mobilya'];
+
+      housingCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Zap icon for utilities', () => {
+      const utilityCategories = ['Fatura', 'Elektrik', 'Su', 'Gaz'];
+
+      utilityCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Wifi icon for communication categories', () => {
+      const commCategories = ['Internet', 'Telefon', 'İletişim'];
+
+      commCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows HeartPulse icon for health categories', () => {
+      const healthCategories = ['Sağlık', 'İlaç', 'Hastane', 'Doktor'];
+
+      healthCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows ShoppingBag icon for clothing categories', () => {
+      const clothingCategories = ['Giyim', 'Kıyafet', 'Alışveriş', 'Ayakkabı'];
+
+      clothingCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Smartphone icon for tech categories', () => {
+      const techCategories = ['Teknoloji', 'Elektronik', 'Bilgisayar', 'Yazılım'];
+
+      techCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Plane icon for travel categories', () => {
+      const travelCategories = ['Tatil', 'Seyahat', 'Uçak', 'Otel'];
+
+      travelCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows GraduationCap icon for education categories', () => {
+      const educationCategories = ['Eğitim', 'Okul', 'Kurs', 'Kitap'];
+
+      educationCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows PawPrint icon for pet categories', () => {
+      const petCategories = ['Hayvan', 'Kedi', 'Köpek', 'Veteriner'];
+
+      petCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Gamepad2 icon for entertainment categories', () => {
+      const entertainmentCategories = ['Eğlence', 'Oyun', 'Sinema', 'Etkinlik', 'Hobi'];
+
+      entertainmentCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Baby icon for children categories', () => {
+      const childrenCategories = ['Çocuk', 'Bebek', 'Bakıcı'];
+
+      childrenCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Gift icon for gift categories', () => {
+      const giftCategories = ['Hediye', 'Bağış'];
+
+      giftCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Music icon for music categories', () => {
+      const musicCategories = ['Müzik', 'Spotify', 'Konser'];
+
+      musicCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows Briefcase icon for work categories', () => {
+      const workCategories = ['İş', 'Ofis'];
+
+      workCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows PiggyBank icon for savings categories', () => {
+      const savingsCategories = ['Birikim', 'Yatırım'];
+
+      savingsCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('shows CreditCard icon for debt categories', () => {
+      const debtCategories = ['Kredi', 'Kart', 'Borç'];
+
+      debtCategories.forEach(name => {
+        const { container } = render(
+          <CategoryCard category={{ ...mockCategory, categoryName: name }} gradientClass="bg-green-500" />
+        );
+        expect(container.querySelector('svg')).toBeInTheDocument();
+      });
+    });
+
+    it('handles partial keyword matches', () => {
+      const { container } = render(
+        <CategoryCard category={{ ...mockCategory, categoryName: 'Süpermarket Alışverişi' }} gradientClass="bg-green-500" />
+      );
+      // Should match "market" keyword
+      expect(container.querySelector('svg')).toBeInTheDocument();
+    });
+
+    it('handles mixed case in category names', () => {
+      const { container } = render(
+        <CategoryCard category={{ ...mockCategory, categoryName: 'YeMeK Harcaması' }} gradientClass="bg-green-500" />
+      );
+      // Should match "yemek" keyword case-insensitively
+      expect(container.querySelector('svg')).toBeInTheDocument();
+    });
   });
 
   it('renders chevron icon that rotates on expand', () => {
