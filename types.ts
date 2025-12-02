@@ -54,11 +54,20 @@ export interface ComparisonDataPoint {
   previous: number;
 }
 
+export interface ComparisonConfig {
+  type: 'daily' | 'monthly';
+  title: string;
+  subtitle: string;
+  currentLabel: string;
+  previousLabel: string;
+}
+
 export interface ReportData {
   totalSpent: number;
   startDate: string;
   endDate: string;
   categories: CategorySpending[];
   comparisonData?: ComparisonDataPoint[];
-  comparisonType?: 'daily' | 'monthly'; // To determine chart formatting
+  comparisonConfig?: ComparisonConfig; // Replaces simple comparisonType
+  comparisonType?: 'daily' | 'monthly'; // Kept for backward compatibility but deprecated
 }

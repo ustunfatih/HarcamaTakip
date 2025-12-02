@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { YNABService } from './services/ynabService';
-import { YNABBudgetSummary, YNABAccount, ReportData, CategorySpending, YNABTransaction, ComparisonDataPoint } from './types';
+import { YNABBudgetSummary, YNABAccount, ReportData, CategorySpending, YNABTransaction, ComparisonDataPoint, ComparisonConfig } from './types';
 import { CategoryCard } from './components/CategoryCard';
 import { PieChartSection } from './components/PieChartSection';
 import { MonthComparisonChart } from './components/MonthComparisonChart';
 import { Chatbot } from './components/Chatbot';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
-import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft } from 'lucide-react';
+import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus } from 'lucide-react';
 
 // Default token provided by user
 const DEFAULT_TOKEN = 'g7lIv1H9ZuRqnpHGVgGWkblg4HPMCugg-89lZ_RvRnE';
@@ -215,14 +215,27 @@ const App: React.FC = () => {
       );
       
       let comparisonData: ComparisonDataPoint[] = [];
-      let comparisonType: 'daily' | 'monthly' = 'daily';
+      let comparisonConfig: ComparisonConfig | undefined = undefined;
 
-      if (usePreset === 'thisMonth') {
-         comparisonType = 'daily';
+      // --- Comparison Logic ---
+      if (usePreset === 'thisMonth' || usePreset === 'prevMonth') {
+         const isPrevMonth = usePreset === 'prevMonth';
+         
          const currStart = new Date(useStart);
+         
+         // If "This Month": Compare with Last Month
+         // If "Prev Month": Compare with Month Before Last
          const prevStart = new Date(currStart.getFullYear(), currStart.getMonth() - 1, 1);
          const prevEnd = new Date(currStart.getFullYear(), currStart.getMonth(), 0);
          
+         comparisonConfig = {
+            type: 'daily',
+            title: 'Aylık Kümülatif Karşılaştırma',
+            subtitle: isPrevMonth ? 'Geçen Ay vs Önceki Ay' : 'Bu Ay vs Geçen Ay',
+            currentLabel: isPrevMonth ? 'Geçen Ay' : 'Bu Ay',
+            previousLabel: isPrevMonth ? 'Önceki Ay' : 'Geçen Ay'
+         };
+
          const prevTransactions = await service.getTransactions(
             useBudget,
             useAccount,
@@ -264,13 +277,20 @@ const App: React.FC = () => {
          }
       } 
       else if (usePreset === 'thisYear') {
-          comparisonType = 'monthly';
           const currDate = new Date(useStart);
           const currentYear = currDate.getFullYear();
 
           const prevStart = new Date(currentYear - 1, 0, 1);
           const prevEnd = new Date(currentYear - 1, 11, 31);
           
+          comparisonConfig = {
+            type: 'monthly',
+            title: 'Yıllık Kümülatif Karşılaştırma',
+            subtitle: 'Bu Yıl vs Geçen Yıl',
+            currentLabel: 'Bu Yıl',
+            previousLabel: 'Geçen Yıl'
+          };
+
           const prevTransactions = await service.getTransactions(
               useBudget,
               useAccount,
@@ -346,7 +366,8 @@ const App: React.FC = () => {
         endDate: useEnd,
         categories: sortedCategories,
         comparisonData: comparisonData.length > 0 ? comparisonData : undefined,
-        comparisonType
+        comparisonConfig: comparisonConfig,
+        comparisonType: comparisonConfig?.type || 'daily'
       });
       
       setStep(3);
@@ -409,7 +430,7 @@ const App: React.FC = () => {
     await fetchAccounts(service, budgetId);
   };
 
-  const handleDatePreset = (preset: 'custom' | 'thisMonth' | 'thisYear' | 'lastYear') => {
+  const handleDatePreset = (preset: 'custom' | 'thisMonth' | 'prevMonth' | 'thisYear' | 'lastYear') => {
       const now = new Date();
       let s = startDate;
       let e = endDate;
@@ -424,6 +445,11 @@ const App: React.FC = () => {
       if (preset === 'thisMonth') {
           const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
           const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+          s = toLocalDateString(firstDay);
+          e = toLocalDateString(lastDay);
+      } else if (preset === 'prevMonth') {
+          const firstDay = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+          const lastDay = new Date(now.getFullYear(), now.getMonth(), 0);
           s = toLocalDateString(firstDay);
           e = toLocalDateString(lastDay);
       } else if (preset === 'thisYear') {
@@ -629,10 +655,11 @@ const App: React.FC = () => {
                         ))}
                      </div>
 
-                     {/* Date Presets */}
-                     <div className="grid grid-cols-4 gap-2">
+                     {/* Date Presets - Updated to 5 Columns */}
+                     <div className="grid grid-cols-5 gap-2">
                         {[
                           { id: 'custom', icon: SlidersHorizontal, label: 'Özel', sub: 'Tarih' },
+                          { id: 'prevMonth', icon: CalendarMinus, label: 'Geçen', sub: 'Ay' },
                           { id: 'thisMonth', icon: CalendarDays, label: 'Bu', sub: 'Ay' },
                           { id: 'thisYear', icon: CalendarRange, label: 'Bu', sub: 'Yıl' },
                           { id: 'lastYear', icon: History, label: 'Son', sub: '1 Yıl' }
@@ -708,9 +735,10 @@ const App: React.FC = () => {
             </div>
 
             {/* Comparison Chart */}
-            {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
+            {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
                 <MonthComparisonChart 
                     data={reportData.comparisonData} 
+                    config={reportData.comparisonConfig}
                     type={reportData.comparisonType || 'daily'}
                 />
             )}
@@ -721,7 +749,7 @@ const App: React.FC = () => {
             </div>
 
             {/* AI Chatbot */}
-            <Chatbot reportData={reportData} />
+            <Chatbot reportData={reportData} activeFilterLabel={FLAGS.find(f => f.value === selectedFlag)?.label} />
 
             {/* Category List */}
             <div className="space-y-4 pb-12">

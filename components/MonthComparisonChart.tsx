@@ -1,14 +1,15 @@
 import React from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { ComparisonDataPoint } from '../types';
+import { ComparisonDataPoint, ComparisonConfig } from '../types';
 import { formatCurrency } from '../utils';
 
 interface MonthComparisonChartProps {
   data: ComparisonDataPoint[];
-  type: 'daily' | 'monthly';
+  config?: ComparisonConfig;
+  type?: 'daily' | 'monthly'; // Fallback
 }
 
-export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data, type }) => {
+export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data, config, type }) => {
   const lastPoint = data[data.length - 1];
   const currentTotal = lastPoint ? lastPoint.current : 0;
   const prevTotal = lastPoint ? lastPoint.previous : 0;
@@ -17,8 +18,12 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
   const isLess = diff < 0;
   const diffAmount = Math.abs(diff);
 
-  const title = type === 'daily' ? 'Aylık Kümülatif Karşılaştırma' : 'Yıllık Kümülatif Karşılaştırma';
-  const subtitle = type === 'daily' ? 'Bu Ay vs Geçen Ay' : 'Bu Yıl vs Geçen Yıl';
+  // Determine texts from config or fallback to type-based defaults
+  const chartType = config?.type || type || 'daily';
+  const title = config?.title || (chartType === 'daily' ? 'Aylık Kümülatif Karşılaştırma' : 'Yıllık Kümülatif Karşılaştırma');
+  const subtitle = config?.subtitle || (chartType === 'daily' ? 'Bu Ay vs Geçen Ay' : 'Bu Yıl vs Geçen Yıl');
+  const currentLabel = config?.currentLabel || (chartType === 'daily' ? 'Bu Ay' : 'Bu Yıl');
+  const previousLabel = config?.previousLabel || (chartType === 'daily' ? 'Geçen Ay' : 'Geçen Yıl');
 
   return (
     <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 mb-4 relative overflow-hidden">
@@ -55,7 +60,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
                 axisLine={false} 
                 tickLine={false} 
                 tick={{ fontSize: 10, fill: '#888' }} 
-                interval={type === 'daily' ? 4 : 0} 
+                interval={chartType === 'daily' ? 4 : 0} 
             />
             <YAxis 
                 axisLine={false} 
@@ -81,7 +86,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
             <Area 
                 type="monotone" 
                 dataKey="previous" 
-                name={type === 'daily' ? "Geçen Ay" : "Geçen Yıl"}
+                name={previousLabel}
                 stroke="#6b7280" 
                 strokeWidth={2}
                 strokeDasharray="4 4" 
@@ -94,7 +99,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
             <Area 
                 type="monotone" 
                 dataKey="current" 
-                name={type === 'daily' ? "Bu Ay" : "Bu Yıl"}
+                name={currentLabel}
                 stroke="#10B981" 
                 strokeWidth={3}
                 fillOpacity={1} 
@@ -110,11 +115,11 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
       <div className="flex justify-center space-x-6 mt-2 text-[10px] font-semibold text-slate-500 dark:text-zinc-500">
         <div className="flex items-center">
             <span className="w-2.5 h-2.5 rounded-full bg-slate-500 dark:bg-slate-600 mr-1.5 opacity-50"></span>
-            {type === 'daily' ? 'Geçen Ay (Kümülatif)' : 'Geçen Yıl (Kümülatif)'}
+            {previousLabel} (Kümülatif)
         </div>
         <div className="flex items-center">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1.5 shadow-sm shadow-emerald-500/50"></span>
-            {type === 'daily' ? 'Bu Ay (Kümülatif)' : 'Bu Yıl (Kümülatif)'}
+            {currentLabel} (Kümülatif)
         </div>
       </div>
     </div>
