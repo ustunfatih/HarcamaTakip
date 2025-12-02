@@ -4,7 +4,6 @@ import { YNABBudgetSummary, YNABAccount, ReportData, CategorySpending, YNABTrans
 import { CategoryCard } from './components/CategoryCard';
 import { PieChartSection } from './components/PieChartSection';
 import { MonthComparisonChart } from './components/MonthComparisonChart';
-import { Chatbot } from './components/Chatbot';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
 import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus } from 'lucide-react';
 
@@ -747,9 +746,6 @@ const App: React.FC = () => {
             <div>
                <PieChartSection categories={reportData.categories} />
             </div>
-
-            {/* AI Chatbot */}
-            <Chatbot reportData={reportData} activeFilterLabel={FLAGS.find(f => f.value === selectedFlag)?.label} />
 
             {/* Category List */}
             <div className="space-y-4 pb-12">
