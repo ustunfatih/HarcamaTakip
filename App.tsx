@@ -4,6 +4,7 @@ import { YNABBudgetSummary, YNABAccount, ReportData, CategorySpending, YNABTrans
 import { CategoryCard } from './components/CategoryCard';
 import { PieChartSection } from './components/PieChartSection';
 import { MonthComparisonChart } from './components/MonthComparisonChart';
+import { QuickStatsCards } from './components/QuickStatsCards';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
 import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus } from 'lucide-react';
 
@@ -723,7 +724,7 @@ const App: React.FC = () => {
                         {formatCurrency(reportData.totalSpent)}
                     </div>
                 </div>
-                
+
                 <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 flex flex-col justify-center relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-16 h-16 bg-purple-400/10 dark:bg-purple-500/10 rounded-full blur-xl -mr-8 -mt-8"></div>
                     <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-1">Tarih Aralığı</div>
@@ -732,6 +733,9 @@ const App: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Quick Stats Cards */}
+            <QuickStatsCards reportData={reportData} />
 
             {/* Comparison Chart */}
             {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
