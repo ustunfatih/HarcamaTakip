@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { ComparisonDataPoint, ComparisonConfig } from '../types';
 import { formatCurrency } from '../utils';
@@ -18,31 +18,22 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
   const previousLabel = config?.previousLabel || (chartType === 'daily' ? 'Geçen Ay' : 'Geçen Yıl');
 
   // Logic to calculate difference correctly based on context
-  // If we are looking at 'This Month' (daily), we should only compare up to TODAY's date
-  // to avoid showing massive false savings at the start of a month.
   let currentTotal = 0;
   let prevTotal = 0;
 
   if (chartType === 'daily' && currentLabel === 'Bu Ay') {
-    // Find the index corresponding to today's day number
     const todayDay = new Date().getDate();
-    
     const todayData = data.find(d => d.index === todayDay);
     
-    // If we found today's data, use it. Otherwise (e.g., today is 31st but Feb has 28), use last available.
     if (todayData) {
         currentTotal = todayData.current;
         prevTotal = todayData.previous;
     } else {
-        // Fallback to last point if something is off
         const last = data[data.length - 1];
         currentTotal = last?.current || 0;
         prevTotal = last?.previous || 0;
     }
   } else {
-    // For 'Prev Month', 'This Year', etc., we usually compare the total totals
-    // OR if 'This Year', we might also want to compare 'Month to Date'.
-    // For simplicity, let's use the last available data point which contains the cumulative total.
     const lastPoint = data[data.length - 1];
     currentTotal = lastPoint ? lastPoint.current : 0;
     prevTotal = lastPoint ? lastPoint.previous : 0;
@@ -52,24 +43,32 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
   const isLess = diff < 0;
   const diffAmount = Math.abs(diff);
 
+  // Filter data for rendering: 
+  // If "This Month", truncate future dates for the 'current' line so it stops at today.
+  const chartData = useMemo(() => {
+     if (chartType === 'daily' && currentLabel === 'Bu Ay') {
+         const today = new Date().getDate();
+         return data.map(d => ({
+             ...d,
+             // Set current to null if the day is in the future relative to today
+             current: d.index > today ? null : d.current
+         }));
+     }
+     return data;
+  }, [data, chartType, currentLabel]);
+
   // Custom Dot Renderer for Today's Marker
   const renderTodayMarker = (props: any) => {
     const { cx, cy, payload } = props;
     const today = new Date().getDate();
 
-    // Only render the marker if:
-    // 1. It is a daily chart (monthly view)
-    // 2. We are looking at "Bu Ay" (This Month)
-    // 3. The data point index matches today's day number
     if (chartType === 'daily' && currentLabel === 'Bu Ay' && payload.index === today) {
        return (
          <g key="today-marker">
-            {/* Pulsing Ring Animation */}
             <circle cx={cx} cy={cy} r={8} fill="#10B981" fillOpacity="0.3">
                  <animate attributeName="r" from="4" to="12" dur="2s" repeatCount="indefinite" />
                  <animate attributeName="opacity" from="0.6" to="0" dur="2s" repeatCount="indefinite" />
             </circle>
-            {/* Solid Center Dot */}
             <circle cx={cx} cy={cy} r={3.5} fill="#ffffff" stroke="#10B981" strokeWidth={2} />
          </g>
        );
@@ -99,11 +98,11 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
 
       <div className="h-48 w-full relative z-10">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
+          <AreaChart data={chartData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="colorCurrent" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="#10B981" stopOpacity={0.4}/>
-                <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
+                <stop offset="95%" stopColor="#10B981" stopOpacity={0.05}/>
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.1} />
@@ -130,7 +129,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
                     boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.3)'
                 }}
                 itemStyle={{ color: '#fff' }}
-                formatter={(value: number) => formatCurrency(value)}
+                formatter={(value: number) => value !== null ? formatCurrency(value) : ''}
                 labelStyle={{ fontWeight: 'bold', color: '#ccc', marginBottom: '0.25rem' }}
             />
             
@@ -159,6 +158,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
                 activeDot={{ r: 6, strokeWidth: 0 }}
                 dot={renderTodayMarker}
                 animationDuration={1500}
+                connectNulls={false}
             />
           </AreaChart>
         </ResponsiveContainer>
