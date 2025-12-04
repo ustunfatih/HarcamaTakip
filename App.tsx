@@ -6,8 +6,11 @@ import { PieChartSection } from './components/PieChartSection';
 import { MonthComparisonChart } from './components/MonthComparisonChart';
 import { QuickStatsCards } from './components/QuickStatsCards';
 import { ExperimentalCharts } from './components/ExperimentalCharts';
+import { DashboardCustomization, DashboardSettings, DEFAULT_SETTINGS } from './components/DashboardCustomization';
+import { TransactionModal } from './components/TransactionModal';
+import { SpendingAlerts } from './components/SpendingAlerts';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
-import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical } from 'lucide-react';
+import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical, Settings } from 'lucide-react';
 
 // Default token provided by user
 const DEFAULT_TOKEN = 'g7lIv1H9ZuRqnpHGVgGWkblg4HPMCugg-89lZ_RvRnE';
@@ -140,6 +143,42 @@ const App: React.FC = () => {
 
   const [reportData, setReportData] = useState<ReportData | null>(null);
   const [activeTab, setActiveTab] = useState<'main' | 'experimental'>('main');
+
+  // Dashboard customization state
+  const [showCustomization, setShowCustomization] = useState(false);
+  const [dashboardSettings, setDashboardSettings] = useState<DashboardSettings>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('dashboardSettings');
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch {
+          return DEFAULT_SETTINGS;
+        }
+      }
+    }
+    return DEFAULT_SETTINGS;
+  });
+
+  // Transaction modal state
+  const [modalData, setModalData] = useState<{
+    isOpen: boolean;
+    title: string;
+    subtitle?: string;
+    transactions: YNABTransaction[];
+    category?: CategorySpending;
+    type: 'category' | 'merchant' | 'day' | 'general';
+  }>({
+    isOpen: false,
+    title: '',
+    transactions: [],
+    type: 'general',
+  });
+
+  // Save dashboard settings to localStorage
+  useEffect(() => {
+    localStorage.setItem('dashboardSettings', JSON.stringify(dashboardSettings));
+  }, [dashboardSettings]);
 
   useEffect(() => {
     const getSharedData = () => {
@@ -476,6 +515,70 @@ const App: React.FC = () => {
       generateReport(startDate, endDate, newFlagValue);
   };
 
+  // Handler for category clicks (from pie chart)
+  const handleCategoryClick = (category: CategorySpending) => {
+    setModalData({
+      isOpen: true,
+      title: category.categoryName,
+      subtitle: `${category.transactions.length} işlem • ${formatCurrency(category.totalAmount)}`,
+      transactions: category.transactions,
+      category: category,
+      type: 'category',
+    });
+  };
+
+  // Handler for alert clicks
+  const handleAlertClick = (alertType: string, data: any) => {
+    if (!data) return;
+
+    switch (data.type) {
+      case 'large':
+        setModalData({
+          isOpen: true,
+          title: 'Büyük İşlemler',
+          subtitle: `${data.transactions.length} işlem tespit edildi`,
+          transactions: data.transactions,
+          type: 'general',
+        });
+        break;
+      case 'category':
+        if (data.category) {
+          handleCategoryClick(data.category);
+        }
+        break;
+      case 'recurring':
+        // Show first recurring merchant's transactions
+        if (data.recurring?.[0]?.transactions) {
+          setModalData({
+            isOpen: true,
+            title: 'Düzenli Harcamalar',
+            subtitle: data.recurring.map((r: any) => r.name).join(', '),
+            transactions: data.recurring.flatMap((r: any) => r.transactions),
+            type: 'merchant',
+          });
+        }
+        break;
+      case 'newMerchant':
+        if (data.merchants) {
+          setModalData({
+            isOpen: true,
+            title: 'Yeni Satıcılar',
+            subtitle: `${data.merchants.length} yeni satıcıda harcama`,
+            transactions: data.merchants.map((m: any) => m.transaction),
+            type: 'merchant',
+          });
+        }
+        break;
+      default:
+        break;
+    }
+  };
+
+  // Close modal
+  const closeModal = () => {
+    setModalData(prev => ({ ...prev, isOpen: false }));
+  };
+
   const renderTokenInput = () => (
     <div className="max-w-md mx-auto mt-20 p-8 bg-white/70 dark:bg-black/40 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/40 dark:border-white/10">
       <div className="flex flex-col items-center mb-6">
@@ -627,13 +730,22 @@ const App: React.FC = () => {
                         </div>
                     )}
                     
-                    <button 
-                        onClick={toggleTheme}
-                        className="p-2 bg-white/50 dark:bg-zinc-900/50 rounded-full text-slate-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-800 transition-colors border border-black/5 dark:border-white/10 shadow-sm"
-                        title="Temayı Değiştir"
-                    >
-                        {getThemeIcon()}
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                          onClick={() => setShowCustomization(true)}
+                          className="p-2 bg-white/50 dark:bg-zinc-900/50 rounded-full text-slate-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-800 transition-colors border border-black/5 dark:border-white/10 shadow-sm"
+                          title="Dashboard Ayarları"
+                      >
+                          <Settings className="w-5 h-5" />
+                      </button>
+                      <button
+                          onClick={toggleTheme}
+                          className="p-2 bg-white/50 dark:bg-zinc-900/50 rounded-full text-slate-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-800 transition-colors border border-black/5 dark:border-white/10 shadow-sm"
+                          title="Temayı Değiştir"
+                      >
+                          {getThemeIcon()}
+                      </button>
+                    </div>
                 </div>
 
                 {/* Tab Navigation */}
@@ -750,6 +862,14 @@ const App: React.FC = () => {
             {/* MAIN REPORT TAB */}
             {activeTab === 'main' && (
               <>
+                {/* Spending Alerts */}
+                {dashboardSettings.showAlerts && (
+                  <SpendingAlerts
+                    reportData={reportData}
+                    onAlertClick={handleAlertClick}
+                  />
+                )}
+
                 {/* Top Row: Total & Date Range - True Black Compatible */}
                 <div className="grid grid-cols-2 gap-4 mb-4">
                     <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 flex flex-col justify-center relative overflow-hidden group">
@@ -770,10 +890,12 @@ const App: React.FC = () => {
                 </div>
 
                 {/* Quick Stats Cards */}
-                <QuickStatsCards reportData={reportData} />
+                {dashboardSettings.showQuickStats && (
+                  <QuickStatsCards reportData={reportData} />
+                )}
 
                 {/* Comparison Chart */}
-                {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
+                {dashboardSettings.showComparison && (selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
                     <MonthComparisonChart
                         data={reportData.comparisonData}
                         config={reportData.comparisonConfig}
@@ -782,20 +904,27 @@ const App: React.FC = () => {
                 )}
 
                 {/* Pie Chart Section */}
-                <div>
-                   <PieChartSection categories={reportData.categories} />
-                </div>
+                {dashboardSettings.showPieChart && (
+                  <div>
+                     <PieChartSection
+                       categories={reportData.categories}
+                       onCategoryClick={handleCategoryClick}
+                     />
+                  </div>
+                )}
 
                 {/* Category List */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 pb-12">
-                    {reportData.categories.map((cat, index) => (
-                        <CategoryCard
-                            key={cat.categoryId}
-                            category={cat}
-                            gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]}
-                        />
-                    ))}
-                </div>
+                {dashboardSettings.showCategories && (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 pb-12">
+                      {reportData.categories.map((cat, index) => (
+                          <CategoryCard
+                              key={cat.categoryId}
+                              category={cat}
+                              gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]}
+                          />
+                      ))}
+                  </div>
+                )}
               </>
             )}
 
@@ -808,6 +937,25 @@ const App: React.FC = () => {
                 YNAB Verileriyle Oluşturulmuştur
             </div>
         </div>
+
+        {/* Dashboard Customization Modal */}
+        <DashboardCustomization
+          isOpen={showCustomization}
+          onClose={() => setShowCustomization(false)}
+          settings={dashboardSettings}
+          onSettingsChange={setDashboardSettings}
+        />
+
+        {/* Transaction Detail Modal */}
+        <TransactionModal
+          isOpen={modalData.isOpen}
+          onClose={closeModal}
+          title={modalData.title}
+          subtitle={modalData.subtitle}
+          transactions={modalData.transactions}
+          category={modalData.category}
+          type={modalData.type}
+        />
       </div>
     );
   };
