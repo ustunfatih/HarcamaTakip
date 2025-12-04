@@ -57,7 +57,7 @@ type Theme = 'light' | 'dark';
 
 // Skeleton Component for Loading State
 const SkeletonReport = () => (
-  <div className="w-full max-w-[480px] mt-4 px-4 sm:px-0 animate-pulse mx-auto">
+  <div className="w-full max-w-[480px] lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl mt-4 px-4 sm:px-0 animate-pulse mx-auto">
     <div className="grid grid-cols-2 gap-4 mb-4">
       <div className="h-28 bg-white/40 dark:bg-zinc-900/50 rounded-2xl border border-white/20 dark:border-white/5"></div>
       <div className="h-28 bg-white/40 dark:bg-zinc-900/50 rounded-2xl border border-white/20 dark:border-white/5"></div>
@@ -584,7 +584,7 @@ const App: React.FC = () => {
         return (
             <div className="min-h-screen flex flex-col items-center pb-12">
                  <div className="sticky top-0 z-30 w-full flex flex-col items-center bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-white/50 dark:border-white/10 shadow-sm transition-all pb-3 pt-[calc(1rem+env(safe-area-inset-top))] px-4 sm:px-0">
-                    <div className="w-full max-w-[480px] mx-auto">
+                    <div className="w-full max-w-[480px] lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl mx-auto">
                          <div className="w-full mb-3 flex justify-between items-center gap-3">
                              <div className="w-20 h-5 bg-gray-200 dark:bg-zinc-800 rounded animate-pulse"></div>
                              <div className="w-8 h-8 bg-gray-200 dark:bg-zinc-800 rounded-full animate-pulse"></div>
@@ -607,7 +607,7 @@ const App: React.FC = () => {
         
         {/* STICKY HEADER - TRUE BLACK GLASS EFFECT */}
         <div className="sticky top-0 z-30 w-full flex flex-col items-center bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-white/50 dark:border-white/10 shadow-sm transition-all pb-3 pt-[calc(1rem+env(safe-area-inset-top))] px-4 sm:px-0">
-            <div className="w-full max-w-[480px] mx-auto">
+            <div className="w-full max-w-[480px] lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl mx-auto">
                 
                 {/* Toolbar - Separate row for Actions */}
                 <div className="w-full mb-4 flex justify-between items-center">
@@ -637,26 +637,28 @@ const App: React.FC = () => {
                 {/* Quick Filters Section */}
                 {!isSharedView && (
                   <div className="space-y-3">
-                     
-                     {/* Flag Selector */}
-                     <div className="bg-white/40 dark:bg-zinc-900/60 p-1.5 rounded-xl shadow-sm border border-white/60 dark:border-white/5 flex space-x-2 backdrop-blur-md">
-                        {FLAGS.map(flag => (
-                            <button
-                               key={flag.value}
-                               onClick={() => handleFlagChange(flag.value)}
-                               className={`flex-1 py-2 px-1 rounded-lg text-sm font-semibold transition-all ${
-                                   selectedFlag === flag.value 
-                                   ? flag.activeClass
-                                   : flag.inactiveClass
-                               }`}
-                            >
-                               {flag.label}
-                            </button>
-                        ))}
-                     </div>
 
-                     {/* Date Presets - Updated to 5 Columns */}
-                     <div className="grid grid-cols-5 gap-2">
+                     {/* Responsive filter row: stack on mobile, side by side on desktop */}
+                     <div className="flex flex-col lg:flex-row lg:gap-4">
+                       {/* Flag Selector */}
+                       <div className="bg-white/40 dark:bg-zinc-900/60 p-1.5 rounded-xl shadow-sm border border-white/60 dark:border-white/5 flex space-x-2 backdrop-blur-md mb-3 lg:mb-0 lg:flex-shrink-0">
+                          {FLAGS.map(flag => (
+                              <button
+                                 key={flag.value}
+                                 onClick={() => handleFlagChange(flag.value)}
+                                 className={`flex-1 lg:px-4 py-2 px-1 rounded-lg text-sm font-semibold transition-all ${
+                                     selectedFlag === flag.value
+                                     ? flag.activeClass
+                                     : flag.inactiveClass
+                                 }`}
+                              >
+                                 {flag.label}
+                              </button>
+                          ))}
+                       </div>
+
+                       {/* Date Presets - Updated to 5 Columns */}
+                       <div className="grid grid-cols-5 gap-2 flex-1">
                         {[
                           { id: 'custom', icon: SlidersHorizontal, label: 'Özel', sub: 'Tarih' },
                           { id: 'prevMonth', icon: CalendarMinus, label: 'Geçen', sub: 'Ay' },
@@ -681,6 +683,7 @@ const App: React.FC = () => {
                              </button>
                            );
                         })}
+                       </div>
                      </div>
 
                      {/* Collapsible Custom Date Input */}
@@ -707,7 +710,7 @@ const App: React.FC = () => {
         </div>
 
         {/* SCROLLABLE REPORT CONTENT */}
-        <div className="report-container w-full max-w-[480px] p-2 sm:p-0 mt-4 px-4 sm:px-0 safe-area-bottom mx-auto">
+        <div className="report-container w-full max-w-[480px] lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl p-2 sm:p-0 mt-4 px-4 sm:px-0 safe-area-bottom mx-auto">
             
             {error && (
               <div className="mb-4 p-4 bg-red-100/80 dark:bg-red-900/20 border border-red-200/50 dark:border-red-900/50 backdrop-blur-sm text-red-700 dark:text-red-400 rounded-2xl text-sm flex items-center shadow-sm">
@@ -752,10 +755,10 @@ const App: React.FC = () => {
             </div>
 
             {/* Category List */}
-            <div className="space-y-4 pb-12">
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 pb-12">
                 {reportData.categories.map((cat, index) => (
-                    <CategoryCard 
-                        key={cat.categoryId} 
+                    <CategoryCard
+                        key={cat.categoryId}
                         category={cat}
                         gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]}
                     />

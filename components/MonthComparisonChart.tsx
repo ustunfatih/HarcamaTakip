@@ -96,7 +96,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
         </div>
       </div>
 
-      <div className="h-48 w-full relative z-10">
+      <div className="h-48 lg:h-64 w-full relative z-10">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
             <defs>

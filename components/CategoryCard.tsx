@@ -81,8 +81,8 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, gradientCl
   const patternItems = useMemo(() => Array.from({ length: 250 }), []);
 
   return (
-    <div 
-      className={`${gradientClass} rounded-2xl p-6 text-white shadow-lg transition-all duration-300 cursor-pointer mb-4 relative overflow-hidden group hover:scale-[1.01] hover:shadow-xl ring-1 ring-white/10`}
+    <div
+      className={`${gradientClass} rounded-2xl p-6 text-white shadow-lg transition-all duration-300 cursor-pointer relative overflow-hidden group hover:scale-[1.01] hover:shadow-xl ring-1 ring-white/10 h-fit`}
       onClick={() => setIsExpanded(!isExpanded)}
     >
       {/* Background Pattern Container */}

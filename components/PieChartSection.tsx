@@ -54,10 +54,10 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
       
       <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-4 relative z-10">Kategori Dağılımı</div>
       
-      {/* Force column layout for better spacing */}
-      <div className="flex flex-col items-center relative z-10">
+      {/* Responsive layout: column on mobile, row on desktop */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-center lg:gap-12 items-center relative z-10">
         {/* Chart */}
-        <div className="w-48 h-48 sm:w-56 sm:h-56 flex-shrink-0 mb-6 drop-shadow-xl">
+        <div className="w-48 h-48 sm:w-56 sm:h-56 lg:w-72 lg:h-72 flex-shrink-0 mb-6 lg:mb-0 drop-shadow-xl">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -82,7 +82,7 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) 
         </div>
 
         {/* Legend */}
-        <div className="flex-1 w-full">
+        <div className="flex-1 w-full lg:max-w-md">
            <ul className="space-y-2">
              {chartData.map((entry, index) => (
                <li key={index} className="flex justify-between items-center py-2 border-b border-black/5 dark:border-white/5 last:border-0 text-sm sm:text-base group hover:bg-white/30 dark:hover:bg-white/5 rounded-lg px-2 transition-colors">
