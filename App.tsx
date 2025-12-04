@@ -5,8 +5,9 @@ import { CategoryCard } from './components/CategoryCard';
 import { PieChartSection } from './components/PieChartSection';
 import { MonthComparisonChart } from './components/MonthComparisonChart';
 import { QuickStatsCards } from './components/QuickStatsCards';
+import { ExperimentalCharts } from './components/ExperimentalCharts';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
-import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus } from 'lucide-react';
+import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical } from 'lucide-react';
 
 // Default token provided by user
 const DEFAULT_TOKEN = 'g7lIv1H9ZuRqnpHGVgGWkblg4HPMCugg-89lZ_RvRnE';
@@ -138,6 +139,7 @@ const App: React.FC = () => {
   const [selectedDatePreset, setSelectedDatePreset] = useState<string>('thisMonth');
 
   const [reportData, setReportData] = useState<ReportData | null>(null);
+  const [activeTab, setActiveTab] = useState<'main' | 'experimental'>('main');
 
   useEffect(() => {
     const getSharedData = () => {
@@ -634,6 +636,33 @@ const App: React.FC = () => {
                     </button>
                 </div>
 
+                {/* Tab Navigation */}
+                <div className="flex gap-2 mb-3">
+                  <button
+                    onClick={() => setActiveTab('main')}
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                      activeTab === 'main'
+                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30'
+                        : 'bg-white/50 dark:bg-zinc-900/50 text-slate-600 dark:text-zinc-400 hover:bg-white dark:hover:bg-zinc-800 border border-white/50 dark:border-white/5'
+                    }`}
+                  >
+                    <BarChart3 className="w-4 h-4" />
+                    Ana Rapor
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('experimental')}
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                      activeTab === 'experimental'
+                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/30'
+                        : 'bg-white/50 dark:bg-zinc-900/50 text-slate-600 dark:text-zinc-400 hover:bg-white dark:hover:bg-zinc-800 border border-white/50 dark:border-white/5'
+                    }`}
+                  >
+                    <FlaskConical className="w-4 h-4" />
+                    Deneysel
+                    <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded-full">YENİ</span>
+                  </button>
+                </div>
+
                 {/* Quick Filters Section */}
                 {!isSharedView && (
                   <div className="space-y-3">
@@ -711,59 +740,69 @@ const App: React.FC = () => {
 
         {/* SCROLLABLE REPORT CONTENT */}
         <div className="report-container w-full max-w-[480px] lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl p-2 sm:p-0 mt-4 px-4 sm:px-0 safe-area-bottom mx-auto">
-            
+
             {error && (
               <div className="mb-4 p-4 bg-red-100/80 dark:bg-red-900/20 border border-red-200/50 dark:border-red-900/50 backdrop-blur-sm text-red-700 dark:text-red-400 rounded-2xl text-sm flex items-center shadow-sm">
                   <AlertCircle className="w-4 h-4 mr-2 flex-shrink-0"/> {error}
               </div>
             )}
-            
-            {/* Top Row: Total & Date Range - True Black Compatible */}
-            <div className="grid grid-cols-2 gap-4 mb-4">
-                <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 flex flex-col justify-center relative overflow-hidden group">
-                    <div className="absolute top-0 right-0 w-16 h-16 bg-blue-400/10 dark:bg-blue-500/10 rounded-full blur-xl -mr-8 -mt-8"></div>
-                    <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-1">Toplam Harcama</div>
-                    <div className="text-2xl sm:text-3xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-zinc-400">
-                        {formatCurrency(reportData.totalSpent)}
+
+            {/* MAIN REPORT TAB */}
+            {activeTab === 'main' && (
+              <>
+                {/* Top Row: Total & Date Range - True Black Compatible */}
+                <div className="grid grid-cols-2 gap-4 mb-4">
+                    <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 flex flex-col justify-center relative overflow-hidden group">
+                        <div className="absolute top-0 right-0 w-16 h-16 bg-blue-400/10 dark:bg-blue-500/10 rounded-full blur-xl -mr-8 -mt-8"></div>
+                        <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-1">Toplam Harcama</div>
+                        <div className="text-2xl sm:text-3xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-zinc-400">
+                            {formatCurrency(reportData.totalSpent)}
+                        </div>
+                    </div>
+
+                    <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 flex flex-col justify-center relative overflow-hidden">
+                        <div className="absolute top-0 right-0 w-16 h-16 bg-purple-400/10 dark:bg-purple-500/10 rounded-full blur-xl -mr-8 -mt-8"></div>
+                        <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-1">Tarih Aralığı</div>
+                        <div className="text-lg font-bold tracking-tight leading-snug">
+                            {formatDateRange(reportData.startDate, reportData.endDate)}
+                        </div>
                     </div>
                 </div>
 
-                <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 flex flex-col justify-center relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-16 h-16 bg-purple-400/10 dark:bg-purple-500/10 rounded-full blur-xl -mr-8 -mt-8"></div>
-                    <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-1">Tarih Aralığı</div>
-                    <div className="text-lg font-bold tracking-tight leading-snug">
-                        {formatDateRange(reportData.startDate, reportData.endDate)}
-                    </div>
+                {/* Quick Stats Cards */}
+                <QuickStatsCards reportData={reportData} />
+
+                {/* Comparison Chart */}
+                {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
+                    <MonthComparisonChart
+                        data={reportData.comparisonData}
+                        config={reportData.comparisonConfig}
+                        type={reportData.comparisonType || 'daily'}
+                    />
+                )}
+
+                {/* Pie Chart Section */}
+                <div>
+                   <PieChartSection categories={reportData.categories} />
                 </div>
-            </div>
 
-            {/* Quick Stats Cards */}
-            <QuickStatsCards reportData={reportData} />
-
-            {/* Comparison Chart */}
-            {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
-                <MonthComparisonChart 
-                    data={reportData.comparisonData} 
-                    config={reportData.comparisonConfig}
-                    type={reportData.comparisonType || 'daily'}
-                />
+                {/* Category List */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 pb-12">
+                    {reportData.categories.map((cat, index) => (
+                        <CategoryCard
+                            key={cat.categoryId}
+                            category={cat}
+                            gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]}
+                        />
+                    ))}
+                </div>
+              </>
             )}
 
-            {/* Pie Chart Section */}
-            <div>
-               <PieChartSection categories={reportData.categories} />
-            </div>
-
-            {/* Category List */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 pb-12">
-                {reportData.categories.map((cat, index) => (
-                    <CategoryCard
-                        key={cat.categoryId}
-                        category={cat}
-                        gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]}
-                    />
-                ))}
-            </div>
+            {/* EXPERIMENTAL CHARTS TAB */}
+            {activeTab === 'experimental' && (
+              <ExperimentalCharts reportData={reportData} />
+            )}
 
             <div className="mt-8 mb-4 text-gray-400 dark:text-zinc-600 text-[10px] font-medium tracking-widest text-center uppercase opacity-60">
                 YNAB Verileriyle Oluşturulmuştur
