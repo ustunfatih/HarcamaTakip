@@ -9,6 +9,9 @@ import { ExperimentalCharts } from './components/ExperimentalCharts';
 import { DashboardCustomization, DashboardSettings, DEFAULT_SETTINGS } from './components/DashboardCustomization';
 import { TransactionModal } from './components/TransactionModal';
 import { SpendingAlerts } from './components/SpendingAlerts';
+import { AnimatedCounter } from './components/AnimatedCounter';
+import { RadialBudgetGauge } from './components/RadialBudgetGauge';
+import { DayOfWeekChart } from './components/DayOfWeekChart';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
 import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical, Settings, ChevronLeft } from 'lucide-react';
 
@@ -949,7 +952,11 @@ const App: React.FC = () => {
                         <div className="absolute top-0 right-0 w-20 h-20 bg-[#007AFF]/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
                         <div className="text-[12px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase tracking-wider mb-2">Toplam Harcama</div>
                         <div className="text-[28px] font-bold text-[#1D1D1F] dark:text-white tracking-tight leading-none">
-                            {formatCurrency(reportData.totalSpent)}
+                            <AnimatedCounter
+                              value={reportData.totalSpent}
+                              format="currency"
+                              duration={1200}
+                            />
                         </div>
                     </div>
 
@@ -967,6 +974,36 @@ const App: React.FC = () => {
                 {dashboardSettings.showQuickStats && (
                   <QuickStatsCards reportData={reportData} />
                 )}
+
+                {/* Radial Budget Gauge - Shows spending pace */}
+                {(() => {
+                  const startDate = new Date(reportData.startDate);
+                  const endDate = new Date(reportData.endDate);
+                  const today = new Date();
+                  const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+                  const daysElapsed = Math.min(
+                    Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)),
+                    totalDays
+                  );
+
+                  // Get comparison spending from comparison data if available
+                  const comparisonTotal = reportData.comparisonData
+                    ? reportData.comparisonData[reportData.comparisonData.length - 1]?.previous || 0
+                    : undefined;
+
+                  return (
+                    <RadialBudgetGauge
+                      currentSpending={reportData.totalSpent}
+                      comparisonSpending={comparisonTotal}
+                      daysElapsed={Math.max(1, daysElapsed)}
+                      totalDays={totalDays}
+                      comparisonLabel={reportData.comparisonConfig?.previousLabel || 'Geçen Dönem'}
+                    />
+                  );
+                })()}
+
+                {/* Day of Week Spending Pattern */}
+                <DayOfWeekChart reportData={reportData} />
 
                 {/* Comparison Chart */}
                 {dashboardSettings.showComparison && (selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
