@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { formatCurrency } from '../utils';
 import { ReportData, YNABTransaction } from '../types';
+import { SpendingHeatmapCalendar } from './SpendingHeatmapCalendar';
+import { ComparativeSpendingRings } from './ComparativeSpendingRings';
 
 interface ExperimentalChartsProps {
   reportData: ReportData;
@@ -318,6 +320,12 @@ export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportDa
           BETA
         </span>
       </div>
+
+      {/* NEW: Spending Heatmap Calendar - GitHub style */}
+      <SpendingHeatmapCalendar reportData={reportData} />
+
+      {/* NEW: Comparative Spending Rings - Apple Watch style */}
+      <ComparativeSpendingRings reportData={reportData} />
 
       {/* 1. TIME-BASED HEATMAP */}
       <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 shadow-xl shadow-slate-200/50 dark:shadow-black/50">
