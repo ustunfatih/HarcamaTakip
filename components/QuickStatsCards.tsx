@@ -3,9 +3,30 @@ import { TrendingDown, ShoppingCart, Calendar, BarChart3, Zap, Target } from 'lu
 import { formatCurrency } from '../utils';
 import { ReportData } from '../types';
 
+/**
+ * QuickStatsCards - iOS Design System
+ *
+ * Design principles applied:
+ * - Miller's Law: 6 stats chunked into digestible groups
+ * - Fitts's Law: Adequate touch targets for potential interactions
+ * - iOS Typography: 12px caption, 17px headline, 13px footnote
+ * - Liquid Glass: Translucent cards with subtle blur
+ * - 8pt Grid: Consistent spacing throughout
+ */
+
 interface QuickStatsCardsProps {
   reportData: ReportData;
 }
+
+// iOS Color Palette for stat cards
+const STAT_COLORS = [
+  { accent: '#34C759', bg: 'bg-[#34C759]/10 dark:bg-[#34C759]/20' }, // Green
+  { accent: '#FF9500', bg: 'bg-[#FF9500]/10 dark:bg-[#FF9500]/20' }, // Orange
+  { accent: '#007AFF', bg: 'bg-[#007AFF]/10 dark:bg-[#007AFF]/20' }, // Blue
+  { accent: '#5856D6', bg: 'bg-[#5856D6]/10 dark:bg-[#5856D6]/20' }, // Purple
+  { accent: '#AF52DE', bg: 'bg-[#AF52DE]/10 dark:bg-[#AF52DE]/20' }, // Magenta
+  { accent: '#FF9500', bg: 'bg-[#FF9500]/10 dark:bg-[#FF9500]/20' }, // Orange
+];
 
 export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) => {
   // Calculate stats
@@ -41,96 +62,86 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
       label: 'Günlük Ortalama',
       value: formatCurrency(dailyAverage),
       icon: TrendingDown,
-      gradient: 'from-emerald-500 via-teal-500 to-cyan-600',
-      iconBg: 'bg-emerald-500/20',
-      iconColor: 'text-emerald-600 dark:text-emerald-400',
-      detail: `${daysDiff} gün`,
-      glow: 'shadow-emerald-500/20'
+      color: STAT_COLORS[0],
+      detail: `${daysDiff} gün`
     },
     {
       label: 'En Büyük İşlem',
       value: formatCurrency(largestTransaction),
       icon: Zap,
-      gradient: 'from-orange-500 via-red-500 to-rose-600',
-      iconBg: 'bg-orange-500/20',
-      iconColor: 'text-orange-600 dark:text-orange-400',
-      detail: largestPayee.length > 15 ? largestPayee.substring(0, 15) + '...' : largestPayee,
-      glow: 'shadow-orange-500/20'
+      color: STAT_COLORS[1],
+      detail: largestPayee.length > 15 ? largestPayee.substring(0, 15) + '...' : largestPayee
     },
     {
       label: 'Ortalama İşlem',
       value: formatCurrency(avgTransactionSize),
       icon: BarChart3,
-      gradient: 'from-blue-500 via-indigo-500 to-purple-600',
-      iconBg: 'bg-blue-500/20',
-      iconColor: 'text-blue-600 dark:text-blue-400',
-      detail: `${transactionCount} işlem`,
-      glow: 'shadow-blue-500/20'
+      color: STAT_COLORS[2],
+      detail: `${transactionCount} işlem`
     },
     {
       label: 'En Aktif Kategori',
-      value: mostActiveCategory,
+      value: mostActiveCategory.length > 12 ? mostActiveCategory.substring(0, 12) + '...' : mostActiveCategory,
       icon: Target,
-      gradient: 'from-purple-500 via-fuchsia-500 to-pink-600',
-      iconBg: 'bg-purple-500/20',
-      iconColor: 'text-purple-600 dark:text-purple-400',
-      detail: `${categoryTransactionCounts[0]?.count || 0} işlem`,
-      glow: 'shadow-purple-500/20'
+      color: STAT_COLORS[3],
+      detail: `${categoryTransactionCounts[0]?.count || 0} işlem`
     },
     {
-      label: 'Harcama Yapılan Gün',
+      label: 'Aktif Günler',
       value: `${uniqueDays}/${daysDiff}`,
       icon: Calendar,
-      gradient: 'from-violet-500 via-purple-600 to-indigo-700',
-      iconBg: 'bg-violet-500/20',
-      iconColor: 'text-violet-600 dark:text-violet-400',
-      detail: `${Math.round((uniqueDays / daysDiff) * 100)}% aktif`,
-      glow: 'shadow-violet-500/20'
+      color: STAT_COLORS[4],
+      detail: `${Math.round((uniqueDays / daysDiff) * 100)}% aktif`
     },
     {
       label: 'Toplam İşlem',
       value: transactionCount.toString(),
       icon: ShoppingCart,
-      gradient: 'from-amber-500 via-orange-400 to-yellow-600',
-      iconBg: 'bg-amber-500/20',
-      iconColor: 'text-amber-600 dark:text-amber-400',
-      detail: `${(transactionCount / uniqueDays).toFixed(1)} işlem/gün`,
-      glow: 'shadow-amber-500/20'
+      color: STAT_COLORS[5],
+      detail: `${(transactionCount / uniqueDays).toFixed(1)} işlem/gün`
     }
   ];
 
   return (
     <div className="mb-6">
+      {/* Section Header - iOS Footnote Style */}
       <div className="flex items-center mb-3 px-1">
-        <BarChart3 className="w-4 h-4 text-slate-600 dark:text-zinc-400 mr-2" />
-        <h2 className="text-sm font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">
+        <BarChart3 className="w-4 h-4 text-[#6E6E73] dark:text-[#8E8E93] mr-2" />
+        <h2 className="text-[13px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase tracking-wider">
           Hızlı İstatistikler
         </h2>
       </div>
 
+      {/* Stats Grid - 8pt spacing, responsive layout */}
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
         {stats.map((stat, index) => (
           <div
             key={index}
-            className={`bg-white/70 dark:bg-zinc-900/60 backdrop-blur-xl border border-white/60 dark:border-white/5 rounded-2xl p-4 shadow-lg ${stat.glow} dark:shadow-black/40 transition-all duration-300 hover:scale-[1.02] hover:shadow-xl group relative overflow-hidden`}
+            className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-4 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] group relative overflow-hidden"
           >
-            {/* Animated gradient blob */}
-            <div className={`absolute -top-12 -right-12 w-24 h-24 bg-gradient-to-br ${stat.gradient} opacity-10 dark:opacity-20 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700`}></div>
+            {/* Subtle accent glow */}
+            <div
+              className="absolute -top-8 -right-8 w-20 h-20 rounded-full blur-2xl opacity-30 group-hover:opacity-50 transition-opacity duration-300"
+              style={{ backgroundColor: stat.color.accent }}
+            />
 
-            {/* Icon */}
-            <div className={`${stat.iconBg} w-10 h-10 rounded-xl flex items-center justify-center mb-3 backdrop-blur-sm relative z-10`}>
-              <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
+            {/* Icon - 40pt container following iOS guidelines */}
+            <div className={`${stat.color.bg} w-10 h-10 rounded-xl flex items-center justify-center mb-3 relative z-10`}>
+              <stat.icon className="w-5 h-5" style={{ color: stat.color.accent }} />
             </div>
 
-            {/* Content */}
+            {/* Content - iOS Typography Scale */}
             <div className="relative z-10">
-              <div className="text-[10px] font-bold uppercase tracking-wider opacity-60 mb-1 text-slate-600 dark:text-zinc-400">
+              {/* Caption - 12px */}
+              <div className="text-[12px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-1 uppercase tracking-wide">
                 {stat.label}
               </div>
-              <div className="text-lg font-black tracking-tight text-slate-900 dark:text-white mb-0.5 leading-none">
+              {/* Headline - 17px bold */}
+              <div className="text-[17px] font-bold text-[#1D1D1F] dark:text-white mb-0.5 leading-tight truncate">
                 {stat.value}
               </div>
-              <div className="text-[11px] font-medium text-slate-500 dark:text-zinc-500 truncate">
+              {/* Footnote - 13px */}
+              <div className="text-[13px] font-normal text-[#AEAEB2] dark:text-[#636366] truncate">
                 {stat.detail}
               </div>
             </div>

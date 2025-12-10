@@ -1,6 +1,17 @@
 import React from 'react';
 import { Settings, Eye, EyeOff, GripVertical, X, RotateCcw } from 'lucide-react';
 
+/**
+ * DashboardCustomization - iOS Design System
+ *
+ * Design principles applied:
+ * - iOS Settings Style: Toggle switches, grouped sections
+ * - Fitts's Law: 44pt minimum touch targets
+ * - Typography: iOS scale (13px caption, 15px body, 17px headline)
+ * - Liquid Glass: Translucent modal with backdrop blur
+ * - Gestalt Proximity: Related settings grouped together
+ */
+
 export interface DashboardSettings {
   showQuickStats: boolean;
   showComparison: boolean;
@@ -82,57 +93,68 @@ export const DashboardCustomization: React.FC<DashboardCustomizationProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      {/* Backdrop - iOS style blur */}
       <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         onClick={onClose}
       />
 
-      {/* Modal */}
-      <div className="relative bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl w-full max-w-md max-h-[80vh] overflow-hidden border border-white/20 dark:border-white/10">
+      {/* Modal - iOS Sheet Style */}
+      <div className="relative bg-white dark:bg-[#1C1C1E] rounded-t-3xl sm:rounded-2xl shadow-2xl w-full sm:max-w-md max-h-[85vh] overflow-hidden border-t border-white/20 dark:border-white/10 sm:border">
+        {/* Drag Handle (mobile) */}
+        <div className="sm:hidden flex justify-center pt-3 pb-1">
+          <div className="w-10 h-1 bg-[#AEAEB2] dark:bg-[#636366] rounded-full" />
+        </div>
+
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <Settings className="w-5 h-5 text-blue-500" />
-            <h2 className="text-lg font-bold text-slate-800 dark:text-white">Dashboard Ayarları</h2>
+        <div className="flex items-center justify-between p-4 border-b border-black/5 dark:border-white/10">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#007AFF]/10 flex items-center justify-center">
+              <Settings className="w-5 h-5 text-[#007AFF]" />
+            </div>
+            <h2 className="text-[20px] font-bold text-[#1D1D1F] dark:text-white">Ayarlar</h2>
           </div>
+          {/* Close Button - 44pt touch target */}
           <button
             onClick={onClose}
-            className="p-2 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg transition-colors"
+            className="w-11 h-11 flex items-center justify-center hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E] rounded-full transition-colors -mr-2"
           >
-            <X className="w-5 h-5 text-slate-500 dark:text-zinc-400" />
+            <X className="w-5 h-5 text-[#6E6E73] dark:text-[#8E8E93]" />
           </button>
         </div>
 
         {/* Content */}
         <div className="p-4 overflow-y-auto max-h-[60vh]">
-          {/* Widget Visibility */}
+          {/* Widget Visibility Section */}
           <div className="mb-6">
-            <h3 className="text-sm font-bold text-slate-600 dark:text-zinc-400 uppercase tracking-wider mb-3">
+            <h3 className="text-[13px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase tracking-wider mb-3 ml-1">
               Widget Görünürlüğü
             </h3>
-            <div className="space-y-2">
-              {widgetToggles.map(({ key, label }) => (
+            <div className="bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl overflow-hidden">
+              {widgetToggles.map(({ key, label }, index) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between p-3 bg-slate-50 dark:bg-zinc-800/50 rounded-xl"
+                  className={`flex items-center justify-between px-4 py-3.5 min-h-[52px] ${
+                    index !== widgetToggles.length - 1 ? 'border-b border-black/5 dark:border-white/5' : ''
+                  }`}
                 >
-                  <span className="text-sm font-medium text-slate-700 dark:text-zinc-300">
+                  <span className="text-[15px] font-medium text-[#1D1D1F] dark:text-white">
                     {label}
                   </span>
+                  {/* iOS Toggle Button */}
                   <button
                     onClick={() => toggleWidget(key as keyof DashboardSettings)}
-                    className={`p-2 rounded-lg transition-all ${
+                    className={`w-11 h-11 flex items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
                       settings[key as keyof DashboardSettings]
-                        ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30'
-                        : 'bg-slate-200 dark:bg-zinc-700 text-slate-500 dark:text-zinc-400'
+                        ? 'bg-[#007AFF] text-white'
+                        : 'bg-[#E5E5EA] dark:bg-[#48484A] text-[#8E8E93]'
                     }`}
                   >
                     {settings[key as keyof DashboardSettings] ? (
-                      <Eye className="w-4 h-4" />
+                      <Eye className="w-5 h-5" />
                     ) : (
-                      <EyeOff className="w-4 h-4" />
+                      <EyeOff className="w-5 h-5" />
                     )}
                   </button>
                 </div>
@@ -140,35 +162,38 @@ export const DashboardCustomization: React.FC<DashboardCustomizationProps> = ({
             </div>
           </div>
 
-          {/* Widget Order */}
+          {/* Widget Order Section */}
           <div className="mb-6">
-            <h3 className="text-sm font-bold text-slate-600 dark:text-zinc-400 uppercase tracking-wider mb-3">
+            <h3 className="text-[13px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase tracking-wider mb-3 ml-1">
               Widget Sıralaması
             </h3>
-            <div className="space-y-2">
+            <div className="bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl overflow-hidden">
               {settings.widgetOrder.map((widgetId, index) => (
                 <div
                   key={widgetId}
-                  className="flex items-center gap-2 p-3 bg-slate-50 dark:bg-zinc-800/50 rounded-xl"
+                  className={`flex items-center gap-3 px-4 py-3 min-h-[52px] ${
+                    index !== settings.widgetOrder.length - 1 ? 'border-b border-black/5 dark:border-white/5' : ''
+                  }`}
                 >
-                  <GripVertical className="w-4 h-4 text-slate-400 dark:text-zinc-600" />
-                  <span className="flex-1 text-sm font-medium text-slate-700 dark:text-zinc-300">
+                  <GripVertical className="w-4 h-4 text-[#AEAEB2] dark:text-[#636366]" />
+                  <span className="flex-1 text-[15px] font-medium text-[#1D1D1F] dark:text-white">
                     {WIDGET_LABELS[widgetId] || widgetId}
                   </span>
+                  {/* Reorder Buttons */}
                   <div className="flex gap-1">
                     <button
                       onClick={() => moveWidget(widgetId, 'up')}
                       disabled={index === 0}
-                      className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-zinc-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-[#3A3A3C] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[#6E6E73] dark:text-[#8E8E93]"
                     >
-                      <span className="text-xs">▲</span>
+                      <span className="text-sm font-bold">▲</span>
                     </button>
                     <button
                       onClick={() => moveWidget(widgetId, 'down')}
                       disabled={index === settings.widgetOrder.length - 1}
-                      className="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-zinc-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                      className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-white dark:hover:bg-[#3A3A3C] disabled:opacity-30 disabled:cursor-not-allowed transition-colors text-[#6E6E73] dark:text-[#8E8E93]"
                     >
-                      <span className="text-xs">▼</span>
+                      <span className="text-sm font-bold">▼</span>
                     </button>
                   </div>
                 </div>
@@ -177,11 +202,11 @@ export const DashboardCustomization: React.FC<DashboardCustomizationProps> = ({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="p-4 border-t border-slate-200 dark:border-zinc-800">
+        {/* Footer - Reset Button */}
+        <div className="p-4 border-t border-black/5 dark:border-white/10">
           <button
             onClick={resetToDefault}
-            className="w-full flex items-center justify-center gap-2 py-2.5 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-300 font-medium rounded-xl transition-colors"
+            className="w-full flex items-center justify-center gap-2 h-[50px] bg-[#F5F5F7] dark:bg-[#2C2C2E] hover:bg-[#E5E5EA] dark:hover:bg-[#3A3A3C] active:scale-[0.98] text-[#6E6E73] dark:text-[#8E8E93] font-semibold text-[15px] rounded-xl transition-all duration-150"
           >
             <RotateCcw className="w-4 h-4" />
             Varsayılana Sıfırla

@@ -10,69 +10,125 @@ import { DashboardCustomization, DashboardSettings, DEFAULT_SETTINGS } from './c
 import { TransactionModal } from './components/TransactionModal';
 import { SpendingAlerts } from './components/SpendingAlerts';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
-import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical, Settings } from 'lucide-react';
+import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical, Settings, ChevronLeft } from 'lucide-react';
+
+/**
+ * iOS Design System Implementation
+ * Following Apple HIG, Liquid Glass principles, and Laws of UX
+ *
+ * Key principles applied:
+ * - Fitts's Law: 44pt minimum touch targets
+ * - Hick's Law: Limited choices, progressive disclosure
+ * - Miller's Law: Chunked content (5-7 items)
+ * - Gestalt: Proper grouping with proximity and similarity
+ * - Doherty Threshold: Optimistic UI, skeleton loading
+ */
 
 // Default token provided by user
 const DEFAULT_TOKEN = 'g7lIv1H9ZuRqnpHGVgGWkblg4HPMCugg-89lZ_RvRnE';
 
-// Customized Flags with distinct Active/Inactive styles
+// iOS Color System
+const iOS = {
+  colors: {
+    primary: '#007AFF',
+    purple: '#5856D6',
+    green: '#34C759',
+    orange: '#FF9500',
+    red: '#FF3B30',
+  }
+};
+
+// Flags with iOS-style design (Hick's Law: 4 options is optimal)
 const FLAGS = [
-  { 
-    value: '', 
-    label: 'Tümü', 
-    activeClass: 'bg-slate-800 text-white shadow-lg shadow-slate-900/30 ring-0 dark:bg-white dark:text-black',
-    inactiveClass: 'bg-white/40 text-slate-600 hover:bg-white/60 border border-white/50 dark:bg-zinc-900/40 dark:text-zinc-400 dark:border-white/5 dark:hover:bg-zinc-800'
+  {
+    value: '',
+    label: 'Tümü',
+    activeClass: 'bg-[#1D1D1F] text-white shadow-lg ring-0 dark:bg-white dark:text-[#1D1D1F]',
+    inactiveClass: 'bg-white/60 text-[#6E6E73] hover:bg-white/80 border border-black/5 dark:bg-white/10 dark:text-white/60 dark:border-white/10 dark:hover:bg-white/15'
   },
-  { 
-    value: 'orange', 
-    label: 'Barış Sinan', 
-    activeClass: 'bg-orange-500 text-white shadow-lg shadow-orange-500/30 ring-0', 
-    inactiveClass: 'bg-orange-50/40 text-orange-700 hover:bg-orange-100/50 border border-orange-200/30 dark:bg-orange-900/10 dark:text-orange-400 dark:border-orange-500/20'
+  {
+    value: 'orange',
+    label: 'Barış Sinan',
+    activeClass: 'bg-[#FF9500] text-white shadow-lg shadow-[#FF9500]/25 ring-0',
+    inactiveClass: 'bg-[#FF9500]/10 text-[#FF9500] hover:bg-[#FF9500]/15 dark:bg-[#FF9500]/15 dark:text-[#FF9500]'
   },
-  { 
-    value: 'purple', 
-    label: 'Şengül', 
-    activeClass: 'bg-purple-600 text-white shadow-lg shadow-purple-500/30 ring-0', 
-    inactiveClass: 'bg-purple-50/40 text-purple-700 hover:bg-purple-100/50 border border-purple-200/30 dark:bg-purple-900/10 dark:text-purple-400 dark:border-purple-500/20'
+  {
+    value: 'purple',
+    label: 'Şengül',
+    activeClass: 'bg-[#5856D6] text-white shadow-lg shadow-[#5856D6]/25 ring-0',
+    inactiveClass: 'bg-[#5856D6]/10 text-[#5856D6] hover:bg-[#5856D6]/15 dark:bg-[#5856D6]/15 dark:text-[#5856D6]'
   },
-  { 
-    value: 'fatih', 
-    label: 'Fatih', 
-    activeClass: 'bg-blue-600 text-white shadow-lg shadow-blue-500/30 ring-0', 
-    inactiveClass: 'bg-blue-50/40 text-blue-700 hover:bg-blue-100/50 border border-blue-200/30 dark:bg-blue-900/10 dark:text-blue-400 dark:border-blue-500/20'
+  {
+    value: 'fatih',
+    label: 'Fatih',
+    activeClass: 'bg-[#007AFF] text-white shadow-lg shadow-[#007AFF]/25 ring-0',
+    inactiveClass: 'bg-[#007AFF]/10 text-[#007AFF] hover:bg-[#007AFF]/15 dark:bg-[#007AFF]/15 dark:text-[#007AFF]'
   },
 ];
 
-// Rich Gradients specifically ordered to alternate temperatures
+// Category gradients - softer, more iOS-like
 const RICH_GRADIENTS = [
-    'bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-800 shadow-indigo-500/30',
-    'bg-gradient-to-br from-orange-500 via-red-500 to-rose-600 shadow-orange-500/30',
-    'bg-gradient-to-br from-teal-500 via-emerald-500 to-green-600 shadow-emerald-500/30',
-    'bg-gradient-to-br from-purple-600 via-fuchsia-600 to-pink-600 shadow-purple-500/30',
-    'bg-gradient-to-br from-slate-600 via-slate-700 to-gray-800 shadow-slate-500/30',
-    'bg-gradient-to-br from-cyan-500 via-blue-500 to-blue-600 shadow-cyan-500/30',
-    'bg-gradient-to-br from-amber-500 via-orange-400 to-yellow-600 shadow-amber-500/30',
-    'bg-gradient-to-br from-violet-600 via-purple-700 to-indigo-900 shadow-violet-500/30',
+    'bg-gradient-to-br from-[#007AFF] to-[#5856D6] shadow-[#007AFF]/20',
+    'bg-gradient-to-br from-[#FF9500] to-[#FF3B30] shadow-[#FF9500]/20',
+    'bg-gradient-to-br from-[#34C759] to-[#30D158] shadow-[#34C759]/20',
+    'bg-gradient-to-br from-[#5856D6] to-[#AF52DE] shadow-[#5856D6]/20',
+    'bg-gradient-to-br from-[#636366] to-[#48484A] shadow-black/10',
+    'bg-gradient-to-br from-[#5AC8FA] to-[#007AFF] shadow-[#5AC8FA]/20',
+    'bg-gradient-to-br from-[#FFCC00] to-[#FF9500] shadow-[#FFCC00]/20',
+    'bg-gradient-to-br from-[#AF52DE] to-[#5856D6] shadow-[#AF52DE]/20',
 ];
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
 type Theme = 'light' | 'dark';
 
-// Skeleton Component for Loading State
+// Skeleton Component for Loading State (Doherty Threshold - perceived performance)
 const SkeletonReport = () => (
-  <div className="w-full max-w-[480px] lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl mt-4 px-4 sm:px-0 animate-pulse mx-auto">
-    <div className="grid grid-cols-2 gap-4 mb-4">
-      <div className="h-28 bg-white/40 dark:bg-zinc-900/50 rounded-2xl border border-white/20 dark:border-white/5"></div>
-      <div className="h-28 bg-white/40 dark:bg-zinc-900/50 rounded-2xl border border-white/20 dark:border-white/5"></div>
+  <div className="w-full max-w-[480px] lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl mt-6 px-4 sm:px-0 mx-auto">
+    {/* Shimmer animation for skeleton loading */}
+    <style>{`
+      @keyframes shimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+      }
+      .skeleton-shimmer {
+        background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 50%, transparent 100%);
+        background-size: 200% 100%;
+        animation: shimmer 1.5s infinite;
+      }
+      .dark .skeleton-shimmer {
+        background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.1) 50%, transparent 100%);
+        background-size: 200% 100%;
+      }
+    `}</style>
+
+    {/* Summary Cards - 16pt spacing */}
+    <div className="grid grid-cols-2 gap-4 mb-6">
+      <div className="h-28 bg-[#F5F5F7] dark:bg-[#1C1C1E] rounded-xl overflow-hidden relative">
+        <div className="absolute inset-0 skeleton-shimmer"></div>
+      </div>
+      <div className="h-28 bg-[#F5F5F7] dark:bg-[#1C1C1E] rounded-xl overflow-hidden relative">
+        <div className="absolute inset-0 skeleton-shimmer"></div>
+      </div>
     </div>
-    <div className="h-56 bg-white/40 dark:bg-zinc-900/50 rounded-2xl mb-4 border border-white/20 dark:border-white/5"></div>
-    <div className="h-64 bg-white/40 dark:bg-zinc-900/50 rounded-2xl mb-4 border border-white/20 dark:border-white/5 flex items-center justify-center">
-        <div className="w-40 h-40 rounded-full border-8 border-white/10 dark:border-zinc-800"></div>
+
+    {/* Chart Area */}
+    <div className="h-56 bg-[#F5F5F7] dark:bg-[#1C1C1E] rounded-xl mb-6 overflow-hidden relative">
+      <div className="absolute inset-0 skeleton-shimmer"></div>
     </div>
+
+    {/* Pie Chart */}
+    <div className="h-64 bg-[#F5F5F7] dark:bg-[#1C1C1E] rounded-xl mb-6 flex items-center justify-center overflow-hidden relative">
+      <div className="absolute inset-0 skeleton-shimmer"></div>
+      <div className="w-36 h-36 rounded-full border-8 border-white/20 dark:border-white/5 relative z-10"></div>
+    </div>
+
+    {/* Category Cards - 16pt spacing between cards */}
     <div className="space-y-4">
-      {[1, 2, 3, 4].map(i => (
-        <div key={i} className="h-24 bg-white/40 dark:bg-zinc-900/50 rounded-2xl border border-white/20 dark:border-white/5"></div>
+      {[1, 2, 3].map(i => (
+        <div key={i} className="h-24 bg-[#F5F5F7] dark:bg-[#1C1C1E] rounded-xl overflow-hidden relative">
+          <div className="absolute inset-0 skeleton-shimmer"></div>
+        </div>
       ))}
     </div>
   </div>
@@ -580,43 +636,46 @@ const App: React.FC = () => {
   };
 
   const renderTokenInput = () => (
-    <div className="max-w-md mx-auto mt-20 p-8 bg-white/70 dark:bg-black/40 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/40 dark:border-white/10">
-      <div className="flex flex-col items-center mb-6">
-        <div className="w-16 h-16 bg-blue-100/50 dark:bg-blue-900/30 rounded-full flex items-center justify-center mb-4 backdrop-blur-sm">
-            <Key className="w-8 h-8 text-blue-600 dark:text-blue-400" />
+    <div className="max-w-md mx-auto mt-16 p-8 bg-white/80 dark:bg-[#1C1C1E]/90 backdrop-blur-2xl rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/40 border border-white/60 dark:border-white/10">
+      {/* Header - iOS Large Title style */}
+      <div className="flex flex-col items-center mb-8">
+        <div className="w-16 h-16 bg-[#007AFF]/10 dark:bg-[#007AFF]/20 rounded-2xl flex items-center justify-center mb-5">
+            <Key className="w-8 h-8 text-[#007AFF]" />
         </div>
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">YNAB ile Bağlan</h1>
-        <p className="text-gray-500 dark:text-gray-400 text-center mt-2">
+        <h1 className="text-[28px] font-bold text-[#1D1D1F] dark:text-white tracking-tight">YNAB ile Bağlan</h1>
+        <p className="text-[15px] text-[#6E6E73] dark:text-[#8E8E93] text-center mt-2 leading-relaxed">
           Devam etmek için YNAB Personal Access Token giriniz.
         </p>
       </div>
-      
-      <form onSubmit={handleTokenSubmit} className="space-y-4">
+
+      <form onSubmit={handleTokenSubmit} className="space-y-5">
         <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Personal Access Token</label>
-          <input 
-            type="password" 
+          <label className="block text-[13px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-2 ml-1">Personal Access Token</label>
+          <input
+            type="password"
             value={token}
             onChange={(e) => setToken(e.target.value)}
-            className="w-full p-3 bg-white/50 dark:bg-zinc-900/50 border border-gray-200 dark:border-zinc-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition text-slate-800 dark:text-white"
+            className="w-full px-4 py-3.5 bg-[#F5F5F7] dark:bg-black/40 border border-black/5 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-[#007AFF]/50 focus:border-[#007AFF] outline-none transition-all duration-200 text-[17px] text-[#1D1D1F] dark:text-white placeholder:text-[#AEAEB2]"
             placeholder="Token buraya yapıştırın"
             required
           />
         </div>
-        
+
+        {/* Error state with iOS styling */}
         {error && (
-            <div className="p-3 bg-red-50/80 dark:bg-red-900/30 backdrop-blur-sm text-red-600 dark:text-red-300 rounded-xl text-sm flex items-center border border-red-100 dark:border-red-800">
-                <AlertCircle className="w-4 h-4 mr-2 flex-shrink-0"/> 
-                <span>{error}</span>
+            <div className="p-4 bg-[#FF3B30]/10 text-[#FF3B30] rounded-xl text-[15px] flex items-start gap-3">
+                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5"/>
+                <span className="leading-snug">{error}</span>
             </div>
         )}
 
-        <button 
-          type="submit" 
+        {/* Primary button - iOS style with 50pt height (Fitts's Law) */}
+        <button
+          type="submit"
           disabled={isLoading}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl transition-all flex justify-center items-center shadow-lg shadow-blue-500/30"
+          className="w-full bg-[#007AFF] hover:bg-[#0066CC] active:scale-[0.98] text-white font-semibold text-[17px] h-[50px] rounded-xl transition-all duration-150 flex justify-center items-center shadow-lg shadow-[#007AFF]/25 disabled:opacity-60"
         >
-          {isLoading ? <Loader2 className="animate-spin mr-2" /> : 'Devam Et'}
+          {isLoading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Devam Et'}
         </button>
       </form>
     </div>
@@ -626,38 +685,47 @@ const App: React.FC = () => {
     if (isLoading && budgets.length === 0) {
       return (
         <div className="min-h-screen flex flex-col items-center justify-center">
-          <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
-          <p className="text-gray-600 dark:text-gray-300 font-medium">Bütçeler yükleniyor...</p>
+          <Loader2 className="w-10 h-10 text-[#007AFF] animate-spin mb-4" />
+          <p className="text-[17px] text-[#6E6E73] dark:text-[#8E8E93] font-medium">Bütçeler yükleniyor...</p>
         </div>
       );
     }
 
     return (
-      <div className="max-w-xl mx-auto mt-10 p-8 bg-white/70 dark:bg-black/40 backdrop-blur-xl rounded-3xl shadow-2xl border border-white/40 dark:border-white/10">
-        <h2 className="text-xl font-bold mb-6 flex items-center text-gray-800 dark:text-white">
-           <Wallet className="mr-2 text-blue-500"/> Manuel Ayarlar
-        </h2>
-        
-        <div className="space-y-6">
+      <div className="max-w-md mx-auto mt-16 p-8 bg-white/80 dark:bg-[#1C1C1E]/90 backdrop-blur-2xl rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/40 border border-white/60 dark:border-white/10">
+        {/* Header - iOS style */}
+        <div className="flex flex-col items-center mb-8">
+          <div className="w-16 h-16 bg-[#34C759]/10 dark:bg-[#34C759]/20 rounded-2xl flex items-center justify-center mb-5">
+            <Wallet className="w-8 h-8 text-[#34C759]" />
+          </div>
+          <h1 className="text-[28px] font-bold text-[#1D1D1F] dark:text-white tracking-tight">Rapor Ayarları</h1>
+          <p className="text-[15px] text-[#6E6E73] dark:text-[#8E8E93] text-center mt-2 leading-relaxed">
+            Bütçe ve hesap seçerek raporunuzu oluşturun.
+          </p>
+        </div>
+
+        <div className="space-y-5">
+          {/* Budget Select */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Bütçe Seçin</label>
-            <select 
-              value={selectedBudget} 
+            <label className="block text-[13px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-2 ml-1">Bütçe</label>
+            <select
+              value={selectedBudget}
               onChange={(e) => handleBudgetChange(e.target.value)}
-              className="w-full p-3 bg-white/50 dark:bg-zinc-900/50 border border-gray-200 dark:border-zinc-700 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-slate-800 dark:text-white"
+              className="w-full px-4 py-3.5 bg-[#F5F5F7] dark:bg-black/40 border border-black/5 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-[#007AFF]/50 focus:border-[#007AFF] outline-none transition-all duration-200 text-[17px] text-[#1D1D1F] dark:text-white"
             >
               {budgets.map(b => (
                 <option key={b.id} value={b.id}>{b.name}</option>
               ))}
             </select>
           </div>
-  
+
+          {/* Account Select */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Hesap / Kart Seçin</label>
-            <select 
-              value={selectedAccount} 
+            <label className="block text-[13px] font-medium text-[#6E6E73] dark:text-[#8E8E93] mb-2 ml-1">Hesap / Kart</label>
+            <select
+              value={selectedAccount}
               onChange={(e) => setSelectedAccount(e.target.value)}
-              className="w-full p-3 bg-white/50 dark:bg-zinc-900/50 border border-gray-200 dark:border-zinc-700 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-slate-800 dark:text-white"
+              className="w-full px-4 py-3.5 bg-[#F5F5F7] dark:bg-black/40 border border-black/5 dark:border-white/10 rounded-xl focus:ring-2 focus:ring-[#007AFF]/50 focus:border-[#007AFF] outline-none transition-all duration-200 text-[17px] text-[#1D1D1F] dark:text-white"
             >
               <option value="all">Tüm Hesaplar</option>
               {accounts.map(a => (
@@ -665,19 +733,22 @@ const App: React.FC = () => {
               ))}
             </select>
           </div>
-  
+
+          {/* Error state with iOS styling */}
           {error && (
-              <div className="p-3 bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 rounded-lg text-sm flex items-center">
-                  <AlertCircle className="w-4 h-4 mr-2"/> {error}
-              </div>
+            <div className="p-4 bg-[#FF3B30]/10 text-[#FF3B30] rounded-xl text-[15px] flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5"/>
+              <span className="leading-snug">{error}</span>
+            </div>
           )}
-  
-          <button 
+
+          {/* Primary button - iOS style with 50pt height (Fitts's Law) */}
+          <button
             onClick={() => generateReport()}
             disabled={isLoading}
-            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-green-600/30 hover:shadow-xl transition-all flex justify-center items-center mt-4"
+            className="w-full bg-[#34C759] hover:bg-[#2DB14E] active:scale-[0.98] text-white font-semibold text-[17px] h-[50px] rounded-xl transition-all duration-150 flex justify-center items-center shadow-lg shadow-[#34C759]/25 disabled:opacity-60 mt-6"
           >
-            {isLoading ? <Loader2 className="animate-spin mr-2" /> : 'Raporu Oluştur'}
+            {isLoading ? <Loader2 className="animate-spin w-5 h-5" /> : 'Raporu Oluştur'}
           </button>
         </div>
       </div>
@@ -714,33 +785,34 @@ const App: React.FC = () => {
         <div className="sticky top-0 z-30 w-full flex flex-col items-center bg-white/80 dark:bg-black/80 backdrop-blur-xl border-b border-white/50 dark:border-white/10 shadow-sm transition-all pb-3 pt-[calc(1rem+env(safe-area-inset-top))] px-4 sm:px-0">
             <div className="w-full max-w-[480px] lg:max-w-4xl xl:max-w-5xl 2xl:max-w-6xl mx-auto">
                 
-                {/* Toolbar - Separate row for Actions */}
+                {/* Toolbar - iOS Navigation Style */}
                 <div className="w-full mb-4 flex justify-between items-center">
                     {!isSharedView ? (
-                        <button 
-                            onClick={() => setStep(2)} 
-                            className="flex items-center text-gray-500 hover:text-black dark:text-zinc-400 dark:hover:text-white font-medium text-sm transition-colors py-1 px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+                        <button
+                            onClick={() => setStep(2)}
+                            className="flex items-center text-[#007AFF] font-medium text-[17px] transition-all duration-150 py-2 px-3 -ml-3 rounded-xl hover:bg-[#007AFF]/10 active:opacity-60"
                         >
-                            <ArrowLeft className="w-4 h-4 mr-1.5" />
+                            <ChevronLeft className="w-5 h-5 mr-0.5" />
                             Ayarlar
                         </button>
                     ) : (
-                        <div className="text-xs font-bold text-blue-600 bg-blue-100/50 border border-blue-200 px-3 py-1 rounded-full backdrop-blur-sm">
+                        <div className="text-[13px] font-semibold text-[#007AFF] bg-[#007AFF]/10 border border-[#007AFF]/20 px-4 py-2 rounded-full">
                             Salt Okunur
                         </div>
                     )}
-                    
+
+                    {/* Action buttons - 44pt touch targets (Fitts's Law) */}
                     <div className="flex items-center gap-2">
                       <button
                           onClick={() => setShowCustomization(true)}
-                          className="p-2 bg-white/50 dark:bg-zinc-900/50 rounded-full text-slate-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-800 transition-colors border border-black/5 dark:border-white/10 shadow-sm"
+                          className="w-11 h-11 flex items-center justify-center bg-[#F5F5F7]/80 dark:bg-[#1C1C1E]/80 rounded-full text-[#6E6E73] dark:text-[#8E8E93] hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E] active:scale-95 transition-all duration-150 border border-black/5 dark:border-white/10"
                           title="Dashboard Ayarları"
                       >
                           <Settings className="w-5 h-5" />
                       </button>
                       <button
                           onClick={toggleTheme}
-                          className="p-2 bg-white/50 dark:bg-zinc-900/50 rounded-full text-slate-600 dark:text-zinc-300 hover:bg-white dark:hover:bg-zinc-800 transition-colors border border-black/5 dark:border-white/10 shadow-sm"
+                          className="w-11 h-11 flex items-center justify-center bg-[#F5F5F7]/80 dark:bg-[#1C1C1E]/80 rounded-full text-[#6E6E73] dark:text-[#8E8E93] hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E] active:scale-95 transition-all duration-150 border border-black/5 dark:border-white/10"
                           title="Temayı Değiştir"
                       >
                           {getThemeIcon()}
@@ -748,14 +820,14 @@ const App: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Tab Navigation */}
-                <div className="flex gap-2 mb-3">
+                {/* Tab Navigation - iOS Segmented Control Style */}
+                <div className="flex gap-1.5 mb-4 p-1 bg-[#F5F5F7]/80 dark:bg-[#1C1C1E]/60 rounded-xl">
                   <button
                     onClick={() => setActiveTab('main')}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                    className={`flex-1 flex items-center justify-center gap-2 h-11 rounded-lg text-[15px] font-semibold transition-all duration-200 ${
                       activeTab === 'main'
-                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30'
-                        : 'bg-white/50 dark:bg-zinc-900/50 text-slate-600 dark:text-zinc-400 hover:bg-white dark:hover:bg-zinc-800 border border-white/50 dark:border-white/5'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-sm'
+                        : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#1D1D1F] dark:hover:text-white'
                     }`}
                   >
                     <BarChart3 className="w-4 h-4" />
@@ -763,15 +835,15 @@ const App: React.FC = () => {
                   </button>
                   <button
                     onClick={() => setActiveTab('experimental')}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                    className={`flex-1 flex items-center justify-center gap-2 h-11 rounded-lg text-[15px] font-semibold transition-all duration-200 ${
                       activeTab === 'experimental'
-                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/30'
-                        : 'bg-white/50 dark:bg-zinc-900/50 text-slate-600 dark:text-zinc-400 hover:bg-white dark:hover:bg-zinc-800 border border-white/50 dark:border-white/5'
+                        ? 'bg-white dark:bg-[#2C2C2E] text-[#1D1D1F] dark:text-white shadow-sm'
+                        : 'text-[#6E6E73] dark:text-[#8E8E93] hover:text-[#1D1D1F] dark:hover:text-white'
                     }`}
                   >
                     <FlaskConical className="w-4 h-4" />
                     Deneysel
-                    <span className="text-[9px] bg-white/20 px-1.5 py-0.5 rounded-full">YENİ</span>
+                    <span className="text-[10px] font-bold text-[#5856D6] bg-[#5856D6]/10 px-1.5 py-0.5 rounded-md">YENİ</span>
                   </button>
                 </div>
 
@@ -781,13 +853,13 @@ const App: React.FC = () => {
 
                      {/* Responsive filter row: stack on mobile, side by side on desktop */}
                      <div className="flex flex-col lg:flex-row lg:gap-4">
-                       {/* Flag Selector */}
-                       <div className="bg-white/40 dark:bg-zinc-900/60 p-1.5 rounded-xl shadow-sm border border-white/60 dark:border-white/5 flex space-x-2 backdrop-blur-md mb-3 lg:mb-0 lg:flex-shrink-0">
+                       {/* Flag Selector - iOS Pill Style */}
+                       <div className="bg-[#F5F5F7]/80 dark:bg-[#1C1C1E]/60 p-1 rounded-xl flex space-x-1 mb-3 lg:mb-0 lg:flex-shrink-0">
                           {FLAGS.map(flag => (
                               <button
                                  key={flag.value}
                                  onClick={() => handleFlagChange(flag.value)}
-                                 className={`flex-1 lg:px-4 py-2 px-1 rounded-lg text-sm font-semibold transition-all ${
+                                 className={`flex-1 lg:px-4 py-2.5 px-2 rounded-lg text-[13px] font-semibold transition-all duration-200 min-h-[44px] ${
                                      selectedFlag === flag.value
                                      ? flag.activeClass
                                      : flag.inactiveClass
@@ -798,7 +870,7 @@ const App: React.FC = () => {
                           ))}
                        </div>
 
-                       {/* Date Presets - Updated to 5 Columns */}
+                       {/* Date Presets - iOS Style Cards */}
                        <div className="grid grid-cols-5 gap-2 flex-1">
                         {[
                           { id: 'custom', icon: SlidersHorizontal, label: 'Özel', sub: 'Tarih' },
@@ -809,17 +881,17 @@ const App: React.FC = () => {
                         ].map((btn) => {
                            const isActive = selectedDatePreset === btn.id;
                            return (
-                             <button 
+                             <button
                                 key={btn.id}
-                                onClick={() => handleDatePreset(btn.id as any)} 
-                                className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-200 group relative overflow-hidden
-                                    ${isActive 
-                                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30 dark:shadow-blue-900/50' 
-                                        : 'bg-white/50 dark:bg-zinc-900/40 text-slate-600 dark:text-zinc-400 hover:bg-white/80 dark:hover:bg-zinc-800 hover:text-blue-600 dark:hover:text-blue-400 border border-white/50 dark:border-white/5 backdrop-blur-sm'
+                                onClick={() => handleDatePreset(btn.id as any)}
+                                className={`flex flex-col items-center justify-center p-2 rounded-xl transition-all duration-200 min-h-[60px] active:scale-95
+                                    ${isActive
+                                        ? 'bg-[#007AFF] text-white shadow-lg shadow-[#007AFF]/30'
+                                        : 'bg-[#F5F5F7]/80 dark:bg-[#1C1C1E]/60 text-[#6E6E73] dark:text-[#8E8E93] hover:bg-white dark:hover:bg-[#2C2C2E] hover:text-[#007AFF]'
                                     }
                                 `}
                              >
-                                <btn.icon className={`w-5 h-5 mb-1 opacity-90 ${isActive ? 'text-white' : ''}`} />
+                                <btn.icon className={`w-5 h-5 mb-1 ${isActive ? 'text-white' : ''}`} />
                                 <span className="text-[10px] font-bold text-center leading-tight">{btn.label}<br/>{btn.sub}</span>
                              </button>
                            );
@@ -827,20 +899,20 @@ const App: React.FC = () => {
                        </div>
                      </div>
 
-                     {/* Collapsible Custom Date Input */}
+                     {/* Collapsible Custom Date Input - iOS Card Style */}
                      {showCustomDateInput && (
-                        <div className="bg-white/80 dark:bg-zinc-900 p-4 rounded-2xl shadow-lg border border-white/60 dark:border-white/10 backdrop-blur-md animate-in fade-in slide-in-from-top-2">
-                           <div className="grid grid-cols-2 gap-3 mb-3">
+                        <div className="bg-white/90 dark:bg-[#1C1C1E]/90 p-4 rounded-2xl shadow-lg border border-black/5 dark:border-white/10 backdrop-blur-xl animate-in fade-in slide-in-from-top-2">
+                           <div className="grid grid-cols-2 gap-3 mb-4">
                               <div>
-                                <label className="text-xs font-bold text-gray-500 dark:text-zinc-500 block mb-1 ml-1">Başlangıç</label>
-                                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full text-sm p-2 bg-white dark:bg-black dark:text-white border border-gray-200 dark:border-zinc-800 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50" />
+                                <label className="text-[13px] font-medium text-[#6E6E73] dark:text-[#8E8E93] block mb-2 ml-1">Başlangıç</label>
+                                <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full text-[15px] px-3 py-3 bg-[#F5F5F7] dark:bg-black/40 text-[#1D1D1F] dark:text-white border border-black/5 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-[#007AFF]/50" />
                               </div>
                               <div>
-                                <label className="text-xs font-bold text-gray-500 dark:text-zinc-500 block mb-1 ml-1">Bitiş</label>
-                                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full text-sm p-2 bg-white dark:bg-black dark:text-white border border-gray-200 dark:border-zinc-800 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/50" />
+                                <label className="text-[13px] font-medium text-[#6E6E73] dark:text-[#8E8E93] block mb-2 ml-1">Bitiş</label>
+                                <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full text-[15px] px-3 py-3 bg-[#F5F5F7] dark:bg-black/40 text-[#1D1D1F] dark:text-white border border-black/5 dark:border-white/10 rounded-xl outline-none focus:ring-2 focus:ring-[#007AFF]/50" />
                               </div>
                            </div>
-                           <button onClick={() => generateReport()} className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold py-2.5 rounded-xl transition-colors flex justify-center shadow-lg shadow-blue-600/20">
+                           <button onClick={() => generateReport()} className="w-full bg-[#007AFF] hover:bg-[#0066CC] active:scale-[0.98] text-white text-[15px] font-semibold h-[44px] rounded-xl transition-all duration-150 flex justify-center items-center shadow-lg shadow-[#007AFF]/25">
                               {isLoading ? <Loader2 className="animate-spin w-4 h-4" /> : 'Tarihi Güncelle'}
                            </button>
                         </div>
@@ -870,20 +942,22 @@ const App: React.FC = () => {
                   />
                 )}
 
-                {/* Top Row: Total & Date Range - True Black Compatible */}
+                {/* Top Row: Total & Date Range - iOS Glass Card Style */}
                 <div className="grid grid-cols-2 gap-4 mb-4">
-                    <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 flex flex-col justify-center relative overflow-hidden group">
-                        <div className="absolute top-0 right-0 w-16 h-16 bg-blue-400/10 dark:bg-blue-500/10 rounded-full blur-xl -mr-8 -mt-8"></div>
-                        <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-1">Toplam Harcama</div>
-                        <div className="text-2xl sm:text-3xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-slate-900 to-slate-700 dark:from-white dark:to-zinc-400">
+                    <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-center relative overflow-hidden group">
+                        {/* Subtle accent glow */}
+                        <div className="absolute top-0 right-0 w-20 h-20 bg-[#007AFF]/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
+                        <div className="text-[12px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase tracking-wider mb-2">Toplam Harcama</div>
+                        <div className="text-[28px] font-bold text-[#1D1D1F] dark:text-white tracking-tight leading-none">
                             {formatCurrency(reportData.totalSpent)}
                         </div>
                     </div>
 
-                    <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 text-slate-800 dark:text-white shadow-xl shadow-slate-200/50 dark:shadow-black/50 flex flex-col justify-center relative overflow-hidden">
-                        <div className="absolute top-0 right-0 w-16 h-16 bg-purple-400/10 dark:bg-purple-500/10 rounded-full blur-xl -mr-8 -mt-8"></div>
-                        <div className="text-xs font-bold uppercase tracking-wider opacity-50 mb-1">Tarih Aralığı</div>
-                        <div className="text-lg font-bold tracking-tight leading-snug">
+                    <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-center relative overflow-hidden">
+                        {/* Subtle accent glow */}
+                        <div className="absolute top-0 right-0 w-20 h-20 bg-[#5856D6]/10 rounded-full blur-2xl -mr-10 -mt-10"></div>
+                        <div className="text-[12px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase tracking-wider mb-2">Tarih Aralığı</div>
+                        <div className="text-[17px] font-semibold text-[#1D1D1F] dark:text-white tracking-tight leading-snug">
                             {formatDateRange(reportData.startDate, reportData.endDate)}
                         </div>
                     </div>
