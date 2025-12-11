@@ -309,13 +309,13 @@ export const ComparativeSpendingRings: React.FC<ComparativeSpendingRingsProps> =
               </div>
             </div>
           ) : (
-            // Legend List
-            <div className="space-y-2">
+            // Legend List - 44pt minimum touch targets (Fitts's Law)
+            <div className="space-y-1">
               {ringData.map((ring) => (
                 <button
                   key={ring.id}
                   onClick={() => setSelectedRing(ring.id)}
-                  className="w-full flex items-center justify-between p-2 rounded-xl hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E] transition-colors group"
+                  className="w-full flex items-center justify-between p-3 min-h-[44px] rounded-xl hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E] transition-colors group"
                 >
                   <div className="flex items-center gap-2">
                     <div

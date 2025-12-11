@@ -100,7 +100,8 @@ const DayDetailsModal: React.FC<DayDetailsModalProps> = ({ day, onClose, average
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E] transition-colors"
+            className="w-11 h-11 flex items-center justify-center rounded-full hover:bg-[#F5F5F7] dark:hover:bg-[#2C2C2E] transition-colors -mr-2"
+            aria-label="Kapat"
           >
             <X className="w-5 h-5 text-[#6E6E73] dark:text-[#8E8E93]" />
           </button>
@@ -173,8 +174,21 @@ const DayDetailsModal: React.FC<DayDetailsModalProps> = ({ day, onClose, average
 export const SpendingHeatmapCalendar: React.FC<SpendingHeatmapCalendarProps> = ({ reportData }) => {
   const [selectedDay, setSelectedDay] = useState<DayData | null>(null);
   const [isDarkMode, setIsDarkMode] = useState(
-    typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+    typeof window !== 'undefined' && document.documentElement.classList.contains('dark')
   );
+
+  // Listen for theme changes
+  React.useEffect(() => {
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.attributeName === 'class') {
+          setIsDarkMode(document.documentElement.classList.contains('dark'));
+        }
+      });
+    });
+    observer.observe(document.documentElement, { attributes: true });
+    return () => observer.disconnect();
+  }, []);
 
   // Calculate calendar data
   const calendarData = useMemo(() => {
