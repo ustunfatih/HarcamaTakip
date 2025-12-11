@@ -54,44 +54,16 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   const animationRef = useRef<number | null>(null);
   const startTimeRef = useRef<number | null>(null);
   const startValueRef = useRef<number>(0);
+  const targetValueRef = useRef<number>(value);
 
-  // Intersection Observer to trigger animation when visible
+  // Update target when value changes
   useEffect(() => {
-    const element = elementRef.current;
-    if (!element) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && !hasAnimated) {
-            setHasAnimated(true);
-            startAnimation();
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-
-    observer.observe(element);
-
-    return () => {
-      observer.disconnect();
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
-    };
-  }, [hasAnimated]);
-
-  // Re-animate when value changes significantly
-  useEffect(() => {
-    if (hasAnimated && Math.abs(value - displayValue) > value * 0.1) {
-      startValueRef.current = displayValue;
-      startAnimation();
-    }
+    targetValueRef.current = value;
   }, [value]);
 
-  const startAnimation = () => {
+  const startAnimation = (fromValue: number, toValue: number) => {
     startTimeRef.current = null;
+    startValueRef.current = fromValue;
 
     const animate = (timestamp: number) => {
       if (!startTimeRef.current) {
@@ -102,18 +74,70 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
       const progress = Math.min(elapsed / duration, 1);
       const easedProgress = easeOutCubic(progress);
 
-      const currentValue = startValueRef.current + (value - startValueRef.current) * easedProgress;
+      const currentValue = startValueRef.current + (toValue - startValueRef.current) * easedProgress;
       setDisplayValue(currentValue);
 
       if (progress < 1) {
         animationRef.current = requestAnimationFrame(animate);
       } else {
-        setDisplayValue(value);
+        setDisplayValue(toValue);
       }
     };
 
+    if (animationRef.current) {
+      cancelAnimationFrame(animationRef.current);
+    }
     animationRef.current = requestAnimationFrame(animate);
   };
+
+  // Intersection Observer to trigger animation when visible
+  useEffect(() => {
+    const element = elementRef.current;
+    if (!element) return;
+
+    // Fallback: if value is set but displayValue is still 0 after a short delay, show value
+    const fallbackTimer = setTimeout(() => {
+      if (displayValue === 0 && value > 0 && !hasAnimated) {
+        setDisplayValue(value);
+        setHasAnimated(true);
+      }
+    }, 500);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && !hasAnimated) {
+            setHasAnimated(true);
+            startAnimation(0, targetValueRef.current);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: '50px' }
+    );
+
+    observer.observe(element);
+
+    return () => {
+      clearTimeout(fallbackTimer);
+      observer.disconnect();
+      if (animationRef.current) {
+        cancelAnimationFrame(animationRef.current);
+      }
+    };
+  }, [hasAnimated, value]);
+
+  // Re-animate when value changes significantly
+  useEffect(() => {
+    if (hasAnimated && value !== displayValue) {
+      const difference = Math.abs(value - displayValue);
+      const threshold = Math.max(value * 0.05, 1); // 5% or at least 1
+      if (difference > threshold) {
+        startAnimation(displayValue, value);
+      } else {
+        setDisplayValue(value);
+      }
+    }
+  }, [value, hasAnimated]);
 
   // Format the display value
   const formattedValue = (): string => {

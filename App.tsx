@@ -14,7 +14,7 @@ import { RadialBudgetGauge } from './components/RadialBudgetGauge';
 import { DayOfWeekChart } from './components/DayOfWeekChart';
 import { CollapsibleSection } from './components/CollapsibleSection';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
-import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical, Settings, ChevronLeft, TrendingUp, PieChart, LayoutGrid, Gauge, Calendar } from 'lucide-react';
+import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical, Settings, ChevronLeft, TrendingUp, PieChart, LayoutGrid, Gauge, Calendar, Bell, Zap } from 'lucide-react';
 
 /**
  * iOS Design System Implementation
@@ -938,12 +938,22 @@ const App: React.FC = () => {
             {/* MAIN REPORT TAB */}
             {activeTab === 'main' && (
               <>
-                {/* Spending Alerts */}
+                {/* SECTION 0: Uyarılar ve Bildirimler (Alerts) - Collapsible */}
                 {dashboardSettings.showAlerts && (
-                  <SpendingAlerts
-                    reportData={reportData}
-                    onAlertClick={handleAlertClick}
-                  />
+                  <CollapsibleSection
+                    title="Uyarılar ve Bildirimler"
+                    subtitle="Harcama uyarıları ve öneriler"
+                    icon={<Bell className="w-4 h-4" />}
+                    defaultExpanded={true}
+                    storageKey="alerts"
+                    badge="Yeni"
+                    badgeColor="#FF9500"
+                  >
+                    <SpendingAlerts
+                      reportData={reportData}
+                      onAlertClick={handleAlertClick}
+                    />
+                  </CollapsibleSection>
                 )}
 
                 {/* SECTION 1: Harcama Özeti (Spending Summary) - Always visible */}
@@ -971,9 +981,17 @@ const App: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Quick Stats Cards */}
+                {/* SECTION 1.5: Hızlı İstatistikler (Quick Stats) - Collapsible */}
                 {dashboardSettings.showQuickStats && (
-                  <QuickStatsCards reportData={reportData} />
+                  <CollapsibleSection
+                    title="Hızlı İstatistikler"
+                    subtitle="Günlük, işlem ve kategori özeti"
+                    icon={<Zap className="w-4 h-4" />}
+                    defaultExpanded={true}
+                    storageKey="quick_stats"
+                  >
+                    <QuickStatsCards reportData={reportData} />
+                  </CollapsibleSection>
                 )}
 
                 {/* SECTION 2: Harcama Hızı (Spending Pace) - Collapsible */}
