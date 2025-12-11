@@ -47,6 +47,22 @@ export interface CategorySpending {
   color: string; // Hex color for UI
 }
 
+export interface CategoryBudget {
+  categoryId: string;
+  name: string;
+  budgeted: number;
+  activity: number;
+  balance: number;
+}
+
+export interface BudgetMonthSummary {
+  month: string;
+  totalBudgeted: number;
+  totalActivity: number;
+  totalBalance: number;
+  categories: CategoryBudget[];
+}
+
 export interface ComparisonDataPoint {
   index: number; // Day (1-31) or Month (0-11)
   label: string; // "1. Gün" or "Ocak"
@@ -70,4 +86,5 @@ export interface ReportData {
   comparisonData?: ComparisonDataPoint[];
   comparisonConfig?: ComparisonConfig; // Replaces simple comparisonType
   comparisonType?: 'daily' | 'monthly'; // Kept for backward compatibility but deprecated
+  budgetMonth?: BudgetMonthSummary;
 }

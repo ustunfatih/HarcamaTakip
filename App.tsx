@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { YNABService } from './services/ynabService';
-import { YNABBudgetSummary, YNABAccount, ReportData, CategorySpending, YNABTransaction, ComparisonDataPoint, ComparisonConfig } from './types';
+import { YNABBudgetSummary, YNABAccount, ReportData, CategorySpending, YNABTransaction, ComparisonDataPoint, ComparisonConfig, BudgetMonthSummary } from './types';
 import { CategoryCard } from './components/CategoryCard';
 import { PieChartSection } from './components/PieChartSection';
 import { MonthComparisonChart } from './components/MonthComparisonChart';
@@ -328,13 +328,26 @@ const App: React.FC = () => {
       const service = new YNABService(token);
       
       const transactions = await service.getTransactions(
-          useBudget, 
-          useAccount, 
-          useStart, 
+          useBudget,
+          useAccount,
+          useStart,
           useEnd,
           useFlag || null
       );
-      
+
+      let budgetMonth: BudgetMonthSummary | undefined;
+      try {
+        const budgetMonthStart = new Date(useStart);
+        budgetMonthStart.setDate(1);
+        const budgetMonthKey = toLocalDateString(budgetMonthStart);
+        const budgetData = await service.getBudgetMonth(useBudget, budgetMonthKey);
+        if (budgetData) {
+          budgetMonth = budgetData;
+        }
+      } catch (budgetError) {
+        console.warn('Bütçe verisi alınamadı', budgetError);
+      }
+
       let comparisonData: ComparisonDataPoint[] = [];
       let comparisonConfig: ComparisonConfig | undefined = undefined;
 
@@ -488,7 +501,8 @@ const App: React.FC = () => {
         categories: sortedCategories,
         comparisonData: comparisonData.length > 0 ? comparisonData : undefined,
         comparisonConfig: comparisonConfig,
-        comparisonType: comparisonConfig?.type || 'daily'
+        comparisonType: comparisonConfig?.type || 'daily',
+        budgetMonth,
       });
       
       setStep(3);

@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
-  LineChart, Line, Legend, Cell, PieChart, Pie
+  LineChart, Line, Legend, Cell, PieChart, Pie, ComposedChart
 } from 'recharts';
 import {
   FlaskConical, Calendar, TrendingUp, Store, Heart,
@@ -45,6 +45,8 @@ const HEATMAP_COLORS_DARK = [
   '#4ade80',
   '#86efac', // Lightest (highest spending)
 ];
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
 export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportData }) => {
   // Extract all transactions from categories
@@ -106,7 +108,14 @@ export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportDa
 
     // Sort dates and calculate 7-day rolling average
     const sortedDates = Object.keys(dailySpending).sort();
-    const result: { date: string; daily: number; rolling7: number; label: string }[] = [];
+    const result: { date: string; daily: number; rolling7: number; label: string; budgetAllowance?: number }[] = [];
+
+    const start = new Date(reportData.startDate);
+    const end = new Date(reportData.endDate);
+    const totalDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / MS_PER_DAY) + 1);
+    const budgetAllowance = reportData.budgetMonth?.totalBudgeted
+      ? reportData.budgetMonth.totalBudgeted / totalDays
+      : undefined;
 
     sortedDates.forEach((date, index) => {
       const daily = dailySpending[date];
@@ -123,7 +132,7 @@ export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportDa
       const dateObj = new Date(date);
       const label = `${dateObj.getDate()}/${dateObj.getMonth() + 1}`;
 
-      result.push({ date, daily, rolling7, label });
+      result.push({ date, daily, rolling7, label, budgetAllowance });
     });
 
     return result;
@@ -154,6 +163,70 @@ export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportDa
         isIncreasing: change > 0
       };
     });
+  }, [reportData]);
+
+  const budgetBurnDown = useMemo(() => {
+    if (!reportData.budgetMonth) return null;
+
+    const start = new Date(reportData.startDate);
+    const end = new Date(reportData.endDate);
+    const today = new Date();
+
+    const totalDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / MS_PER_DAY) + 1);
+    const daysElapsed = Math.min(totalDays, Math.max(1, Math.ceil((today.getTime() - start.getTime()) / MS_PER_DAY)));
+
+    const spendingMap = new Map(reportData.categories.map(cat => [cat.categoryId, cat.totalAmount]));
+
+    const data = reportData.budgetMonth.categories
+      .filter(cat => cat.budgeted > 0)
+      .map(cat => {
+        const actual = spendingMap.get(cat.categoryId) ?? Math.abs(cat.activity);
+        const paceTarget = (cat.budgeted / totalDays) * daysElapsed;
+        const projected = daysElapsed > 0 ? (actual / daysElapsed) * totalDays : actual;
+
+        return {
+          name: cat.name.length > 18 ? `${cat.name.slice(0, 18)}...` : cat.name,
+          fullName: cat.name,
+          budgeted: cat.budgeted,
+          spent: actual,
+          paceTarget,
+          projected,
+          remaining: Math.max(0, cat.budgeted - actual),
+        };
+      })
+      .sort((a, b) => b.budgeted - a.budgeted)
+      .slice(0, 6);
+
+    return { data, daysElapsed, totalDays };
+  }, [reportData]);
+
+  const budgetPulse = useMemo(() => {
+    if (!reportData.budgetMonth) return null;
+
+    const start = new Date(reportData.startDate);
+    const end = new Date(reportData.endDate);
+    const today = new Date();
+
+    const totalDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / MS_PER_DAY) + 1);
+    const daysElapsed = Math.min(totalDays, Math.max(1, Math.ceil((today.getTime() - start.getTime()) / MS_PER_DAY)));
+
+    const plannedPace = (reportData.budgetMonth.totalBudgeted / totalDays) * daysElapsed;
+    const actual = reportData.totalSpent;
+    const burnRate = reportData.budgetMonth.totalBudgeted > 0
+      ? (actual / reportData.budgetMonth.totalBudgeted) * 100
+      : 0;
+    const paceDelta = actual - plannedPace;
+
+    return {
+      plannedPace,
+      paceDelta,
+      burnRate,
+      daysElapsed,
+      totalDays,
+      totalBudget: reportData.budgetMonth.totalBudgeted,
+      remaining: Math.max(0, reportData.budgetMonth.totalBudgeted - actual),
+      status: paceDelta <= 0 ? 'Önde' : 'Geride',
+    };
   }, [reportData]);
 
   // ============================================
@@ -305,6 +378,8 @@ export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportDa
     };
   }, [reportData, allTransactions]);
 
+  const hasBudgetAllowance = rollingAverageData.some(d => d.budgetAllowance !== undefined);
+
   // ============================================
   // RENDER
   // ============================================
@@ -326,6 +401,54 @@ export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportDa
 
       {/* NEW: Comparative Spending Rings - Apple Watch style */}
       <ComparativeSpendingRings reportData={reportData} />
+
+      {budgetPulse && (
+        <div className="bg-white/80 dark:bg-zinc-900/60 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 shadow-xl shadow-slate-200/50 dark:shadow-black/40">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Heart className="w-4 h-4 text-red-500" />
+              <div>
+                <h3 className="text-sm font-bold text-slate-700 dark:text-zinc-200 uppercase tracking-wider">Bütçe Nabzı</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-500">Günlük hızınıza göre bütçe sağlığı</p>
+              </div>
+            </div>
+            <div className={`px-3 py-1 text-xs font-semibold rounded-full ${budgetPulse.status === 'Önde' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300'}`}>
+              {budgetPulse.status} • {Math.abs(budgetPulse.paceDelta) === 0 ? 'Hedefte' : `${formatCurrency(Math.abs(budgetPulse.paceDelta))} ${budgetPulse.paceDelta <= 0 ? 'avantaj' : 'geride'}`}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mt-4">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-white/40 dark:border-white/5">
+              <div className="text-[11px] uppercase font-bold text-slate-500 dark:text-zinc-400">Planlanan Tempo</div>
+              <div className="text-lg font-bold text-slate-800 dark:text-white">{formatCurrency(budgetPulse.plannedPace)}</div>
+              <div className="text-[11px] text-slate-500 dark:text-zinc-500">{budgetPulse.daysElapsed}/{budgetPulse.totalDays} gün</div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-white/40 dark:border-white/5">
+              <div className="text-[11px] uppercase font-bold text-slate-500 dark:text-zinc-400">Gerçekleşen</div>
+              <div className="text-lg font-bold text-slate-800 dark:text-white">{formatCurrency(reportData.totalSpent)}</div>
+              <div className={`text-[11px] font-semibold ${budgetPulse.paceDelta <= 0 ? 'text-emerald-600 dark:text-emerald-300' : 'text-amber-600 dark:text-amber-300'}`}>
+                {budgetPulse.paceDelta <= 0 ? 'Hedefin altında' : 'Hedefi aştı'}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-white/40 dark:border-white/5">
+              <div className="text-[11px] uppercase font-bold text-slate-500 dark:text-zinc-400">Kalan Bütçe</div>
+              <div className="text-lg font-bold text-slate-800 dark:text-white">{formatCurrency(budgetPulse.remaining)}</div>
+              <div className="text-[11px] text-slate-500 dark:text-zinc-500">Toplam: {formatCurrency(budgetPulse.totalBudget)}</div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-800/60 border border-white/40 dark:border-white/5 flex items-center justify-between">
+              <div>
+                <div className="text-[11px] uppercase font-bold text-slate-500 dark:text-zinc-400">Yakma Oranı</div>
+                <div className="text-lg font-bold text-slate-800 dark:text-white">{budgetPulse.burnRate.toFixed(0)}%</div>
+                <div className="text-[11px] text-slate-500 dark:text-zinc-500">Bütçeye göre</div>
+              </div>
+              <div className="flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                <Sparkles className="w-4 h-4 text-amber-400" />
+                Daha iyi kontrol
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* 1. TIME-BASED HEATMAP */}
       <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 shadow-xl shadow-slate-200/50 dark:shadow-black/50">
@@ -427,13 +550,20 @@ export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportDa
                   boxShadow: '0 10px 40px rgba(0,0,0,0.3)'
                 }}
                 labelStyle={{ color: '#fff', fontWeight: 'bold' }}
-                formatter={(value: number, name: string) => [
-                  formatCurrency(value),
-                  name === 'daily' ? 'Günlük' : '7 Gün Ort.'
-                ]}
+                formatter={(value: number, name: string) => {
+                  if (name === 'daily') return [formatCurrency(value), 'Günlük'];
+                  if (name === 'rolling7') return [formatCurrency(value), '7 Gün Ort.'];
+                  if (name === 'budgetAllowance') return [formatCurrency(value), 'Günlük Bütçe'];
+                  return [formatCurrency(value), name];
+                }}
               />
               <Legend
-                formatter={(value) => value === 'daily' ? 'Günlük Harcama' : '7 Gün Ortalama'}
+                formatter={(value) => {
+                  if (value === 'daily') return 'Günlük Harcama';
+                  if (value === 'rolling7') return '7 Gün Ortalama';
+                  if (value === 'budgetAllowance') return 'Günlük Bütçe';
+                  return value;
+                }}
                 wrapperStyle={{ fontSize: '11px' }}
               />
               <Bar
@@ -450,6 +580,17 @@ export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportDa
                 dot={false}
                 name="rolling7"
               />
+              {hasBudgetAllowance && (
+                <Line
+                  type="monotone"
+                  dataKey="budgetAllowance"
+                  stroke="#f59e0b"
+                  strokeWidth={2}
+                  strokeDasharray="6 6"
+                  dot={false}
+                  name="budgetAllowance"
+                />
+              )}
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -483,6 +624,72 @@ export const ExperimentalCharts: React.FC<ExperimentalChartsProps> = ({ reportDa
           </div>
         </div>
       </div>
+
+      {budgetBurnDown && budgetBurnDown.data.length > 0 && (
+        <div className="bg-white/70 dark:bg-zinc-900/60 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 shadow-xl shadow-slate-200/50 dark:shadow-black/50">
+          <div className="flex items-center gap-2 mb-4">
+            <AlertTriangle className="w-4 h-4 text-amber-500" />
+            <h3 className="text-sm font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">
+              Bütçe Yakma Hızı (İlk 6 Kategori)
+            </h3>
+            <span className="text-[11px] text-slate-500 dark:text-zinc-500">
+              {budgetBurnDown.daysElapsed}/{budgetBurnDown.totalDays} gün, pace ve proje çizgileri
+            </span>
+          </div>
+
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={budgetBurnDown.data} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.08} />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: '#888' }}
+                  axisLine={false}
+                  tickLine={false}
+                  interval={0}
+                  angle={-15}
+                  textAnchor="end"
+                  height={50}
+                />
+                <YAxis
+                  tick={{ fontSize: 11, fill: '#888' }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(val) => `₺${(val/1000).toFixed(0)}k`}
+                />
+                <Tooltip
+                  contentStyle={{ backgroundColor: 'rgba(15,15,15,0.95)', border: 'none', borderRadius: 12, color: 'white' }}
+                  formatter={(value: number, name: string) => {
+                    const labels: Record<string, string> = {
+                      budgeted: 'Bütçe',
+                      spent: 'Gerçekleşen',
+                      paceTarget: 'Beklenen Pace',
+                      projected: 'Aylık Projeksiyon',
+                    };
+                    return [formatCurrency(value), labels[name] || name];
+                  }}
+                />
+                <Legend
+                  formatter={(value) => {
+                    const labels: Record<string, string> = {
+                      budgeted: 'Bütçe',
+                      spent: 'Gerçekleşen',
+                      paceTarget: 'Beklenen Pace',
+                      projected: 'Aylık Projeksiyon',
+                    };
+                    return labels[value] || value;
+                  }}
+                  wrapperStyle={{ fontSize: 11 }}
+                />
+                <Bar dataKey="budgeted" fill="#c7d2fe" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="spent" fill="#fb7185" radius={[6, 6, 0, 0]} />
+                <Line type="monotone" dataKey="paceTarget" stroke="#f59e0b" strokeDasharray="6 6" dot={false} strokeWidth={2} />
+                <Line type="monotone" dataKey="projected" stroke="#22c55e" dot={false} strokeWidth={2} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+      )}
 
       {/* 3. MERCHANT INTELLIGENCE */}
       <div className="bg-white/65 dark:bg-zinc-900/50 backdrop-blur-xl border border-white/50 dark:border-white/5 rounded-2xl p-6 shadow-xl shadow-slate-200/50 dark:shadow-black/50">
