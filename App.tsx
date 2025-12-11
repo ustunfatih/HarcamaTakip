@@ -28,8 +28,14 @@ import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History
  * - Doherty Threshold: Optimistic UI, skeleton loading
  */
 
-// Default token provided by user
-const DEFAULT_TOKEN = 'g7lIv1H9ZuRqnpHGVgGWkblg4HPMCugg-89lZ_RvRnE';
+const TOKEN_STORAGE_KEY = 'ynabAccessToken';
+
+const getStoredToken = () => {
+  if (typeof window !== 'undefined') {
+    return localStorage.getItem(TOKEN_STORAGE_KEY) || '';
+  }
+  return '';
+};
 
 // iOS Color System
 const iOS = {
@@ -140,8 +146,9 @@ const SkeletonReport = () => (
 
 const App: React.FC = () => {
   // Setup State
-  const [token, setToken] = useState<string>(DEFAULT_TOKEN);
-  const [step, setStep] = useState<number>(DEFAULT_TOKEN ? 2 : 1);
+  const [token, setToken] = useState<string>(() => getStoredToken());
+  const [hasStoredToken, setHasStoredToken] = useState<boolean>(() => !!getStoredToken());
+  const [step, setStep] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSharedView, setIsSharedView] = useState(false);
@@ -175,6 +182,21 @@ const App: React.FC = () => {
   const getThemeIcon = () => {
       if (theme === 'dark') return <Moon className="w-5 h-5" />;
       return <Sun className="w-5 h-5" />;
+  };
+
+  const persistToken = (value: string) => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(TOKEN_STORAGE_KEY, value);
+      setHasStoredToken(true);
+    }
+  };
+
+  const clearStoredToken = () => {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    }
+    setHasStoredToken(false);
+    setToken('');
   };
 
   // YNAB Data State
@@ -263,8 +285,6 @@ const App: React.FC = () => {
         setError('Paylaşılan link hatalı veya bozuk.');
       }
       setIsLoading(false);
-    } else if (DEFAULT_TOKEN) {
-      loadInitialData(DEFAULT_TOKEN);
     }
   }, []);
 
@@ -484,13 +504,19 @@ const App: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('data') || window.location.hash.includes('data=')) return;
 
+    const sanitizedToken = apiToken.trim();
+    setToken(sanitizedToken);
+    persistToken(sanitizedToken);
+
     setIsLoading(true);
     setError(null);
     try {
-      const service = new YNABService(apiToken.trim());
+      const service = new YNABService(sanitizedToken);
       const budgetsData = await service.getBudgets();
       setBudgets(budgetsData);
-      
+
+      setStep(2);
+
       if (budgetsData.length > 0) {
         const trBudget = budgetsData.find(b => b.name.includes('TR')) || budgetsData[0];
         setSelectedBudget(trBudget.id);
@@ -511,6 +537,9 @@ const App: React.FC = () => {
       console.error(err);
       setError(err.message || 'Bağlantı hatası. Token geçerli mi?');
       setStep(1);
+      if (err?.message?.includes('Yetkisiz')) {
+        clearStoredToken();
+      }
     } finally {
       setIsLoading(false);
     }
@@ -518,17 +547,31 @@ const App: React.FC = () => {
 
   const handleTokenSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (token.startsWith('XXX') || token.startsWith('xxx') || token.length < 30) {
+    const sanitizedToken = token.trim();
+    if (!sanitizedToken) {
+        setError('Lütfen geçerli bir Access Token giriniz.');
+        return;
+    }
+    if (sanitizedToken.startsWith('XXX') || sanitizedToken.startsWith('xxx') || sanitizedToken.length < 30) {
         setError('Hata: Girdiğiniz değer bir Token ID\'si gibi görünüyor. Lütfen tam Access Token giriniz.');
         return;
     }
-    await loadInitialData(token);
+    setError(null);
+    await loadInitialData(sanitizedToken);
   };
 
   const handleBudgetChange = async (budgetId: string) => {
     setSelectedBudget(budgetId);
     const service = new YNABService(token);
     await fetchAccounts(service, budgetId);
+  };
+
+  const handleUseStoredToken = () => {
+    const stored = getStoredToken();
+    if (!stored) return;
+    setError(null);
+    setToken(stored);
+    loadInitialData(stored);
   };
 
   const handleDatePreset = (preset: 'custom' | 'thisMonth' | 'prevMonth' | 'thisYear' | 'lastYear') => {
@@ -663,7 +706,35 @@ const App: React.FC = () => {
             placeholder="Token buraya yapıştırın"
             required
           />
+          <p className="text-[13px] text-[#6E6E73] dark:text-[#8E8E93] mt-2 leading-snug">
+            Token yalnızca tarayıcınızda saklanır ve paylaşılmaz. Güvenliğiniz için doğrulamadan önce bilgilerinizi kontrol edin.
+          </p>
         </div>
+
+        {hasStoredToken && (
+          <div className="p-4 bg-[#007AFF]/5 dark:bg-[#0A84FF]/10 border border-[#007AFF]/15 dark:border-[#0A84FF]/20 rounded-xl space-y-3">
+            <p className="text-[14px] text-[#1D1D1F] dark:text-white font-medium">Kaydedilmiş token bulundu</p>
+            <p className="text-[13px] text-[#6E6E73] dark:text-[#8E8E93] leading-snug">
+              Daha önce kaydettiğiniz erişim anahtarını kullanabilir veya güvenlik için silebilirsiniz.
+            </p>
+            <div className="flex gap-3 flex-col sm:flex-row">
+              <button
+                type="button"
+                onClick={handleUseStoredToken}
+                className="flex-1 h-[44px] bg-[#007AFF] hover:bg-[#0066CC] text-white rounded-xl font-semibold text-[15px] shadow-md shadow-[#007AFF]/20"
+              >
+                Kaydedileni Kullan
+              </button>
+              <button
+                type="button"
+                onClick={clearStoredToken}
+                className="h-[44px] px-4 bg-white border border-black/10 dark:bg-transparent dark:border-white/20 text-[#1D1D1F] dark:text-white rounded-xl font-semibold text-[15px]"
+              >
+                Temizle
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Error state with iOS styling */}
         {error && (
