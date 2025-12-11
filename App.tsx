@@ -12,8 +12,9 @@ import { SpendingAlerts } from './components/SpendingAlerts';
 import { AnimatedCounter } from './components/AnimatedCounter';
 import { RadialBudgetGauge } from './components/RadialBudgetGauge';
 import { DayOfWeekChart } from './components/DayOfWeekChart';
+import { CollapsibleSection } from './components/CollapsibleSection';
 import { formatCurrency, formatDateRange, decompressData } from './utils';
-import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical, Settings, ChevronLeft } from 'lucide-react';
+import { Loader2, Wallet, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, BarChart3, FlaskConical, Settings, ChevronLeft, TrendingUp, PieChart, LayoutGrid, Gauge, Calendar } from 'lucide-react';
 
 /**
  * iOS Design System Implementation
@@ -945,7 +946,7 @@ const App: React.FC = () => {
                   />
                 )}
 
-                {/* Top Row: Total & Date Range - iOS Glass Card Style */}
+                {/* SECTION 1: Harcama Özeti (Spending Summary) - Always visible */}
                 <div className="grid grid-cols-2 gap-4 mb-4">
                     <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5 flex flex-col justify-center relative overflow-hidden group">
                         {/* Subtle accent glow */}
@@ -975,66 +976,99 @@ const App: React.FC = () => {
                   <QuickStatsCards reportData={reportData} />
                 )}
 
-                {/* Radial Budget Gauge - Shows spending pace */}
-                {(() => {
-                  const startDate = new Date(reportData.startDate);
-                  const endDate = new Date(reportData.endDate);
-                  const today = new Date();
-                  const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-                  const daysElapsed = Math.min(
-                    Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)),
-                    totalDays
-                  );
+                {/* SECTION 2: Harcama Hızı (Spending Pace) - Collapsible */}
+                <CollapsibleSection
+                  title="Harcama Hızı"
+                  subtitle="Dönem ilerlemesi ve günlük dağılım"
+                  icon={<Gauge className="w-4 h-4" />}
+                  defaultExpanded={true}
+                  storageKey="spending_pace"
+                  badge="Canlı"
+                  badgeColor="#34C759"
+                >
+                  {/* Radial Budget Gauge - Shows spending pace */}
+                  {(() => {
+                    const startDate = new Date(reportData.startDate);
+                    const endDate = new Date(reportData.endDate);
+                    const today = new Date();
+                    const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+                    const daysElapsed = Math.min(
+                      Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)),
+                      totalDays
+                    );
 
-                  // Get comparison spending from comparison data if available
-                  const comparisonTotal = reportData.comparisonData
-                    ? reportData.comparisonData[reportData.comparisonData.length - 1]?.previous || 0
-                    : undefined;
+                    // Get comparison spending from comparison data if available
+                    const comparisonTotal = reportData.comparisonData
+                      ? reportData.comparisonData[reportData.comparisonData.length - 1]?.previous || 0
+                      : undefined;
 
-                  return (
-                    <RadialBudgetGauge
-                      currentSpending={reportData.totalSpent}
-                      comparisonSpending={comparisonTotal}
-                      daysElapsed={Math.max(1, daysElapsed)}
-                      totalDays={totalDays}
-                      comparisonLabel={reportData.comparisonConfig?.previousLabel || 'Geçen Dönem'}
-                    />
-                  );
-                })()}
+                    return (
+                      <RadialBudgetGauge
+                        currentSpending={reportData.totalSpent}
+                        comparisonSpending={comparisonTotal}
+                        daysElapsed={Math.max(1, daysElapsed)}
+                        totalDays={totalDays}
+                        comparisonLabel={reportData.comparisonConfig?.previousLabel || 'Geçen Dönem'}
+                      />
+                    );
+                  })()}
 
-                {/* Day of Week Spending Pattern */}
-                <DayOfWeekChart reportData={reportData} />
+                  {/* Day of Week Spending Pattern */}
+                  <DayOfWeekChart reportData={reportData} />
+                </CollapsibleSection>
 
-                {/* Comparison Chart */}
+                {/* SECTION 3: Dönem Karşılaştırması (Period Comparison) - Collapsible */}
                 {dashboardSettings.showComparison && (selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
+                  <CollapsibleSection
+                    title="Dönem Karşılaştırması"
+                    subtitle={reportData.comparisonConfig?.subtitle || 'Kümülatif harcama analizi'}
+                    icon={<TrendingUp className="w-4 h-4" />}
+                    defaultExpanded={true}
+                    storageKey="comparison"
+                  >
                     <MonthComparisonChart
-                        data={reportData.comparisonData}
-                        config={reportData.comparisonConfig}
-                        type={reportData.comparisonType || 'daily'}
+                      data={reportData.comparisonData}
+                      config={reportData.comparisonConfig}
+                      type={reportData.comparisonType || 'daily'}
                     />
+                  </CollapsibleSection>
                 )}
 
-                {/* Pie Chart Section */}
+                {/* SECTION 4: Kategori Dağılımı (Category Distribution) - Collapsible */}
                 {dashboardSettings.showPieChart && (
-                  <div>
-                     <PieChartSection
-                       categories={reportData.categories}
-                       onCategoryClick={handleCategoryClick}
-                     />
-                  </div>
+                  <CollapsibleSection
+                    title="Kategori Dağılımı"
+                    subtitle={`${reportData.categories.length} kategori`}
+                    icon={<PieChart className="w-4 h-4" />}
+                    defaultExpanded={true}
+                    storageKey="pie_chart"
+                  >
+                    <PieChartSection
+                      categories={reportData.categories}
+                      onCategoryClick={handleCategoryClick}
+                    />
+                  </CollapsibleSection>
                 )}
 
-                {/* Category List */}
+                {/* SECTION 5: Kategori Detayları (Category Details) - Collapsible */}
                 {dashboardSettings.showCategories && (
-                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 pb-12">
+                  <CollapsibleSection
+                    title="Kategori Detayları"
+                    subtitle={`${reportData.categories.length} kategoride toplam ${formatCurrency(reportData.totalSpent)}`}
+                    icon={<LayoutGrid className="w-4 h-4" />}
+                    defaultExpanded={false}
+                    storageKey="categories"
+                  >
+                    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4 pb-4">
                       {reportData.categories.map((cat, index) => (
-                          <CategoryCard
-                              key={cat.categoryId}
-                              category={cat}
-                              gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]}
-                          />
+                        <CategoryCard
+                          key={cat.categoryId}
+                          category={cat}
+                          gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]}
+                        />
                       ))}
-                  </div>
+                    </div>
+                  </CollapsibleSection>
                 )}
               </>
             )}
