@@ -203,7 +203,7 @@ export const ComparativeSpendingRings: React.FC<ComparativeSpendingRingsProps> =
         {comparisonData && (
           <button
             onClick={() => setViewMode(viewMode === 'categories' ? 'budget' : 'categories')}
-            className="flex items-center gap-1 text-[12px] font-medium text-[#007AFF] hover:text-[#0056B3] transition-colors"
+            className="flex items-center gap-1 px-3 min-h-[44px] text-[12px] font-medium text-[#007AFF] hover:text-[#0056B3] hover:bg-[#007AFF]/10 rounded-lg transition-colors"
           >
             {viewMode === 'categories' ? 'Bütçe' : 'Kategoriler'}
             <ChevronDown className="w-3 h-3" />
