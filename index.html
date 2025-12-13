@@ -17,8 +17,28 @@
         darkMode: 'class',
         theme: {
           extend: {
+            colors: {
+              // Design System Palette
+              dssPrimary: '#007AFF', // Primary Blue
+              dssSecondary: '#5856D6', // Deep Purple
+              dssSuccess: '#34C759', // Success Green
+              dssWarning: '#FF9500', // Warning Orange
+              dssError: '#FF3B30', // Error Red
+              dssLabel: '#1D1D1F',
+              dssSecondaryLabel: '#6E6E73',
+              dssTertiaryLabel: '#AEAEB2',
+              dssBackground: '#F5F5F7',
+              dssGlassTint: '#E8F4FD',
+            },
+            fontFamily: {
+              sans: ['-apple-system', 'BlinkMacSystemFont', 'San Francisco', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'sans-serif'],
+            },
+            boxShadow: {
+              'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+              'glass-dark': '0 8px 32px 0 rgba(0, 0, 0, 0.5)',
+            },
             animation: {
-              blob: "blob 7s infinite",
+              blob: "blob 10s infinite",
             },
             keyframes: {
               blob: {
@@ -106,25 +126,25 @@
 <script type="importmap">
 {
   "imports": {
-    "react": "https://aistudiocdn.com/react@^19.2.0",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
-    "react/": "https://aistudiocdn.com/react@^19.2.0/",
-    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0",
-    "recharts": "https://aistudiocdn.com/recharts@^3.5.0",
-    "lz-string": "https://aistudiocdn.com/lz-string@^1.5.0",
-    "vite": "https://aistudiocdn.com/vite@^7.2.4",
-    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.1",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0"
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
+    "recharts": "https://aistudiocdn.com/recharts@^3.5.1",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.556.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.1/",
+    "react": "https://aistudiocdn.com/react@^19.2.1",
+    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.2",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.32.0",
+    "vite": "https://aistudiocdn.com/vite@^7.2.7",
+    "lz-string": "https://aistudiocdn.com/lz-string@^1.5.0"
   }
 }
 </script>
 </head>
-  <body class="bg-[#f3f4f6] dark:bg-black text-slate-900 dark:text-white transition-colors duration-300 selection:bg-blue-500 selection:text-white overscroll-none">
-    <!-- Ambient Background Blobs -->
+  <body class="bg-dssBackground dark:bg-black text-dssLabel dark:text-white transition-colors duration-300 selection:bg-dssPrimary selection:text-white overscroll-none">
+    <!-- Ambient Background Blobs (Liquid Glass) -->
     <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
-        <div class="absolute bg-blue-400 dark:bg-blue-600 w-96 h-96 rounded-full top-[-10%] left-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-70 dark:opacity-20 blur-[100px] animate-blob"></div>
-        <div class="absolute bg-purple-400 dark:bg-purple-600 w-96 h-96 rounded-full top-[-10%] right-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-70 dark:opacity-20 blur-[100px] animate-blob animation-delay-2000"></div>
-        <div class="absolute bg-pink-400 dark:bg-pink-600 w-96 h-96 rounded-full bottom-[-10%] left-[20%] mix-blend-multiply dark:mix-blend-normal opacity-70 dark:opacity-20 blur-[100px] animate-blob animation-delay-4000"></div>
+        <div class="absolute bg-blue-400 dark:bg-blue-600 w-96 h-96 rounded-full top-[-10%] left-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-40 dark:opacity-15 blur-[100px] animate-blob"></div>
+        <div class="absolute bg-purple-400 dark:bg-purple-600 w-96 h-96 rounded-full top-[-10%] right-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-40 dark:opacity-15 blur-[100px] animate-blob animation-delay-2000"></div>
+        <div class="absolute bg-pink-400 dark:bg-pink-600 w-96 h-96 rounded-full bottom-[-10%] left-[20%] mix-blend-multiply dark:mix-blend-normal opacity-40 dark:opacity-15 blur-[100px] animate-blob animation-delay-4000"></div>
     </div>
     
     <div id="root" class="relative z-10"></div>

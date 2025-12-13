@@ -1,5 +1,5 @@
 
-import { YNABBudgetSummary, YNABAccount, YNABTransaction, BudgetMonthSummary, CategoryBudget } from '../types';
+import { YNABBudgetSummary, YNABAccount, YNABTransaction } from '../types';
 
 const BASE_URL = 'https://api.ynab.com/v1';
 
@@ -102,38 +102,5 @@ export class YNABService {
 
       return tDate >= start && tDate <= end && isNotTransfer && matchesFlag;
     });
-  }
-
-  async getBudgetMonth(budgetId: string, month: string): Promise<BudgetMonthSummary | null> {
-    const response = await fetch(`${BASE_URL}/budgets/${budgetId}/months/${month}`, {
-      headers: this.getHeaders(),
-    });
-
-    const data = await this.handleResponse(response);
-    const monthData = data?.data?.month;
-
-    if (!monthData) return null;
-
-    const categories: CategoryBudget[] = (monthData.categories || [])
-      .filter((cat: any) => !cat.hidden && !cat.deleted)
-      .map((cat: any) => ({
-        categoryId: cat.id,
-        name: cat.name,
-        budgeted: (cat.budgeted || 0) / 1000,
-        activity: (cat.activity || 0) / 1000,
-        balance: (cat.balance || 0) / 1000,
-      }));
-
-    const totalBudgeted = categories.reduce((sum, c) => sum + c.budgeted, 0);
-    const totalActivity = categories.reduce((sum, c) => sum + c.activity, 0);
-    const totalBalance = categories.reduce((sum, c) => sum + c.balance, 0);
-
-    return {
-      month,
-      categories,
-      totalBudgeted,
-      totalActivity,
-      totalBalance,
-    };
   }
 }

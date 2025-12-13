@@ -1,36 +1,35 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+/* Global Styles for Liquid Glass Design System */
 
 :root {
   color-scheme: light dark;
 }
 
 body {
-  font-family: 'Inter', sans-serif;
+  /* System font stack handled by Tailwind config */
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Scrollbar Styling */
+/* Scrollbar Styling - Minimalist */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1; /* slate-300 */
+  background-color: rgba(156, 163, 175, 0.5); /* slate-400/50 */
   border-radius: 9999px;
 }
-
 .dark ::-webkit-scrollbar-thumb {
-  background-color: #334155; /* slate-700 */
+  background-color: rgba(71, 85, 105, 0.5); /* slate-600/50 */
 }
 
-/* Custom Utilities */
+/* Utilities */
 .ease-spring {
-  transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Matches Design System spring */
 }
 
-/* Animation Delays */
 .animation-delay-2000 {
   animation-delay: 2s;
 }
@@ -38,10 +37,22 @@ body {
   animation-delay: 4s;
 }
 
-/* Safe Area Utilities for Standalone Mode */
+/* Safe Area Handling */
 .safe-area-top {
   padding-top: env(safe-area-inset-top);
 }
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Liquid Glass Utilities */
+.glass-panel {
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.dark .glass-panel {
+    background: rgba(20, 20, 20, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
