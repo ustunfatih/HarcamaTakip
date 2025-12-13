@@ -4,9 +4,19 @@ import { YNABBudgetSummary, YNABAccount, ReportData, CategorySpending, YNABTrans
 import { CategoryCard } from './components/CategoryCard';
 import { PieChartSection } from './components/PieChartSection';
 import { MonthComparisonChart } from './components/MonthComparisonChart';
+import { CollapsibleSection } from './components/CollapsibleSection';
+import { AnimatedCounter } from './components/AnimatedCounter';
+import { QuickStatsCards } from './components/QuickStatsCards';
+import { SpendingAlerts } from './components/SpendingAlerts';
+import { RadialBudgetGauge } from './components/RadialBudgetGauge';
+import { DayOfWeekChart } from './components/DayOfWeekChart';
+import { SpendingHeatmapCalendar } from './components/SpendingHeatmapCalendar';
+import { ComparativeSpendingRings } from './components/ComparativeSpendingRings';
+import { SpendingVelocityMeter } from './components/SpendingVelocityMeter';
+import { GoalProgressTracker } from './components/GoalProgressTracker';
 import { formatCurrency, formatDateRange, decompressData, compressData, downloadHtmlFile } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
-import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download } from 'lucide-react';
+import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download, Bell, Zap, Gauge, TrendingUp, PieChart, LayoutGrid, Calendar, Activity } from 'lucide-react';
 
 const DEFAULT_TOKEN = 'g7lIv1H9ZuRqnpHGVgGWkblg4HPMCugg-89lZ_RvRnE';
 
@@ -453,13 +463,16 @@ const App: React.FC = () => {
         {/* Report Content */}
         <div className="w-full max-w-[480px] p-4 mx-auto space-y-4 safe-area-bottom">
             {error && <div className="p-4 bg-red-100 text-red-700 rounded-[16px] text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2"/> {error}</div>}
-            
+
+            {/* Summary Cards with Animated Counter */}
             <div className="grid grid-cols-2 gap-4">
                 <div className="glass-panel rounded-[16px] p-5 shadow-glass dark:shadow-glass-dark">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Toplam</div>
-                    <div className="text-[22px] sm:text-[26px] font-bold tracking-tight text-dssLabel dark:text-white leading-none">
-                        {formatCurrency(reportData.totalSpent)}
-                    </div>
+                    <AnimatedCounter
+                        value={reportData.totalSpent}
+                        format="currency"
+                        className="text-[22px] sm:text-[26px] font-bold tracking-tight text-dssLabel dark:text-white leading-none"
+                    />
                 </div>
                 <div className="glass-panel rounded-[16px] p-5 shadow-glass dark:shadow-glass-dark">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Aralık</div>
@@ -469,17 +482,136 @@ const App: React.FC = () => {
                 </div>
             </div>
 
+            {/* Spending Alerts - Collapsible */}
+            <CollapsibleSection
+                title="Uyarılar ve Bildirimler"
+                subtitle="Harcama analizi"
+                icon={<Bell className="w-4 h-4" />}
+                defaultExpanded={true}
+                storageKey="alerts"
+            >
+                <SpendingAlerts reportData={reportData} />
+            </CollapsibleSection>
+
+            {/* Quick Stats - Collapsible */}
+            <CollapsibleSection
+                title="Hızlı İstatistikler"
+                subtitle="Özet bilgiler"
+                icon={<Zap className="w-4 h-4" />}
+                defaultExpanded={true}
+                storageKey="quick_stats"
+            >
+                <QuickStatsCards reportData={reportData} />
+            </CollapsibleSection>
+
+            {/* Budget Gauge - Collapsible */}
+            <CollapsibleSection
+                title="Bütçe Durumu"
+                subtitle="Aylık hedef takibi"
+                icon={<Gauge className="w-4 h-4" />}
+                defaultExpanded={true}
+                storageKey="budget_gauge"
+            >
+                <RadialBudgetGauge
+                    spent={reportData.totalSpent}
+                    budget={50000}
+                    label="Aylık Bütçe"
+                />
+            </CollapsibleSection>
+
+            {/* Spending Velocity - Collapsible */}
+            <CollapsibleSection
+                title="Harcama Hızı"
+                subtitle="Tempo analizi"
+                icon={<Zap className="w-4 h-4" />}
+                defaultExpanded={true}
+                storageKey="velocity"
+            >
+                <SpendingVelocityMeter reportData={reportData} monthlyBudget={50000} />
+            </CollapsibleSection>
+
+            {/* Goal Progress - Collapsible */}
+            <CollapsibleSection
+                title="Tasarruf Hedefleri"
+                subtitle="İlerleme takibi"
+                icon={<TrendingUp className="w-4 h-4" />}
+                defaultExpanded={false}
+                storageKey="goals"
+            >
+                <GoalProgressTracker />
+            </CollapsibleSection>
+
+            {/* Comparison Chart - Collapsible */}
             {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
-                <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
+                <CollapsibleSection
+                    title="Dönem Karşılaştırması"
+                    subtitle={reportData.comparisonConfig?.subtitle || 'Trend analizi'}
+                    icon={<TrendingUp className="w-4 h-4" />}
+                    defaultExpanded={true}
+                    storageKey="comparison"
+                >
+                    <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
+                </CollapsibleSection>
             )}
 
-            <PieChartSection categories={reportData.categories} />
+            {/* Day of Week Chart - Collapsible */}
+            <CollapsibleSection
+                title="Haftalık Dağılım"
+                subtitle="Günlere göre harcama"
+                icon={<Calendar className="w-4 h-4" />}
+                defaultExpanded={true}
+                storageKey="day_of_week"
+            >
+                <DayOfWeekChart reportData={reportData} />
+            </CollapsibleSection>
 
-            <div className="space-y-4">
-                {reportData.categories.map((cat, index) => (
-                    <CategoryCard key={cat.categoryId} category={cat} gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]} />
-                ))}
-            </div>
+            {/* Spending Heatmap - Collapsible */}
+            <CollapsibleSection
+                title="Harcama Haritası"
+                subtitle="Günlük yoğunluk"
+                icon={<Activity className="w-4 h-4" />}
+                defaultExpanded={false}
+                storageKey="heatmap"
+            >
+                <SpendingHeatmapCalendar reportData={reportData} />
+            </CollapsibleSection>
+
+            {/* Comparative Spending Rings - Collapsible */}
+            <CollapsibleSection
+                title="Kategori Halkaları"
+                subtitle="Apple Watch tarzı"
+                icon={<Gauge className="w-4 h-4" />}
+                defaultExpanded={false}
+                storageKey="spending_rings"
+            >
+                <ComparativeSpendingRings reportData={reportData} />
+            </CollapsibleSection>
+
+            {/* Pie Chart - Collapsible */}
+            <CollapsibleSection
+                title="Kategori Dağılımı"
+                subtitle="Pasta grafik"
+                icon={<PieChart className="w-4 h-4" />}
+                defaultExpanded={true}
+                storageKey="pie_chart"
+            >
+                <PieChartSection categories={reportData.categories} />
+            </CollapsibleSection>
+
+            {/* Category Details - Collapsible */}
+            <CollapsibleSection
+                title="Kategori Detayları"
+                subtitle={`${reportData.categories.length} kategori`}
+                icon={<LayoutGrid className="w-4 h-4" />}
+                defaultExpanded={true}
+                storageKey="categories"
+            >
+                <div className="space-y-4">
+                    {reportData.categories.map((cat, index) => (
+                        <CategoryCard key={cat.categoryId} category={cat} gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]} />
+                    ))}
+                </div>
+            </CollapsibleSection>
 
             <div className="pt-8 pb-4 text-center opacity-40">
                 <p className="text-[10px] font-semibold uppercase tracking-widest">YNAB ile Güvenli Veri</p>

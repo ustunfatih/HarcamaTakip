@@ -1,0 +1,152 @@
+import React, { useMemo, useState } from 'react';
+import { ReportData } from '../types';
+import { formatCurrency } from '../utils';
+
+interface DayOfWeekChartProps {
+  reportData: ReportData;
+}
+
+const DAY_NAMES = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+const DAY_FULL_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) => {
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const { categories } = reportData;
+
+  const dayData = useMemo(() => {
+    const spending = Array(7).fill(0);
+    const transactionCounts = Array(7).fill(0);
+
+    categories.forEach((cat) => {
+      cat.transactions.forEach((tx) => {
+        const dayOfWeek = new Date(tx.date).getDay();
+        spending[dayOfWeek] += -tx.amount / 1000;
+        transactionCounts[dayOfWeek]++;
+      });
+    });
+
+    const maxSpending = Math.max(...spending, 1);
+
+    return DAY_NAMES.map((name, index) => ({
+      name,
+      fullName: DAY_FULL_NAMES[index],
+      amount: spending[index],
+      count: transactionCounts[index],
+      percentage: (spending[index] / maxSpending) * 100,
+      isWeekend: index === 0 || index === 6,
+    }));
+  }, [categories]);
+
+  const totalSpending = dayData.reduce((sum, d) => sum + d.amount, 0);
+  const averageDaily = totalSpending / 7;
+
+  return (
+    <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-5">
+        <div>
+          <span className="text-[12px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase tracking-wider">
+            Haftalık Dağılım
+          </span>
+        </div>
+        <span className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+          Ort: {formatCurrency(averageDaily)}
+        </span>
+      </div>
+
+      {/* Bar Chart */}
+      <div className="flex items-end justify-between gap-2 h-32 mb-4">
+        {dayData.map((day, index) => {
+          const isSelected = selectedDay === index;
+          const barColor = day.isWeekend
+            ? 'bg-ios-purple'
+            : day.amount > averageDaily
+            ? 'bg-ios-orange'
+            : 'bg-ios-blue';
+
+          return (
+            <button
+              key={day.name}
+              onClick={() => setSelectedDay(isSelected ? null : index)}
+              className={`flex-1 flex flex-col items-center gap-2 min-h-[44px] pt-2 rounded-lg transition-all ${
+                isSelected ? 'bg-[#F5F5F7] dark:bg-[#2C2C2E]' : 'hover:bg-[#F5F5F7]/50 dark:hover:bg-[#2C2C2E]/50'
+              }`}
+            >
+              {/* Bar */}
+              <div className="w-full flex-1 flex items-end justify-center">
+                <div
+                  className={`w-8 rounded-t-lg transition-all duration-500 ${barColor} ${
+                    isSelected ? 'opacity-100' : 'opacity-70'
+                  }`}
+                  style={{
+                    height: `${Math.max(day.percentage, 4)}%`,
+                    boxShadow: isSelected ? `0 4px 12px ${day.isWeekend ? '#5856D640' : day.amount > averageDaily ? '#FF950040' : '#007AFF40'}` : 'none',
+                  }}
+                />
+              </div>
+
+              {/* Day Label */}
+              <span
+                className={`text-[11px] font-semibold transition-colors ${
+                  isSelected
+                    ? 'text-[#1D1D1F] dark:text-white'
+                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                }`}
+              >
+                {day.name}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Selected Day Detail */}
+      {selectedDay !== null && (
+        <div className="p-4 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl animate-fade-in">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white">
+                {dayData[selectedDay].fullName}
+              </div>
+              <div className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
+                {dayData[selectedDay].count} işlem
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-[20px] font-bold text-[#1D1D1F] dark:text-white">
+                {formatCurrency(dayData[selectedDay].amount)}
+              </div>
+              <div
+                className={`text-[12px] font-medium ${
+                  dayData[selectedDay].amount > averageDaily
+                    ? 'text-ios-orange'
+                    : 'text-ios-green'
+                }`}
+              >
+                {dayData[selectedDay].amount > averageDaily ? 'Ortalamanın üstünde' : 'Ortalamanın altında'}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Legend */}
+      <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-black/5 dark:border-white/10">
+        <div className="flex items-center gap-1.5">
+          <div className="w-2.5 h-2.5 rounded-full bg-ios-blue" />
+          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Hafta içi</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-2.5 h-2.5 rounded-full bg-ios-purple" />
+          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Hafta sonu</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-2.5 h-2.5 rounded-full bg-ios-orange" />
+          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Ort. üstü</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DayOfWeekChart;
