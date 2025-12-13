@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { GoogleGenAI, GenerateContentResponse } from "@google/genai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
-import { Sparkles, Send, X, Bot, User, Loader2, MessageCircle } from 'lucide-react';
+import { Sparkles, Send, X, Bot, Loader2, MessageCircle } from 'lucide-react';
 
 interface ChatbotProps {
   reportData: ReportData;
@@ -12,6 +12,14 @@ interface Message {
   role: 'user' | 'model';
   text: string;
 }
+
+// Get API key from environment variable (Vite style)
+declare global {
+  interface ImportMeta {
+    env: Record<string, string>;
+  }
+}
+const API_KEY = import.meta.env?.VITE_GEMINI_API_KEY || '';
 
 export const Chatbot: React.FC<ChatbotProps> = ({ reportData }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -36,20 +44,20 @@ export const Chatbot: React.FC<ChatbotProps> = ({ reportData }) => {
     return `
       Sen yardımcı bir finansal asistan ve harcama analistisin. Kullanıcının YNAB (You Need A Budget) harcama raporunu analiz ediyorsun.
       Cevapların kısa, öz ve samimi olmalı. Kullanıcının bütçesi hakkında soruları cevapla.
-      
+
       ŞU ANKİ RAPOR ÖZETİ:
       - Toplam Harcama: ${formatCurrency(data.totalSpent)}
       - Tarih Aralığı: ${data.startDate} ile ${data.endDate} arası.
-      
+
       KATEGORİ DAĞILIMI:
       ${categorySummary}
-      
+
       Para birimi olarak her zaman TL (₺) kullan. Eğer kullanıcı harcamaları hakkında yorum isterse, en yüksek harcama kalemlerine dikkat çek.
     `;
   };
 
   const handleSend = async () => {
-    if (!input.trim()) return;
+    if (!input.trim() || !API_KEY) return;
 
     const userMessage = input;
     setInput('');
@@ -57,25 +65,30 @@ export const Chatbot: React.FC<ChatbotProps> = ({ reportData }) => {
     setIsLoading(true);
 
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-      
-      // We recreate the chat session with history to maintain context
-      // Note: 'history' in SDK expects 'parts: [{ text: ... }]' format
+      const genAI = new GoogleGenerativeAI(API_KEY);
+      const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+
+      // Build conversation history
       const historyFormatted = messages.map(m => ({
         role: m.role,
         parts: [{ text: m.text }]
       }));
 
-      const chat = ai.chats.create({
-        model: 'gemini-3-pro-preview',
-        config: {
-          systemInstruction: generateSystemContext(reportData),
+      const chat = model.startChat({
+        history: historyFormatted,
+        generationConfig: {
+          maxOutputTokens: 1000,
         },
-        history: historyFormatted
       });
 
-      const response: GenerateContentResponse = await chat.sendMessage({ message: userMessage });
-      const responseText = response.text || "Üzgünüm, şu an cevap veremiyorum.";
+      // Include system context in the first message
+      const prompt = messages.length === 0
+        ? `${generateSystemContext(reportData)}\n\nKullanıcı sorusu: ${userMessage}`
+        : userMessage;
+
+      const result = await chat.sendMessage(prompt);
+      const response = await result.response;
+      const responseText = response.text() || "Üzgünüm, şu an cevap veremiyorum.";
 
       setMessages(prev => [...prev, { role: 'model', text: responseText }]);
     } catch (error) {
@@ -93,10 +106,15 @@ export const Chatbot: React.FC<ChatbotProps> = ({ reportData }) => {
     }
   };
 
+  // Don't render if no API key
+  if (!API_KEY) {
+    return null;
+  }
+
   // --- COLLAPSED STATE ---
   if (!isOpen) {
     return (
-      <div 
+      <div
         onClick={() => setIsOpen(true)}
         className="w-full bg-gradient-to-r from-blue-600/90 to-indigo-600/90 dark:from-blue-600/60 dark:to-indigo-600/60 backdrop-blur-xl border border-white/20 dark:border-white/10 rounded-2xl p-4 text-white shadow-xl shadow-blue-900/20 cursor-pointer mb-4 relative overflow-hidden group transition-all hover:scale-[1.01]"
       >
@@ -120,7 +138,7 @@ export const Chatbot: React.FC<ChatbotProps> = ({ reportData }) => {
   // --- EXPANDED STATE (FULL SCREEN) ---
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#f3f4f6] dark:bg-black transition-colors duration-300">
-      
+
       {/* Header */}
       <div className="flex items-center justify-between p-4 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border-b border-gray-200 dark:border-white/10 pt-[calc(1rem+env(safe-area-inset-top))]">
         <div className="flex items-center space-x-3">
@@ -129,12 +147,12 @@ export const Chatbot: React.FC<ChatbotProps> = ({ reportData }) => {
             </div>
             <div>
                 <h3 className="font-bold text-slate-800 dark:text-white">AI Asistanı</h3>
-                <span className="text-xs text-slate-500 dark:text-zinc-400">Gemini 3 Pro</span>
+                <span className="text-xs text-slate-500 dark:text-zinc-400">Gemini 1.5 Flash</span>
             </div>
         </div>
-        <button 
+        <button
             onClick={() => setIsOpen(false)}
-            className="p-2 bg-gray-200 dark:bg-zinc-800 rounded-full text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-zinc-700 transition-colors"
+            className="p-2 bg-gray-200 dark:bg-zinc-800 rounded-full text-gray-600 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-zinc-700 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
         >
             <X size={20} />
         </button>
@@ -153,13 +171,13 @@ export const Chatbot: React.FC<ChatbotProps> = ({ reportData }) => {
                </p>
            </div>
         )}
-        
+
         {messages.map((msg, idx) => (
             <div key={idx} className={`flex w-full ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div 
+                <div
                   className={`max-w-[85%] p-4 rounded-2xl shadow-sm text-sm leading-relaxed ${
-                    msg.role === 'user' 
-                       ? 'bg-blue-600 text-white rounded-br-none' 
+                    msg.role === 'user'
+                       ? 'bg-blue-600 text-white rounded-br-none'
                        : 'bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-200 border border-gray-100 dark:border-white/5 rounded-bl-none'
                   }`}
                 >
@@ -181,20 +199,20 @@ export const Chatbot: React.FC<ChatbotProps> = ({ reportData }) => {
       {/* Input Area */}
       <div className="p-4 bg-white dark:bg-black border-t border-gray-200 dark:border-white/10 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <div className="flex items-center space-x-2 bg-gray-100 dark:bg-zinc-900 p-2 rounded-2xl border border-transparent focus-within:border-blue-500 transition-colors">
-            <input 
-                type="text" 
+            <input
+                type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Bir mesaj yazın..."
-                className="flex-1 bg-transparent border-none outline-none text-slate-800 dark:text-white px-2 placeholder:text-gray-400 dark:placeholder:text-zinc-600 text-sm"
+                className="flex-1 bg-transparent border-none outline-none text-slate-800 dark:text-white px-2 placeholder:text-gray-400 dark:placeholder:text-zinc-600 text-sm min-h-[44px]"
             />
-            <button 
+            <button
                 onClick={handleSend}
                 disabled={isLoading || !input.trim()}
-                className={`p-2 rounded-xl transition-all ${
-                    input.trim() 
-                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' 
+                className={`p-2 rounded-xl transition-all min-h-[44px] min-w-[44px] flex items-center justify-center ${
+                    input.trim()
+                        ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30'
                         : 'bg-gray-300 dark:bg-zinc-800 text-gray-500 dark:text-zinc-600'
                 }`}
             >
