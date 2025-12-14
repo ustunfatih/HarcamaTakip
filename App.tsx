@@ -18,7 +18,9 @@ import { formatCurrency, formatDateRange, decompressData, compressData, download
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download, Bell, Zap, Gauge, TrendingUp, PieChart, LayoutGrid, Calendar, Activity } from 'lucide-react';
 
-const DEFAULT_TOKEN = 'g7lIv1H9ZuRqnpHGVgGWkblg4HPMCugg-89lZ_RvRnE';
+// YNAB token should be provided via environment variable or user input
+// Never commit API tokens to source code
+const DEFAULT_TOKEN = import.meta.env?.VITE_YNAB_TOKEN || '';
 
 // Flags with iOS Colors
 const FLAGS = [
