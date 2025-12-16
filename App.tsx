@@ -18,17 +18,18 @@ import { formatCurrency, formatDateRange, decompressData, compressData, download
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download, Bell, Zap, Gauge, TrendingUp, PieChart, LayoutGrid, Calendar, Activity, Clock, Beaker } from 'lucide-react';
 import { GelecekTab } from './components/GelecekTab';
+import { DeneyselTab } from './components/DeneyselTab';
 
 // YNAB token should be provided via environment variable or user input
 // Never commit API tokens to source code
 const DEFAULT_TOKEN = import.meta.env?.VITE_YNAB_TOKEN || '';
 
-// Flags with iOS Colors
+// Flags with Gradient Colors
 const FLAGS = [
-  { value: '', label: 'Tümü', color: 'bg-dssSecondaryLabel' },
-  { value: 'orange', label: 'Barış Sinan', color: 'bg-orange-500' },
-  { value: 'purple', label: 'Şengül', color: 'bg-purple-500' },
-  { value: 'fatih', label: 'Fatih', color: 'bg-blue-500' },
+  { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
+  { value: 'orange', label: 'Barış Sinan', color: 'filter-gradient-baris', icon: '🟢' },
+  { value: 'purple', label: 'Şengül', color: 'filter-gradient-sengul', icon: '💗' },
+  { value: 'fatih', label: 'Fatih', color: 'filter-gradient-fatih', icon: '💙' },
 ];
 
 const RICH_GRADIENTS = [
@@ -366,7 +367,7 @@ const App: React.FC = () => {
       <div className="min-h-screen flex flex-col items-center pb-12">
         {/* Sticky Header - Liquid Glass */}
         <div className="sticky top-0 z-30 w-full bg-white/75 dark:bg-black/75 backdrop-blur-xl border-b border-black/5 dark:border-white/10 transition-all pt-[calc(env(safe-area-inset-top)+8px)] pb-3 px-4">
-            <div className="w-full max-w-[480px] mx-auto">
+            <div className="responsive-container">
                 <div className="flex justify-between items-center mb-4">
                     {!isSharedView ? (
                         <button onClick={() => setStep(2)} className="flex items-center text-dssPrimary font-medium text-[17px]">
@@ -444,19 +445,20 @@ const App: React.FC = () => {
 
                 {!isSharedView && (
                   <div className="space-y-4">
-                     {/* Flag Selector - Pill Style (shown for all tabs) */}
-                     <div className="flex space-x-2 overflow-x-auto pb-1 no-scrollbar -mx-2 px-2 snap-x">
+                     {/* Flag Selector - Colorful Pills */}
+                     <div className="flex flex-wrap gap-2 md:gap-3 justify-center">
                         {FLAGS.map(flag => {
                             const active = selectedFlag === flag.value;
                             return (
                                 <button key={flag.value} onClick={() => handleFlagChange(flag.value)}
-                                    className={`flex-shrink-0 snap-start h-[32px] px-4 rounded-full text-[13px] font-medium transition-all border border-transparent
+                                    className={`flex items-center gap-2 h-[38px] md:h-[42px] px-4 md:px-5 rounded-full text-[13px] md:text-[14px] font-semibold transition-all transform hover:scale-105 active:scale-95
                                         ${active
-                                            ? `${flag.color} text-white shadow-md`
-                                            : 'bg-white dark:bg-zinc-800 text-dssSecondaryLabel border-black/5 dark:border-white/10'
+                                            ? `${flag.color} text-white shadow-lg shadow-current/30`
+                                            : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border border-black/5 dark:border-white/10'
                                         }`}
                                 >
-                                    {flag.label}
+                                    <span className="text-base">{flag.icon}</span>
+                                    <span>{flag.label}</span>
                                 </button>
                             );
                         })}
@@ -508,7 +510,7 @@ const App: React.FC = () => {
         </div>
 
         {/* Report Content */}
-        <div className="w-full max-w-[480px] p-4 mx-auto space-y-4 safe-area-bottom">
+        <div className="responsive-container p-4 space-y-4 md:space-y-6 safe-area-bottom">
             {error && <div className="p-4 bg-red-100 text-red-700 rounded-[16px] text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2"/> {error}</div>}
 
             {/* Gelecek Tab Content */}
@@ -522,171 +524,121 @@ const App: React.FC = () => {
 
             {/* Deneysel Tab Content */}
             {activeTab === 'deneysel' && !isSharedView && (
-              <div className="py-12 text-center">
-                <Beaker className="w-16 h-16 mx-auto text-[#8E8E93] mb-4 opacity-50" />
-                <div className="text-[17px] font-semibold text-[#1D1D1F] dark:text-white mb-2">
-                  Deneysel Özellikler
-                </div>
-                <div className="text-[14px] text-[#6E6E73] dark:text-[#8E8E93] max-w-[280px] mx-auto">
-                  Yakında yeni deneysel özellikler burada yer alacak.
-                </div>
-              </div>
+              <DeneyselTab reportData={reportData} />
             )}
 
             {/* Ana Rapor Tab Content */}
             {(activeTab === 'ana' || isSharedView) && (
               <>
-                {/* Summary Cards with Animated Counter */}
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="glass-panel rounded-[16px] p-5 shadow-glass dark:shadow-glass-dark">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Toplam</div>
+                {/* Hero Summary Section with Bold Background */}
+                <div className="mesh-gradient rounded-[24px] p-6 md:p-8 relative overflow-hidden">
+                  <div className="relative z-10">
+                    <div className="stats-grid mb-6">
+                      <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Toplam Harcama</div>
                         <AnimatedCounter
-                            value={reportData.totalSpent}
-                            format="currency"
-                            className="text-[22px] sm:text-[26px] font-bold tracking-tight text-dssLabel dark:text-white leading-none"
+                          value={reportData.totalSpent}
+                          format="currency"
+                          className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none"
                         />
-                    </div>
-                    <div className="glass-panel rounded-[16px] p-5 shadow-glass dark:shadow-glass-dark">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Aralık</div>
-                        <div className="text-[15px] sm:text-[17px] font-semibold tracking-tight text-dssLabel dark:text-white leading-tight">
-                            {formatDateRange(reportData.startDate, reportData.endDate)}
+                      </div>
+                      <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Tarih Aralığı</div>
+                        <div className="text-[16px] md:text-[20px] font-semibold tracking-tight text-dssLabel dark:text-white leading-tight">
+                          {formatDateRange(reportData.startDate, reportData.endDate)}
                         </div>
+                      </div>
+                      <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Kategori Sayısı</div>
+                        <div className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none">
+                          {reportData.categories.length}
+                        </div>
+                      </div>
+                      <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">İşlem Sayısı</div>
+                        <div className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none">
+                          {reportData.categories.reduce((sum, cat) => sum + cat.transactions.length, 0)}
+                        </div>
+                      </div>
                     </div>
+                  </div>
                 </div>
 
-                {/* Spending Alerts - Collapsible */}
-                <CollapsibleSection
-                title="Uyarılar ve Bildirimler"
-                subtitle="Harcama analizi"
-                icon={<Bell className="w-4 h-4" />}
-                defaultExpanded={true}
-                storageKey="alerts"
-            >
-                <SpendingAlerts reportData={reportData} />
-            </CollapsibleSection>
+                {/* Main Content Grid - Responsive */}
+                <div className="responsive-grid">
+                  {/* Left Column / First on Mobile */}
+                  <div className="space-y-4 md:space-y-6">
+                    {/* Comparison Chart - Primary Position */}
+                    {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
+                      <CollapsibleSection
+                        title="Dönem Karşılaştırması"
+                        subtitle={reportData.comparisonConfig?.subtitle || 'Trend analizi'}
+                        icon={<TrendingUp className="w-4 h-4" />}
+                        defaultExpanded={true}
+                        storageKey="comparison"
+                      >
+                        <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
+                      </CollapsibleSection>
+                    )}
 
-            {/* Quick Stats - Collapsible */}
-            <CollapsibleSection
-                title="Hızlı İstatistikler"
-                subtitle="Özet bilgiler"
-                icon={<Zap className="w-4 h-4" />}
-                defaultExpanded={true}
-                storageKey="quick_stats"
-            >
-                <QuickStatsCards reportData={reportData} />
-            </CollapsibleSection>
+                    {/* Pie Chart - Category Distribution */}
+                    <CollapsibleSection
+                      title="Kategori Dağılımı"
+                      subtitle="Pasta grafik"
+                      icon={<PieChart className="w-4 h-4" />}
+                      defaultExpanded={true}
+                      storageKey="pie_chart"
+                    >
+                      <PieChartSection categories={reportData.categories} />
+                    </CollapsibleSection>
+                  </div>
 
-            {/* Budget Gauge - Collapsible */}
-            <CollapsibleSection
-                title="Bütçe Durumu"
-                subtitle="Aylık hedef takibi"
-                icon={<Gauge className="w-4 h-4" />}
-                defaultExpanded={true}
-                storageKey="budget_gauge"
-            >
-                <RadialBudgetGauge
-                    spent={reportData.totalSpent}
-                    budget={50000}
-                    label="Aylık Bütçe"
-                />
-            </CollapsibleSection>
+                  {/* Right Column / Second on Mobile */}
+                  <div className="space-y-4 md:space-y-6">
+                    {/* Day of Week Chart */}
+                    <CollapsibleSection
+                      title="Haftalık Dağılım"
+                      subtitle="Günlere göre harcama"
+                      icon={<Calendar className="w-4 h-4" />}
+                      defaultExpanded={true}
+                      storageKey="day_of_week"
+                    >
+                      <DayOfWeekChart reportData={reportData} />
+                    </CollapsibleSection>
 
-            {/* Spending Velocity - Collapsible */}
-            <CollapsibleSection
-                title="Harcama Hızı"
-                subtitle="Tempo analizi"
-                icon={<Zap className="w-4 h-4" />}
-                defaultExpanded={true}
-                storageKey="velocity"
-            >
-                <SpendingVelocityMeter reportData={reportData} monthlyBudget={50000} />
-            </CollapsibleSection>
+                    {/* Quick Stats */}
+                    <CollapsibleSection
+                      title="Hızlı İstatistikler"
+                      subtitle="Özet bilgiler"
+                      icon={<Zap className="w-4 h-4" />}
+                      defaultExpanded={true}
+                      storageKey="quick_stats"
+                    >
+                      <QuickStatsCards reportData={reportData} />
+                    </CollapsibleSection>
+                  </div>
 
-            {/* Goal Progress - Collapsible */}
-            <CollapsibleSection
-                title="Tasarruf Hedefleri"
-                subtitle="İlerleme takibi"
-                icon={<TrendingUp className="w-4 h-4" />}
-                defaultExpanded={false}
-                storageKey="goals"
-            >
-                <GoalProgressTracker />
-            </CollapsibleSection>
-
-            {/* Comparison Chart - Collapsible */}
-            {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
-                <CollapsibleSection
-                    title="Dönem Karşılaştırması"
-                    subtitle={reportData.comparisonConfig?.subtitle || 'Trend analizi'}
-                    icon={<TrendingUp className="w-4 h-4" />}
-                    defaultExpanded={true}
-                    storageKey="comparison"
-                >
-                    <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
-                </CollapsibleSection>
-            )}
-
-            {/* Day of Week Chart - Collapsible */}
-            <CollapsibleSection
-                title="Haftalık Dağılım"
-                subtitle="Günlere göre harcama"
-                icon={<Calendar className="w-4 h-4" />}
-                defaultExpanded={true}
-                storageKey="day_of_week"
-            >
-                <DayOfWeekChart reportData={reportData} />
-            </CollapsibleSection>
-
-            {/* Spending Heatmap - Collapsible */}
-            <CollapsibleSection
-                title="Harcama Haritası"
-                subtitle="Günlük yoğunluk"
-                icon={<Activity className="w-4 h-4" />}
-                defaultExpanded={false}
-                storageKey="heatmap"
-            >
-                <SpendingHeatmapCalendar reportData={reportData} />
-            </CollapsibleSection>
-
-            {/* Comparative Spending Rings - Collapsible */}
-            <CollapsibleSection
-                title="Kategori Halkaları"
-                subtitle="Apple Watch tarzı"
-                icon={<Gauge className="w-4 h-4" />}
-                defaultExpanded={false}
-                storageKey="spending_rings"
-            >
-                <ComparativeSpendingRings reportData={reportData} />
-            </CollapsibleSection>
-
-            {/* Pie Chart - Collapsible */}
-            <CollapsibleSection
-                title="Kategori Dağılımı"
-                subtitle="Pasta grafik"
-                icon={<PieChart className="w-4 h-4" />}
-                defaultExpanded={true}
-                storageKey="pie_chart"
-            >
-                <PieChartSection categories={reportData.categories} />
-            </CollapsibleSection>
-
-            {/* Category Details - Collapsible */}
-            <CollapsibleSection
-                title="Kategori Detayları"
-                subtitle={`${reportData.categories.length} kategori`}
-                icon={<LayoutGrid className="w-4 h-4" />}
-                defaultExpanded={true}
-                storageKey="categories"
-            >
-                <div className="space-y-4">
-                    {reportData.categories.map((cat, index) => (
-                        <CategoryCard key={cat.categoryId} category={cat} gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]} />
-                    ))}
+                  {/* Third Column on Desktop / Third on Mobile */}
+                  <div className="space-y-4 md:space-y-6 md:col-span-2 lg:col-span-1">
+                    {/* Category Details */}
+                    <CollapsibleSection
+                      title="Kategori Detayları"
+                      subtitle={`${reportData.categories.length} kategori`}
+                      icon={<LayoutGrid className="w-4 h-4" />}
+                      defaultExpanded={true}
+                      storageKey="categories"
+                    >
+                      <div className="space-y-4">
+                        {reportData.categories.map((cat, index) => (
+                          <CategoryCard key={cat.categoryId} category={cat} gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]} />
+                        ))}
+                      </div>
+                    </CollapsibleSection>
+                  </div>
                 </div>
-            </CollapsibleSection>
 
                 <div className="pt-8 pb-4 text-center opacity-40">
-                    <p className="text-[10px] font-semibold uppercase tracking-widest">YNAB ile Güvenli Veri</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-widest">YNAB ile Güvenli Veri</p>
                 </div>
               </>
             )}
