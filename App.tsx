@@ -27,7 +27,7 @@ const DEFAULT_TOKEN = import.meta.env?.VITE_YNAB_TOKEN || '';
 // Flags with Gradient Colors
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
-  { value: 'orange', label: 'Barış Sinan', color: 'filter-gradient-baris', icon: '🟢' },
+  { value: 'orange', label: 'Barış Sinan', color: 'filter-gradient-baris', icon: '💚' },
   { value: 'purple', label: 'Şengül', color: 'filter-gradient-sengul', icon: '💗' },
   { value: 'fatih', label: 'Fatih', color: 'filter-gradient-fatih', icon: '💙' },
 ];
@@ -467,7 +467,7 @@ const App: React.FC = () => {
                      {/* Date Presets - Show for Ana Rapor and Deneysel tabs */}
                      {(activeTab === 'ana' || activeTab === 'deneysel') && (
                        <>
-                         <div className="flex space-x-3 overflow-x-auto pb-1 no-scrollbar -mx-2 px-2 snap-x">
+                         <div className="flex flex-wrap gap-2 md:gap-3 justify-center">
                             {[
                               { id: 'custom', icon: SlidersHorizontal, label: 'Özel' },
                               { id: 'prevMonth', icon: CalendarMinus, label: 'Geçen Ay' },
@@ -478,10 +478,10 @@ const App: React.FC = () => {
                                const isActive = selectedDatePreset === btn.id;
                                return (
                                  <button key={btn.id} onClick={() => handleDatePreset(btn.id as any)}
-                                    className={`flex-shrink-0 snap-start h-[36px] px-3.5 rounded-[10px] flex items-center space-x-2 transition-all border
+                                    className={`h-[38px] md:h-[42px] px-4 md:px-5 rounded-full flex items-center gap-2 text-[13px] md:text-[14px] font-semibold transition-all transform hover:scale-105 active:scale-95 border
                                         ${isActive
                                             ? 'bg-dssLabel dark:bg-white text-white dark:text-black border-transparent shadow-lg'
-                                            : 'bg-white/60 dark:bg-zinc-900/60 text-dssLabel dark:text-white border-black/5 dark:border-white/10 hover:bg-white dark:hover:bg-zinc-800'
+                                            : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border-black/5 dark:border-white/10'
                                         }
                                     `}
                                  >
