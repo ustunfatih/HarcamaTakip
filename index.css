@@ -7,6 +7,50 @@
 body {
   /* System font stack handled by Tailwind config */
   -webkit-tap-highlight-color: transparent;
+  /* Bold warm gradient background */
+  background: linear-gradient(135deg,
+    #FEF3E2 0%,      /* Warm cream */
+    #FDE8D0 25%,     /* Soft peach */
+    #FCE4D8 50%,     /* Light coral */
+    #F5E6E8 75%,     /* Blush pink */
+    #EDE7F0 100%     /* Soft lavender */
+  );
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Dark mode warm background */
+.dark body,
+body.dark {
+  background: linear-gradient(135deg,
+    #1a1512 0%,      /* Dark warm brown */
+    #1f1815 25%,     /* Dark amber */
+    #1e1718 50%,     /* Dark rose */
+    #1a171c 75%,     /* Dark purple */
+    #151419 100%     /* Deep indigo */
+  );
+}
+
+/* Alternative: Apply to html for better coverage */
+html {
+  background: linear-gradient(135deg,
+    #FEF3E2 0%,
+    #FDE8D0 25%,
+    #FCE4D8 50%,
+    #F5E6E8 75%,
+    #EDE7F0 100%
+  );
+  background-attachment: fixed;
+}
+
+html.dark {
+  background: linear-gradient(135deg,
+    #1a1512 0%,
+    #1f1815 25%,
+    #1e1718 50%,
+    #1a171c 75%,
+    #151419 100%
+  );
 }
 
 /* Responsive Container */
