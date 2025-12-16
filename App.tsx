@@ -464,8 +464,8 @@ const App: React.FC = () => {
                         })}
                      </div>
 
-                     {/* Date Presets - Only show for Ana Rapor tab */}
-                     {activeTab === 'ana' && (
+                     {/* Date Presets - Show for Ana Rapor and Deneysel tabs */}
+                     {(activeTab === 'ana' || activeTab === 'deneysel') && (
                        <>
                          <div className="flex space-x-3 overflow-x-auto pb-1 no-scrollbar -mx-2 px-2 snap-x">
                             {[
