@@ -1,5 +1,5 @@
 
-import { YNABBudgetSummary, YNABAccount, YNABTransaction } from '../types';
+import { YNABBudgetSummary, YNABAccount, YNABTransaction, YNABScheduledTransaction, ExpandedScheduledTransaction } from '../types';
 
 const BASE_URL = 'https://api.ynab.com/v1';
 
@@ -102,5 +102,172 @@ export class YNABService {
 
       return tDate >= start && tDate <= end && isNotTransfer && matchesFlag;
     });
+  }
+
+  async getScheduledTransactions(budgetId: string, flagFilter: string | null = null): Promise<YNABScheduledTransaction[]> {
+    const response = await fetch(`${BASE_URL}/budgets/${budgetId}/scheduled_transactions`, {
+      headers: this.getHeaders(),
+    });
+
+    const data = await this.handleResponse(response);
+    let transactions: YNABScheduledTransaction[] = data.data.scheduled_transactions;
+
+    // Filter out deleted and transfers
+    return transactions.filter(t => {
+      if (t.deleted) return false;
+      if (t.transfer_account_id) return false;
+
+      // Flag Filter Logic (same as regular transactions)
+      let matchesFlag = true;
+
+      if (flagFilter === 'fatih') {
+        const fName = t.flag_name ? t.flag_name.toLowerCase() : '';
+        matchesFlag = ['bonus', 'mastercard', 'amex'].includes(fName);
+      } else if (flagFilter) {
+        matchesFlag = t.flag_color === flagFilter;
+      }
+
+      return matchesFlag;
+    });
+  }
+
+  /**
+   * Expands scheduled transactions into individual occurrences over a given number of months
+   * This projects recurring payments into the future
+   */
+  expandScheduledTransactions(
+    scheduledTransactions: YNABScheduledTransaction[],
+    monthsAhead: number = 12
+  ): ExpandedScheduledTransaction[] {
+    const expanded: ExpandedScheduledTransaction[] = [];
+    const today = new Date();
+    const endDate = new Date(today.getFullYear(), today.getMonth() + monthsAhead, 0);
+
+    for (const st of scheduledTransactions) {
+      // Handle subtransactions (split transactions)
+      if (st.subtransactions && st.subtransactions.length > 0) {
+        for (const sub of st.subtransactions) {
+          if (sub.deleted || sub.transfer_account_id) continue;
+
+          const occurrences = this.getOccurrences(st.date_next, st.frequency, endDate);
+          for (const date of occurrences) {
+            expanded.push({
+              id: `${sub.id}-${date}`,
+              date,
+              amount: sub.amount,
+              payee_name: sub.payee_name || st.payee_name,
+              category_name: sub.category_name,
+              category_id: sub.category_id,
+              memo: sub.memo || st.memo,
+              flag_color: st.flag_color,
+              flag_name: st.flag_name,
+              frequency: st.frequency,
+              isRecurring: st.frequency !== 'never',
+            });
+          }
+        }
+      } else {
+        // Regular scheduled transaction
+        const occurrences = this.getOccurrences(st.date_next, st.frequency, endDate);
+        for (const date of occurrences) {
+          expanded.push({
+            id: `${st.id}-${date}`,
+            date,
+            amount: st.amount,
+            payee_name: st.payee_name,
+            category_name: st.category_name,
+            category_id: st.category_id,
+            memo: st.memo,
+            flag_color: st.flag_color,
+            flag_name: st.flag_name,
+            frequency: st.frequency,
+            isRecurring: st.frequency !== 'never',
+          });
+        }
+      }
+    }
+
+    return expanded;
+  }
+
+  private getOccurrences(dateNext: string, frequency: string, endDate: Date): string[] {
+    const occurrences: string[] = [];
+    let currentDate = new Date(dateNext);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // For non-recurring, just add the single date if it's in the future
+    if (frequency === 'never') {
+      if (currentDate >= today && currentDate <= endDate) {
+        occurrences.push(this.formatDate(currentDate));
+      }
+      return occurrences;
+    }
+
+    // For recurring, calculate all occurrences up to endDate
+    while (currentDate <= endDate && occurrences.length < 100) { // Safety limit
+      if (currentDate >= today) {
+        occurrences.push(this.formatDate(currentDate));
+      }
+      currentDate = this.getNextOccurrence(currentDate, frequency);
+    }
+
+    return occurrences;
+  }
+
+  private getNextOccurrence(date: Date, frequency: string): Date {
+    const next = new Date(date);
+
+    switch (frequency) {
+      case 'daily':
+        next.setDate(next.getDate() + 1);
+        break;
+      case 'weekly':
+        next.setDate(next.getDate() + 7);
+        break;
+      case 'everyOtherWeek':
+        next.setDate(next.getDate() + 14);
+        break;
+      case 'twiceAMonth':
+        // Approximate: add 15 days
+        next.setDate(next.getDate() + 15);
+        break;
+      case 'every4Weeks':
+        next.setDate(next.getDate() + 28);
+        break;
+      case 'monthly':
+        next.setMonth(next.getMonth() + 1);
+        break;
+      case 'everyOtherMonth':
+        next.setMonth(next.getMonth() + 2);
+        break;
+      case 'every3Months':
+        next.setMonth(next.getMonth() + 3);
+        break;
+      case 'every4Months':
+        next.setMonth(next.getMonth() + 4);
+        break;
+      case 'twiceAYear':
+        next.setMonth(next.getMonth() + 6);
+        break;
+      case 'yearly':
+        next.setFullYear(next.getFullYear() + 1);
+        break;
+      case 'everyOtherYear':
+        next.setFullYear(next.getFullYear() + 2);
+        break;
+      default:
+        // Unknown frequency, add a month as default
+        next.setMonth(next.getMonth() + 1);
+    }
+
+    return next;
+  }
+
+  private formatDate(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }
