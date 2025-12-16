@@ -16,7 +16,8 @@ import { SpendingVelocityMeter } from './components/SpendingVelocityMeter';
 import { GoalProgressTracker } from './components/GoalProgressTracker';
 import { formatCurrency, formatDateRange, decompressData, compressData, downloadHtmlFile } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
-import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download, Bell, Zap, Gauge, TrendingUp, PieChart, LayoutGrid, Calendar, Activity } from 'lucide-react';
+import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download, Bell, Zap, Gauge, TrendingUp, PieChart, LayoutGrid, Calendar, Activity, Clock, Beaker } from 'lucide-react';
+import { GelecekTab } from './components/GelecekTab';
 
 // YNAB token should be provided via environment variable or user input
 // Never commit API tokens to source code
@@ -108,6 +109,7 @@ const App: React.FC = () => {
   const [showCustomDateInput, setShowCustomDateInput] = useState(false);
   const [selectedDatePreset, setSelectedDatePreset] = useState<string>('thisMonth');
   const [reportData, setReportData] = useState<ReportData | null>(null);
+  const [activeTab, setActiveTab] = useState<'ana' | 'deneysel' | 'gelecek'>('ana');
 
   useEffect(() => {
     const getSharedData = () => {
@@ -401,17 +403,56 @@ const App: React.FC = () => {
                     </div>
                 </div>
 
+                {/* Tab Navigation */}
+                {!isSharedView && (
+                  <div className="flex items-center justify-center gap-1 p-1 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-[10px] mb-4">
+                    <button
+                      onClick={() => setActiveTab('ana')}
+                      className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${
+                        activeTab === 'ana'
+                          ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
+                          : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                      }`}
+                    >
+                      <PieChart size={14} />
+                      <span>Ana Rapor</span>
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('gelecek')}
+                      className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${
+                        activeTab === 'gelecek'
+                          ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
+                          : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                      }`}
+                    >
+                      <Clock size={14} />
+                      <span>Gelecek</span>
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('deneysel')}
+                      className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${
+                        activeTab === 'deneysel'
+                          ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
+                          : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                      }`}
+                    >
+                      <Beaker size={14} />
+                      <span>Deneysel</span>
+                    </button>
+                  </div>
+                )}
+
                 {!isSharedView && (
                   <div className="space-y-4">
-                     {/* Flag Selector - Pill Style */}
+                     {/* Flag Selector - Pill Style (shown for all tabs) */}
                      <div className="flex space-x-2 overflow-x-auto pb-1 no-scrollbar -mx-2 px-2 snap-x">
                         {FLAGS.map(flag => {
                             const active = selectedFlag === flag.value;
                             return (
                                 <button key={flag.value} onClick={() => handleFlagChange(flag.value)}
                                     className={`flex-shrink-0 snap-start h-[32px] px-4 rounded-full text-[13px] font-medium transition-all border border-transparent
-                                        ${active 
-                                            ? `${flag.color} text-white shadow-md` 
+                                        ${active
+                                            ? `${flag.color} text-white shadow-md`
                                             : 'bg-white dark:bg-zinc-800 text-dssSecondaryLabel border-black/5 dark:border-white/10'
                                         }`}
                                 >
@@ -421,41 +462,45 @@ const App: React.FC = () => {
                         })}
                      </div>
 
-                     {/* Date Presets - Horizontal Scroll Chips (Hick's Law / Reachability) */}
-                     <div className="flex space-x-3 overflow-x-auto pb-1 no-scrollbar -mx-2 px-2 snap-x">
-                        {[
-                          { id: 'custom', icon: SlidersHorizontal, label: 'Özel' },
-                          { id: 'prevMonth', icon: CalendarMinus, label: 'Geçen Ay' },
-                          { id: 'thisMonth', icon: CalendarDays, label: 'Bu Ay' },
-                          { id: 'thisYear', icon: CalendarRange, label: 'Bu Yıl' },
-                          { id: 'lastYear', icon: History, label: 'Son 1 Yıl' }
-                        ].map((btn) => {
-                           const isActive = selectedDatePreset === btn.id;
-                           return (
-                             <button key={btn.id} onClick={() => handleDatePreset(btn.id as any)} 
-                                className={`flex-shrink-0 snap-start h-[36px] px-3.5 rounded-[10px] flex items-center space-x-2 transition-all border
-                                    ${isActive 
-                                        ? 'bg-dssLabel dark:bg-white text-white dark:text-black border-transparent shadow-lg' 
-                                        : 'bg-white/60 dark:bg-zinc-900/60 text-dssLabel dark:text-white border-black/5 dark:border-white/10 hover:bg-white dark:hover:bg-zinc-800'
-                                    }
-                                `}
-                             >
-                                <btn.icon size={14} className={isActive ? 'opacity-100' : 'opacity-60'} />
-                                <span className="text-[13px] font-semibold whitespace-nowrap">{btn.label}</span>
-                             </button>
-                           );
-                        })}
-                     </div>
+                     {/* Date Presets - Only show for Ana Rapor tab */}
+                     {activeTab === 'ana' && (
+                       <>
+                         <div className="flex space-x-3 overflow-x-auto pb-1 no-scrollbar -mx-2 px-2 snap-x">
+                            {[
+                              { id: 'custom', icon: SlidersHorizontal, label: 'Özel' },
+                              { id: 'prevMonth', icon: CalendarMinus, label: 'Geçen Ay' },
+                              { id: 'thisMonth', icon: CalendarDays, label: 'Bu Ay' },
+                              { id: 'thisYear', icon: CalendarRange, label: 'Bu Yıl' },
+                              { id: 'lastYear', icon: History, label: 'Son 1 Yıl' }
+                            ].map((btn) => {
+                               const isActive = selectedDatePreset === btn.id;
+                               return (
+                                 <button key={btn.id} onClick={() => handleDatePreset(btn.id as any)}
+                                    className={`flex-shrink-0 snap-start h-[36px] px-3.5 rounded-[10px] flex items-center space-x-2 transition-all border
+                                        ${isActive
+                                            ? 'bg-dssLabel dark:bg-white text-white dark:text-black border-transparent shadow-lg'
+                                            : 'bg-white/60 dark:bg-zinc-900/60 text-dssLabel dark:text-white border-black/5 dark:border-white/10 hover:bg-white dark:hover:bg-zinc-800'
+                                        }
+                                    `}
+                                 >
+                                    <btn.icon size={14} className={isActive ? 'opacity-100' : 'opacity-60'} />
+                                    <span className="text-[13px] font-semibold whitespace-nowrap">{btn.label}</span>
+                                 </button>
+                               );
+                            })}
+                         </div>
 
-                     {/* Custom Date Input */}
-                     {showCustomDateInput && (
-                        <div className="bg-white dark:bg-zinc-900 p-4 rounded-[16px] border border-black/5 dark:border-white/10 shadow-lg animate-in fade-in slide-in-from-top-2">
-                           <div className="grid grid-cols-2 gap-3 mb-3">
-                              <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Başlangıç</label><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
-                              <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Bitiş</label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
-                           </div>
-                           <button onClick={() => generateReport()} className="w-full bg-dssPrimary text-white h-[44px] rounded-[12px] text-sm font-bold">Uygula</button>
-                        </div>
+                         {/* Custom Date Input */}
+                         {showCustomDateInput && (
+                            <div className="bg-white dark:bg-zinc-900 p-4 rounded-[16px] border border-black/5 dark:border-white/10 shadow-lg animate-in fade-in slide-in-from-top-2">
+                               <div className="grid grid-cols-2 gap-3 mb-3">
+                                  <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Başlangıç</label><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
+                                  <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Bitiş</label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
+                               </div>
+                               <button onClick={() => generateReport()} className="w-full bg-dssPrimary text-white h-[44px] rounded-[12px] text-sm font-bold">Uygula</button>
+                            </div>
+                         )}
+                       </>
                      )}
                   </div>
                 )}
@@ -466,26 +511,51 @@ const App: React.FC = () => {
         <div className="w-full max-w-[480px] p-4 mx-auto space-y-4 safe-area-bottom">
             {error && <div className="p-4 bg-red-100 text-red-700 rounded-[16px] text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2"/> {error}</div>}
 
-            {/* Summary Cards with Animated Counter */}
-            <div className="grid grid-cols-2 gap-4">
-                <div className="glass-panel rounded-[16px] p-5 shadow-glass dark:shadow-glass-dark">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Toplam</div>
-                    <AnimatedCounter
-                        value={reportData.totalSpent}
-                        format="currency"
-                        className="text-[22px] sm:text-[26px] font-bold tracking-tight text-dssLabel dark:text-white leading-none"
-                    />
+            {/* Gelecek Tab Content */}
+            {activeTab === 'gelecek' && !isSharedView && (
+              <GelecekTab
+                token={token}
+                budgetId={selectedBudget}
+                selectedFlag={selectedFlag}
+              />
+            )}
+
+            {/* Deneysel Tab Content */}
+            {activeTab === 'deneysel' && !isSharedView && (
+              <div className="py-12 text-center">
+                <Beaker className="w-16 h-16 mx-auto text-[#8E8E93] mb-4 opacity-50" />
+                <div className="text-[17px] font-semibold text-[#1D1D1F] dark:text-white mb-2">
+                  Deneysel Özellikler
                 </div>
-                <div className="glass-panel rounded-[16px] p-5 shadow-glass dark:shadow-glass-dark">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Aralık</div>
-                    <div className="text-[15px] sm:text-[17px] font-semibold tracking-tight text-dssLabel dark:text-white leading-tight">
-                        {formatDateRange(reportData.startDate, reportData.endDate)}
+                <div className="text-[14px] text-[#6E6E73] dark:text-[#8E8E93] max-w-[280px] mx-auto">
+                  Yakında yeni deneysel özellikler burada yer alacak.
+                </div>
+              </div>
+            )}
+
+            {/* Ana Rapor Tab Content */}
+            {(activeTab === 'ana' || isSharedView) && (
+              <>
+                {/* Summary Cards with Animated Counter */}
+                <div className="grid grid-cols-2 gap-4">
+                    <div className="glass-panel rounded-[16px] p-5 shadow-glass dark:shadow-glass-dark">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Toplam</div>
+                        <AnimatedCounter
+                            value={reportData.totalSpent}
+                            format="currency"
+                            className="text-[22px] sm:text-[26px] font-bold tracking-tight text-dssLabel dark:text-white leading-none"
+                        />
+                    </div>
+                    <div className="glass-panel rounded-[16px] p-5 shadow-glass dark:shadow-glass-dark">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Aralık</div>
+                        <div className="text-[15px] sm:text-[17px] font-semibold tracking-tight text-dssLabel dark:text-white leading-tight">
+                            {formatDateRange(reportData.startDate, reportData.endDate)}
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            {/* Spending Alerts - Collapsible */}
-            <CollapsibleSection
+                {/* Spending Alerts - Collapsible */}
+                <CollapsibleSection
                 title="Uyarılar ve Bildirimler"
                 subtitle="Harcama analizi"
                 icon={<Bell className="w-4 h-4" />}
@@ -615,9 +685,11 @@ const App: React.FC = () => {
                 </div>
             </CollapsibleSection>
 
-            <div className="pt-8 pb-4 text-center opacity-40">
-                <p className="text-[10px] font-semibold uppercase tracking-widest">YNAB ile Güvenli Veri</p>
-            </div>
+                <div className="pt-8 pb-4 text-center opacity-40">
+                    <p className="text-[10px] font-semibold uppercase tracking-widest">YNAB ile Güvenli Veri</p>
+                </div>
+              </>
+            )}
         </div>
       </div>
     );

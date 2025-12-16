@@ -71,3 +71,66 @@ export interface ReportData {
   comparisonConfig?: ComparisonConfig; // Replaces simple comparisonType
   comparisonType?: 'daily' | 'monthly'; // Kept for backward compatibility but deprecated
 }
+
+// Scheduled Transactions for Future Payments (Gelecek Tab)
+export interface YNABScheduledTransaction {
+  id: string;
+  date_first: string;
+  date_next: string;
+  frequency: string; // 'never', 'daily', 'weekly', 'everyOtherWeek', 'twiceAMonth', 'every4Weeks', 'monthly', 'everyOtherMonth', 'every3Months', 'every4Months', 'twiceAYear', 'yearly', 'everyOtherYear'
+  amount: number;
+  memo: string | null;
+  flag_color: string | null;
+  flag_name: string | null;
+  account_id: string;
+  account_name: string;
+  payee_id: string | null;
+  payee_name: string | null;
+  category_id: string | null;
+  category_name: string | null;
+  transfer_account_id: string | null;
+  deleted: boolean;
+  subtransactions: YNABScheduledSubtransaction[];
+}
+
+export interface YNABScheduledSubtransaction {
+  id: string;
+  scheduled_transaction_id: string;
+  amount: number;
+  memo: string | null;
+  payee_id: string | null;
+  payee_name: string | null;
+  category_id: string | null;
+  category_name: string | null;
+  transfer_account_id: string | null;
+  deleted: boolean;
+}
+
+export interface FuturePaymentMonth {
+  month: string; // YYYY-MM format
+  label: string; // Display label like "Ocak 2024"
+  total: number;
+  categories: FutureCategoryBreakdown[];
+}
+
+export interface FutureCategoryBreakdown {
+  categoryId: string;
+  categoryName: string;
+  amount: number;
+  color: string;
+  transactions: ExpandedScheduledTransaction[];
+}
+
+export interface ExpandedScheduledTransaction {
+  id: string;
+  date: string;
+  amount: number;
+  payee_name: string | null;
+  category_name: string | null;
+  category_id: string | null;
+  memo: string | null;
+  flag_color: string | null;
+  flag_name: string | null;
+  frequency: string;
+  isRecurring: boolean;
+}
