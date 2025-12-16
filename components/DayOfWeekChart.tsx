@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
+import { Calendar } from 'lucide-react';
 
 interface DayOfWeekChartProps {
   reportData: ReportData;
@@ -11,6 +12,19 @@ const DAY_FULL_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe'
 
 export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) => {
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
+
+  // Handle null/undefined reportData
+  if (!reportData || !reportData.categories) {
+    return (
+      <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5 text-center py-8">
+        <Calendar className="w-12 h-12 mx-auto text-[#8E8E93] mb-3 opacity-50" />
+        <div className="text-[14px] text-[#6E6E73] dark:text-[#8E8E93]">
+          Veri yükleniyor...
+        </div>
+      </div>
+    );
+  }
+
   const { categories } = reportData;
 
   const dayData = useMemo(() => {
@@ -18,11 +32,16 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
     const transactionCounts = Array(7).fill(0);
 
     categories.forEach((cat) => {
-      cat.transactions.forEach((tx) => {
-        const dayOfWeek = new Date(tx.date).getDay();
-        spending[dayOfWeek] += -tx.amount / 1000;
-        transactionCounts[dayOfWeek]++;
-      });
+      if (cat.transactions && Array.isArray(cat.transactions)) {
+        cat.transactions.forEach((tx) => {
+          if (tx.date) {
+            const dayOfWeek = new Date(tx.date).getDay();
+            const amount = typeof tx.amount === 'number' ? -tx.amount / 1000 : 0;
+            spending[dayOfWeek] += amount;
+            transactionCounts[dayOfWeek]++;
+          }
+        });
+      }
     });
 
     const maxSpending = Math.max(...spending, 1);
@@ -39,6 +58,22 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
 
   const totalSpending = dayData.reduce((sum, d) => sum + d.amount, 0);
   const averageDaily = totalSpending / 7;
+  const totalTransactions = dayData.reduce((sum, d) => sum + d.count, 0);
+
+  // Show empty state if no transactions
+  if (totalTransactions === 0) {
+    return (
+      <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5 text-center py-8">
+        <Calendar className="w-12 h-12 mx-auto text-[#8E8E93] mb-3 opacity-50" />
+        <div className="text-[15px] font-medium text-[#1D1D1F] dark:text-white mb-1">
+          İşlem Bulunamadı
+        </div>
+        <div className="text-[13px] text-[#6E6E73] dark:text-[#8E8E93]">
+          Seçilen dönemde işlem yok.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5">
