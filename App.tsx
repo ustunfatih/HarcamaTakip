@@ -583,12 +583,12 @@ const App: React.FC = () => {
 
   const renderReport = () => {
     if (isLoading || !reportData) {
-      return <div className="min-h-screen flex flex-col items-center pb-12"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl"></div><SkeletonReport /></div>;
+      return <div className="min-h-screen flex flex-col items-center pb-32"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl"></div><SkeletonReport /></div>;
     }
 
     return (
       <div
-        className="min-h-screen flex flex-col items-center pb-12"
+        className="min-h-screen flex flex-col items-center pb-32"
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -873,33 +873,39 @@ const App: React.FC = () => {
 
         {/* Bottom Tab Navigation - Fixed Footer */}
         {!isSharedView && (
-          <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-t border-black/10 dark:border-white/10 pb-[env(safe-area-inset-bottom)]">
-            <div className="flex justify-around items-center h-[52px]">
+          <div className="fixed bottom-6 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[380px] z-40 mx-auto">
+            <div className="bg-white/70 dark:bg-[#1C1C1E]/70 backdrop-blur-2xl rounded-[32px] shadow-2xl shadow-black/10 border border-white/40 dark:border-white/10 p-1.5 flex justify-between items-center h-[64px]">
               <button
                 onClick={() => { setActiveTab('ana'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex flex-col items-center justify-center w-full h-full transition-all active:scale-95 space-y-0.5
-                  ${activeTab === 'ana' ? 'text-dssPrimary dark:text-blue-400' : 'text-[#8E8E93] dark:text-[#98989D]'}`}
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-all duration-300 active:scale-95 space-y-1
+                  ${activeTab === 'ana'
+                    ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-sm'
+                    : 'text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/5'}`}
               >
-                <PieChart size={24} strokeWidth={activeTab === 'ana' ? 2.5 : 2} />
-                <span className="text-[10px] font-medium">Ana Rapor</span>
+                <PieChart size={20} strokeWidth={2.5} />
+                <span className="text-[10px] font-bold">Ana Rapor</span>
               </button>
 
               <button
                 onClick={() => { setActiveTab('gelecek'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex flex-col items-center justify-center w-full h-full transition-all active:scale-95 space-y-0.5
-                  ${activeTab === 'gelecek' ? 'text-dssPrimary dark:text-blue-400' : 'text-[#8E8E93] dark:text-[#98989D]'}`}
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-all duration-300 active:scale-95 space-y-1
+                  ${activeTab === 'gelecek'
+                    ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-sm'
+                    : 'text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/5'}`}
               >
-                <Clock size={24} strokeWidth={activeTab === 'gelecek' ? 2.5 : 2} />
-                <span className="text-[10px] font-medium">Gelecek</span>
+                <Clock size={20} strokeWidth={2.5} />
+                <span className="text-[10px] font-bold">Gelecek</span>
               </button>
 
               <button
                 onClick={() => { setActiveTab('deneysel'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex flex-col items-center justify-center w-full h-full transition-all active:scale-95 space-y-0.5
-                  ${activeTab === 'deneysel' ? 'text-dssPrimary dark:text-blue-400' : 'text-[#8E8E93] dark:text-[#98989D]'}`}
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-all duration-300 active:scale-95 space-y-1
+                  ${activeTab === 'deneysel'
+                    ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-sm'
+                    : 'text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/5'}`}
               >
-                <Beaker size={24} strokeWidth={activeTab === 'deneysel' ? 2.5 : 2} />
-                <span className="text-[10px] font-medium">Deneysel</span>
+                <Beaker size={20} strokeWidth={2.5} />
+                <span className="text-[10px] font-bold">Deneysel</span>
               </button>
             </div>
           </div>
