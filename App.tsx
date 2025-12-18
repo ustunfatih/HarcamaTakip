@@ -16,7 +16,8 @@ import { SpendingVelocityMeter } from './components/SpendingVelocityMeter';
 import { GoalProgressTracker } from './components/GoalProgressTracker';
 import { formatCurrency, formatDateRange, decompressData, compressData, downloadHtmlFile } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
-import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download, Bell, Zap, Gauge, TrendingUp, PieChart, LayoutGrid, Calendar, Activity, Clock, Beaker, RefreshCw } from 'lucide-react';
+import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download, Bell, Zap, Gauge, TrendingUp, PieChart, LayoutGrid, Calendar, Activity, Clock, Beaker, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import HapticButton from './components/HapticButton';
 import { GelecekTab } from './components/GelecekTab';
 import { DeneyselTab } from './components/DeneyselTab';
 
@@ -33,14 +34,14 @@ const FLAGS = [
 ];
 
 const RICH_GRADIENTS = [
-    'bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-800',
-    'bg-gradient-to-br from-orange-500 via-red-500 to-rose-600',
-    'bg-gradient-to-br from-teal-500 via-emerald-500 to-green-600',
-    'bg-gradient-to-br from-purple-600 via-fuchsia-600 to-pink-600',
-    'bg-gradient-to-br from-slate-600 via-slate-700 to-gray-800',
-    'bg-gradient-to-br from-cyan-500 via-blue-500 to-blue-600',
-    'bg-gradient-to-br from-amber-500 via-orange-400 to-yellow-600',
-    'bg-gradient-to-br from-violet-600 via-purple-700 to-indigo-900',
+  'bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-800',
+  'bg-gradient-to-br from-orange-500 via-red-500 to-rose-600',
+  'bg-gradient-to-br from-teal-500 via-emerald-500 to-green-600',
+  'bg-gradient-to-br from-purple-600 via-fuchsia-600 to-pink-600',
+  'bg-gradient-to-br from-slate-600 via-slate-700 to-gray-800',
+  'bg-gradient-to-br from-cyan-500 via-blue-500 to-blue-600',
+  'bg-gradient-to-br from-amber-500 via-orange-400 to-yellow-600',
+  'bg-gradient-to-br from-violet-600 via-purple-700 to-indigo-900',
 ];
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
@@ -81,9 +82,9 @@ const App: React.FC = () => {
 
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
-        const saved = localStorage.getItem('theme') as Theme;
-        if (saved === 'dark' || saved === 'light') return saved;
-        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      const saved = localStorage.getItem('theme') as Theme;
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
     return 'light';
   });
@@ -102,7 +103,7 @@ const App: React.FC = () => {
   const [accounts, setAccounts] = useState<YNABAccount[]>([]);
   const [selectedAccount, setSelectedAccount] = useState<string>('all');
   const [selectedFlag, setSelectedFlag] = useState<string>('');
-  
+
   const toLocalDateString = (date: Date): string => {
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -113,7 +114,7 @@ const App: React.FC = () => {
   const today = new Date();
   const initialStart = toLocalDateString(new Date(today.getFullYear(), today.getMonth(), 1));
   const initialEnd = toLocalDateString(new Date(today.getFullYear(), today.getMonth() + 1, 0));
-  
+
   const [startDate, setStartDate] = useState<string>(initialStart);
   const [endDate, setEndDate] = useState<string>(initialEnd);
   const [showCustomDateInput, setShowCustomDateInput] = useState(false);
@@ -123,10 +124,10 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const getSharedData = () => {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('data')) return params.get('data');
-        if (window.location.hash.includes('data=')) return window.location.hash.split('data=')[1];
-        return null;
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('data')) return params.get('data');
+      if (window.location.hash.includes('data=')) return window.location.hash.split('data=')[1];
+      return null;
     };
     const sharedData = getSharedData();
     if (sharedData) {
@@ -173,68 +174,96 @@ const App: React.FC = () => {
     try {
       const service = new YNABService(token);
       const transactions = await service.getTransactions(useBudget, useAccount, useStart, useEnd, useFlag || null);
-      
+
       let comparisonData: ComparisonDataPoint[] = [];
       let comparisonConfig: ComparisonConfig | undefined = undefined;
 
       if (usePreset === 'thisMonth' || usePreset === 'prevMonth') {
-         const isPrevMonth = usePreset === 'prevMonth';
-         const currStart = new Date(useStart);
-         const prevStart = new Date(currStart.getFullYear(), currStart.getMonth() - 1, 1);
-         const prevEnd = new Date(currStart.getFullYear(), currStart.getMonth(), 0);
-         
-         comparisonConfig = {
-            type: 'daily',
-            title: 'Aylık Kümülatif',
-            subtitle: isPrevMonth ? 'Geçen Ay vs Önceki' : 'Bu Ay vs Geçen Ay',
-            currentLabel: isPrevMonth ? 'Geçen Ay' : 'Bu Ay',
-            previousLabel: isPrevMonth ? 'Önceki Ay' : 'Geçen Ay'
-         };
+        const isPrevMonth = usePreset === 'prevMonth';
+        const currStart = new Date(useStart);
+        const prevStart = new Date(currStart.getFullYear(), currStart.getMonth() - 1, 1);
+        const prevEnd = new Date(currStart.getFullYear(), currStart.getMonth(), 0);
 
-         const prevTransactions = await service.getTransactions(useBudget, useAccount, toLocalDateString(prevStart), toLocalDateString(prevEnd), useFlag || null);
+        comparisonConfig = {
+          type: 'daily',
+          title: 'Aylık Kümülatif',
+          subtitle: isPrevMonth ? 'Geçen Ay vs Önceki' : 'Bu Ay vs Geçen Ay',
+          currentLabel: isPrevMonth ? 'Geçen Ay' : 'Bu Ay',
+          previousLabel: isPrevMonth ? 'Önceki Ay' : 'Geçen Ay'
+        };
 
-         const dailySpending: Record<number, number> = {};
-         const prevSpending: Record<number, number> = {};
-         transactions.forEach(t => { if (t.category_name === 'Split') return; dailySpending[new Date(t.date).getDate()] = (dailySpending[new Date(t.date).getDate()] || 0) + (-t.amount / 1000); });
-         prevTransactions.forEach(t => { if (t.category_name === 'Split') return; prevSpending[new Date(t.date).getDate()] = (prevSpending[new Date(t.date).getDate()] || 0) + (-t.amount / 1000); });
+        const prevTransactions = await service.getTransactions(useBudget, useAccount, toLocalDateString(prevStart), toLocalDateString(prevEnd), useFlag || null);
 
-         let runningCurr = 0; let runningPrev = 0;
-         for (let i = 1; i <= 31; i++) {
-             runningCurr += (dailySpending[i] || 0);
-             runningPrev += (prevSpending[i] || 0);
-             comparisonData.push({ index: i, label: `${i}`, current: runningCurr, previous: runningPrev });
-         }
+        const dailySpending: Record<number, number> = {};
+        const prevSpending: Record<number, number> = {};
+        transactions.forEach(t => { if (t.category_name === 'Split') return; dailySpending[new Date(t.date).getDate()] = (dailySpending[new Date(t.date).getDate()] || 0) + (-t.amount / 1000); });
+        prevTransactions.forEach(t => { if (t.category_name === 'Split') return; prevSpending[new Date(t.date).getDate()] = (prevSpending[new Date(t.date).getDate()] || 0) + (-t.amount / 1000); });
+
+        let runningCurr = 0; let runningPrev = 0;
+        for (let i = 1; i <= 31; i++) {
+          runningCurr += (dailySpending[i] || 0);
+          runningPrev += (prevSpending[i] || 0);
+          comparisonData.push({ index: i, label: `${i}`, current: runningCurr, previous: runningPrev });
+        }
       } else if (usePreset === 'thisYear') {
-          const currDate = new Date(useStart);
-          const prevStart = new Date(currDate.getFullYear() - 1, 0, 1);
-          const prevEnd = new Date(currDate.getFullYear() - 1, 11, 31);
-          comparisonConfig = { type: 'monthly', title: 'Yıllık Kümülatif', subtitle: 'Bu Yıl vs Geçen Yıl', currentLabel: 'Bu Yıl', previousLabel: 'Geçen Yıl' };
-          const prevTransactions = await service.getTransactions(useBudget, useAccount, toLocalDateString(prevStart), toLocalDateString(prevEnd), useFlag || null);
-          
-          const monthlySpending: Record<number, number> = {};
-          const prevMonthlySpending: Record<number, number> = {};
-          transactions.forEach(t => { if (t.category_name === 'Split') return; monthlySpending[new Date(t.date).getMonth()] = (monthlySpending[new Date(t.date).getMonth()] || 0) + (-t.amount / 1000); });
-          prevTransactions.forEach(t => { if (t.category_name === 'Split') return; prevMonthlySpending[new Date(t.date).getMonth()] = (prevMonthlySpending[new Date(t.date).getMonth()] || 0) + (-t.amount / 1000); });
+        const currDate = new Date(useStart);
+        const prevStart = new Date(currDate.getFullYear() - 1, 0, 1);
+        const prevEnd = new Date(currDate.getFullYear() - 1, 11, 31);
+        comparisonConfig = { type: 'monthly', title: 'Yıllık Kümülatif', subtitle: 'Bu Yıl vs Geçen Yıl', currentLabel: 'Bu Yıl', previousLabel: 'Geçen Yıl' };
+        const prevTransactions = await service.getTransactions(useBudget, useAccount, toLocalDateString(prevStart), toLocalDateString(prevEnd), useFlag || null);
 
-          let runningCurr = 0; let runningPrev = 0;
-          for (let i = 0; i < 12; i++) {
-              runningCurr += (monthlySpending[i] || 0);
-              runningPrev += (prevMonthlySpending[i] || 0);
-              comparisonData.push({ index: i, label: MONTH_NAMES[i], current: runningCurr, previous: runningPrev });
-          }
+        const monthlySpending: Record<number, number> = {};
+        const prevMonthlySpending: Record<number, number> = {};
+        transactions.forEach(t => { if (t.category_name === 'Split') return; monthlySpending[new Date(t.date).getMonth()] = (monthlySpending[new Date(t.date).getMonth()] || 0) + (-t.amount / 1000); });
+        prevTransactions.forEach(t => { if (t.category_name === 'Split') return; prevMonthlySpending[new Date(t.date).getMonth()] = (prevMonthlySpending[new Date(t.date).getMonth()] || 0) + (-t.amount / 1000); });
+
+        let runningCurr = 0; let runningPrev = 0;
+        for (let i = 0; i < 12; i++) {
+          runningCurr += (monthlySpending[i] || 0);
+          runningPrev += (prevMonthlySpending[i] || 0);
+          comparisonData.push({ index: i, label: MONTH_NAMES[i], current: runningCurr, previous: runningPrev });
+        }
       }
 
       const categoryMap: { [key: string]: CategorySpending } = {};
       let totalSpent = 0;
-      transactions.forEach(t => {
-        const catName = t.category_name || 'Kategorisiz';
-        if (catName === 'Split') return;
-        const realAmount = -t.amount / 1000; 
-        totalSpent += realAmount;
-        const catId = t.category_id || 'uncategorized';
-        if (!categoryMap[catId]) { categoryMap[catId] = { categoryId: catId, categoryName: catName, totalAmount: 0, transactions: [], color: '' }; }
-        categoryMap[catId].totalAmount += realAmount;
+
+      const processTransaction = (t: YNABTransaction, amount: number, catId: string, catName: string) => {
+        totalSpent += amount;
+        if (!categoryMap[catId]) {
+          categoryMap[catId] = { categoryId: catId, categoryName: catName, totalAmount: 0, transactions: [], color: '' };
+        }
+        categoryMap[catId].totalAmount += amount;
         categoryMap[catId].transactions.push(t);
+      };
+
+      transactions.forEach(t => {
+        if (t.category_name === 'Split' && t.subtransactions && t.subtransactions.length > 0) {
+          t.subtransactions.forEach(st => {
+            if (st.deleted) return;
+            const amount = -st.amount / 1000;
+            const catId = st.category_id || 'uncategorized';
+            const catName = st.category_name || 'Kategorisiz';
+
+            // For subtransactions, we create a pseudo-transaction for the mapping
+            const pseudoT: YNABTransaction = {
+              ...t,
+              id: st.id,
+              amount: st.amount,
+              payee_name: st.payee_name || t.payee_name,
+              category_id: st.category_id,
+              category_name: catName,
+              memo: st.memo || t.memo
+            };
+            processTransaction(pseudoT, amount, catId, catName);
+          });
+        } else {
+          const catName = t.category_name || 'Kategorisiz';
+          if (catName === 'Split') return;
+          const realAmount = -t.amount / 1000;
+          const catId = t.category_id || 'uncategorized';
+          processTransaction(t, realAmount, catId, catName);
+        }
       });
 
       setReportData({
@@ -266,16 +295,16 @@ const App: React.FC = () => {
   };
 
   const handleDatePreset = (preset: 'custom' | 'thisMonth' | 'prevMonth' | 'thisYear' | 'lastYear') => {
-      const now = new Date();
-      let s = startDate; let e = endDate;
-      setSelectedDatePreset(preset);
-      if (preset === 'custom') { setShowCustomDateInput(!showCustomDateInput); return; }
-      if (preset === 'thisMonth') { s = toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1)); e = toLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0)); }
-      else if (preset === 'prevMonth') { s = toLocalDateString(new Date(now.getFullYear(), now.getMonth() - 1, 1)); e = toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 0)); }
-      else if (preset === 'thisYear') { s = toLocalDateString(new Date(now.getFullYear(), 0, 1)); e = toLocalDateString(now); }
-      else if (preset === 'lastYear') { s = toLocalDateString(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate())); e = toLocalDateString(now); }
-      setStartDate(s); setEndDate(e);
-      generateReport(s, e, undefined, undefined, undefined, preset);
+    const now = new Date();
+    let s = startDate; let e = endDate;
+    setSelectedDatePreset(preset);
+    if (preset === 'custom') { setShowCustomDateInput(!showCustomDateInput); return; }
+    if (preset === 'thisMonth') { s = toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1)); e = toLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0)); }
+    else if (preset === 'prevMonth') { s = toLocalDateString(new Date(now.getFullYear(), now.getMonth() - 1, 1)); e = toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 0)); }
+    else if (preset === 'thisYear') { s = toLocalDateString(new Date(now.getFullYear(), 0, 1)); e = toLocalDateString(now); }
+    else if (preset === 'lastYear') { s = toLocalDateString(new Date(now.getFullYear() - 1, now.getMonth(), now.getDate())); e = toLocalDateString(now); }
+    setStartDate(s); setEndDate(e);
+    generateReport(s, e, undefined, undefined, undefined, preset);
   };
 
   const handleFlagChange = (newFlagValue: string) => { setSelectedFlag(newFlagValue); generateReport(startDate, endDate, newFlagValue); };
@@ -336,26 +365,26 @@ const App: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-[24px] p-8 shadow-glass dark:shadow-glass-dark border border-black/5 dark:border-white/10">
         <div className="flex flex-col items-center mb-8">
-            <div className="w-20 h-20 bg-dssPrimary/10 rounded-full flex items-center justify-center mb-4">
-                <Key className="w-8 h-8 text-dssPrimary" />
-            </div>
-            <h1 className="text-[28px] font-bold text-dssLabel dark:text-white tracking-tight">YNAB'a Bağlan</h1>
-            <p className="text-dssSecondaryLabel text-center mt-2 leading-relaxed">
-              Kişisel Erişim Token'ınızı girerek harcamalarınızı analiz edin.
-            </p>
+          <div className="w-20 h-20 bg-dssPrimary/10 rounded-full flex items-center justify-center mb-4">
+            <Key className="w-8 h-8 text-dssPrimary" />
+          </div>
+          <h1 className="text-[28px] font-bold text-dssLabel dark:text-white tracking-tight">YNAB'a Bağlan</h1>
+          <p className="text-dssSecondaryLabel text-center mt-2 leading-relaxed">
+            Kişisel Erişim Token'ınızı girerek harcamalarınızı analiz edin.
+          </p>
         </div>
         <form onSubmit={(e) => { e.preventDefault(); loadInitialData(token); }} className="space-y-6">
           <div className="space-y-2">
-            <input 
+            <input
               type="password" value={token} onChange={(e) => setToken(e.target.value)}
               className="w-full h-[50px] px-4 bg-dssBackground dark:bg-black border-none rounded-[12px] text-[17px] text-dssLabel dark:text-white placeholder-dssTertiaryLabel focus:ring-2 focus:ring-dssPrimary/50 outline-none transition-all"
               placeholder="Token giriniz..." required
             />
           </div>
-          {error && <div className="p-4 bg-dssError/10 text-dssError rounded-[12px] text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2"/> {error}</div>}
-          <button type="submit" disabled={isLoading} className="w-full h-[50px] bg-dssPrimary hover:bg-blue-600 text-white font-semibold rounded-[12px] text-[17px] transition-transform active:scale-95 flex justify-center items-center">
+          {error && <div className="p-4 bg-dssError/10 text-dssError rounded-[12px] text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2" /> {error}</div>}
+          <HapticButton type="submit" disabled={isLoading} className="w-full h-[50px] bg-dssPrimary hover:bg-blue-600 text-white font-semibold rounded-[12px] text-[17px] transition-transform active:scale-95 flex justify-center items-center">
             {isLoading ? <Loader2 className="animate-spin" /> : 'Devam Et'}
-          </button>
+          </HapticButton>
         </form>
       </div>
     </div>
@@ -365,34 +394,34 @@ const App: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-[24px] shadow-glass dark:shadow-glass-dark border border-black/5 dark:border-white/10 overflow-hidden">
         <div className="p-6 border-b border-black/5 dark:border-white/10">
-            <h2 className="text-[22px] font-bold text-dssLabel dark:text-white">Yapılandırma</h2>
-            <p className="text-dssSecondaryLabel text-sm mt-1">Raporunuz için kaynak seçin.</p>
+          <h2 className="text-[22px] font-bold text-dssLabel dark:text-white">Yapılandırma</h2>
+          <p className="text-dssSecondaryLabel text-sm mt-1">Raporunuz için kaynak seçin.</p>
         </div>
         <div className="p-0">
-            {/* iOS List Style Config */}
-            <div className="divide-y divide-black/5 dark:divide-white/10">
-                <div className="p-4 flex flex-col space-y-2">
-                    <label className="text-[13px] font-semibold text-dssSecondaryLabel uppercase">Bütçe</label>
-                    <select value={selectedBudget} onChange={(e) => { setSelectedBudget(e.target.value); const s = new YNABService(token); fetchAccounts(s, e.target.value); }}
-                        className="w-full h-[44px] bg-transparent text-[17px] text-dssPrimary outline-none">
-                        {budgets.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-                    </select>
-                </div>
-                <div className="p-4 flex flex-col space-y-2">
-                    <label className="text-[13px] font-semibold text-dssSecondaryLabel uppercase">Hesap</label>
-                    <select value={selectedAccount} onChange={(e) => setSelectedAccount(e.target.value)}
-                        className="w-full h-[44px] bg-transparent text-[17px] text-dssPrimary outline-none">
-                        <option value="all">Tüm Hesaplar</option>
-                        {accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance / 1000)})</option>)}
-                    </select>
-                </div>
+          {/* iOS List Style Config */}
+          <div className="divide-y divide-black/5 dark:divide-white/10">
+            <div className="p-4 flex flex-col space-y-2">
+              <label className="text-[13px] font-semibold text-dssSecondaryLabel uppercase">Bütçe</label>
+              <select value={selectedBudget} onChange={(e) => { setSelectedBudget(e.target.value); const s = new YNABService(token); fetchAccounts(s, e.target.value); }}
+                className="w-full h-[44px] bg-transparent text-[17px] text-dssPrimary outline-none ios-active">
+                {budgets.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
             </div>
+            <div className="p-4 flex flex-col space-y-2">
+              <label className="text-[13px] font-semibold text-dssSecondaryLabel uppercase">Hesap</label>
+              <select value={selectedAccount} onChange={(e) => setSelectedAccount(e.target.value)}
+                className="w-full h-[44px] bg-transparent text-[17px] text-dssPrimary outline-none ios-active">
+                <option value="all">Tüm Hesaplar</option>
+                {accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance / 1000)})</option>)}
+              </select>
+            </div>
+          </div>
         </div>
         <div className="p-6 bg-dssBackground dark:bg-black/50 border-t border-black/5 dark:border-white/10">
-            {error && <div className="mb-4 text-dssError text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2"/> {error}</div>}
-            <button onClick={() => generateReport()} disabled={isLoading} className="w-full h-[50px] bg-dssSuccess hover:bg-green-600 text-white font-bold rounded-[12px] text-[17px] transition-transform active:scale-95 flex justify-center items-center shadow-lg shadow-green-500/20">
-                {isLoading ? <Loader2 className="animate-spin" /> : 'Raporu Oluştur'}
-            </button>
+          {error && <div className="mb-4 text-dssError text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2" /> {error}</div>}
+          <HapticButton onClick={() => generateReport()} disabled={isLoading} className="w-full h-[50px] bg-dssSuccess hover:bg-green-600 text-white font-bold rounded-[12px] text-[17px] transition-transform active:scale-95 flex justify-center items-center shadow-lg shadow-green-500/20">
+            {isLoading ? <Loader2 className="animate-spin" /> : 'Raporu Oluştur'}
+          </HapticButton>
         </div>
       </div>
     </div>
@@ -400,7 +429,7 @@ const App: React.FC = () => {
 
   const renderReport = () => {
     if (isLoading || !reportData) {
-        return <div className="min-h-screen flex flex-col items-center pb-12"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl"></div><SkeletonReport /></div>;
+      return <div className="min-h-screen flex flex-col items-center pb-12"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl"></div><SkeletonReport /></div>;
     }
 
     return (
@@ -434,296 +463,294 @@ const App: React.FC = () => {
 
         {/* Sticky Header - Liquid Glass */}
         <div className="sticky top-0 z-30 w-full bg-white/75 dark:bg-black/75 backdrop-blur-xl border-b border-black/5 dark:border-white/10 transition-all pt-[calc(env(safe-area-inset-top)+8px)] pb-3 px-4">
-            <div className="responsive-container">
-                <div className="flex justify-between items-center mb-4">
-                    {!isSharedView ? (
-                        <button onClick={() => setStep(2)} className="flex items-center text-dssPrimary font-medium text-[17px]">
-                            <ArrowLeft className="w-5 h-5 mr-1" /> Ayarlar
-                        </button>
-                    ) : <span className="text-xs font-bold text-dssSecondaryLabel bg-black/5 px-2 py-1 rounded">Salt Okunur</span>}
-                    
-                    <div className="flex items-center space-x-2">
-                        {/* Refresh Button */}
-                        {!isSharedView && (
-                          <button
-                              onClick={handleRefresh}
-                              disabled={isRefreshing || isLoading}
-                              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
-                                  isRefreshing || isLoading
-                                      ? 'bg-dssPrimary/20 text-dssPrimary'
-                                      : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
-                              }`}
-                          >
-                              <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
-                          </button>
-                        )}
+          <div className="responsive-container">
+            <div className="flex justify-between items-center mb-4">
+              {!isSharedView ? (
+                <HapticButton
+                  onClick={() => setStep(2)}
+                  className="flex items-center text-dssPrimary font-medium text-[17px] ios-active"
+                >
+                  <ArrowLeft className="w-5 h-5 mr-1" /> Ayarlar
+                </HapticButton>
+              ) : <span className="text-xs font-bold text-dssSecondaryLabel bg-black/5 px-2 py-1 rounded">Salt Okunur</span>}
 
-                        {/* Share Button */}
-                        <button
-                            onClick={handleShare}
-                            disabled={copySuccess}
-                            className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
-                                copySuccess
-                                    ? 'bg-dssSuccess text-white'
-                                    : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
-                            }`}
-                        >
-                            {copySuccess ? <Check size={16} /> : <Share2 size={16} />}
-                        </button>
+              <div className="flex items-center space-x-2">
+                {/* Refresh Button */}
+                {!isSharedView && (
+                  <HapticButton
+                    onClick={handleRefresh}
+                    disabled={isRefreshing || isLoading}
+                    className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ios-active ${isRefreshing || isLoading
+                      ? 'bg-dssPrimary/20 text-dssPrimary'
+                      : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
+                      }`}
+                  >
+                    <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
+                  </HapticButton>
+                )}
 
-                         {/* Download Button */}
-                        <button
-                            onClick={handleDownload}
-                            className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all"
-                        >
-                            <Download size={16} />
-                        </button>
+                {/* Share Button */}
+                <HapticButton
+                  onClick={handleShare}
+                  disabled={copySuccess}
+                  className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ios-active ${copySuccess
+                    ? 'bg-dssSuccess text-white'
+                    : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
+                    }`}
+                >
+                  {copySuccess ? <Check size={16} /> : <Share2 size={16} />}
+                </HapticButton>
 
-                        {/* Theme Toggle */}
-                        <button onClick={toggleTheme} className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all">
-                            {theme === 'dark' ? <Moon size={16}/> : <Sun size={16}/>}
-                        </button>
-                    </div>
+                {/* Download Button */}
+                <HapticButton
+                  onClick={handleDownload}
+                  className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all ios-active"
+                >
+                  <Download size={16} />
+                </HapticButton>
+
+                {/* Theme Toggle */}
+                <HapticButton onClick={toggleTheme} className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all ios-active">
+                  {theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+                </HapticButton>
+              </div>
+            </div>
+
+            {/* Tab Navigation */}
+            {!isSharedView && (
+              <div className="flex items-center justify-center gap-1 p-1 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-[10px] mb-4">
+                <button
+                  onClick={() => setActiveTab('ana')}
+                  className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${activeTab === 'ana'
+                    ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
+                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                    }`}
+                >
+                  <PieChart size={14} />
+                  <span>Ana Rapor</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('gelecek')}
+                  className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${activeTab === 'gelecek'
+                    ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
+                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                    }`}
+                >
+                  <Clock size={14} />
+                  <span>Gelecek</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('deneysel')}
+                  className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${activeTab === 'deneysel'
+                    ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
+                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                    }`}
+                >
+                  <Beaker size={14} />
+                  <span>Deneysel</span>
+                </button>
+              </div>
+            )}
+
+            {!isSharedView && (
+              <div className="space-y-4">
+                {/* Flag Selector - Colorful Pills */}
+                <div className="flex flex-wrap gap-2 md:gap-3 justify-center">
+                  {FLAGS.map(flag => {
+                    const active = selectedFlag === flag.value;
+                    return (
+                      <button key={flag.value} onClick={() => handleFlagChange(flag.value)}
+                        className={`flex items-center gap-2 h-[38px] md:h-[42px] px-4 md:px-5 rounded-full text-[13px] md:text-[14px] font-semibold transition-all transform hover:scale-105 active:scale-95
+                                        ${active
+                            ? `${flag.color} text-white shadow-lg shadow-current/30`
+                            : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border border-black/5 dark:border-white/10'
+                          }`}
+                      >
+                        <span className="text-base">{flag.icon}</span>
+                        <span>{flag.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {/* Tab Navigation */}
-                {!isSharedView && (
-                  <div className="flex items-center justify-center gap-1 p-1 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-[10px] mb-4">
-                    <button
-                      onClick={() => setActiveTab('ana')}
-                      className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${
-                        activeTab === 'ana'
-                          ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
-                          : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                      }`}
-                    >
-                      <PieChart size={14} />
-                      <span>Ana Rapor</span>
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('gelecek')}
-                      className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${
-                        activeTab === 'gelecek'
-                          ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
-                          : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                      }`}
-                    >
-                      <Clock size={14} />
-                      <span>Gelecek</span>
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('deneysel')}
-                      className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${
-                        activeTab === 'deneysel'
-                          ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
-                          : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                      }`}
-                    >
-                      <Beaker size={14} />
-                      <span>Deneysel</span>
-                    </button>
-                  </div>
-                )}
-
-                {!isSharedView && (
-                  <div className="space-y-4">
-                     {/* Flag Selector - Colorful Pills */}
-                     <div className="flex flex-wrap gap-2 md:gap-3 justify-center">
-                        {FLAGS.map(flag => {
-                            const active = selectedFlag === flag.value;
-                            return (
-                                <button key={flag.value} onClick={() => handleFlagChange(flag.value)}
-                                    className={`flex items-center gap-2 h-[38px] md:h-[42px] px-4 md:px-5 rounded-full text-[13px] md:text-[14px] font-semibold transition-all transform hover:scale-105 active:scale-95
-                                        ${active
-                                            ? `${flag.color} text-white shadow-lg shadow-current/30`
-                                            : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border border-black/5 dark:border-white/10'
-                                        }`}
-                                >
-                                    <span className="text-base">{flag.icon}</span>
-                                    <span>{flag.label}</span>
-                                </button>
-                            );
-                        })}
-                     </div>
-
-                     {/* Date Presets - Show for Ana Rapor and Deneysel tabs */}
-                     {(activeTab === 'ana' || activeTab === 'deneysel') && (
-                       <>
-                         <div className="flex flex-wrap gap-2 md:gap-3 justify-center">
-                            {[
-                              { id: 'custom', icon: SlidersHorizontal, label: 'Özel' },
-                              { id: 'prevMonth', icon: CalendarMinus, label: 'Geçen Ay' },
-                              { id: 'thisMonth', icon: CalendarDays, label: 'Bu Ay' },
-                              { id: 'thisYear', icon: CalendarRange, label: 'Bu Yıl' },
-                              { id: 'lastYear', icon: History, label: 'Son 1 Yıl' }
-                            ].map((btn) => {
-                               const isActive = selectedDatePreset === btn.id;
-                               return (
-                                 <button key={btn.id} onClick={() => handleDatePreset(btn.id as any)}
-                                    className={`h-[38px] md:h-[42px] px-4 md:px-5 rounded-full flex items-center gap-2 text-[13px] md:text-[14px] font-semibold transition-all transform hover:scale-105 active:scale-95 border
+                {/* Date Presets - Show for Ana Rapor and Deneysel tabs */}
+                {(activeTab === 'ana' || activeTab === 'deneysel') && (
+                  <>
+                    <div className="flex flex-wrap gap-2 md:gap-3 justify-center">
+                      {[
+                        { id: 'custom', icon: SlidersHorizontal, label: 'Özel' },
+                        { id: 'prevMonth', icon: CalendarMinus, label: 'Geçen Ay' },
+                        { id: 'thisMonth', icon: CalendarDays, label: 'Bu Ay' },
+                        { id: 'thisYear', icon: CalendarRange, label: 'Bu Yıl' },
+                        { id: 'lastYear', icon: History, label: 'Son 1 Yıl' }
+                      ].map((btn) => {
+                        const isActive = selectedDatePreset === btn.id;
+                        return (
+                          <button key={btn.id} onClick={() => handleDatePreset(btn.id as any)}
+                            className={`h-[38px] md:h-[42px] px-4 md:px-5 rounded-full flex items-center gap-2 text-[13px] md:text-[14px] font-semibold transition-all transform hover:scale-105 active:scale-95 border
                                         ${isActive
-                                            ? 'bg-dssLabel dark:bg-white text-white dark:text-black border-transparent shadow-lg'
-                                            : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border-black/5 dark:border-white/10'
-                                        }
+                                ? 'bg-dssLabel dark:bg-white text-white dark:text-black border-transparent shadow-lg'
+                                : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border-black/5 dark:border-white/10'
+                              }
                                     `}
-                                 >
-                                    <btn.icon size={14} className={isActive ? 'opacity-100' : 'opacity-60'} />
-                                    <span className="text-[13px] font-semibold whitespace-nowrap">{btn.label}</span>
-                                 </button>
-                               );
-                            })}
-                         </div>
+                          >
+                            <btn.icon size={14} className={isActive ? 'opacity-100' : 'opacity-60'} />
+                            <span className="text-[13px] font-semibold whitespace-nowrap">{btn.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                         {/* Custom Date Input */}
-                         {showCustomDateInput && (
-                            <div className="bg-white dark:bg-zinc-900 p-4 rounded-[16px] border border-black/5 dark:border-white/10 shadow-lg animate-in fade-in slide-in-from-top-2">
-                               <div className="grid grid-cols-2 gap-3 mb-3">
-                                  <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Başlangıç</label><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
-                                  <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Bitiş</label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
-                               </div>
-                               <button onClick={() => generateReport()} className="w-full bg-dssPrimary text-white h-[44px] rounded-[12px] text-sm font-bold">Uygula</button>
-                            </div>
-                         )}
-                       </>
-                     )}
-                  </div>
+                    {/* Custom Date Input */}
+                    {showCustomDateInput && (
+                      <div className="bg-white dark:bg-zinc-900 p-4 rounded-[16px] border border-black/5 dark:border-white/10 shadow-lg animate-in fade-in slide-in-from-top-2">
+                        <div className="grid grid-cols-2 gap-3 mb-3">
+                          <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Başlangıç</label><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
+                          <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Bitiş</label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
+                        </div>
+                        <button onClick={() => generateReport()} className="w-full bg-dssPrimary text-white h-[44px] rounded-[12px] text-sm font-bold">Uygula</button>
+                      </div>
+                    )}
+                  </>
                 )}
-            </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Report Content */}
         <div className="responsive-container p-4 space-y-4 md:space-y-6 safe-area-bottom">
-            {error && <div className="p-4 bg-red-100 text-red-700 rounded-[16px] text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2"/> {error}</div>}
+          {error && <div className="p-4 bg-red-100 text-red-700 rounded-[16px] text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2" /> {error}</div>}
 
-            {/* Gelecek Tab Content */}
-            {activeTab === 'gelecek' && !isSharedView && (
-              <GelecekTab
-                token={token}
-                budgetId={selectedBudget}
-                selectedFlag={selectedFlag}
-              />
-            )}
+          {/* Gelecek Tab Content */}
+          {activeTab === 'gelecek' && !isSharedView && (
+            <GelecekTab
+              token={token}
+              budgetId={selectedBudget}
+              selectedFlag={selectedFlag}
+            />
+          )}
 
-            {/* Deneysel Tab Content */}
-            {activeTab === 'deneysel' && !isSharedView && (
-              <DeneyselTab reportData={reportData} />
-            )}
+          {/* Deneysel Tab Content */}
+          {activeTab === 'deneysel' && !isSharedView && (
+            <DeneyselTab reportData={reportData} />
+          )}
 
-            {/* Ana Rapor Tab Content */}
-            {(activeTab === 'ana' || isSharedView) && (
-              <>
-                {/* Hero Summary Section with Bold Background */}
-                <div className="mesh-gradient rounded-[24px] p-6 md:p-8 relative overflow-hidden">
-                  <div className="relative z-10">
-                    <div className="stats-grid mb-6">
-                      <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Toplam Harcama</div>
-                        <AnimatedCounter
-                          value={reportData.totalSpent}
-                          format="currency"
-                          className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none"
-                        />
+          {/* Ana Rapor Tab Content */}
+          {(activeTab === 'ana' || isSharedView) && (
+            <>
+              {/* Hero Summary Section with Bold Background */}
+              <div className="mesh-gradient rounded-[24px] p-6 md:p-8 relative overflow-hidden">
+                <div className="relative z-10">
+                  <div className="stats-grid mb-6">
+                    <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Toplam Harcama</div>
+                      <AnimatedCounter
+                        value={reportData.totalSpent}
+                        format="currency"
+                        className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none"
+                      />
+                    </div>
+                    <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Tarih Aralığı</div>
+                      <div className="text-[16px] md:text-[20px] font-semibold tracking-tight text-dssLabel dark:text-white leading-tight">
+                        {formatDateRange(reportData.startDate, reportData.endDate)}
                       </div>
-                      <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Tarih Aralığı</div>
-                        <div className="text-[16px] md:text-[20px] font-semibold tracking-tight text-dssLabel dark:text-white leading-tight">
-                          {formatDateRange(reportData.startDate, reportData.endDate)}
-                        </div>
+                    </div>
+                    <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Kategori Sayısı</div>
+                      <div className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none">
+                        {reportData.categories.length}
                       </div>
-                      <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Kategori Sayısı</div>
-                        <div className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none">
-                          {reportData.categories.length}
-                        </div>
-                      </div>
-                      <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">İşlem Sayısı</div>
-                        <div className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none">
-                          {reportData.categories.reduce((sum, cat) => sum + cat.transactions.length, 0)}
-                        </div>
+                    </div>
+                    <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">İşlem Sayısı</div>
+                      <div className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none">
+                        {reportData.categories.reduce((sum, cat) => sum + cat.transactions.length, 0)}
                       </div>
                     </div>
                   </div>
                 </div>
+              </div>
 
-                {/* Main Content Grid - Responsive */}
-                <div className="responsive-grid">
-                  {/* Left Column / First on Mobile */}
-                  <div className="space-y-4 md:space-y-6">
-                    {/* Comparison Chart - Primary Position */}
-                    {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
-                      <CollapsibleSection
-                        title="Dönem Karşılaştırması"
-                        subtitle={reportData.comparisonConfig?.subtitle || 'Trend analizi'}
-                        icon={<TrendingUp className="w-4 h-4" />}
-                        defaultExpanded={true}
-                        storageKey="comparison"
-                      >
-                        <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
-                      </CollapsibleSection>
-                    )}
-
-                    {/* Pie Chart - Category Distribution */}
+              {/* Main Content Grid - Responsive */}
+              <div className="responsive-grid">
+                {/* Left Column / First on Mobile */}
+                <div className="space-y-4 md:space-y-6">
+                  {/* Comparison Chart - Primary Position */}
+                  {(selectedDatePreset === 'thisMonth' || selectedDatePreset === 'prevMonth' || selectedDatePreset === 'thisYear') && reportData.comparisonData && (
                     <CollapsibleSection
-                      title="Kategori Dağılımı"
-                      subtitle="Pasta grafik"
-                      icon={<PieChart className="w-4 h-4" />}
+                      title="Dönem Karşılaştırması"
+                      subtitle={reportData.comparisonConfig?.subtitle || 'Trend analizi'}
+                      icon={<TrendingUp className="w-4 h-4" />}
                       defaultExpanded={true}
-                      storageKey="pie_chart"
+                      storageKey="comparison"
                     >
-                      <PieChartSection categories={reportData.categories} />
+                      <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
                     </CollapsibleSection>
-                  </div>
+                  )}
 
-                  {/* Right Column / Second on Mobile */}
-                  <div className="space-y-4 md:space-y-6">
-                    {/* Day of Week Chart */}
-                    <CollapsibleSection
-                      title="Haftalık Dağılım"
-                      subtitle="Günlere göre harcama"
-                      icon={<Calendar className="w-4 h-4" />}
-                      defaultExpanded={true}
-                      storageKey="day_of_week"
-                    >
-                      <DayOfWeekChart reportData={reportData} />
-                    </CollapsibleSection>
-
-                    {/* Quick Stats */}
-                    <CollapsibleSection
-                      title="Hızlı İstatistikler"
-                      subtitle="Özet bilgiler"
-                      icon={<Zap className="w-4 h-4" />}
-                      defaultExpanded={true}
-                      storageKey="quick_stats"
-                    >
-                      <QuickStatsCards reportData={reportData} />
-                    </CollapsibleSection>
-                  </div>
-
-                  {/* Third Column on Desktop / Third on Mobile */}
-                  <div className="space-y-4 md:space-y-6 md:col-span-2 lg:col-span-1">
-                    {/* Category Details */}
-                    <CollapsibleSection
-                      title="Kategori Detayları"
-                      subtitle={`${reportData.categories.length} kategori`}
-                      icon={<LayoutGrid className="w-4 h-4" />}
-                      defaultExpanded={true}
-                      storageKey="categories"
-                    >
-                      <div className="space-y-4">
-                        {reportData.categories.map((cat, index) => (
-                          <CategoryCard key={cat.categoryId} category={cat} gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]} />
-                        ))}
-                      </div>
-                    </CollapsibleSection>
-                  </div>
+                  {/* Pie Chart - Category Distribution */}
+                  <CollapsibleSection
+                    title="Kategori Dağılımı"
+                    subtitle="Pasta grafik"
+                    icon={<PieChart className="w-4 h-4" />}
+                    defaultExpanded={true}
+                    storageKey="pie_chart"
+                  >
+                    <PieChartSection categories={reportData.categories} />
+                  </CollapsibleSection>
                 </div>
 
-                <div className="pt-8 pb-4 text-center opacity-40">
-                  <p className="text-[10px] font-semibold uppercase tracking-widest">YNAB ile Güvenli Veri</p>
+                {/* Right Column / Second on Mobile */}
+                <div className="space-y-4 md:space-y-6">
+                  {/* Day of Week Chart */}
+                  <CollapsibleSection
+                    title="Haftalık Dağılım"
+                    subtitle="Günlere göre harcama"
+                    icon={<Calendar className="w-4 h-4" />}
+                    defaultExpanded={true}
+                    storageKey="day_of_week"
+                  >
+                    <DayOfWeekChart reportData={reportData} />
+                  </CollapsibleSection>
+
+                  {/* Quick Stats */}
+                  <CollapsibleSection
+                    title="Hızlı İstatistikler"
+                    subtitle="Özet bilgiler"
+                    icon={<Zap className="w-4 h-4" />}
+                    defaultExpanded={true}
+                    storageKey="quick_stats"
+                  >
+                    <QuickStatsCards reportData={reportData} />
+                  </CollapsibleSection>
                 </div>
-              </>
-            )}
+
+                {/* Third Column on Desktop / Third on Mobile */}
+                <div className="space-y-4 md:space-y-6 md:col-span-2 lg:col-span-1">
+                  {/* Category Details */}
+                  <CollapsibleSection
+                    title="Kategori Detayları"
+                    subtitle={`${reportData.categories.length} kategori`}
+                    icon={<LayoutGrid className="w-4 h-4" />}
+                    defaultExpanded={true}
+                    storageKey="categories"
+                  >
+                    <div className="space-y-4">
+                      {reportData.categories.map((cat, index) => (
+                        <CategoryCard key={cat.categoryId} category={cat} gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]} />
+                      ))}
+                    </div>
+                  </CollapsibleSection>
+                </div>
+              </div>
+
+              <div className="pt-8 pb-4 text-center opacity-40">
+                <p className="text-[10px] font-semibold uppercase tracking-widest">YNAB ile Güvenli Veri</p>
+              </div>
+            </>
+          )}
         </div>
       </div>
     );

@@ -36,6 +36,20 @@ export interface YNABTransaction {
   account_name: string;
   payee_name: string;
   category_name: string;
+  subtransactions?: YNABSubtransaction[];
+}
+
+export interface YNABSubtransaction {
+  id: string;
+  transaction_id: string;
+  amount: number;
+  memo: string | null;
+  payee_id: string | null;
+  payee_name: string | null;
+  category_id: string | null;
+  category_name: string | null;
+  transfer_account_id: string | null;
+  deleted: boolean;
 }
 
 // Internal types for the report
@@ -70,6 +84,7 @@ export interface ReportData {
   comparisonData?: ComparisonDataPoint[];
   comparisonConfig?: ComparisonConfig; // Replaces simple comparisonType
   comparisonType?: 'daily' | 'monthly'; // Kept for backward compatibility but deprecated
+  dayOfWeekStats?: number[]; // Added for shared report support
 }
 
 // Scheduled Transactions for Future Payments (Gelecek Tab)
