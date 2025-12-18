@@ -3,13 +3,10 @@ import { ReportData, CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
 import { CollapsibleSection } from './CollapsibleSection';
 import { SpendingAlerts } from './SpendingAlerts';
-import { RadialBudgetGauge } from './RadialBudgetGauge';
 import { SpendingVelocityMeter } from './SpendingVelocityMeter';
-import { GoalProgressTracker } from './GoalProgressTracker';
 import { SpendingHeatmapCalendar } from './SpendingHeatmapCalendar';
-import { ComparativeSpendingRings } from './ComparativeSpendingRings';
 import {
-  Bell, Gauge, TrendingUp, Target, Activity, Brain, AlertTriangle,
+  Bell, TrendingUp, Activity, Brain, AlertTriangle,
   ShoppingBag, ArrowUp, ArrowDown, Minus, Sparkles, BarChart3,
   Lightbulb, TrendingDown, Users, Clock, CreditCard, Beaker
 } from 'lucide-react';
@@ -382,21 +379,6 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
             <TopMerchantsSection categories={reportData.categories} />
           </CollapsibleSection>
 
-          {/* Budget Gauge */}
-          <CollapsibleSection
-            title="Bütçe Durumu"
-            subtitle="Aylık hedef takibi"
-            icon={<Gauge className="w-4 h-4" />}
-            defaultExpanded={true}
-            storageKey="budget_gauge_exp"
-          >
-            <RadialBudgetGauge
-              spent={reportData.totalSpent}
-              budget={50000}
-              label="Aylık Bütçe"
-            />
-          </CollapsibleSection>
-
           {/* Spending Velocity */}
           <CollapsibleSection
             title="Harcama Hızı"
@@ -455,26 +437,6 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
         storageKey="heatmap_exp"
       >
         <SpendingHeatmapCalendar reportData={reportData} />
-      </CollapsibleSection>
-
-      <CollapsibleSection
-        title="Kategori Halkaları"
-        subtitle="Apple Watch tarzı görselleştirme"
-        icon={<Gauge className="w-4 h-4" />}
-        defaultExpanded={false}
-        storageKey="spending_rings_exp"
-      >
-        <ComparativeSpendingRings reportData={reportData} />
-      </CollapsibleSection>
-
-      <CollapsibleSection
-        title="Tasarruf Hedefleri"
-        subtitle="İlerleme takibi"
-        icon={<Target className="w-4 h-4" />}
-        defaultExpanded={false}
-        storageKey="goals_exp"
-      >
-        <GoalProgressTracker />
       </CollapsibleSection>
 
       {/* Footer */}
