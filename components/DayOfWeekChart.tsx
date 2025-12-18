@@ -91,7 +91,7 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
       </div>
 
       {/* Bar Chart */}
-      <div className="flex items-end justify-between gap-2 h-32 mb-4">
+      <div className="flex items-end justify-between gap-2 mb-4">
         {dayData.map((day, index) => {
           const isSelected = selectedDay === index;
           const barColor = day.isWeekend
@@ -100,22 +100,26 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
             ? 'bg-ios-orange'
             : 'bg-ios-blue';
 
+          // Calculate bar height in pixels (max 100px)
+          const maxBarHeight = 100;
+          const barHeight = Math.max((day.percentage / 100) * maxBarHeight, 8);
+
           return (
             <button
               key={day.name}
               onClick={() => setSelectedDay(isSelected ? null : index)}
-              className={`flex-1 flex flex-col items-center gap-2 min-h-[44px] pt-2 rounded-lg transition-all ${
+              className={`flex-1 flex flex-col items-center gap-2 pt-2 pb-1 rounded-lg transition-all ${
                 isSelected ? 'bg-[#F5F5F7] dark:bg-[#2C2C2E]' : 'hover:bg-[#F5F5F7]/50 dark:hover:bg-[#2C2C2E]/50'
               }`}
             >
-              {/* Bar */}
-              <div className="w-full flex-1 flex items-end justify-center">
+              {/* Bar Container - fixed height */}
+              <div className="w-full h-[100px] flex items-end justify-center">
                 <div
-                  className={`w-8 rounded-t-lg transition-all duration-500 ${barColor} ${
-                    isSelected ? 'opacity-100' : 'opacity-70'
+                  className={`w-6 sm:w-8 rounded-t-lg transition-all duration-500 ${barColor} ${
+                    isSelected ? 'opacity-100' : 'opacity-80'
                   }`}
                   style={{
-                    height: `${Math.max(day.percentage, 4)}%`,
+                    height: `${barHeight}px`,
                     boxShadow: isSelected ? `0 4px 12px ${day.isWeekend ? '#5856D640' : day.amount > averageDaily ? '#FF950040' : '#007AFF40'}` : 'none',
                   }}
                 />
