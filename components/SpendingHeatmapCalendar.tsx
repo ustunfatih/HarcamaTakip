@@ -235,65 +235,67 @@ export const SpendingHeatmapCalendar: React.FC<SpendingHeatmapCalendarProps> = (
         </div>
       </div>
 
-      {/* Weekday Labels */}
-      <div className="grid grid-cols-7 gap-1 mb-2">
-        {WEEKDAY_LABELS.map((day) => (
-          <div
-            key={day}
-            className="text-[10px] font-medium text-[#8E8E93] text-center"
-          >
-            {day}
-          </div>
-        ))}
-      </div>
+      {/* GitHub-style Heatmap Grid */}
+      <div className="flex gap-[3px]">
+        {/* Weekday Labels - Vertical */}
+        <div className="flex flex-col gap-[3px] mr-1">
+          {['', 'Pzt', '', 'Çar', '', 'Cum', ''].map((day, idx) => (
+            <div
+              key={idx}
+              className="h-[11px] text-[9px] font-medium text-[#8E8E93] flex items-center"
+            >
+              {day}
+            </div>
+          ))}
+        </div>
 
-      {/* Calendar Grid */}
-      <div className="space-y-1">
-        {weeks.map((week, weekIndex) => (
-          <div key={weekIndex} className="grid grid-cols-7 gap-1">
-            {week.map((day, dayIndex) => {
-              if (day.intensity === -1) {
+        {/* Calendar Columns (weeks) */}
+        <div className="flex gap-[3px] overflow-x-auto">
+          {weeks.map((week, weekIndex) => (
+            <div key={weekIndex} className="flex flex-col gap-[3px]">
+              {week.map((day, dayIndex) => {
+                if (day.intensity === -1) {
+                  return (
+                    <div
+                      key={`empty-${weekIndex}-${dayIndex}`}
+                      className="w-[11px] h-[11px] rounded-sm"
+                    />
+                  );
+                }
+
                 return (
-                  <div
-                    key={`empty-${weekIndex}-${dayIndex}`}
-                    className="aspect-square rounded-md"
+                  <button
+                    key={day.dateStr}
+                    onClick={() => day.isCurrentPeriod && setSelectedDay(day)}
+                    disabled={!day.isCurrentPeriod}
+                    title={`${day.date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}: ${formatCurrency(day.amount)}`}
+                    className={`w-[11px] h-[11px] rounded-sm transition-all ${
+                      intensityColors[day.intensity]
+                    } ${
+                      day.isCurrentPeriod
+                        ? 'hover:ring-1 hover:ring-ios-blue/50 cursor-pointer'
+                        : 'opacity-30'
+                    }`}
                   />
                 );
-              }
-
-              return (
-                <button
-                  key={day.dateStr}
-                  onClick={() => day.isCurrentPeriod && setSelectedDay(day)}
-                  disabled={!day.isCurrentPeriod}
-                  className={`aspect-square rounded-md flex items-center justify-center text-[10px] font-medium transition-all min-h-[32px] ${
-                    intensityColors[day.intensity]
-                  } ${
-                    day.isCurrentPeriod
-                      ? 'hover:ring-2 hover:ring-ios-blue/50 cursor-pointer'
-                      : 'opacity-30'
-                  } ${day.intensity > 2 ? 'text-white' : 'text-[#6E6E73] dark:text-[#8E8E93]'}`}
-                >
-                  {day.dayOfMonth}
-                </button>
-              );
-            })}
-          </div>
-        ))}
+              })}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Legend */}
-      <div className="flex items-center justify-between mt-4 pt-4 border-t border-black/5 dark:border-white/10">
-        <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Az</span>
-        <div className="flex gap-1">
+      <div className="flex items-center justify-center gap-2 mt-4 pt-4 border-t border-black/5 dark:border-white/10">
+        <span className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">Az</span>
+        <div className="flex gap-[3px]">
           {intensityColors.map((color, index) => (
             <div
               key={index}
-              className={`w-4 h-4 rounded ${color}`}
+              className={`w-[11px] h-[11px] rounded-sm ${color}`}
             />
           ))}
         </div>
-        <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Çok</span>
+        <span className="text-[10px] text-[#6E6E73] dark:text-[#8E8E93]">Çok</span>
       </div>
 
       {/* Stats */}
