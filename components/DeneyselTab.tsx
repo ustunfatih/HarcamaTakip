@@ -402,63 +402,7 @@ const SpendingPatternSection: React.FC<{ reportData: ReportData }> = ({ reportDa
   );
 };
 
-// AI Insights Card
-const AIInsightsSection: React.FC<{ reportData: ReportData }> = ({ reportData }) => {
-  const insights = useMemo(() => generateInsights(reportData), [reportData]);
 
-  const typeStyles = {
-    warning: 'from-orange-500/20 to-red-500/10 border-orange-500/30',
-    success: 'from-green-500/20 to-emerald-500/10 border-green-500/30',
-    info: 'from-blue-500/20 to-indigo-500/10 border-blue-500/30',
-    tip: 'from-purple-500/20 to-pink-500/10 border-purple-500/30'
-  };
-
-  const typeIconBg = {
-    warning: 'bg-orange-500',
-    success: 'bg-green-500',
-    info: 'bg-blue-500',
-    tip: 'bg-purple-500'
-  };
-
-  if (insights.length === 0) {
-    return (
-      <div className="text-center py-8">
-        <Brain className="w-12 h-12 mx-auto text-[#8E8E93] mb-3 opacity-50" />
-        <div className="text-[15px] font-medium text-[#1D1D1F] dark:text-white">
-          Tüm Veriler Normal
-        </div>
-        <div className="text-[13px] text-[#8E8E93]">
-          Harcama düzeninizde dikkat çeken bir durum yok.
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-3">
-      {insights.map((insight, idx) => (
-        <div
-          key={idx}
-          className={`p-4 rounded-xl bg-gradient-to-r ${typeStyles[insight.type]} border`}
-        >
-          <div className="flex items-start gap-3">
-            <div className={`w-8 h-8 rounded-full ${typeIconBg[insight.type]} flex items-center justify-center text-white flex-shrink-0`}>
-              {insight.icon}
-            </div>
-            <div>
-              <div className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white mb-1">
-                {insight.title}
-              </div>
-              <div className="text-[13px] text-[#6E6E73] dark:text-[#8E8E93]">
-                {insight.description}
-              </div>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
 
 // Cash Flow Section
 const CashFlowSection: React.FC<{ stats: { income: number; expense: number; net: number; savingsRate: number } }> = ({ stats }) => {
@@ -484,7 +428,64 @@ const CashFlowSection: React.FC<{ stats: { income: number; expense: number; net:
 
       {/* Bars */}
       <div className="space-y-3 pt-2 border-t border-black/5 dark:border-white/10">
+        {/* Income */}
+        <div>
+          <div className="flex justify-between text-[13px] mb-1">
+            <span className="font-medium text-[#1D1D1F] dark:text-white">Gelir</span>
+            <span className="text-green-600 font-semibold">{formatCurrency(stats.income)}</span>
+          </div>
+          <div className="h-3 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-full overflow-hidden">
+            <div className="h-full bg-green-500 rounded-full" style={{ width: `${(stats.income / maxVal) * 100}%` }} />
+          </div>
+        </div>
+
+        {/* Expense */}
+        <div>
+          <div className="flex justify-between text-[13px] mb-1">
+            <span className="font-medium text-[#1D1D1F] dark:text-white">Gider</span>
+            <span className="text-red-600 font-semibold">{formatCurrency(stats.expense)}</span>
+          </div>
+          <div className="h-3 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-full overflow-hidden">
+            <div className="h-full bg-red-500 rounded-full" style={{ width: `${(stats.expense / maxVal) * 100}%` }} />
+          </div>
+        </div>
       </div>
+    </div>
+  );
+};
+
+// Recurring Expenses Section (Restored)
+const RecurringExpensesSection: React.FC<{ items: NonNullable<ReportData['recurringItems']> }> = ({ items }) => {
+  if (items.length === 0) {
+    return (
+      <div className="p-4 text-center text-[#8E8E93] text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl border border-dashed border-black/10 dark:border-white/10">
+        <CalendarClock className="w-8 h-8 mx-auto mb-2 opacity-50 text-[#8E8E93]" />
+        Düzenli tekrarlayan ödeme tespit edilemedi.
+        <div className="text-[11px] mt-1 opacity-70">Son 3 ay ve mevcut dönem verisi incelendi.</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {items.map((item, idx) => (
+        <div key={idx} className="flex items-center justify-between p-3 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl border border-black/5 dark:border-white/5">
+          <div className="flex-1 min-w-0">
+            <div className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white truncate flex items-center gap-1.5">
+              {item.payee}
+              {item.count >= 4 && <span className="text-[10px] px-1.5 py-0.5 bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-200 rounded-full font-medium">Yüksek Güven</span>}
+            </div>
+            <div className="text-[12px] text-[#8E8E93] mt-0.5">
+              Son: {new Date(item.lastDate).toLocaleDateString('tr-TR')} • {item.count} kez tespit edildi
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[15px] font-bold text-[#1D1D1F] dark:text-white tabular-nums">
+              {formatCurrency(item.averageAmount)}
+            </div>
+            <div className="text-[11px] text-[#8E8E93]">ort.</div>
+          </div>
+        </div>
       ))}
       <div className="text-[11px] text-[#8E8E93] text-center pt-1 border-t border-black/5 dark:border-white/5 mt-2">
         * Tahmini sabit giderler geçmiş hareketlere göre belirlenir.
