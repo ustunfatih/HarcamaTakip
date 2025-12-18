@@ -13,19 +13,8 @@ const DAY_FULL_NAMES = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe'
 export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) => {
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
-  // Handle null/undefined reportData
-  if (!reportData || !reportData.categories) {
-    return (
-      <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5 text-center py-8">
-        <Calendar className="w-12 h-12 mx-auto text-[#8E8E93] mb-3 opacity-50" />
-        <div className="text-[14px] text-[#6E6E73] dark:text-[#8E8E93]">
-          Veri yükleniyor...
-        </div>
-      </div>
-    );
-  }
-
-  const { categories } = reportData;
+  // Extract categories safely - hooks must be called unconditionally
+  const categories = reportData?.categories || [];
 
   const dayData = useMemo(() => {
     const spending = Array(7).fill(0);
@@ -59,6 +48,18 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
   const totalSpending = dayData.reduce((sum, d) => sum + d.amount, 0);
   const averageDaily = totalSpending / 7;
   const totalTransactions = dayData.reduce((sum, d) => sum + d.count, 0);
+
+  // Handle null/undefined reportData - after hooks
+  if (!reportData || !reportData.categories) {
+    return (
+      <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5 text-center py-8">
+        <Calendar className="w-12 h-12 mx-auto text-[#8E8E93] mb-3 opacity-50" />
+        <div className="text-[14px] text-[#6E6E73] dark:text-[#8E8E93]">
+          Veri yükleniyor...
+        </div>
+      </div>
+    );
+  }
 
   // Show empty state if no transactions
   if (totalTransactions === 0) {
