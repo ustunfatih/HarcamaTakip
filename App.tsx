@@ -177,6 +177,7 @@ const App: React.FC = () => {
 
       let comparisonData: ComparisonDataPoint[] = [];
       let comparisonConfig: ComparisonConfig | undefined = undefined;
+      let prevTransactionsForTrends: YNABTransaction[] = [];
 
       if (usePreset === 'thisMonth' || usePreset === 'prevMonth') {
         const isPrevMonth = usePreset === 'prevMonth';
@@ -193,6 +194,7 @@ const App: React.FC = () => {
         };
 
         const prevTransactions = await service.getTransactions(useBudget, useAccount, toLocalDateString(prevStart), toLocalDateString(prevEnd), useFlag || null);
+        prevTransactionsForTrends = prevTransactions;
 
         const dailySpending: Record<number, number> = {};
         const prevSpending: Record<number, number> = {};
@@ -211,6 +213,7 @@ const App: React.FC = () => {
         const prevEnd = new Date(currDate.getFullYear() - 1, 11, 31);
         comparisonConfig = { type: 'monthly', title: 'Yıllık Kümülatif', subtitle: 'Bu Yıl vs Geçen Yıl', currentLabel: 'Bu Yıl', previousLabel: 'Geçen Yıl' };
         const prevTransactions = await service.getTransactions(useBudget, useAccount, toLocalDateString(prevStart), toLocalDateString(prevEnd), useFlag || null);
+        prevTransactionsForTrends = prevTransactions;
 
         const monthlySpending: Record<number, number> = {};
         const prevMonthlySpending: Record<number, number> = {};
@@ -313,10 +316,40 @@ const App: React.FC = () => {
         savingsRate: totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0
       };
 
+      // 2. Process Trends (using prevTransactionsForTrends)
+      const prevCategoryMap: Record<string, number> = {};
+      if (prevTransactionsForTrends.length > 0) {
+        prevTransactionsForTrends.forEach(t => {
+          if (t.category_name === 'Split') return; // Ignore splits in trends for now
+          const catName = t.category_name || 'Kategorisiz';
+          const realAmount = -t.amount / 1000;
+          // Only convert expenses
+          if (realAmount > 0) {
+            prevCategoryMap[catName] = (prevCategoryMap[catName] || 0) + realAmount;
+          }
+        });
+      }
+
+      const categoryTrends: Record<string, { previousAmount: number, changePercentage: number }> = {};
+      Object.values(categoryMap).forEach(cat => {
+        const prevAmount = prevCategoryMap[cat.categoryName] || 0;
+        let change = 0;
+        if (prevAmount > 0) {
+          change = ((cat.totalAmount - prevAmount) / prevAmount) * 100;
+        } else if (cat.totalAmount > 0) {
+          change = 100; // New expense
+        }
+        categoryTrends[cat.categoryName] = {
+          previousAmount: prevAmount,
+          changePercentage: change
+        };
+      });
+
       setReportData({
         totalSpent, startDate: useStart, endDate: useEnd, categories: Object.values(categoryMap).sort((a, b) => b.totalAmount - a.totalAmount),
         comparisonData: comparisonData.length > 0 ? comparisonData : undefined, comparisonConfig, comparisonType: comparisonConfig?.type || 'daily',
-        totalIncome, totalExpense, historicalMonthlyAverage, cashFlowStats
+        totalIncome, totalExpense, historicalMonthlyAverage, cashFlowStats,
+        categoryTrends
       });
       setStep(3); setShowCustomDateInput(false);
     } catch (err: any) { setError(err.message || 'Hata oluştu.'); } finally { setIsLoading(false); }

@@ -180,17 +180,23 @@ const TopMerchantsSection: React.FC<{ categories: CategorySpending[] }> = ({ cat
 };
 
 // Category Trend Comparison (simulated as we don't have previous data)
-const CategoryTrendSection: React.FC<{ categories: CategorySpending[] }> = ({ categories }) => {
-  // Simulate trend data - in real app, compare with previous period
+// Category Trend Comparison
+const CategoryTrendSection: React.FC<{ categories: CategorySpending[]; trends?: Record<string, { changePercentage: number }> }> = ({ categories, trends }) => {
   const trendData = useMemo(() => {
-    return categories.slice(0, 6).map(cat => ({
-      name: cat.categoryName,
-      amount: cat.totalAmount,
-      // Simulated change - replace with actual comparison
-      change: Math.floor(Math.random() * 60) - 30,
-      txCount: cat.transactions.length
-    }));
-  }, [categories]);
+    return categories.slice(0, 6).map(cat => {
+      const trend = trends?.[cat.categoryName];
+      // If no trend data, default to 0 change
+      const change = trend ? Math.round(trend.changePercentage) : 0;
+
+      return {
+        name: cat.categoryName,
+        amount: cat.totalAmount,
+        change,
+        txCount: cat.transactions.length,
+        isNew: trend?.changePercentage === 100 && !trend.previousAmount // Optional: visual cue for new categories
+      };
+    });
+  }, [categories, trends]);
 
   return (
     <div className="space-y-3">
@@ -511,7 +517,7 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
             defaultExpanded={true}
             storageKey="category_trends"
           >
-            <CategoryTrendSection categories={reportData.categories} />
+            <CategoryTrendSection categories={reportData.categories} trends={reportData.categoryTrends} />
           </CollapsibleSection>
 
           {/* Alerts */}

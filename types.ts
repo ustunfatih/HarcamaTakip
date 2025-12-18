@@ -94,6 +94,10 @@ export interface ReportData {
     net: number;
     savingsRate: number;
   };
+  categoryTrends?: Record<string, {
+    previousAmount: number;
+    changePercentage: number;
+  }>;
 }
 
 // Scheduled Transactions for Future Payments (Gelecek Tab)
