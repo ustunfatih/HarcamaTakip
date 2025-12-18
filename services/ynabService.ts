@@ -25,17 +25,17 @@ export class YNABService {
         if (errorBody.error && errorBody.error.detail) {
           errorMessage = `YNAB Hatası: ${errorBody.error.detail}`;
         } else if (errorBody.error && errorBody.error.name) {
-           errorMessage = `YNAB Hatası: ${errorBody.error.name}`;
+          errorMessage = `YNAB Hatası: ${errorBody.error.name}`;
         }
       } catch (e) {
         // If response is not JSON or parsing fails, fall back to status text
         errorMessage = `Bağlantı Hatası: ${response.status} ${response.statusText}`;
       }
-      
+
       if (response.status === 401) {
         errorMessage = "Yetkisiz Giriş (401). Token hatalı veya süresi dolmuş.";
       }
-      
+
       throw new Error(errorMessage);
     }
     return response.json();
@@ -60,7 +60,7 @@ export class YNABService {
   async getTransactions(budgetId: string, accountId: string, startDate: string, endDate: string, flagFilter: string | null = null): Promise<YNABTransaction[]> {
     // Determine fetch URL based on account selection
     let url = `${BASE_URL}/budgets/${budgetId}/transactions`;
-    
+
     // If a specific account is selected (not "all"), filter by it
     if (accountId !== 'all') {
       url = `${BASE_URL}/budgets/${budgetId}/accounts/${accountId}/transactions`;
@@ -73,7 +73,7 @@ export class YNABService {
     const response = await fetch(`${url}?${params.toString()}`, {
       headers: this.getHeaders(),
     });
-    
+
     const data = await this.handleResponse(response);
     let transactions: YNABTransaction[] = data.data.transactions;
 
@@ -82,14 +82,14 @@ export class YNABService {
       const tDate = new Date(t.date);
       const start = new Date(startDate);
       const end = new Date(endDate);
-      
+
       // Removed 'isSpending = t.amount < 0' to allow inflows (refunds/income)
       // Strictly exclude transfers between accounts
-      const isNotTransfer = !t.transfer_account_id; 
-      
+      const isNotTransfer = !t.transfer_account_id;
+
       // Flag Filter Logic
       let matchesFlag = true;
-      
+
       if (flagFilter === 'fatih') {
         // Special logic for "Fatih": Match flag NAMES "Bonus", "MasterCard", "AMEX"
         // Note: YNAB API returns flag_name if set. We check case-insensitive.
@@ -104,13 +104,18 @@ export class YNABService {
     });
   }
 
-  async getScheduledTransactions(budgetId: string, flagFilter: string | null = null): Promise<YNABScheduledTransaction[]> {
+  async getScheduledTransactions(budgetId: string, accountId: string = 'all', flagFilter: string | null = null): Promise<YNABScheduledTransaction[]> {
     const response = await fetch(`${BASE_URL}/budgets/${budgetId}/scheduled_transactions`, {
       headers: this.getHeaders(),
     });
 
     const data = await this.handleResponse(response);
     let transactions: YNABScheduledTransaction[] = data.data.scheduled_transactions;
+
+    // Filter by Account
+    if (accountId !== 'all') {
+      transactions = transactions.filter(t => t.account_id === accountId);
+    }
 
     // Filter out deleted and transfers
     return transactions.filter(t => {

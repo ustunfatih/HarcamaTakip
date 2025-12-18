@@ -746,6 +746,7 @@ const App: React.FC = () => {
               token={token}
               budgetId={selectedBudget}
               selectedFlag={selectedFlag}
+              accountId={selectedAccount}
             />
           )}
 
@@ -874,7 +875,7 @@ const App: React.FC = () => {
         {/* Bottom Tab Navigation - Fixed Footer */}
         {!isSharedView && (
           <div className="fixed bottom-6 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[380px] z-40 mx-auto">
-            <div className="bg-white/70 dark:bg-[#1C1C1E]/70 backdrop-blur-2xl rounded-[32px] shadow-2xl shadow-black/10 border border-white/40 dark:border-white/10 p-1.5 flex justify-between items-center h-[64px]">
+            <div className="bg-white/40 dark:bg-black/40 backdrop-blur-xl backdrop-saturate-150 rounded-[32px] shadow-2xl shadow-black/20 border border-white/20 dark:border-white/10 p-1.5 flex justify-between items-center h-[64px] ring-1 ring-white/10">
               <button
                 onClick={() => { setActiveTab('ana'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
                 className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-all duration-300 active:scale-95 space-y-1
