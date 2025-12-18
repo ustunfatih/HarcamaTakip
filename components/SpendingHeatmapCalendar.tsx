@@ -80,9 +80,8 @@ const DayDetailsModal: React.FC<DayDetailsModalProps> = ({ day, onClose, average
               {formatCurrency(day.amount)}
             </div>
             <div
-              className={`text-[13px] font-medium ${
-                isAboveAverage ? 'text-ios-orange' : 'text-ios-green'
-              }`}
+              className={`text-[13px] font-medium ${isAboveAverage ? 'text-ios-orange' : 'text-ios-green'
+                }`}
             >
               {isAboveAverage
                 ? `Günlük ortalamadan ${formatCurrency(day.amount - averageDaily)} fazla`
@@ -182,7 +181,9 @@ export const SpendingHeatmapCalendar: React.FC<SpendingHeatmapCalendarProps> = (
     let currentWeek: DayData[] = [];
 
     // Pad start of first week
-    const firstDayOfWeek = (days[0]?.date.getDay() + 6) % 7; // Monday = 0
+    if (days.length === 0) return { calendarData: [], maxAmount: 0, averageDaily: 0, weeks: [] };
+
+    const firstDayOfWeek = (days[0].date.getDay() + 6) % 7; // Monday = 0
     for (let i = 0; i < firstDayOfWeek; i++) {
       currentWeek.push({
         date: new Date(0),
@@ -269,13 +270,11 @@ export const SpendingHeatmapCalendar: React.FC<SpendingHeatmapCalendarProps> = (
                     onClick={() => day.isCurrentPeriod && setSelectedDay(day)}
                     disabled={!day.isCurrentPeriod}
                     title={`${day.date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}: ${formatCurrency(day.amount)}`}
-                    className={`w-[11px] h-[11px] rounded-sm transition-all ${
-                      intensityColors[day.intensity]
-                    } ${
-                      day.isCurrentPeriod
+                    className={`w-[11px] h-[11px] rounded-sm transition-all ${intensityColors[day.intensity]
+                      } ${day.isCurrentPeriod
                         ? 'hover:ring-1 hover:ring-ios-blue/50 cursor-pointer'
                         : 'opacity-30'
-                    }`}
+                      }`}
                   />
                 );
               })}

@@ -8,7 +8,7 @@ import { SpendingHeatmapCalendar } from './SpendingHeatmapCalendar';
 import {
   Bell, TrendingUp, Activity, Brain, AlertTriangle,
   ShoppingBag, ArrowUp, ArrowDown, Minus, Sparkles, BarChart3,
-  Lightbulb, TrendingDown, Users, Clock, CreditCard, Beaker
+  Lightbulb, TrendingDown, Users, Clock, CreditCard, Beaker, CalendarClock, Wallet
 } from 'lucide-react';
 
 interface DeneyselTabProps {
@@ -410,6 +410,46 @@ const CashFlowSection: React.FC<{ stats: { income: number; expense: number; net:
   );
 };
 
+const RecurringExpensesSection: React.FC<{ items: NonNullable<ReportData['recurringItems']> }> = ({ items }) => {
+  if (items.length === 0) {
+    return (
+      <div className="p-4 text-center text-[#8E8E93] text-sm bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl border border-dashed border-black/10 dark:border-white/10">
+        <CalendarClock className="w-8 h-8 mx-auto mb-2 opacity-50 text-[#8E8E93]" />
+        Düzenli tekrarlayan ödeme tespit edilemedi.
+        <div className="text-[11px] mt-1 opacity-70">Son 3 ay ve mevcut dönem verisi incelendi.</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {items.map((item, idx) => (
+        <div key={idx} className="flex items-center justify-between p-3 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl border border-black/5 dark:border-white/5">
+          <div className="flex-1 min-w-0">
+            <div className="text-[14px] font-semibold text-[#1D1D1F] dark:text-white truncate flex items-center gap-1.5">
+              {item.payee}
+              {item.count >= 4 && <span className="text-[10px] px-1.5 py-0.5 bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-200 rounded-full font-medium">Yüksek Güven</span>}
+            </div>
+            <div className="text-[12px] text-[#8E8E93] mt-0.5">
+              Son: {new Date(item.lastDate).toLocaleDateString('tr-TR')} • {item.count} kez tespit edildi
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[15px] font-bold text-[#1D1D1F] dark:text-white tabular-nums">
+              {formatCurrency(item.averageAmount)}
+            </div>
+            <div className="text-[11px] text-[#8E8E93]">ort.</div>
+          </div>
+        </div>
+      ))}
+      <div className="text-[11px] text-[#8E8E93] text-center pt-1 border-t border-black/5 dark:border-white/5 mt-2">
+        * Tahmini sabit giderler geçmiş hareketlere göre belirlenir.
+      </div>
+    </div>
+  );
+};
+
+
 export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
   const [activeSection, setActiveSection] = useState<string | null>(null);
 
@@ -468,6 +508,17 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
           <CashFlowSection stats={reportData.cashFlowStats} />
         </CollapsibleSection>
       )}
+
+      {/* Recurring Expenses (Level 3) */}
+      <CollapsibleSection
+        title="Olası Sabit Giderler"
+        subtitle="Tahmini abonelikler"
+        icon={<CalendarClock className="w-4 h-4" />}
+        defaultExpanded={true}
+        storageKey="recurring_expenses"
+      >
+        <RecurringExpensesSection items={reportData.recurringItems || []} />
+      </CollapsibleSection>
 
       {/* Two Column Layout on Desktop */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">

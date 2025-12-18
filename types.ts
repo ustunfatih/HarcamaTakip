@@ -98,6 +98,17 @@ export interface ReportData {
     previousAmount: number;
     changePercentage: number;
   }>;
+  recurringItems?: Array<{
+    payee: string;
+    averageAmount: number;
+    count: number;
+    lastDate: string;
+  }>;
+  potentialDuplicates?: Array<{
+    payee: string;
+    amount: number;
+    date: string;
+  }>;
 }
 
 // Scheduled Transactions for Future Payments (Gelecek Tab)
