@@ -85,6 +85,15 @@ export interface ReportData {
   comparisonConfig?: ComparisonConfig; // Replaces simple comparisonType
   comparisonType?: 'daily' | 'monthly'; // Kept for backward compatibility but deprecated
   dayOfWeekStats?: number[]; // Added for shared report support
+  totalIncome?: number;
+  totalExpense?: number;
+  historicalMonthlyAverage?: number;
+  cashFlowStats?: {
+    income: number;
+    expense: number;
+    net: number;
+    savingsRate: number;
+  };
 }
 
 // Scheduled Transactions for Future Payments (Gelecek Tab)
