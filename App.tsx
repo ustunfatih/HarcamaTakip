@@ -79,6 +79,8 @@ const App: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
   const [isPulling, setIsPulling] = useState(false);
+  const [pullStartY, setPullStartY] = useState(0);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
@@ -144,6 +146,17 @@ const App: React.FC = () => {
     } else if (DEFAULT_TOKEN) {
       loadInitialData(DEFAULT_TOKEN);
     }
+
+    // Scroll listener for compact header
+    const handleScroll = () => {
+      if (window.scrollY > 20) {
+        setIsScrolled(true);
+      } else {
+        setIsScrolled(false);
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const fetchAccounts = async (service: YNABService, budgetId: string) => {
@@ -473,16 +486,21 @@ const App: React.FC = () => {
 
   // Pull-to-refresh handlers
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (isSharedView || window.scrollY > 10) return;
+    if (isSharedView || window.scrollY > 5) return;
+    setPullStartY(e.touches[0].clientY);
     setIsPulling(true);
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isPulling || isRefreshing || window.scrollY > 10) return;
-    const touch = e.touches[0];
-    const distance = Math.min(touch.clientY - 100, 80);
-    if (distance > 0) {
-      setPullDistance(distance);
+    if (!isPulling || isRefreshing || window.scrollY > 5) return;
+    const touchY = e.touches[0].clientY;
+    const dy = touchY - pullStartY;
+
+    // Require a minimum pull to start showing visual (prevent accidental micro-moves)
+    if (dy > 0) {
+      // Add resistance
+      const damped = Math.pow(dy, 0.8);
+      setPullDistance(Math.min(damped, 100));
     }
   };
 
@@ -598,15 +616,16 @@ const App: React.FC = () => {
         )}
 
         {/* Sticky Header - Liquid Glass */}
-        <div className="sticky top-0 z-30 w-full bg-white/75 dark:bg-black/75 backdrop-blur-xl border-b border-black/5 dark:border-white/10 transition-all pt-[calc(env(safe-area-inset-top)+8px)] pb-3 px-4">
+        <div className={`sticky top-0 z-30 w-full bg-white/75 dark:bg-black/75 backdrop-blur-xl border-b border-black/5 dark:border-white/10 transition-all duration-300 ease-in-out px-4
+                        ${isScrolled ? 'pt-[calc(env(safe-area-inset-top)+4px)] pb-2' : 'pt-[calc(env(safe-area-inset-top)+8px)] pb-3'}`}>
           <div className="responsive-container">
-            <div className="flex justify-between items-center mb-4">
+            <div className={`flex justify-between items-center ${isScrolled ? 'mb-2' : 'mb-4'} transition-all`}>
               {!isSharedView ? (
                 <HapticButton
                   onClick={() => setStep(2)}
-                  className="flex items-center text-dssPrimary font-medium text-[17px] ios-active"
+                  className={`flex items-center text-dssPrimary font-medium transition-all ios-active ${isScrolled ? 'text-[15px]' : 'text-[17px]'}`}
                 >
-                  <ArrowLeft className="w-5 h-5 mr-1" /> Ayarlar
+                  <ArrowLeft className={`mr-1 transition-all ${isScrolled ? 'w-4 h-4' : 'w-5 h-5'}`} /> Ayarlar
                 </HapticButton>
               ) : <span className="text-xs font-bold text-dssSecondaryLabel bg-black/5 px-2 py-1 rounded">Salt Okunur</span>}
 
@@ -616,12 +635,12 @@ const App: React.FC = () => {
                   <HapticButton
                     onClick={handleRefresh}
                     disabled={isRefreshing || isLoading}
-                    className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ios-active ${isRefreshing || isLoading
+                    className={`flex items-center justify-center rounded-full transition-all ios-active ${isRefreshing || isLoading
                       ? 'bg-dssPrimary/20 text-dssPrimary'
                       : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
-                      }`}
+                      } ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'}`}
                   >
-                    <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
+                    <RefreshCw size={isScrolled ? 14 : 16} className={isRefreshing ? 'animate-spin' : ''} />
                   </HapticButton>
                 )}
 
@@ -629,60 +648,60 @@ const App: React.FC = () => {
                 <HapticButton
                   onClick={handleShare}
                   disabled={copySuccess}
-                  className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ios-active ${copySuccess
+                  className={`flex items-center justify-center rounded-full transition-all ios-active ${copySuccess
                     ? 'bg-dssSuccess text-white'
                     : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
-                    }`}
+                    } ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'}`}
                 >
-                  {copySuccess ? <Check size={16} /> : <Share2 size={16} />}
+                  {copySuccess ? <Check size={isScrolled ? 14 : 16} /> : <Share2 size={isScrolled ? 14 : 16} />}
                 </HapticButton>
 
                 {/* Download Button */}
                 <HapticButton
                   onClick={handleDownload}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all ios-active"
+                  className={`flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all ios-active ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'}`}
                 >
-                  <Download size={16} />
+                  <Download size={isScrolled ? 14 : 16} />
                 </HapticButton>
 
                 {/* Theme Toggle */}
-                <HapticButton onClick={toggleTheme} className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all ios-active">
-                  {theme === 'dark' ? <Moon size={16} /> : <Sun size={16} />}
+                <HapticButton onClick={toggleTheme} className={`flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all ios-active ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'}`}>
+                  {theme === 'dark' ? <Moon size={isScrolled ? 14 : 16} /> : <Sun size={isScrolled ? 14 : 16} />}
                 </HapticButton>
               </div>
             </div>
 
             {/* Tab Navigation */}
             {!isSharedView && (
-              <div className="flex items-center justify-center gap-1 p-1 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-[10px] mb-4">
+              <div className={`flex items-center justify-center gap-1 p-1 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-[10px] transition-all ${isScrolled ? 'mb-2' : 'mb-4'}`}>
                 <button
                   onClick={() => setActiveTab('ana')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${activeTab === 'ana'
+                  className={`flex-1 flex items-center justify-center gap-1.5 rounded-[8px] font-semibold transition-all ${activeTab === 'ana'
                     ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
                     : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                    }`}
+                    } ${isScrolled ? 'h-[28px] text-[12px]' : 'h-[32px] text-[13px]'}`}
                 >
-                  <PieChart size={14} />
+                  <PieChart size={isScrolled ? 12 : 14} />
                   <span>Ana Rapor</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('gelecek')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${activeTab === 'gelecek'
+                  className={`flex-1 flex items-center justify-center gap-1.5 rounded-[8px] font-semibold transition-all ${activeTab === 'gelecek'
                     ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
                     : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                    }`}
+                    } ${isScrolled ? 'h-[28px] text-[12px]' : 'h-[32px] text-[13px]'}`}
                 >
-                  <Clock size={14} />
+                  <Clock size={isScrolled ? 12 : 14} />
                   <span>Gelecek</span>
                 </button>
                 <button
                   onClick={() => setActiveTab('deneysel')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 h-[32px] rounded-[8px] text-[13px] font-semibold transition-all ${activeTab === 'deneysel'
+                  className={`flex-1 flex items-center justify-center gap-1.5 rounded-[8px] font-semibold transition-all ${activeTab === 'deneysel'
                     ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
                     : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                    }`}
+                    } ${isScrolled ? 'h-[28px] text-[12px]' : 'h-[32px] text-[13px]'}`}
                 >
-                  <Beaker size={14} />
+                  <Beaker size={isScrolled ? 12 : 14} />
                   <span>Deneysel</span>
                 </button>
               </div>
@@ -696,13 +715,13 @@ const App: React.FC = () => {
                     const active = selectedFlag === flag.value;
                     return (
                       <button key={flag.value} onClick={() => handleFlagChange(flag.value)}
-                        className={`flex items-center gap-2 h-[38px] md:h-[42px] px-4 md:px-5 rounded-full text-[13px] md:text-[14px] font-semibold transition-all transform hover:scale-105 active:scale-95
+                        className={`flex items-center gap-2 rounded-full font-semibold transition-all transform hover:scale-105 active:scale-95
                                         ${active
                             ? `${flag.color} text-white shadow-lg shadow-current/30`
                             : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border border-black/5 dark:border-white/10'
-                          }`}
+                          } ${isScrolled ? 'h-[32px] px-3 text-[12px]' : 'h-[38px] md:h-[42px] px-4 md:px-5 text-[13px] md:text-[14px]'}`}
                       >
-                        <span className="text-base">{flag.icon}</span>
+                        <span className={isScrolled ? 'text-sm' : 'text-base'}>{flag.icon}</span>
                         <span>{flag.label}</span>
                       </button>
                     );
@@ -723,15 +742,14 @@ const App: React.FC = () => {
                         const isActive = selectedDatePreset === btn.id;
                         return (
                           <button key={btn.id} onClick={() => handleDatePreset(btn.id as any)}
-                            className={`h-[38px] md:h-[42px] px-4 md:px-5 rounded-full flex items-center gap-2 text-[13px] md:text-[14px] font-semibold transition-all transform hover:scale-105 active:scale-95 border
+                            className={`rounded-full flex items-center gap-2 font-semibold transition-all transform hover:scale-105 active:scale-95 border
                                         ${isActive
                                 ? 'bg-dssLabel dark:bg-white text-white dark:text-black border-transparent shadow-lg'
                                 : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border-black/5 dark:border-white/10'
-                              }
-                                    `}
+                              } ${isScrolled ? 'h-[32px] px-3 text-[12px]' : 'h-[38px] md:h-[42px] px-4 md:px-5 text-[13px] md:text-[14px]'}`}
                           >
-                            <btn.icon size={14} className={isActive ? 'opacity-100' : 'opacity-60'} />
-                            <span className="text-[13px] font-semibold whitespace-nowrap">{btn.label}</span>
+                            <btn.icon size={isScrolled ? 12 : 14} className={isActive ? 'opacity-100' : 'opacity-60'} />
+                            <span className="font-semibold whitespace-nowrap">{btn.label}</span>
                           </button>
                         );
                       })}
