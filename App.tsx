@@ -671,57 +671,21 @@ const App: React.FC = () => {
               </div>
             </div>
 
-            {/* Tab Navigation */}
-            {!isSharedView && (
-              <div className={`flex items-center justify-center gap-1 p-1 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-[10px] transition-all ${isScrolled ? 'mb-2' : 'mb-4'}`}>
-                <button
-                  onClick={() => setActiveTab('ana')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 rounded-[8px] font-semibold transition-all ${activeTab === 'ana'
-                    ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                    } ${isScrolled ? 'h-[28px] text-[12px]' : 'h-[32px] text-[13px]'}`}
-                >
-                  <PieChart size={isScrolled ? 12 : 14} />
-                  <span>Ana Rapor</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('gelecek')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 rounded-[8px] font-semibold transition-all ${activeTab === 'gelecek'
-                    ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                    } ${isScrolled ? 'h-[28px] text-[12px]' : 'h-[32px] text-[13px]'}`}
-                >
-                  <Clock size={isScrolled ? 12 : 14} />
-                  <span>Gelecek</span>
-                </button>
-                <button
-                  onClick={() => setActiveTab('deneysel')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 rounded-[8px] font-semibold transition-all ${activeTab === 'deneysel'
-                    ? 'bg-white dark:bg-[#3C3C3E] text-[#1D1D1F] dark:text-white shadow-sm'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                    } ${isScrolled ? 'h-[28px] text-[12px]' : 'h-[32px] text-[13px]'}`}
-                >
-                  <Beaker size={isScrolled ? 12 : 14} />
-                  <span>Deneysel</span>
-                </button>
-              </div>
-            )}
-
             {!isSharedView && (
               <div className="space-y-4">
                 {/* Flag Selector - Colorful Pills */}
-                <div className="flex flex-wrap gap-2 md:gap-3 justify-center">
+                <div className={`flex gap-2 md:gap-3 transition-all ${isScrolled ? 'flex-nowrap overflow-x-auto no-scrollbar justify-start px-1' : 'flex-wrap justify-center'}`}>
                   {FLAGS.map(flag => {
                     const active = selectedFlag === flag.value;
                     return (
                       <button key={flag.value} onClick={() => handleFlagChange(flag.value)}
-                        className={`flex items-center gap-2 rounded-full font-semibold transition-all transform hover:scale-105 active:scale-95
+                        className={`flex flex-shrink-0 items-center gap-2 rounded-full font-semibold transition-all transform hover:scale-105 active:scale-95
                                         ${active
                             ? `${flag.color} text-white shadow-lg shadow-current/30`
                             : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border border-black/5 dark:border-white/10'
-                          } ${isScrolled ? 'h-[32px] px-3 text-[12px]' : 'h-[38px] md:h-[42px] px-4 md:px-5 text-[13px] md:text-[14px]'}`}
+                          } ${isScrolled ? 'h-[28px] px-2.5 text-[11px]' : 'h-[38px] md:h-[42px] px-4 md:px-5 text-[13px] md:text-[14px]'}`}
                       >
-                        <span className={isScrolled ? 'text-sm' : 'text-base'}>{flag.icon}</span>
+                        <span className={isScrolled ? 'text-xs' : 'text-base'}>{flag.icon}</span>
                         <span>{flag.label}</span>
                       </button>
                     );
@@ -731,7 +695,7 @@ const App: React.FC = () => {
                 {/* Date Presets - Show for Ana Rapor and Deneysel tabs */}
                 {(activeTab === 'ana' || activeTab === 'deneysel') && (
                   <>
-                    <div className="flex flex-wrap gap-2 md:gap-3 justify-center">
+                    <div className={`flex gap-2 md:gap-3 transition-all ${isScrolled ? 'flex-nowrap overflow-x-auto no-scrollbar justify-start px-1' : 'flex-wrap justify-center border-t border-black/5 dark:border-white/5 pt-3'}`}>
                       {[
                         { id: 'custom', icon: SlidersHorizontal, label: 'Özel' },
                         { id: 'prevMonth', icon: CalendarMinus, label: 'Geçen Ay' },
@@ -742,13 +706,13 @@ const App: React.FC = () => {
                         const isActive = selectedDatePreset === btn.id;
                         return (
                           <button key={btn.id} onClick={() => handleDatePreset(btn.id as any)}
-                            className={`rounded-full flex items-center gap-2 font-semibold transition-all transform hover:scale-105 active:scale-95 border
+                            className={`flex-shrink-0 rounded-full flex items-center gap-2 font-semibold transition-all transform hover:scale-105 active:scale-95 border
                                         ${isActive
                                 ? 'bg-dssLabel dark:bg-white text-white dark:text-black border-transparent shadow-lg'
                                 : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border-black/5 dark:border-white/10'
-                              } ${isScrolled ? 'h-[32px] px-3 text-[12px]' : 'h-[38px] md:h-[42px] px-4 md:px-5 text-[13px] md:text-[14px]'}`}
+                              } ${isScrolled ? 'h-[28px] px-2.5 text-[11px]' : 'h-[38px] md:h-[42px] px-4 md:px-5 text-[13px] md:text-[14px]'}`}
                           >
-                            <btn.icon size={isScrolled ? 12 : 14} className={isActive ? 'opacity-100' : 'opacity-60'} />
+                            <btn.icon size={isScrolled ? 11 : 14} className={isActive ? 'opacity-100' : 'opacity-60'} />
                             <span className="font-semibold whitespace-nowrap">{btn.label}</span>
                           </button>
                         );
