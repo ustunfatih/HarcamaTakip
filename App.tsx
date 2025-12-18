@@ -225,11 +225,51 @@ const App: React.FC = () => {
         }
       }
 
+      let totalIncome = 0;
+      let totalExpense = 0;
+
+      // 1. Calculate Historical Average (last 3 months)
+      let historicalMonthlyAverage = 0;
+      const avgEndDate = new Date(useStart);
+      avgEndDate.setDate(avgEndDate.getDate() - 1); // Yesterday relative to start
+      const avgStartDate = new Date(useStart);
+      avgStartDate.setMonth(avgStartDate.getMonth() - 3); // 3 months ago
+
+      try {
+        const histTransactions = await service.getTransactions(useBudget, useAccount, toLocalDateString(avgStartDate), toLocalDateString(avgEndDate), useFlag || null);
+        let histTotalExpense = 0;
+        histTransactions.forEach(t => {
+          // Skip transfers and splits (splits processed via subtransactions if needed, but for simple avg, raw amount is ok if not split parent)
+          // Actually, getTransactions already filters transfers.
+          // For splits, we should ideally use the same logic, but for speed, let's just take raw amounts of non-split parents? 
+          // Better: just check if amount < 0 (expense in YNAB)
+          if (t.amount < 0 && !t.transfer_account_id && t.category_name !== 'Split') {
+            histTotalExpense += (-t.amount / 1000);
+          }
+          // Handle splits for history too? complicated. Let's assume non-split expenses dominate or just take raw amount if it's not a parent split being weird.
+          // YNAB API returns split parent with full amount. We should use that for total spending calculation if we ignore categories.
+          if (t.category_name === 'Split' && t.amount < 0) {
+            histTotalExpense += (-t.amount / 1000);
+          }
+        });
+        historicalMonthlyAverage = histTotalExpense / 3;
+      } catch (e) {
+        console.warn("Could not fetch historical data", e);
+      }
+
       const categoryMap: { [key: string]: CategorySpending } = {};
       let totalSpent = 0;
 
       const processTransaction = (t: YNABTransaction, amount: number, catId: string, catName: string) => {
         totalSpent += amount;
+
+        // Track Income vs Expense
+        if (amount > 0) {
+          totalExpense += amount;
+        } else {
+          totalIncome += Math.abs(amount);
+        }
+
         if (!categoryMap[catId]) {
           categoryMap[catId] = { categoryId: catId, categoryName: catName, totalAmount: 0, transactions: [], color: '' };
         }
@@ -266,9 +306,17 @@ const App: React.FC = () => {
         }
       });
 
+      const cashFlowStats = {
+        income: totalIncome,
+        expense: totalExpense,
+        net: totalIncome - totalExpense,
+        savingsRate: totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0
+      };
+
       setReportData({
         totalSpent, startDate: useStart, endDate: useEnd, categories: Object.values(categoryMap).sort((a, b) => b.totalAmount - a.totalAmount),
-        comparisonData: comparisonData.length > 0 ? comparisonData : undefined, comparisonConfig, comparisonType: comparisonConfig?.type || 'daily'
+        comparisonData: comparisonData.length > 0 ? comparisonData : undefined, comparisonConfig, comparisonType: comparisonConfig?.type || 'daily',
+        totalIncome, totalExpense, historicalMonthlyAverage, cashFlowStats
       });
       setStep(3); setShowCustomDateInput(false);
     } catch (err: any) { setError(err.message || 'Hata oluştu.'); } finally { setIsLoading(false); }

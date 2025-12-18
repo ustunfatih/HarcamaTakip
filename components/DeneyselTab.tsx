@@ -17,13 +17,35 @@ interface DeneyselTabProps {
 
 // AI-style insight generator
 const generateInsights = (reportData: ReportData) => {
-  const { categories, totalSpent } = reportData;
+  const { categories, totalSpent, totalExpense, historicalMonthlyAverage } = reportData;
   const insights: Array<{
     type: 'warning' | 'success' | 'info' | 'tip';
     title: string;
     description: string;
     icon: React.ReactNode;
   }> = [];
+
+  // 1. Historical Comparison (Dynamic)
+  if (historicalMonthlyAverage && historicalMonthlyAverage > 0) {
+    const currentExpense = totalExpense || totalSpent;
+    const diffPercent = ((currentExpense - historicalMonthlyAverage) / historicalMonthlyAverage) * 100;
+
+    if (diffPercent > 20) {
+      insights.push({
+        type: 'warning',
+        title: 'Harcamalar Yükselişte',
+        description: `Bu ayki giderleriniz son 3 ayın ortalamasından %${diffPercent.toFixed(0)} daha yüksek (${formatCurrency(historicalMonthlyAverage)}).`,
+        icon: <TrendingUp className="w-5 h-5" />
+      });
+    } else if (diffPercent < -10) {
+      insights.push({
+        type: 'success',
+        title: 'Tasarruflu Dönem',
+        description: `Ortalamanın %${Math.abs(diffPercent).toFixed(0)} altındasınız. Harika disiplin!`,
+        icon: <Sparkles className="w-5 h-5" />
+      });
+    }
+  }
 
   // Find top spending category
   const topCategory = categories[0];
@@ -32,8 +54,8 @@ const generateInsights = (reportData: ReportData) => {
     if (parseInt(percentage) > 40) {
       insights.push({
         type: 'warning',
-        title: `${topCategory.categoryName} Dominant`,
-        description: `Harcamalarınızın %${percentage}'i tek bir kategoride. Çeşitlendirmeyi düşünün.`,
+        title: `${topCategory.categoryName} Odaklı`,
+        description: `Bütçenizin %${percentage}'i tek bir kategoride.`,
         icon: <AlertTriangle className="w-5 h-5" />
       });
     }
@@ -50,11 +72,11 @@ const generateInsights = (reportData: ReportData) => {
     });
   });
 
-  if (largestTx.amount > totalSpent * 0.2) {
+  if (largestTx.amount > totalSpent * 0.25) {
     insights.push({
       type: 'info',
-      title: 'Büyük İşlem Tespit Edildi',
-      description: `${largestTx.payee} - ${formatCurrency(largestTx.amount)} (${largestTx.category})`,
+      title: 'Büyük Tekil İşlem',
+      description: `${largestTx.payee} - ${formatCurrency(largestTx.amount)}`,
       icon: <CreditCard className="w-5 h-5" />
     });
   }
@@ -64,22 +86,12 @@ const generateInsights = (reportData: ReportData) => {
     count + cat.transactions.filter(tx => Math.abs(-tx.amount / 1000) < 50).length, 0
   );
 
-  if (smallTxCount > 20) {
+  if (smallTxCount > 25) {
     insights.push({
       type: 'tip',
-      title: 'Küçük Harcamalar Birikebilir',
-      description: `${smallTxCount} adet 50₺ altı işlem. Toplam: hesaplanıyor...`,
+      title: 'Mikro Harcamalar',
+      description: `${smallTxCount} adet ufak işlem (50₺ altı). Birikerek etki yaratabilir.`,
       icon: <Lightbulb className="w-5 h-5" />
-    });
-  }
-
-  // Positive insight if spending is low
-  if (totalSpent < 30000) {
-    insights.push({
-      type: 'success',
-      title: 'Tutumlu Dönem',
-      description: 'Bu dönem harcamalarınız ortalamanın altında. Harika iş!',
-      icon: <Sparkles className="w-5 h-5" />
     });
   }
 
@@ -88,17 +100,20 @@ const generateInsights = (reportData: ReportData) => {
 
 // Top Merchants Analysis
 const TopMerchantsSection: React.FC<{ categories: CategorySpending[] }> = ({ categories }) => {
+  const [expandedMerchant, setExpandedMerchant] = useState<string | null>(null);
+
   const merchantData = useMemo(() => {
-    const merchantMap: Record<string, { total: number; count: number; category: string }> = {};
+    const merchantMap: Record<string, { total: number; count: number; category: string; transactions: any[] }> = {};
 
     categories.forEach(cat => {
       cat.transactions.forEach(tx => {
         const payee = tx.payee_name || 'Bilinmeyen';
         if (!merchantMap[payee]) {
-          merchantMap[payee] = { total: 0, count: 0, category: cat.categoryName };
+          merchantMap[payee] = { total: 0, count: 0, category: cat.categoryName, transactions: [] };
         }
         merchantMap[payee].total += Math.abs(-tx.amount / 1000);
         merchantMap[payee].count++;
+        merchantMap[payee].transactions.push(tx);
       });
     });
 
@@ -113,29 +128,51 @@ const TopMerchantsSection: React.FC<{ categories: CategorySpending[] }> = ({ cat
   return (
     <div className="space-y-3">
       {merchantData.map((merchant, idx) => (
-        <div key={merchant.name} className="flex items-center gap-3">
-          <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-[10px] font-bold">
-            {idx + 1}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[13px] font-medium text-[#1D1D1F] dark:text-white truncate">
-                {merchant.name}
-              </span>
-              <span className="text-[13px] font-bold text-[#1D1D1F] dark:text-white tabular-nums">
-                {formatCurrency(merchant.total)}
-              </span>
+        <div key={merchant.name} className="group">
+          <div
+            onClick={() => setExpandedMerchant(expandedMerchant === merchant.name ? null : merchant.name)}
+            className="flex items-center gap-3 p-2 -mx-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer transition-colors"
+          >
+            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-[10px] font-bold shadow-sm group-hover:scale-110 transition-transform">
+              {idx + 1}
             </div>
-            <div className="flex items-center gap-2">
-              <div className="flex-1 h-2 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full transition-all duration-500"
-                  style={{ width: `${(merchant.total / maxAmount) * 100}%` }}
-                />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-[13px] font-medium text-[#1D1D1F] dark:text-white truncate">
+                  {merchant.name}
+                </span>
+                <span className="text-[13px] font-bold text-[#1D1D1F] dark:text-white tabular-nums">
+                  {formatCurrency(merchant.total)}
+                </span>
               </div>
-              <span className="text-[11px] text-[#8E8E93]">{merchant.count}x</span>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 h-1.5 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full"
+                    style={{ width: `${(merchant.total / maxAmount) * 100}%` }}
+                  />
+                </div>
+                <span className="text-[11px] text-[#8E8E93]">{merchant.count} işlem</span>
+              </div>
             </div>
           </div>
+
+          {/* Expanded Details */}
+          {expandedMerchant === merchant.name && (
+            <div className="ml-9 mt-1 mb-3 space-y-1 pr-2">
+              {merchant.transactions.slice(0, 5).map((tx, i) => (
+                <div key={i} className="flex justify-between text-[11px] text-[#8E8E93] py-1 border-b border-dashed border-gray-100 dark:border-gray-800 last:border-0">
+                  <span>{new Date(tx.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
+                  <span>{formatCurrency(Math.abs(-tx.amount / 1000))}</span>
+                </div>
+              ))}
+              {merchant.transactions.length > 5 && (
+                <div className="text-[10px] text-center text-indigo-500 pt-1">
+                  Ve {merchant.transactions.length - 5} işlem daha...
+                </div>
+              )}
+            </div>
+          )}
         </div>
       ))}
     </div>
@@ -169,12 +206,11 @@ const CategoryTrendSection: React.FC<{ categories: CategorySpending[] }> = ({ ca
             <div className="text-[15px] font-bold text-[#1D1D1F] dark:text-white tabular-nums">
               {formatCurrency(cat.amount)}
             </div>
-            <div className={`flex items-center justify-end gap-1 text-[12px] font-medium ${
-              cat.change > 0 ? 'text-red-500' : cat.change < 0 ? 'text-green-500' : 'text-[#8E8E93]'
-            }`}>
+            <div className={`flex items-center justify-end gap-1 text-[12px] font-medium ${cat.change > 0 ? 'text-red-500' : cat.change < 0 ? 'text-green-500' : 'text-[#8E8E93]'
+              }`}>
               {cat.change > 0 ? <ArrowUp className="w-3 h-3" /> :
-               cat.change < 0 ? <ArrowDown className="w-3 h-3" /> :
-               <Minus className="w-3 h-3" />}
+                cat.change < 0 ? <ArrowDown className="w-3 h-3" /> :
+                  <Minus className="w-3 h-3" />}
               <span>{Math.abs(cat.change)}%</span>
             </div>
           </div>
@@ -318,6 +354,56 @@ const AIInsightsSection: React.FC<{ reportData: ReportData }> = ({ reportData })
   );
 };
 
+// Cash Flow Section
+const CashFlowSection: React.FC<{ stats: { income: number; expense: number; net: number; savingsRate: number } }> = ({ stats }) => {
+  const maxVal = Math.max(stats.income, stats.expense);
+
+  return (
+    <div className="bg-white dark:bg-[#1C1C1E] p-4 rounded-xl space-y-4">
+      {/* Net Flow */}
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-[11px] text-[#8E8E93] uppercase font-bold tracking-wider mb-1">Net Durum</div>
+          <div className={`text-[24px] font-bold ${stats.net >= 0 ? 'text-green-500' : 'text-red-500'}`}>
+            {stats.net >= 0 ? '+' : ''}{formatCurrency(stats.net)}
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-[11px] text-[#8E8E93] uppercase font-bold tracking-wider mb-1">Tasarruf Oranı</div>
+          <div className={`text-[24px] font-bold ${stats.savingsRate >= 20 ? 'text-green-500' : stats.savingsRate > 0 ? 'text-blue-500' : 'text-red-500'}`}>
+            %{stats.savingsRate.toFixed(1)}
+          </div>
+        </div>
+      </div>
+
+      {/* Bars */}
+      <div className="space-y-3 pt-2 border-t border-black/5 dark:border-white/10">
+        {/* Income */}
+        <div>
+          <div className="flex justify-between text-[13px] mb-1">
+            <span className="font-medium text-[#1D1D1F] dark:text-white">Gelir</span>
+            <span className="text-green-600 font-semibold">{formatCurrency(stats.income)}</span>
+          </div>
+          <div className="h-3 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-full overflow-hidden">
+            <div className="h-full bg-green-500 rounded-full" style={{ width: `${(stats.income / maxVal) * 100}%` }} />
+          </div>
+        </div>
+
+        {/* Expense */}
+        <div>
+          <div className="flex justify-between text-[13px] mb-1">
+            <span className="font-medium text-[#1D1D1F] dark:text-white">Gider</span>
+            <span className="text-red-600 font-semibold">{formatCurrency(stats.expense)}</span>
+          </div>
+          <div className="h-3 bg-[#F2F2F7] dark:bg-[#2C2C2E] rounded-full overflow-hidden">
+            <div className="h-full bg-red-500 rounded-full" style={{ width: `${(stats.expense / maxVal) * 100}%` }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
   const [activeSection, setActiveSection] = useState<string | null>(null);
 
@@ -364,6 +450,19 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
         <AIInsightsSection reportData={reportData} />
       </CollapsibleSection>
 
+      {/* Cash Flow Analysis */}
+      {reportData.cashFlowStats && (
+        <CollapsibleSection
+          title="Nakit Akışı"
+          subtitle="Gelir vs Gider"
+          icon={<Activity className="w-4 h-4" />}
+          defaultExpanded={true}
+          storageKey="cash_flow"
+        >
+          <CashFlowSection stats={reportData.cashFlowStats} />
+        </CollapsibleSection>
+      )}
+
       {/* Two Column Layout on Desktop */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
         {/* Left Column */}
@@ -387,7 +486,7 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
             defaultExpanded={true}
             storageKey="velocity_exp"
           >
-            <SpendingVelocityMeter reportData={reportData} monthlyBudget={50000} />
+            <SpendingVelocityMeter reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage || 50000} />
           </CollapsibleSection>
         </div>
 
