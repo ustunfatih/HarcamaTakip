@@ -752,7 +752,10 @@ const App: React.FC = () => {
 
           {/* Deneysel Tab Content */}
           {activeTab === 'deneysel' && !isSharedView && (
-            <DeneyselTab reportData={reportData} />
+            <DeneyselTab
+              reportData={reportData}
+              personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'}
+            />
           )}
 
           {/* Ana Rapor Tab Content */}
