@@ -870,6 +870,40 @@ const App: React.FC = () => {
             </>
           )}
         </div>
+
+        {/* Bottom Tab Navigation - Fixed Footer */}
+        {!isSharedView && (
+          <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/85 dark:bg-[#1C1C1E]/85 backdrop-blur-xl border-t border-black/10 dark:border-white/10 pb-[env(safe-area-inset-bottom)]">
+            <div className="flex justify-around items-center h-[52px]">
+              <button
+                onClick={() => { setActiveTab('ana'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className={`flex flex-col items-center justify-center w-full h-full transition-all active:scale-95 space-y-0.5
+                  ${activeTab === 'ana' ? 'text-dssPrimary dark:text-blue-400' : 'text-[#8E8E93] dark:text-[#98989D]'}`}
+              >
+                <PieChart size={24} strokeWidth={activeTab === 'ana' ? 2.5 : 2} />
+                <span className="text-[10px] font-medium">Ana Rapor</span>
+              </button>
+
+              <button
+                onClick={() => { setActiveTab('gelecek'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className={`flex flex-col items-center justify-center w-full h-full transition-all active:scale-95 space-y-0.5
+                  ${activeTab === 'gelecek' ? 'text-dssPrimary dark:text-blue-400' : 'text-[#8E8E93] dark:text-[#98989D]'}`}
+              >
+                <Clock size={24} strokeWidth={activeTab === 'gelecek' ? 2.5 : 2} />
+                <span className="text-[10px] font-medium">Gelecek</span>
+              </button>
+
+              <button
+                onClick={() => { setActiveTab('deneysel'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                className={`flex flex-col items-center justify-center w-full h-full transition-all active:scale-95 space-y-0.5
+                  ${activeTab === 'deneysel' ? 'text-dssPrimary dark:text-blue-400' : 'text-[#8E8E93] dark:text-[#98989D]'}`}
+              >
+                <Beaker size={24} strokeWidth={activeTab === 'deneysel' ? 2.5 : 2} />
+                <span className="text-[10px] font-medium">Deneysel</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
