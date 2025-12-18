@@ -16,7 +16,7 @@ import { SpendingVelocityMeter } from './components/SpendingVelocityMeter';
 import { GoalProgressTracker } from './components/GoalProgressTracker';
 import { formatCurrency, formatDateRange, decompressData, compressData, downloadHtmlFile } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
-import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download, Bell, Zap, Gauge, TrendingUp, PieChart, LayoutGrid, Calendar, Activity, Clock, Beaker } from 'lucide-react';
+import { Loader2, Key, AlertCircle, CalendarDays, CalendarRange, History, SlidersHorizontal, Sun, Moon, ArrowLeft, CalendarMinus, Check, Share2, Download, Bell, Zap, Gauge, TrendingUp, PieChart, LayoutGrid, Calendar, Activity, Clock, Beaker, RefreshCw } from 'lucide-react';
 import { GelecekTab } from './components/GelecekTab';
 import { DeneyselTab } from './components/DeneyselTab';
 
@@ -46,17 +46,23 @@ const RICH_GRADIENTS = [
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 type Theme = 'light' | 'dark';
 
+const ShimmerBlock = ({ className }: { className: string }) => (
+  <div className={`relative overflow-hidden ${className}`}>
+    <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+  </div>
+);
+
 const SkeletonReport = () => (
-  <div className="w-full max-w-[480px] mt-4 px-4 mx-auto animate-pulse">
+  <div className="w-full max-w-[480px] mt-4 px-4 mx-auto">
     <div className="grid grid-cols-2 gap-4 mb-4">
-      <div className="h-32 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px]"></div>
-      <div className="h-32 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px]"></div>
+      <ShimmerBlock className="h-32 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px]" />
+      <ShimmerBlock className="h-32 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px]" />
     </div>
-    <div className="h-64 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px] mb-4"></div>
-    <div className="h-72 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px] mb-4"></div>
+    <ShimmerBlock className="h-64 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px] mb-4" />
+    <ShimmerBlock className="h-72 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px] mb-4" />
     <div className="space-y-4">
       {[1, 2, 3].map(i => (
-        <div key={i} className="h-28 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px]"></div>
+        <ShimmerBlock key={i} className="h-28 bg-gray-200/50 dark:bg-zinc-800/50 rounded-[16px]" />
       ))}
     </div>
   </div>
@@ -69,6 +75,9 @@ const App: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isSharedView, setIsSharedView] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [isPulling, setIsPulling] = useState(false);
 
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window !== 'undefined') {
@@ -290,6 +299,37 @@ const App: React.FC = () => {
     downloadHtmlFile(`harcama-raporu-${reportData.endDate}.html`, html);
   };
 
+  const handleRefresh = async () => {
+    if (isRefreshing || isLoading || isSharedView) return;
+    setIsRefreshing(true);
+    await generateReport();
+    setIsRefreshing(false);
+  };
+
+  // Pull-to-refresh handlers
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (isSharedView || window.scrollY > 10) return;
+    setIsPulling(true);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isPulling || isRefreshing || window.scrollY > 10) return;
+    const touch = e.touches[0];
+    const distance = Math.min(touch.clientY - 100, 80);
+    if (distance > 0) {
+      setPullDistance(distance);
+    }
+  };
+
+  const handleTouchEnd = async () => {
+    if (!isPulling) return;
+    setIsPulling(false);
+    if (pullDistance > 60) {
+      await handleRefresh();
+    }
+    setPullDistance(0);
+  };
+
   // --- RENDERERS ---
 
   const renderTokenInput = () => (
@@ -364,7 +404,34 @@ const App: React.FC = () => {
     }
 
     return (
-      <div className="min-h-screen flex flex-col items-center pb-12">
+      <div
+        className="min-h-screen flex flex-col items-center pb-12"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
+        {/* Pull-to-refresh indicator */}
+        {(pullDistance > 0 || isRefreshing) && (
+          <div
+            className="fixed top-0 left-0 right-0 z-50 flex items-center justify-center transition-all duration-200"
+            style={{
+              height: isRefreshing ? '48px' : `${pullDistance}px`,
+              opacity: isRefreshing ? 1 : Math.min(pullDistance / 60, 1)
+            }}
+          >
+            <div className={`flex items-center gap-2 px-4 py-2 bg-white dark:bg-zinc-800 rounded-full shadow-lg ${isRefreshing ? 'animate-pulse' : ''}`}>
+              <RefreshCw
+                size={16}
+                className={`text-dssPrimary ${isRefreshing ? 'animate-spin' : ''} transition-transform`}
+                style={{ transform: isRefreshing ? undefined : `rotate(${pullDistance * 3}deg)` }}
+              />
+              <span className="text-xs font-medium text-dssSecondaryLabel">
+                {isRefreshing ? 'Yenileniyor...' : pullDistance > 60 ? 'Bırak' : 'Yenilemek için çek'}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Sticky Header - Liquid Glass */}
         <div className="sticky top-0 z-30 w-full bg-white/75 dark:bg-black/75 backdrop-blur-xl border-b border-black/5 dark:border-white/10 transition-all pt-[calc(env(safe-area-inset-top)+8px)] pb-3 px-4">
             <div className="responsive-container">
@@ -376,13 +443,28 @@ const App: React.FC = () => {
                     ) : <span className="text-xs font-bold text-dssSecondaryLabel bg-black/5 px-2 py-1 rounded">Salt Okunur</span>}
                     
                     <div className="flex items-center space-x-2">
+                        {/* Refresh Button */}
+                        {!isSharedView && (
+                          <button
+                              onClick={handleRefresh}
+                              disabled={isRefreshing || isLoading}
+                              className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
+                                  isRefreshing || isLoading
+                                      ? 'bg-dssPrimary/20 text-dssPrimary'
+                                      : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
+                              }`}
+                          >
+                              <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
+                          </button>
+                        )}
+
                         {/* Share Button */}
-                        <button 
+                        <button
                             onClick={handleShare}
                             disabled={copySuccess}
                             className={`w-8 h-8 flex items-center justify-center rounded-full transition-all ${
-                                copySuccess 
-                                    ? 'bg-dssSuccess text-white' 
+                                copySuccess
+                                    ? 'bg-dssSuccess text-white'
                                     : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
                             }`}
                         >
@@ -390,7 +472,7 @@ const App: React.FC = () => {
                         </button>
 
                          {/* Download Button */}
-                        <button 
+                        <button
                             onClick={handleDownload}
                             className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all"
                         >
