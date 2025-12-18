@@ -105,6 +105,19 @@ export const SpendingAlerts: React.FC<SpendingAlertsProps> = ({ reportData }) =>
     }
 
     return alertsList;
+    // Check for Duplicates
+    if (reportData.potentialDuplicates && reportData.potentialDuplicates.length > 0) {
+      alertsList.push({
+        id: 'duplicates_detected',
+        type: 'danger',
+        title: 'Mükerrer İşlem Şüphesi',
+        message: `${reportData.potentialDuplicates.length} işlem mükerrer olabilir. Kontrol etmeniz önerilir.`,
+        icon: AlertCircle,
+        value: formatCurrency(reportData.potentialDuplicates.reduce((sum, item) => sum + item.amount, 0))
+      });
+    }
+
+    return alertsList;
   }, [reportData]);
 
   const getAlertStyles = (type: AlertType) => {

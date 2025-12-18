@@ -238,27 +238,81 @@ const App: React.FC = () => {
       const avgStartDate = new Date(useStart);
       avgStartDate.setMonth(avgStartDate.getMonth() - 3); // 3 months ago
 
+      let recurringItems: Array<{ payee: string; averageAmount: number; count: number; lastDate: string }> = [];
+      let potentialDuplicates: Array<{ payee: string; amount: number; date: string }> = [];
+
       try {
         const histTransactions = await service.getTransactions(useBudget, useAccount, toLocalDateString(avgStartDate), toLocalDateString(avgEndDate), useFlag || null);
         let histTotalExpense = 0;
+
         histTransactions.forEach(t => {
-          // Skip transfers and splits (splits processed via subtransactions if needed, but for simple avg, raw amount is ok if not split parent)
-          // Actually, getTransactions already filters transfers.
-          // For splits, we should ideally use the same logic, but for speed, let's just take raw amounts of non-split parents? 
-          // Better: just check if amount < 0 (expense in YNAB)
           if (t.amount < 0 && !t.transfer_account_id && t.category_name !== 'Split') {
             histTotalExpense += (-t.amount / 1000);
           }
-          // Handle splits for history too? complicated. Let's assume non-split expenses dominate or just take raw amount if it's not a parent split being weird.
-          // YNAB API returns split parent with full amount. We should use that for total spending calculation if we ignore categories.
           if (t.category_name === 'Split' && t.amount < 0) {
             histTotalExpense += (-t.amount / 1000);
           }
         });
         historicalMonthlyAverage = histTotalExpense / 3;
+
+        // -- Analyze Recurring Pattern --
+        // Combine history + current (flat list of expenses)
+        const allTx = [...histTransactions, ...transactions].filter(t => t.amount < 0 && !t.transfer_account_id && t.category_name !== 'Split');
+
+        const payeeGroups: Record<string, number[]> = {};
+        const payeeDates: Record<string, string[]> = {};
+
+        allTx.forEach(t => {
+          const payee = t.payee_name;
+          if (!payee) return;
+          const amt = Math.abs(-t.amount / 1000);
+          if (!payeeGroups[payee]) payeeGroups[payee] = [];
+          if (!payeeDates[payee]) payeeDates[payee] = [];
+          payeeGroups[payee].push(amt);
+          payeeDates[payee].push(t.date);
+        });
+
+        Object.entries(payeeGroups).forEach(([payee, amounts]) => {
+          if (amounts.length >= 3) {
+            // Calculate variance to see if "Fixed"
+            const avg = amounts.reduce((a, b) => a + b, 0) / amounts.length;
+            const variance = amounts.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / amounts.length;
+            const stdDev = Math.sqrt(variance);
+
+            // If stdDev is low (< 10% of avg) or amounts clearly look fixed (like 99.99, 99.99, 99.99)
+            if (stdDev < (avg * 0.15) && avg > 100) { // arbitrary threshold, ignore tiny amounts < 100
+              // Sort dates to set lastDate
+              const sortedDates = payeeDates[payee].sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+              recurringItems.push({
+                payee,
+                averageAmount: avg,
+                count: amounts.length,
+                lastDate: sortedDates[0]
+              });
+            }
+          }
+        });
+
       } catch (e) {
         console.warn("Could not fetch historical data", e);
       }
+
+      // -- Detect Duplicates in CURRENT period --
+      const seenTx: Record<string, number> = {}; // key: "payee|amount|date"
+      transactions.forEach(t => {
+        if (t.amount >= 0 || t.category_name === 'Split') return;
+        const key = `${t.payee_name}|${t.amount}|${t.date}`;
+        if (seenTx[key]) {
+          // Found a duplicate candidate
+          const amt = Math.abs(-t.amount / 1000);
+          potentialDuplicates.push({
+            payee: t.payee_name || 'Bilinmeyen',
+            amount: amt,
+            date: t.date
+          });
+        }
+        seenTx[key] = (seenTx[key] || 0) + 1;
+      });
 
       const categoryMap: { [key: string]: CategorySpending } = {};
       let totalSpent = 0;
@@ -349,7 +403,8 @@ const App: React.FC = () => {
         totalSpent, startDate: useStart, endDate: useEnd, categories: Object.values(categoryMap).sort((a, b) => b.totalAmount - a.totalAmount),
         comparisonData: comparisonData.length > 0 ? comparisonData : undefined, comparisonConfig, comparisonType: comparisonConfig?.type || 'daily',
         totalIncome, totalExpense, historicalMonthlyAverage, cashFlowStats,
-        categoryTrends
+        categoryTrends,
+        recurringItems, potentialDuplicates
       });
       setStep(3); setShowCustomDateInput(false);
     } catch (err: any) { setError(err.message || 'Hata oluştu.'); } finally { setIsLoading(false); }
