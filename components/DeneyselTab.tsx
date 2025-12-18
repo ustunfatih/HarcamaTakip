@@ -9,7 +9,7 @@ import {
   Bell, TrendingUp, Activity, Brain, AlertTriangle,
   ShoppingBag, ArrowUp, ArrowDown, Minus, Sparkles, BarChart3,
   Lightbulb, TrendingDown, Users, Clock, CreditCard, Beaker, CalendarClock, Wallet,
-  Smile, Frown, Target, Trophy, Flame
+  Smile, Frown, Target, Trophy, Flame, Utensils, Coins, Scale
 } from 'lucide-react';
 
 interface DeneyselTabProps {
