@@ -17,6 +17,7 @@ body {
   );
   background-attachment: fixed;
   min-height: 100vh;
+  overscroll-behavior-y: none;
 }
 
 /* Dark mode warm background */
