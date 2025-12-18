@@ -14,6 +14,7 @@ import {
 
 interface DeneyselTabProps {
   reportData: ReportData;
+  personName?: string;
 }
 
 // AI-style insight generator
@@ -21,7 +22,7 @@ interface DeneyselTabProps {
 // -----------------------------------------------------------------------------
 // NEW FEATURE: Financial Personality Analysis (#3)
 // -----------------------------------------------------------------------------
-const FinancialPersonalitySection: React.FC<{ reportData: ReportData }> = ({ reportData }) => {
+const FinancialPersonalitySection: React.FC<{ reportData: ReportData; personName?: string }> = ({ reportData, personName }) => {
   const personality = useMemo(() => {
     const { categories, totalSpent } = reportData;
     let weekendSpend = 0;
@@ -93,7 +94,9 @@ const FinancialPersonalitySection: React.FC<{ reportData: ReportData }> = ({ rep
           {personality.icon}
         </div>
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider opacity-60 mb-0.5">Finansal Kişiliğin</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider opacity-60 mb-0.5">
+            {personName && personName !== 'Tümü' ? `${personName} İçin Finansal Kişilik` : 'Finansal Kişiliğin'}
+          </div>
           <div className="text-[18px] font-bold text-[#1D1D1F] dark:text-white mb-1">{personality.title}</div>
           <div className="text-[13px] leading-snug opacity-80 max-w-[240px]">{personality.desc}</div>
         </div>
@@ -495,7 +498,7 @@ const RecurringExpensesSection: React.FC<{ items: NonNullable<ReportData['recurr
 };
 
 
-export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
+export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData, personName }) => {
   const [activeSection, setActiveSection] = useState<string | null>(null);
 
   if (!reportData) {
@@ -523,10 +526,18 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
             <div className="px-2.5 py-1 bg-white/20 backdrop-blur-md rounded-full text-[11px] font-bold uppercase tracking-wider border border-white/20">
               Lab v2.0
             </div>
+            {personName && personName !== 'Tümü' && (
+              <div className="px-2.5 py-1 bg-black/20 backdrop-blur-md rounded-full text-[11px] font-bold uppercase tracking-wider border border-white/10 flex items-center gap-1">
+                <Users className="w-3 h-3" />
+                {personName}
+              </div>
+            )}
           </div>
           <h2 className="text-[28px] leading-tight font-bold mb-2">Gelişmiş<br />Finansal Zeka</h2>
           <p className="text-[15px] opacity-80 max-w-[260px]">
-            Harcama alışkanlıklarını analiz eden yeni nesil araçlar.
+            {personName && personName !== 'Tümü'
+              ? `${personName} kullanıcısının harcama alışkanlıkları analiz edildi.`
+              : 'Harcama alışkanlıklarını analiz eden yeni nesil araçlar.'}
           </p>
         </div>
       </div>
@@ -539,7 +550,7 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData }) => {
         defaultExpanded={true}
         storageKey="fin_personality"
       >
-        <FinancialPersonalitySection reportData={reportData} />
+        <FinancialPersonalitySection reportData={reportData} personName={personName} />
       </CollapsibleSection>
 
       {/* Feature 6: Savings Challenge */}
