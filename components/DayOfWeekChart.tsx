@@ -17,6 +17,21 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
   const categories = reportData?.categories || [];
 
   const dayData = useMemo(() => {
+    // If we have pre-aggregated stats (from a shared report), use them
+    if (reportData.dayOfWeekStats && reportData.dayOfWeekStats.length === 7) {
+      const spending = reportData.dayOfWeekStats;
+      const maxSpending = Math.max(...spending, 1);
+
+      return DAY_NAMES.map((name, index) => ({
+        name,
+        fullName: DAY_FULL_NAMES[index],
+        amount: spending[index],
+        count: 0, // Transaction counts aren't preserved in shared maps to save space
+        percentage: (spending[index] / maxSpending) * 100,
+        isWeekend: index === 0 || index === 6,
+      }));
+    }
+
     const spending = Array(7).fill(0);
     const transactionCounts = Array(7).fill(0);
 
@@ -24,10 +39,15 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
       if (cat.transactions && Array.isArray(cat.transactions)) {
         cat.transactions.forEach((tx) => {
           if (tx.date) {
-            const dayOfWeek = new Date(tx.date).getDay();
-            const amount = typeof tx.amount === 'number' ? -tx.amount / 1000 : 0;
-            spending[dayOfWeek] += amount;
-            transactionCounts[dayOfWeek]++;
+            // Safer date parsing to avoid timezone-related day shifts
+            const parts = tx.date.split('-').map(Number);
+            if (parts.length === 3) {
+              const d = new Date(parts[0], parts[1] - 1, parts[2]);
+              const dayOfWeek = d.getDay();
+              const amount = typeof tx.amount === 'number' ? -tx.amount / 1000 : 0;
+              spending[dayOfWeek] += amount;
+              transactionCounts[dayOfWeek]++;
+            }
           }
         });
       }
@@ -61,8 +81,9 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
     );
   }
 
-  // Show empty state if no transactions
-  if (totalTransactions === 0) {
+  // Show empty state if no transactions (only if not a shared view with pre-aggregated data)
+  const isSharedWithData = reportData.dayOfWeekStats && reportData.dayOfWeekStats.some(s => s > 0);
+  if (totalTransactions === 0 && !isSharedWithData) {
     return (
       <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5 text-center py-8">
         <Calendar className="w-12 h-12 mx-auto text-[#8E8E93] mb-3 opacity-50" />
@@ -97,8 +118,8 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
           const barColor = day.isWeekend
             ? 'bg-ios-purple'
             : day.amount > averageDaily
-            ? 'bg-ios-orange'
-            : 'bg-ios-blue';
+              ? 'bg-ios-orange'
+              : 'bg-ios-blue';
 
           // Calculate bar height in pixels (max 100px)
           const maxBarHeight = 100;
@@ -108,16 +129,14 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
             <button
               key={day.name}
               onClick={() => setSelectedDay(isSelected ? null : index)}
-              className={`flex-1 flex flex-col items-center gap-2 pt-2 pb-1 rounded-lg transition-all ${
-                isSelected ? 'bg-[#F5F5F7] dark:bg-[#2C2C2E]' : 'hover:bg-[#F5F5F7]/50 dark:hover:bg-[#2C2C2E]/50'
-              }`}
+              className={`flex-1 flex flex-col items-center group touch-none ios-active pt-2 pb-1 rounded-lg transition-all ${isSelected ? 'bg-[#F5F5F7] dark:bg-[#2C2C2E]' : 'hover:bg-[#F5F5F7]/50 dark:hover:bg-[#2C2C2E]/50'
+                }`}
             >
               {/* Bar Container - fixed height */}
               <div className="w-full h-[100px] flex items-end justify-center">
                 <div
-                  className={`w-6 sm:w-8 rounded-t-lg transition-all duration-500 ${barColor} ${
-                    isSelected ? 'opacity-100' : 'opacity-80'
-                  }`}
+                  className={`w-6 sm:w-8 rounded-t-lg transition-all duration-500 ${barColor} ${isSelected ? 'opacity-100' : 'opacity-80'
+                    }`}
                   style={{
                     height: `${barHeight}px`,
                     boxShadow: isSelected ? `0 4px 12px ${day.isWeekend ? '#5856D640' : day.amount > averageDaily ? '#FF950040' : '#007AFF40'}` : 'none',
@@ -127,11 +146,10 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
 
               {/* Day Label */}
               <span
-                className={`text-[11px] font-semibold transition-colors ${
-                  isSelected
-                    ? 'text-[#1D1D1F] dark:text-white'
-                    : 'text-[#6E6E73] dark:text-[#8E8E93]'
-                }`}
+                className={`text-[11px] font-semibold transition-colors ${isSelected
+                  ? 'text-[#1D1D1F] dark:text-white'
+                  : 'text-[#6E6E73] dark:text-[#8E8E93]'
+                  }`}
               >
                 {day.name}
               </span>
@@ -149,7 +167,7 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
                 {dayData[selectedDay].fullName}
               </div>
               <div className="text-[12px] text-[#6E6E73] dark:text-[#8E8E93]">
-                {dayData[selectedDay].count} işlem
+                {dayData[selectedDay].count > 0 ? `${dayData[selectedDay].count} işlem` : `Toplam harcama`}
               </div>
             </div>
             <div className="text-right">
@@ -157,11 +175,10 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
                 {formatCurrency(dayData[selectedDay].amount)}
               </div>
               <div
-                className={`text-[12px] font-medium ${
-                  dayData[selectedDay].amount > averageDaily
-                    ? 'text-ios-orange'
-                    : 'text-ios-green'
-                }`}
+                className={`text-[12px] font-medium ${dayData[selectedDay].amount > averageDaily
+                  ? 'text-ios-orange'
+                  : 'text-ios-green'
+                  }`}
               >
                 {dayData[selectedDay].amount > averageDaily ? 'Ortalamanın üstünde' : 'Ortalamanın altında'}
               </div>
