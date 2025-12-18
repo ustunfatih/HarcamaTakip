@@ -115,11 +115,21 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
       <div className="flex items-end justify-between gap-2 mb-4">
         {dayData.map((day, index) => {
           const isSelected = selectedDay === index;
-          const barColor = day.isWeekend
-            ? 'bg-ios-purple'
-            : day.amount > averageDaily
-              ? 'bg-ios-orange'
-              : 'bg-ios-blue';
+
+          // Dynamic color based on spending intensity
+          // 0-30%: Grayish blue (Tertiary Label equivalent)
+          // 31-60%: Soft Sky Blue
+          // 61-85%: Medium Blue
+          // 86-100%: Deep Blue
+          const getBarColor = (perc: number) => {
+            if (perc < 30) return 'bg-[#A2A2A7] dark:bg-[#636366]'; // Grayish blue
+            if (perc < 60) return 'bg-[#7DD3FC]'; // Soft Sky Blue (Tailwind sky-300)
+            if (perc < 85) return 'bg-[#007AFF]'; // iOS Blue
+            return 'bg-[#0055B3]'; // Darker Blue
+          };
+
+          const barColor = getBarColor(day.percentage);
+          const shadowColor = day.percentage < 30 ? '#A2A2A740' : day.percentage < 60 ? '#7DD3FC40' : '#007AFF40';
 
           // Calculate bar height in pixels (max 100px)
           const maxBarHeight = 100;
@@ -133,13 +143,13 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
                 }`}
             >
               {/* Bar Container - fixed height */}
-              <div className="w-full h-[100px] flex items-end justify-center">
+              <div className="w-full h-[100px] flex items-end justify-center px-1">
                 <div
-                  className={`w-6 sm:w-8 rounded-t-lg transition-all duration-500 ${barColor} ${isSelected ? 'opacity-100' : 'opacity-80'
+                  className={`w-full max-w-[32px] rounded-t-lg transition-all duration-500 ${barColor} ${isSelected ? 'opacity-100 scale-x-105' : 'opacity-90'
                     }`}
                   style={{
                     height: `${barHeight}px`,
-                    boxShadow: isSelected ? `0 4px 12px ${day.isWeekend ? '#5856D640' : day.amount > averageDaily ? '#FF950040' : '#007AFF40'}` : 'none',
+                    boxShadow: isSelected ? `0 4px 12px ${shadowColor}` : 'none',
                   }}
                 />
               </div>
@@ -190,16 +200,20 @@ export const DayOfWeekChart: React.FC<DayOfWeekChartProps> = ({ reportData }) =>
       {/* Legend */}
       <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-black/5 dark:border-white/10">
         <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-ios-blue" />
-          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Hafta içi</span>
+          <div className="w-2.5 h-2.5 rounded-full bg-[#A2A2A7]" />
+          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Düşük</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-ios-purple" />
-          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Hafta sonu</span>
+          <div className="w-2.5 h-2.5 rounded-full bg-[#7DD3FC]" />
+          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Normal</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-2.5 h-2.5 rounded-full bg-ios-orange" />
-          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Ort. üstü</span>
+          <div className="w-2.5 h-2.5 rounded-full bg-[#007AFF]" />
+          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">Yoğun</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <div className="w-2.5 h-2.5 rounded-full bg-[#0055B3]" />
+          <span className="text-[11px] text-[#6E6E73] dark:text-[#8E8E93]">En Yoğun</span>
         </div>
       </div>
     </div>
