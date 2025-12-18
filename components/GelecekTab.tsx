@@ -10,6 +10,7 @@ interface GelecekTabProps {
   token: string;
   budgetId: string;
   selectedFlag: string;
+  accountId: string;
 }
 
 // Category colors (same as FuturePaymentsChart for consistency)
@@ -19,9 +20,9 @@ const CATEGORY_COLORS = [
 ];
 
 const MONTH_NAMES = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-                    'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
-export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selectedFlag }) => {
+export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selectedFlag, accountId }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [scheduledTransactions, setScheduledTransactions] = useState<YNABScheduledTransaction[]>([]);
@@ -35,7 +36,7 @@ export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selecte
     setError(null);
     try {
       const service = new YNABService(token);
-      const scheduled = await service.getScheduledTransactions(budgetId, selectedFlag || null);
+      const scheduled = await service.getScheduledTransactions(budgetId, accountId, selectedFlag || null);
       setScheduledTransactions(scheduled);
 
       // Expand into individual occurrences
@@ -52,7 +53,7 @@ export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selecte
     if (token && budgetId) {
       fetchData();
     }
-  }, [token, budgetId, selectedFlag, monthsAhead]);
+  }, [token, budgetId, selectedFlag, accountId, monthsAhead]);
 
   // Build monthly data from expanded transactions
   const monthlyData = useMemo((): FuturePaymentMonth[] => {
@@ -224,11 +225,10 @@ export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selecte
           <button
             key={months}
             onClick={() => setMonthsAhead(months)}
-            className={`px-4 h-[32px] rounded-full text-[13px] font-medium transition-all ${
-              monthsAhead === months
+            className={`px-4 h-[32px] rounded-full text-[13px] font-medium transition-all ${monthsAhead === months
                 ? 'bg-[#007AFF] text-white'
                 : 'bg-[#F5F5F7] dark:bg-[#2C2C2E] text-[#6E6E73] dark:text-[#8E8E93]'
-            }`}
+              }`}
           >
             {months} Ay
           </button>
