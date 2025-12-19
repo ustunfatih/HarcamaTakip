@@ -2,6 +2,76 @@
 
 :root {
   color-scheme: light dark;
+
+  /* ============================================
+     HIG Semantic Colors - Light Mode
+     ============================================ */
+  --hig-label: #000000;
+  --hig-secondaryLabel: rgba(60, 60, 67, 0.6);
+  --hig-tertiaryLabel: rgba(60, 60, 67, 0.3);
+  --hig-quaternaryLabel: rgba(60, 60, 67, 0.18);
+
+  --hig-systemBackground: #FFFFFF;
+  --hig-secondarySystemBackground: #F2F2F7;
+  --hig-tertiarySystemBackground: #FFFFFF;
+  --hig-systemGroupedBackground: #F2F2F7;
+
+  --hig-separator: rgba(60, 60, 67, 0.29);
+  --hig-opaqueSeparator: #C6C6C8;
+
+  /* System Colors - Light */
+  --hig-blue: #007AFF;
+  --hig-green: #34C759;
+  --hig-red: #FF3B30;
+  --hig-orange: #FF9500;
+  --hig-yellow: #FFCC00;
+  --hig-purple: #AF52DE;
+  --hig-pink: #FF2D55;
+  --hig-teal: #5AC8FA;
+  --hig-indigo: #5856D6;
+
+  /* Liquid Glass - Light */
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-shadow: rgba(0, 0, 0, 0.1);
+  --glass-inset: rgba(255, 255, 255, 0.6);
+}
+
+.dark {
+  /* ============================================
+     HIG Semantic Colors - Dark Mode
+     ============================================ */
+  --hig-label: #FFFFFF;
+  --hig-secondaryLabel: rgba(235, 235, 245, 0.6);
+  --hig-tertiaryLabel: rgba(235, 235, 245, 0.3);
+  --hig-quaternaryLabel: rgba(235, 235, 245, 0.18);
+
+  --hig-systemBackground: #000000;
+  --hig-secondarySystemBackground: #1C1C1E;
+  --hig-tertiarySystemBackground: #2C2C2E;
+  --hig-systemGroupedBackground: #000000;
+
+  --hig-separator: rgba(84, 84, 88, 0.65);
+  --hig-opaqueSeparator: #38383A;
+
+  /* System Colors - Dark */
+  --hig-blue: #0A84FF;
+  --hig-green: #30D158;
+  --hig-red: #FF453A;
+  --hig-orange: #FF9F0A;
+  --hig-yellow: #FFD60A;
+  --hig-purple: #BF5AF2;
+  --hig-pink: #FF375F;
+  --hig-teal: #64D2FF;
+  --hig-indigo: #5E5CE6;
+
+  /* Liquid Glass - Dark */
+  --glass-bg: rgba(30, 30, 30, 0.75);
+  --glass-bg-elevated: rgba(44, 44, 46, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: rgba(0, 0, 0, 0.4);
+  --glass-inset: rgba(255, 255, 255, 0.05);
 }
 
 body {
@@ -9,12 +79,17 @@ body {
   -webkit-tap-highlight-color: transparent;
   /* Bold warm gradient background */
   background: linear-gradient(135deg,
-    #FEF3E2 0%,      /* Warm cream */
-    #FDE8D0 25%,     /* Soft peach */
-    #FCE4D8 50%,     /* Light coral */
-    #F5E6E8 75%,     /* Blush pink */
-    #EDE7F0 100%     /* Soft lavender */
-  );
+      #FEF3E2 0%,
+      /* Warm cream */
+      #FDE8D0 25%,
+      /* Soft peach */
+      #FCE4D8 50%,
+      /* Light coral */
+      #F5E6E8 75%,
+      /* Blush pink */
+      #EDE7F0 100%
+      /* Soft lavender */
+    );
   background-attachment: fixed;
   min-height: 100vh;
   overscroll-behavior-y: none;
@@ -24,34 +99,37 @@ body {
 .dark body,
 body.dark {
   background: linear-gradient(135deg,
-    #1a1512 0%,      /* Dark warm brown */
-    #1f1815 25%,     /* Dark amber */
-    #1e1718 50%,     /* Dark rose */
-    #1a171c 75%,     /* Dark purple */
-    #151419 100%     /* Deep indigo */
-  );
+      #1a1512 0%,
+      /* Dark warm brown */
+      #1f1815 25%,
+      /* Dark amber */
+      #1e1718 50%,
+      /* Dark rose */
+      #1a171c 75%,
+      /* Dark purple */
+      #151419 100%
+      /* Deep indigo */
+    );
 }
 
 /* Alternative: Apply to html for better coverage */
 html {
   background: linear-gradient(135deg,
-    #FEF3E2 0%,
-    #FDE8D0 25%,
-    #FCE4D8 50%,
-    #F5E6E8 75%,
-    #EDE7F0 100%
-  );
+      #FEF3E2 0%,
+      #FDE8D0 25%,
+      #FCE4D8 50%,
+      #F5E6E8 75%,
+      #EDE7F0 100%);
   background-attachment: fixed;
 }
 
 html.dark {
   background: linear-gradient(135deg,
-    #1a1512 0%,
-    #1f1815 25%,
-    #1e1718 50%,
-    #1a171c 75%,
-    #151419 100%
-  );
+      #1a1512 0%,
+      #1f1815 25%,
+      #1e1718 50%,
+      #1a171c 75%,
+      #151419 100%);
 }
 
 /* Responsive Container */
@@ -131,22 +209,20 @@ html.dark {
 /* Bold Hero Backgrounds */
 .hero-bg-gradient {
   background: linear-gradient(135deg,
-    rgba(99, 102, 241, 0.15) 0%,
-    rgba(168, 85, 247, 0.1) 25%,
-    rgba(236, 72, 153, 0.1) 50%,
-    rgba(59, 130, 246, 0.15) 75%,
-    rgba(16, 185, 129, 0.1) 100%
-  );
+      rgba(99, 102, 241, 0.15) 0%,
+      rgba(168, 85, 247, 0.1) 25%,
+      rgba(236, 72, 153, 0.1) 50%,
+      rgba(59, 130, 246, 0.15) 75%,
+      rgba(16, 185, 129, 0.1) 100%);
 }
 
 .dark .hero-bg-gradient {
   background: linear-gradient(135deg,
-    rgba(99, 102, 241, 0.25) 0%,
-    rgba(168, 85, 247, 0.2) 25%,
-    rgba(236, 72, 153, 0.15) 50%,
-    rgba(59, 130, 246, 0.2) 75%,
-    rgba(16, 185, 129, 0.15) 100%
-  );
+      rgba(99, 102, 241, 0.25) 0%,
+      rgba(168, 85, 247, 0.2) 25%,
+      rgba(236, 72, 153, 0.15) 50%,
+      rgba(59, 130, 246, 0.2) 75%,
+      rgba(16, 185, 129, 0.15) 100%);
 }
 
 /* Animated Mesh Background */
@@ -172,10 +248,23 @@ html.dark {
 }
 
 @keyframes meshMove {
-  0%, 100% { transform: translate(0, 0) rotate(0deg); }
-  25% { transform: translate(-5%, -5%) rotate(2deg); }
-  50% { transform: translate(5%, 5%) rotate(-2deg); }
-  75% { transform: translate(-2%, 2%) rotate(1deg); }
+
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+
+  25% {
+    transform: translate(-5%, -5%) rotate(2deg);
+  }
+
+  50% {
+    transform: translate(5%, 5%) rotate(-2deg);
+  }
+
+  75% {
+    transform: translate(-2%, 2%) rotate(1deg);
+  }
 }
 
 /* Scrollbar Styling - Minimalist */
@@ -183,25 +272,32 @@ html.dark {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(156, 163, 175, 0.5); /* slate-400/50 */
+  background-color: rgba(156, 163, 175, 0.5);
+  /* slate-400/50 */
   border-radius: 9999px;
 }
+
 .dark ::-webkit-scrollbar-thumb {
-  background-color: rgba(71, 85, 105, 0.5); /* slate-600/50 */
+  background-color: rgba(71, 85, 105, 0.5);
+  /* slate-600/50 */
 }
 
 /* Utilities */
 .ease-spring {
-  transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Matches Design System spring */
+  transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  /* Matches Design System spring */
 }
 
 .animation-delay-2000 {
   animation-delay: 2s;
 }
+
 .animation-delay-4000 {
   animation-delay: 4s;
 }
@@ -210,25 +306,226 @@ html.dark {
 .safe-area-top {
   padding-top: env(safe-area-inset-top);
 }
+
 .safe-area-bottom {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Liquid Glass Utilities */
-.glass-panel {
-    background: rgba(255, 255, 255, 0.65);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.4);
+/* ============================================
+   Enhanced Liquid Glass System (iOS 26 Inspired)
+   ============================================ */
+
+/* Base Liquid Glass - for cards and containers */
+.liquid-glass {
+  background: linear-gradient(135deg,
+      var(--glass-bg) 0%,
+      rgba(255, 255, 255, 0.5) 100%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 8px 32px var(--glass-shadow),
+    inset 0 1px 0 var(--glass-inset);
+  border-radius: 16px;
 }
-.dark .glass-panel {
-    background: rgba(20, 20, 20, 0.5);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+
+.dark .liquid-glass {
+  background: linear-gradient(135deg,
+      var(--glass-bg) 0%,
+      rgba(20, 20, 20, 0.5) 100%);
+}
+
+/* Elevated Liquid Glass - for modals and popovers */
+.liquid-glass-elevated {
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 25px 50px -12px var(--glass-shadow),
+    0 12px 24px -8px var(--glass-shadow),
+    inset 0 1px 0 var(--glass-inset);
+  border-radius: 20px;
+}
+
+/* Clear Liquid Glass - for visual/photo backgrounds */
+.liquid-glass-clear {
+  background: rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(30px) saturate(150%);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.dark .liquid-glass-clear {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Floating Glass Navigation Bar */
+.glass-nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--hig-separator);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Floating Glass Tab Bar */
+.glass-tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  background: var(--glass-bg-elevated);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-top: 1px solid var(--hig-separator);
+  padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+}
+
+/* Legacy glass-panel (backwards compatibility) */
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 4px 16px var(--glass-shadow);
+}
+
+/* ============================================
+   Spring Animations (HIG Motion)
+   ============================================ */
+
+@keyframes springIn {
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+
+  50% {
+    transform: scale(1.02);
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes springBounce {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes springPulse {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+.animate-spring-in {
+  animation: springIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.animate-spring-bounce {
+  animation: springBounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.animate-spring-pulse {
+  animation: springPulse 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Transition utilities with spring easing */
+.transition-spring {
+  transition-timing-function: cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  transition-duration: 300ms;
+}
+
+/* ============================================
+   Reduced Motion Support (Accessibility)
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .animate-spring-in,
+  .animate-spring-bounce,
+  .animate-spring-pulse {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .transition-spring {
+    transition-duration: 0ms;
+  }
+
+  .mesh-gradient::before {
+    animation: none;
+  }
+
+  .shimmer {
+    animation: none;
+  }
+}
+
+/* ============================================
+   HIG Button Styles
+   ============================================ */
+
+.btn-hig-primary {
+  background: var(--hig-blue);
+  color: white;
+  font-weight: 600;
+  padding: 12px 20px;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.btn-hig-primary:hover {
+  filter: brightness(1.1);
+}
+
+.btn-hig-primary:active {
+  transform: scale(0.97);
+}
+
+.btn-hig-secondary {
+  background: var(--hig-secondarySystemBackground);
+  color: var(--hig-blue);
+  font-weight: 600;
+  padding: 12px 20px;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+}
+
+.btn-hig-destructive {
+  background: var(--hig-red);
+  color: white;
+  font-weight: 600;
+  padding: 12px 20px;
+  border-radius: 12px;
+  transition: all 0.2s ease;
 }
 
 /* iOS Specific Enhancements */
 @supports (-webkit-touch-callout: none) {
-  /* CSS specific to iOS devices */
   .ios-scroll {
     -webkit-overflow-scrolling: touch;
   }
@@ -246,6 +543,7 @@ html.dark {
   opacity: 0;
   transform: translateY(10px);
 }
+
 .page-enter-active {
   opacity: 1;
   transform: translateY(0);
@@ -254,26 +552,39 @@ html.dark {
 
 /* Skeleton Shimmer */
 .shimmer {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.2) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  background: linear-gradient(90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.2) 50%,
+      rgba(255, 255, 255, 0) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 /* Modal/Sheet Animation */
 .sheet-enter {
   transform: translateY(100%);
 }
+
 .sheet-enter-active {
   transform: translateY(0);
   transition: transform 400ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Sheet with grabber handle */
+.sheet-grabber {
+  width: 36px;
+  height: 5px;
+  background: var(--hig-tertiaryLabel);
+  border-radius: 2.5px;
+  margin: 8px auto 16px;
 }

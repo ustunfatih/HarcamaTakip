@@ -43,6 +43,20 @@ export default {
       fontFamily: {
         sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
       },
+      fontSize: {
+        // HIG Typography Scale (Dynamic Type - Large/Default)
+        'hig-largeTitle': ['34px', { lineHeight: '41px', fontWeight: '700' }],
+        'hig-title1': ['28px', { lineHeight: '34px', fontWeight: '400' }],
+        'hig-title2': ['22px', { lineHeight: '28px', fontWeight: '400' }],
+        'hig-title3': ['20px', { lineHeight: '25px', fontWeight: '400' }],
+        'hig-headline': ['17px', { lineHeight: '22px', fontWeight: '600' }],
+        'hig-body': ['17px', { lineHeight: '22px', fontWeight: '400' }],
+        'hig-callout': ['16px', { lineHeight: '21px', fontWeight: '400' }],
+        'hig-subheadline': ['15px', { lineHeight: '20px', fontWeight: '400' }],
+        'hig-footnote': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'hig-caption1': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+        'hig-caption2': ['11px', { lineHeight: '13px', fontWeight: '400' }],
+      },
       boxShadow: {
         'glass': '0 4px 30px rgba(0, 0, 0, 0.1)',
         'glass-dark': '0 4px 30px rgba(0, 0, 0, 0.3)',
