@@ -615,8 +615,8 @@ const App: React.FC = () => {
           </div>
         )}
 
-        {/* Sticky Header - Liquid Glass */}
-        <div className={`sticky top-0 z-30 w-full bg-white/75 dark:bg-black/75 backdrop-blur-xl border-b border-black/5 dark:border-white/10 transition-all duration-300 ease-in-out px-4
+        {/* Sticky Header - Liquid Glass Navigation */}
+        <div className={`glass-nav w-full px-4 transition-all duration-300 ease-in-out
                         ${isScrolled ? 'pt-[calc(env(safe-area-inset-top)+4px)] pb-2' : 'pt-[calc(env(safe-area-inset-top)+8px)] pb-3'}`}>
           <div className="responsive-container">
             <div className={`flex justify-between items-center ${isScrolled ? 'mb-2' : 'mb-4'} transition-all`}>
@@ -635,12 +635,13 @@ const App: React.FC = () => {
                   <HapticButton
                     onClick={handleRefresh}
                     disabled={isRefreshing || isLoading}
+                    aria-label="Yenile"
                     className={`flex items-center justify-center rounded-full transition-all ios-active ${isRefreshing || isLoading
                       ? 'bg-dssPrimary/20 text-dssPrimary'
                       : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
                       } ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'}`}
                   >
-                    <RefreshCw size={isScrolled ? 14 : 16} className={isRefreshing ? 'animate-spin' : ''} />
+                    <RefreshCw size={isScrolled ? 14 : 16} className={isRefreshing ? 'animate-spin' : ''} aria-hidden="true" />
                   </HapticButton>
                 )}
 
@@ -648,25 +649,27 @@ const App: React.FC = () => {
                 <HapticButton
                   onClick={handleShare}
                   disabled={copySuccess}
+                  aria-label={copySuccess ? 'Kopyalandı' : 'Paylaş'}
                   className={`flex items-center justify-center rounded-full transition-all ios-active ${copySuccess
                     ? 'bg-dssSuccess text-white'
                     : 'bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20'
                     } ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'}`}
                 >
-                  {copySuccess ? <Check size={isScrolled ? 14 : 16} /> : <Share2 size={isScrolled ? 14 : 16} />}
+                  {copySuccess ? <Check size={isScrolled ? 14 : 16} aria-hidden="true" /> : <Share2 size={isScrolled ? 14 : 16} aria-hidden="true" />}
                 </HapticButton>
 
                 {/* Download Button */}
                 <HapticButton
                   onClick={handleDownload}
+                  aria-label="İndir"
                   className={`flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all ios-active ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'}`}
                 >
-                  <Download size={isScrolled ? 14 : 16} />
+                  <Download size={isScrolled ? 14 : 16} aria-hidden="true" />
                 </HapticButton>
 
                 {/* Theme Toggle */}
-                <HapticButton onClick={toggleTheme} className={`flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all ios-active ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'}`}>
-                  {theme === 'dark' ? <Moon size={isScrolled ? 14 : 16} /> : <Sun size={isScrolled ? 14 : 16} />}
+                <HapticButton onClick={toggleTheme} aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'} className={`flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 text-dssLabel dark:text-white hover:bg-black/10 dark:hover:bg-white/20 transition-all ios-active ${isScrolled ? 'w-7 h-7' : 'w-8 h-8'}`}>
+                  {theme === 'dark' ? <Moon size={isScrolled ? 14 : 16} aria-hidden="true" /> : <Sun size={isScrolled ? 14 : 16} aria-hidden="true" />}
                 </HapticButton>
               </div>
             </div>
@@ -765,29 +768,29 @@ const App: React.FC = () => {
               <div className="mesh-gradient rounded-[24px] p-6 md:p-8 relative overflow-hidden">
                 <div className="relative z-10">
                   <div className="stats-grid mb-6">
-                    <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Toplam Harcama</div>
+                    <div className="liquid-glass p-4 md:p-5 text-center md:text-left animate-spring-in">
+                      <div className="text-hig-caption2 font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Toplam Harcama</div>
                       <AnimatedCounter
                         value={reportData.totalSpent}
                         format="currency"
-                        className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none"
+                        className="text-hig-largeTitle tracking-tight text-dssLabel dark:text-white leading-none"
                       />
                     </div>
-                    <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Tarih Aralığı</div>
-                      <div className="text-[16px] md:text-[20px] font-semibold tracking-tight text-dssLabel dark:text-white leading-tight">
+                    <div className="liquid-glass p-4 md:p-5 text-center md:text-left animate-spring-in" style={{ animationDelay: '50ms' }}>
+                      <div className="text-hig-caption2 font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Tarih Aralığı</div>
+                      <div className="text-hig-title3 font-semibold tracking-tight text-dssLabel dark:text-white leading-tight">
                         {formatDateRange(reportData.startDate, reportData.endDate)}
                       </div>
                     </div>
-                    <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Kategori Sayısı</div>
-                      <div className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none">
+                    <div className="liquid-glass p-4 md:p-5 text-center md:text-left animate-spring-in" style={{ animationDelay: '100ms' }}>
+                      <div className="text-hig-caption2 font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">Kategori Sayısı</div>
+                      <div className="text-hig-largeTitle font-bold tracking-tight text-dssLabel dark:text-white leading-none">
                         {reportData.categories.length}
                       </div>
                     </div>
-                    <div className="glass-panel rounded-[16px] p-4 md:p-5 shadow-glass dark:shadow-glass-dark text-center md:text-left">
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">İşlem Sayısı</div>
-                      <div className="text-[24px] md:text-[32px] font-bold tracking-tight text-dssLabel dark:text-white leading-none">
+                    <div className="liquid-glass p-4 md:p-5 text-center md:text-left animate-spring-in" style={{ animationDelay: '150ms' }}>
+                      <div className="text-hig-caption2 font-bold uppercase tracking-wider text-dssSecondaryLabel mb-1">İşlem Sayısı</div>
+                      <div className="text-hig-largeTitle font-bold tracking-tight text-dssLabel dark:text-white leading-none">
                         {reportData.categories.reduce((sum, cat) => sum + cat.transactions.length, 0)}
                       </div>
                     </div>
@@ -875,41 +878,47 @@ const App: React.FC = () => {
           )}
         </div>
 
-        {/* Bottom Tab Navigation - Fixed Footer */}
+        {/* Bottom Tab Navigation - Glass Tab Bar */}
         {!isSharedView && (
-          <div className="fixed bottom-6 left-4 right-4 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[380px] z-40 mx-auto">
-            <div className="bg-white/40 dark:bg-black/40 backdrop-blur-xl backdrop-saturate-150 rounded-[32px] shadow-2xl shadow-black/20 border border-white/20 dark:border-white/10 p-1.5 flex justify-between items-center h-[64px] ring-1 ring-white/10">
+          <div className="glass-tab-bar flex justify-center">
+            <div role="tablist" className="liquid-glass max-w-[380px] w-full mx-auto p-1.5 flex justify-between items-center h-[56px]">
               <button
+                role="tab"
+                aria-selected={activeTab === 'ana'}
                 onClick={() => { setActiveTab('ana'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-all duration-300 active:scale-95 space-y-1
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-spring active:scale-95 space-y-1
                   ${activeTab === 'ana'
                     ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-sm'
                     : 'text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/5'}`}
               >
-                <PieChart size={20} strokeWidth={2.5} />
-                <span className="text-[10px] font-bold">Ana Rapor</span>
+                <PieChart size={20} strokeWidth={2.5} aria-hidden="true" />
+                <span className="text-hig-caption2 font-bold">Ana Rapor</span>
               </button>
 
               <button
+                role="tab"
+                aria-selected={activeTab === 'gelecek'}
                 onClick={() => { setActiveTab('gelecek'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-all duration-300 active:scale-95 space-y-1
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-spring active:scale-95 space-y-1
                   ${activeTab === 'gelecek'
                     ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-sm'
                     : 'text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/5'}`}
               >
-                <Clock size={20} strokeWidth={2.5} />
-                <span className="text-[10px] font-bold">Gelecek</span>
+                <Clock size={20} strokeWidth={2.5} aria-hidden="true" />
+                <span className="text-hig-caption2 font-bold">Gelecek</span>
               </button>
 
               <button
+                role="tab"
+                aria-selected={activeTab === 'deneysel'}
                 onClick={() => { setActiveTab('deneysel'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-all duration-300 active:scale-95 space-y-1
+                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-spring active:scale-95 space-y-1
                   ${activeTab === 'deneysel'
                     ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-sm'
                     : 'text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/5'}`}
               >
-                <Beaker size={20} strokeWidth={2.5} />
-                <span className="text-[10px] font-bold">Deneysel</span>
+                <Beaker size={20} strokeWidth={2.5} aria-hidden="true" />
+                <span className="text-hig-caption2 font-bold">Deneysel</span>
               </button>
             </div>
           </div>
