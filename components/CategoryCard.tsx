@@ -1,15 +1,25 @@
 import React, { useState, useMemo } from 'react';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
-import { 
-  ChevronRight, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag, 
-  Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed, 
-  CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank 
+import {
+  ChevronRight, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag,
+  Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed,
+  CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank
 } from 'lucide-react';
+
+// HIG-aligned color palette matching the donut chart
+const CATEGORY_COLORS = [
+  { bg: '#FCD34D', text: '#78350F', light: 'rgba(252, 211, 77, 0.15)' }, // Amber
+  { bg: '#10B981', text: '#FFFFFF', light: 'rgba(16, 185, 129, 0.15)' }, // Emerald
+  { bg: '#EC4899', text: '#FFFFFF', light: 'rgba(236, 72, 153, 0.15)' }, // Pink
+  { bg: '#007AFF', text: '#FFFFFF', light: 'rgba(0, 122, 255, 0.15)' },  // Blue (iOS)
+  { bg: '#8B5CF6', text: '#FFFFFF', light: 'rgba(139, 92, 246, 0.15)' }, // Violet
+  { bg: '#F97316', text: '#FFFFFF', light: 'rgba(249, 115, 22, 0.15)' }, // Orange
+];
 
 interface CategoryCardProps {
   category: CategorySpending;
-  gradientClass: string;
+  colorIndex: number;
 }
 
 const getCategoryIcon = (name: string) => {
@@ -37,9 +47,10 @@ const getCategoryIcon = (name: string) => {
   return Wallet;
 };
 
-export const CategoryCard: React.FC<CategoryCardProps> = ({ category, gradientClass }) => {
+export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const IconComponent = getCategoryIcon(category.categoryName);
+  const color = CATEGORY_COLORS[colorIndex % CATEGORY_COLORS.length];
 
   const payeeStats = useMemo(() => {
     const stats: Record<string, number> = {};
@@ -53,79 +64,96 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, gradientCl
       .sort((a, b) => b.total - a.total);
   }, [category.transactions]);
 
-  const patternItems = useMemo(() => Array.from({ length: 250 }), []);
-
   return (
-    <div 
-      className={`${gradientClass} relative overflow-hidden group cursor-pointer mb-4
-        rounded-[16px] /* Continuous corner radius */
-        shadow-[0_8px_16px_-6px_rgba(0,0,0,0.15)] dark:shadow-black/50
-        transition-all duration-300 ease-spring active:scale-[0.98]
-        ring-1 ring-white/10 dark:ring-white/5
-      `}
+    <div
+      className="liquid-glass overflow-hidden cursor-pointer haptic-card"
       onClick={() => setIsExpanded(!isExpanded)}
+      role="button"
+      aria-expanded={isExpanded}
+      aria-label={`${category.categoryName}: ${formatCurrency(category.totalAmount)}`}
     >
-      {/* Background Pattern - Subtle Louis Vuitton Style */}
-      <div 
-        className="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none"
-        style={{ 
-            maskImage: 'linear-gradient(to right, transparent 20%, black 70%)',
-            WebkitMaskImage: 'linear-gradient(to right, transparent 20%, black 70%)'
-        }}
-      >
-        <div className="w-[200%] h-[200%] -ml-[25%] -mt-[25%] flex flex-wrap gap-6 justify-center content-center opacity-[0.25] transform -rotate-45">
-            {patternItems.map((_, i) => (
-                <IconComponent key={i} size={18} strokeWidth={2.5} className="flex-shrink-0 text-white" />
-            ))}
-        </div>
-      </div>
-
-      {/* Lighting overlay */}
-      <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-white/10 to-transparent pointer-events-none z-0" />
-
-      {/* Card Content */}
-      <div className="flex justify-between items-start relative z-10 p-[16px]">
-        <div className="flex-1 pr-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider opacity-90 mb-1.5 drop-shadow-sm">Kategori</div>
-          <h3 className="text-[20px] leading-tight font-bold mb-1 tracking-tight drop-shadow-md">{category.categoryName}</h3>
-          <div className="text-[28px] leading-none font-bold tracking-tight drop-shadow-lg">{formatCurrency(category.totalAmount)}</div>
+      {/* Main Card Content */}
+      <div className="flex items-center p-4 gap-4">
+        {/* Color Indicator & Icon */}
+        <div
+          className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm"
+          style={{ backgroundColor: color.bg }}
+        >
+          <IconComponent
+            size={24}
+            strokeWidth={2}
+            style={{ color: color.text }}
+          />
         </div>
 
-        {/* Expand Icon */}
-        <div className="flex flex-col items-end justify-center h-full min-h-[60px]">
-           <div className={`
-                w-8 h-8 flex items-center justify-center rounded-full
-                transition-all duration-300 ease-spring
-                backdrop-blur-md border border-white/20
-                ${isExpanded 
-                    ? 'rotate-90 bg-white/30 text-white' 
-                    : 'bg-white/10 text-white/90'
-                }
-           `}>
-             <ChevronRight size={18} strokeWidth={3} />
-           </div>
+        {/* Category Info */}
+        <div className="flex-1 min-w-0">
+          <h3 className="text-hig-headline text-dssLabel dark:text-white truncate mb-0.5">
+            {category.categoryName}
+          </h3>
+          <p className="text-hig-footnote text-dssSecondaryLabel">
+            {category.transactions.length} işlem
+          </p>
         </div>
-      </div>
 
-      {/* Details Section - Spring Animation */}
-      <div 
-        className={`overflow-hidden transition-all duration-500 ease-spring ${isExpanded ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`}
-      >
-        <div className="px-[16px] pb-[16px] pt-2">
-            <div className="bg-white/10 dark:bg-black/20 rounded-[12px] p-4 backdrop-blur-xl border border-white/10">
-            <table className="w-full text-sm font-medium text-white/95">
-                <tbody>
-                {payeeStats.map((stat, index) => (
-                    <tr key={index} className="border-b border-white/10 last:border-0">
-                        <td className="py-3 pr-2 truncate max-w-[140px] opacity-90">{stat.name}</td>
-                        <td className="py-3 text-right font-bold tabular-nums tracking-wide">{formatCurrency(stat.total)}</td>
-                    </tr>
-                ))}
-                </tbody>
-            </table>
+        {/* Amount & Expand */}
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <div className="text-right">
+            <div className="text-hig-headline text-dssLabel dark:text-white tabular-nums">
+              {formatCurrency(category.totalAmount)}
             </div>
+          </div>
+          <div
+            className={`
+              w-7 h-7 flex items-center justify-center rounded-full
+              bg-black/5 dark:bg-white/10 
+              transition-transform duration-300 ease-spring
+              ${isExpanded ? 'rotate-90' : ''}
+            `}
+          >
+            <ChevronRight size={16} className="text-dssSecondaryLabel" />
+          </div>
+        </div>
+      </div>
+
+      {/* Expanded Details */}
+      <div
+        className={`
+          overflow-hidden transition-all duration-300 ease-spring
+          ${isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}
+        `}
+      >
+        <div className="px-4 pb-4">
+          {/* Separator */}
+          <div className="h-px bg-black/5 dark:bg-white/10 mb-3" />
+
+          {/* Payee List */}
+          <div
+            className="rounded-xl overflow-hidden"
+            style={{ backgroundColor: color.light }}
+          >
+            {payeeStats.map((stat, index) => (
+              <div
+                key={index}
+                className={`
+                  flex justify-between items-center px-4 py-3
+                  ${index < payeeStats.length - 1 ? 'border-b border-black/5 dark:border-white/5' : ''}
+                `}
+              >
+                <span className="text-hig-body text-dssLabel dark:text-white truncate pr-4 max-w-[180px]">
+                  {stat.name}
+                </span>
+                <span className="text-hig-body font-semibold text-dssLabel dark:text-white tabular-nums flex-shrink-0">
+                  {formatCurrency(stat.total)}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
   );
 };
+
+// Export colors for use in PieChart
+export const CATEGORY_CHART_COLORS = CATEGORY_COLORS.map(c => c.bg);

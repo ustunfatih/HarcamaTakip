@@ -33,17 +33,6 @@ const FLAGS = [
   { value: 'fatih', label: 'Fatih', color: 'filter-gradient-fatih', icon: '💙' },
 ];
 
-const RICH_GRADIENTS = [
-  'bg-gradient-to-br from-blue-600 via-indigo-600 to-indigo-800',
-  'bg-gradient-to-br from-orange-500 via-red-500 to-rose-600',
-  'bg-gradient-to-br from-teal-500 via-emerald-500 to-green-600',
-  'bg-gradient-to-br from-purple-600 via-fuchsia-600 to-pink-600',
-  'bg-gradient-to-br from-slate-600 via-slate-700 to-gray-800',
-  'bg-gradient-to-br from-cyan-500 via-blue-500 to-blue-600',
-  'bg-gradient-to-br from-amber-500 via-orange-400 to-yellow-600',
-  'bg-gradient-to-br from-violet-600 via-purple-700 to-indigo-900',
-];
-
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 type Theme = 'light' | 'dark';
 
@@ -517,13 +506,13 @@ const App: React.FC = () => {
 
   const renderTokenInput = () => (
     <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-[24px] p-8 shadow-glass dark:shadow-glass-dark border border-black/5 dark:border-white/10">
+      <div className="w-full max-w-md liquid-glass-translucent p-8 animate-spring-in">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-20 h-20 bg-dssPrimary/10 rounded-full flex items-center justify-center mb-4">
+          <div className="w-20 h-20 bg-dssPrimary/15 rounded-full flex items-center justify-center mb-4 backdrop-blur-sm">
             <Key className="w-8 h-8 text-dssPrimary" />
           </div>
-          <h1 className="text-[28px] font-bold text-dssLabel dark:text-white tracking-tight">YNAB'a Bağlan</h1>
-          <p className="text-dssSecondaryLabel text-center mt-2 leading-relaxed">
+          <h1 className="text-hig-largeTitle text-dssLabel dark:text-white tracking-tight">YNAB'a Bağlan</h1>
+          <p className="text-hig-subheadline text-dssSecondaryLabel text-center mt-2 leading-relaxed">
             Kişisel Erişim Token'ınızı girerek harcamalarınızı analiz edin.
           </p>
         </div>
@@ -531,12 +520,13 @@ const App: React.FC = () => {
           <div className="space-y-2">
             <input
               type="password" value={token} onChange={(e) => setToken(e.target.value)}
-              className="w-full h-[50px] px-4 bg-dssBackground dark:bg-black border-none rounded-[12px] text-[17px] text-dssLabel dark:text-white placeholder-dssTertiaryLabel focus:ring-2 focus:ring-dssPrimary/50 outline-none transition-all"
+              className="w-full h-[50px] px-4 bg-white/50 dark:bg-black/50 backdrop-blur-sm border border-black/10 dark:border-white/10 rounded-[12px] text-hig-body text-dssLabel dark:text-white placeholder-dssTertiaryLabel focus:ring-2 focus:ring-dssPrimary/50 outline-none transition-all"
               placeholder="Token giriniz..." required
+              aria-label="YNAB Personal Access Token"
             />
           </div>
-          {error && <div className="p-4 bg-dssError/10 text-dssError rounded-[12px] text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2" /> {error}</div>}
-          <HapticButton type="submit" disabled={isLoading} className="w-full h-[50px] bg-dssPrimary hover:bg-blue-600 text-white font-semibold rounded-[12px] text-[17px] transition-transform active:scale-95 flex justify-center items-center">
+          {error && <div className="p-4 bg-dssError/10 text-dssError rounded-[12px] text-hig-footnote flex items-center"><AlertCircle className="w-4 h-4 mr-2" /> {error}</div>}
+          <HapticButton type="submit" disabled={isLoading} className="w-full h-[50px] bg-dssPrimary hover:bg-blue-600 text-white font-semibold rounded-[12px] text-hig-headline transition-transform haptic-press flex justify-center items-center shadow-lg shadow-blue-500/20">
             {isLoading ? <Loader2 className="animate-spin" /> : 'Devam Et'}
           </HapticButton>
         </form>
@@ -548,33 +538,49 @@ const App: React.FC = () => {
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white dark:bg-zinc-900 rounded-[24px] shadow-glass dark:shadow-glass-dark border border-black/5 dark:border-white/10 overflow-hidden">
         <div className="p-6 border-b border-black/5 dark:border-white/10">
-          <h2 className="text-[22px] font-bold text-dssLabel dark:text-white">Yapılandırma</h2>
-          <p className="text-dssSecondaryLabel text-sm mt-1">Raporunuz için kaynak seçin.</p>
+          <h2 className="text-hig-title2 text-dssLabel dark:text-white">Yapılandırma</h2>
+          <p className="text-hig-subheadline text-dssSecondaryLabel mt-1">Raporunuz için kaynak seçin.</p>
         </div>
-        <div className="p-0">
-          {/* iOS List Style Config */}
-          <div className="divide-y divide-black/5 dark:divide-white/10">
-            <div className="p-4 flex flex-col space-y-2">
-              <label className="text-[13px] font-semibold text-dssSecondaryLabel uppercase">Bütçe</label>
-              <select value={selectedBudget} onChange={(e) => { setSelectedBudget(e.target.value); const s = new YNABService(token); fetchAccounts(s, e.target.value); }}
-                className="w-full h-[44px] bg-transparent text-[17px] text-dssPrimary outline-none ios-active">
-                {budgets.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
-            </div>
-            <div className="p-4 flex flex-col space-y-2">
-              <label className="text-[13px] font-semibold text-dssSecondaryLabel uppercase">Hesap</label>
-              <select value={selectedAccount} onChange={(e) => setSelectedAccount(e.target.value)}
-                className="w-full h-[44px] bg-transparent text-[17px] text-dssPrimary outline-none ios-active">
-                <option value="all">Tüm Hesaplar</option>
-                {accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance / 1000)})</option>)}
-              </select>
-            </div>
+        <div className="p-4 space-y-4">
+          {/* Budget Selection */}
+          <div className="hig-form-group">
+            <label htmlFor="budget-select" className="hig-label">Bütçe</label>
+            <select
+              id="budget-select"
+              value={selectedBudget}
+              onChange={(e) => { setSelectedBudget(e.target.value); const s = new YNABService(token); fetchAccounts(s, e.target.value); }}
+              className="hig-select"
+              aria-label="Bütçe seçin"
+            >
+              {budgets.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </div>
+
+          {/* Account Selection */}
+          <div className="hig-form-group">
+            <label htmlFor="account-select" className="hig-label">Hesap</label>
+            <select
+              id="account-select"
+              value={selectedAccount}
+              onChange={(e) => setSelectedAccount(e.target.value)}
+              className="hig-select"
+              aria-label="Hesap seçin"
+            >
+              <option value="all">Tüm Hesaplar</option>
+              {accounts.map(a => <option key={a.id} value={a.id}>{a.name} ({formatCurrency(a.balance / 1000)})</option>)}
+            </select>
           </div>
         </div>
         <div className="p-6 bg-dssBackground dark:bg-black/50 border-t border-black/5 dark:border-white/10">
-          {error && <div className="mb-4 text-dssError text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2" /> {error}</div>}
-          <HapticButton onClick={() => generateReport()} disabled={isLoading} className="w-full h-[50px] bg-dssSuccess hover:bg-green-600 text-white font-bold rounded-[12px] text-[17px] transition-transform active:scale-95 flex justify-center items-center shadow-lg shadow-green-500/20">
-            {isLoading ? <Loader2 className="animate-spin" /> : 'Raporu Oluştur'}
+          {error && <div className="mb-4 text-dssError text-hig-footnote flex items-center" role="alert"><AlertCircle className="w-4 h-4 mr-2" aria-hidden="true" /> {error}</div>}
+          <HapticButton
+            onClick={() => generateReport()}
+            disabled={isLoading}
+            className="btn-hig-primary w-full h-[50px] flex justify-center items-center shadow-lg shadow-green-500/20"
+            style={{ background: 'var(--hig-green)' }}
+            aria-label="Raporu oluştur"
+          >
+            {isLoading ? <Loader2 className="animate-spin" aria-label="Yükleniyor" /> : 'Raporu Oluştur'}
           </HapticButton>
         </div>
       </div>
@@ -677,18 +683,27 @@ const App: React.FC = () => {
             {!isSharedView && (
               <div className="space-y-4">
                 {/* Flag Selector - Colorful Pills */}
-                <div className={`flex gap-2 md:gap-3 transition-all ${isScrolled ? 'flex-nowrap overflow-x-auto no-scrollbar justify-start px-1' : 'flex-wrap justify-center'}`}>
+                <div
+                  role="radiogroup"
+                  aria-label="Kullanıcı filtresi"
+                  className={`flex gap-2 md:gap-3 transition-all ${isScrolled ? 'flex-nowrap overflow-x-auto no-scrollbar justify-start px-1' : 'flex-wrap justify-center'}`}
+                >
                   {FLAGS.map(flag => {
                     const active = selectedFlag === flag.value;
                     return (
-                      <button key={flag.value} onClick={() => handleFlagChange(flag.value)}
+                      <button
+                        key={flag.value}
+                        role="radio"
+                        aria-checked={active}
+                        aria-label={`${flag.label} kullanıcısını filtrele`}
+                        onClick={() => handleFlagChange(flag.value)}
                         className={`flex flex-shrink-0 items-center gap-2 rounded-full font-semibold transition-all transform hover:scale-105 active:scale-95
                                         ${active
                             ? `${flag.color} text-white shadow-lg shadow-current/30`
                             : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border border-black/5 dark:border-white/10'
                           } ${isScrolled ? 'h-[28px] px-2.5 text-[11px]' : 'h-[38px] md:h-[42px] px-4 md:px-5 text-[13px] md:text-[14px]'}`}
                       >
-                        <span className={isScrolled ? 'text-xs' : 'text-base'}>{flag.icon}</span>
+                        <span className={isScrolled ? 'text-xs' : 'text-base'} aria-hidden="true">{flag.icon}</span>
                         <span>{flag.label}</span>
                       </button>
                     );
@@ -698,7 +713,11 @@ const App: React.FC = () => {
                 {/* Date Presets - Show for Ana Rapor and Deneysel tabs */}
                 {(activeTab === 'ana' || activeTab === 'deneysel') && (
                   <>
-                    <div className={`flex gap-2 md:gap-3 transition-all ${isScrolled ? 'flex-nowrap overflow-x-auto no-scrollbar justify-start px-1' : 'flex-wrap justify-center border-t border-black/5 dark:border-white/5 pt-3'}`}>
+                    <div
+                      role="radiogroup"
+                      aria-label="Tarih aralığı seçimi"
+                      className={`flex gap-2 md:gap-3 transition-all ${isScrolled ? 'flex-nowrap overflow-x-auto no-scrollbar justify-start px-1' : 'flex-wrap justify-center border-t border-black/5 dark:border-white/5 pt-3'}`}
+                    >
                       {[
                         { id: 'custom', icon: SlidersHorizontal, label: 'Özel' },
                         { id: 'prevMonth', icon: CalendarMinus, label: 'Geçen Ay' },
@@ -708,14 +727,19 @@ const App: React.FC = () => {
                       ].map((btn) => {
                         const isActive = selectedDatePreset === btn.id;
                         return (
-                          <button key={btn.id} onClick={() => handleDatePreset(btn.id as any)}
+                          <button
+                            key={btn.id}
+                            role="radio"
+                            aria-checked={isActive}
+                            aria-label={`${btn.label} tarih aralığını seç`}
+                            onClick={() => handleDatePreset(btn.id as any)}
                             className={`flex-shrink-0 rounded-full flex items-center gap-2 font-semibold transition-all transform hover:scale-105 active:scale-95 border
                                         ${isActive
                                 ? 'bg-dssLabel dark:bg-white text-white dark:text-black border-transparent shadow-lg'
                                 : 'bg-white/80 dark:bg-zinc-800/80 text-dssSecondaryLabel hover:bg-white dark:hover:bg-zinc-700 border-black/5 dark:border-white/10'
                               } ${isScrolled ? 'h-[28px] px-2.5 text-[11px]' : 'h-[38px] md:h-[42px] px-4 md:px-5 text-[13px] md:text-[14px]'}`}
                           >
-                            <btn.icon size={isScrolled ? 11 : 14} className={isActive ? 'opacity-100' : 'opacity-60'} />
+                            <btn.icon size={isScrolled ? 11 : 14} className={isActive ? 'opacity-100' : 'opacity-60'} aria-hidden="true" />
                             <span className="font-semibold whitespace-nowrap">{btn.label}</span>
                           </button>
                         );
@@ -724,12 +748,38 @@ const App: React.FC = () => {
 
                     {/* Custom Date Input */}
                     {showCustomDateInput && (
-                      <div className="bg-white dark:bg-zinc-900 p-4 rounded-[16px] border border-black/5 dark:border-white/10 shadow-lg animate-in fade-in slide-in-from-top-2">
-                        <div className="grid grid-cols-2 gap-3 mb-3">
-                          <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Başlangıç</label><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
-                          <div><label className="text-[11px] font-bold text-dssSecondaryLabel uppercase mb-1 block">Bitiş</label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full p-2 bg-dssBackground dark:bg-black rounded-[8px] text-sm" /></div>
+                      <div className="liquid-glass p-4 animate-spring-in">
+                        <div className="hig-form-row mb-4">
+                          <div>
+                            <label htmlFor="start-date" className="hig-label">Başlangıç</label>
+                            <input
+                              id="start-date"
+                              type="date"
+                              value={startDate}
+                              onChange={(e) => setStartDate(e.target.value)}
+                              className="hig-date-input"
+                              aria-label="Başlangıç tarihi"
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor="end-date" className="hig-label">Bitiş</label>
+                            <input
+                              id="end-date"
+                              type="date"
+                              value={endDate}
+                              onChange={(e) => setEndDate(e.target.value)}
+                              className="hig-date-input"
+                              aria-label="Bitiş tarihi"
+                            />
+                          </div>
                         </div>
-                        <button onClick={() => generateReport()} className="w-full bg-dssPrimary text-white h-[44px] rounded-[12px] text-sm font-bold">Uygula</button>
+                        <button
+                          onClick={() => generateReport()}
+                          className="btn-hig-primary w-full"
+                          aria-label="Tarih filtresini uygula"
+                        >
+                          Uygula
+                        </button>
                       </div>
                     )}
                   </>
@@ -739,31 +789,62 @@ const App: React.FC = () => {
           </div>
         </div>
 
-        {/* Report Content */}
-        <div className="responsive-container p-4 space-y-4 md:space-y-6 safe-area-bottom">
-          {error && <div className="p-4 bg-red-100 text-red-700 rounded-[16px] text-sm flex items-center"><AlertCircle className="w-4 h-4 mr-2" /> {error}</div>}
+        {/* Report Content - Tab Panels */}
+        <main
+          className="responsive-container p-4 space-y-4 md:space-y-6 safe-area-bottom"
+          aria-live="polite"
+          aria-atomic="false"
+        >
+          {error && (
+            <div
+              className="p-4 bg-red-100 text-red-700 rounded-[16px] text-hig-footnote flex items-center"
+              role="alert"
+              aria-live="assertive"
+            >
+              <AlertCircle className="w-4 h-4 mr-2" aria-hidden="true" /> {error}
+            </div>
+          )}
 
           {/* Gelecek Tab Content */}
           {activeTab === 'gelecek' && !isSharedView && (
-            <GelecekTab
-              token={token}
-              budgetId={selectedBudget}
-              selectedFlag={selectedFlag}
-              accountId={selectedAccount}
-            />
+            <section
+              id="panel-gelecek"
+              role="tabpanel"
+              aria-labelledby="tab-gelecek"
+              tabIndex={0}
+            >
+              <GelecekTab
+                token={token}
+                budgetId={selectedBudget}
+                selectedFlag={selectedFlag}
+                accountId={selectedAccount}
+              />
+            </section>
           )}
 
           {/* Deneysel Tab Content */}
           {activeTab === 'deneysel' && !isSharedView && (
-            <DeneyselTab
-              reportData={reportData}
-              personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'}
-            />
+            <section
+              id="panel-deneysel"
+              role="tabpanel"
+              aria-labelledby="tab-deneysel"
+              tabIndex={0}
+            >
+              <DeneyselTab
+                reportData={reportData}
+                personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'}
+              />
+            </section>
           )}
 
           {/* Ana Rapor Tab Content */}
           {(activeTab === 'ana' || isSharedView) && (
-            <>
+            <section
+              id="panel-ana"
+              role="tabpanel"
+              aria-labelledby="tab-ana"
+              tabIndex={0}
+            >
               {/* Hero Summary Section with Bold Background */}
               <div className="mesh-gradient rounded-[24px] p-6 md:p-8 relative overflow-hidden">
                 <div className="relative z-10">
@@ -864,7 +945,7 @@ const App: React.FC = () => {
                   >
                     <div className="space-y-4">
                       {reportData.categories.map((cat, index) => (
-                        <CategoryCard key={cat.categoryId} category={cat} gradientClass={RICH_GRADIENTS[index % RICH_GRADIENTS.length]} />
+                        <CategoryCard key={cat.categoryId} category={cat} colorIndex={index} />
                       ))}
                     </div>
                   </CollapsibleSection>
@@ -874,54 +955,54 @@ const App: React.FC = () => {
               <div className="pt-8 pb-4 text-center opacity-40">
                 <p className="text-[10px] font-semibold uppercase tracking-widest">YNAB ile Güvenli Veri</p>
               </div>
-            </>
+            </section>
           )}
-        </div>
+        </main>
 
-        {/* Bottom Tab Navigation - Glass Tab Bar */}
+        {/* Bottom Tab Navigation - HIG Tab Bar */}
         {!isSharedView && (
-          <div className="glass-tab-bar flex justify-center">
-            <div role="tablist" className="liquid-glass max-w-[380px] w-full mx-auto p-1.5 flex justify-between items-center h-[56px]">
+          <nav className="hig-tab-bar" role="tablist" aria-label="Ana Navigasyon">
+            <div className="liquid-glass max-w-[380px] w-full mx-auto p-1.5 flex justify-between items-center h-[56px]">
               <button
                 role="tab"
+                id="tab-ana"
                 aria-selected={activeTab === 'ana'}
+                aria-controls="panel-ana"
+                aria-label="Ana Rapor sekmesi"
                 onClick={() => { setActiveTab('ana'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-spring active:scale-95 space-y-1
-                  ${activeTab === 'ana'
-                    ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-sm'
-                    : 'text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/5'}`}
+                className="hig-tab-item"
               >
-                <PieChart size={20} strokeWidth={2.5} aria-hidden="true" />
-                <span className="text-hig-caption2 font-bold">Ana Rapor</span>
+                <PieChart size={22} strokeWidth={activeTab === 'ana' ? 2.5 : 2} className="hig-tab-icon" aria-hidden="true" />
+                <span className="hig-tab-label">Ana Rapor</span>
               </button>
 
               <button
                 role="tab"
+                id="tab-gelecek"
                 aria-selected={activeTab === 'gelecek'}
+                aria-controls="panel-gelecek"
+                aria-label="Gelecek sekmesi"
                 onClick={() => { setActiveTab('gelecek'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-spring active:scale-95 space-y-1
-                  ${activeTab === 'gelecek'
-                    ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-sm'
-                    : 'text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/5'}`}
+                className="hig-tab-item"
               >
-                <Clock size={20} strokeWidth={2.5} aria-hidden="true" />
-                <span className="text-hig-caption2 font-bold">Gelecek</span>
+                <Clock size={22} strokeWidth={activeTab === 'gelecek' ? 2.5 : 2} className="hig-tab-icon" aria-hidden="true" />
+                <span className="hig-tab-label">Gelecek</span>
               </button>
 
               <button
                 role="tab"
+                id="tab-deneysel"
                 aria-selected={activeTab === 'deneysel'}
+                aria-controls="panel-deneysel"
+                aria-label="Deneysel özellikler sekmesi"
                 onClick={() => { setActiveTab('deneysel'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                className={`flex flex-col items-center justify-center flex-1 h-full rounded-[24px] transition-spring active:scale-95 space-y-1
-                  ${activeTab === 'deneysel'
-                    ? 'bg-white dark:bg-white/20 text-black dark:text-white shadow-sm'
-                    : 'text-black/50 dark:text-white/50 hover:bg-black/5 dark:hover:bg-white/5'}`}
+                className="hig-tab-item"
               >
-                <Beaker size={20} strokeWidth={2.5} aria-hidden="true" />
-                <span className="text-hig-caption2 font-bold">Deneysel</span>
+                <Beaker size={22} strokeWidth={activeTab === 'deneysel' ? 2.5 : 2} className="hig-tab-icon" aria-hidden="true" />
+                <span className="hig-tab-label">Deneysel</span>
               </button>
             </div>
-          </div>
+          </nav>
         )}
       </div>
     );
