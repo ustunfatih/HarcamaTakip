@@ -28,7 +28,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
     { id: 'daily_avg', label: 'GÜNLÜK ORT.', value: dailyAverage, format: 'currency' as const, icon: Calendar, ic: '#0075FF', bg: '#EBF5FF' },
     { id: 'transactions', label: 'İŞLEM SAYISI', value: transactionCount, format: 'integer' as const, icon: Activity, ic: '#AF52DE', bg: '#F5F0FF' },
     { id: 'avg_transaction', label: 'İŞLEM BAŞINA', value: avgPerTransaction, format: 'currency' as const, icon: Wallet, ic: '#FF9500', bg: '#FFF5E6' },
-    { id: 'top_cat', label: (topCategory?.categoryName || 'ZİRVE').toUpperCase(), value: topCategoryPercentage, format: 'percentage' as const, icon: Target, ic: '#00C853', bg: '#E8F9F0', suffix: '%' },
+    { id: 'top_cat', label: (topCategory?.categoryName || 'ZİRVE').toUpperCase(), value: topCategoryPercentage, format: 'percentage' as const, icon: Target, ic: '#00C853', bg: '#E8F9F0', prefix: '%' },
   ];
 
   return (
@@ -44,11 +44,12 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
               value={stat.value}
               format={stat.format}
               decimals={stat.format === 'percentage' ? 1 : 0}
-              suffix={stat.suffix || ''}
+              prefix={stat.prefix || ''}
               delay={index * 100}
               className="text-[18px] font-black tracking-tighter text-[#191919] dark:text-white leading-none"
             />
           </div>
+
         </div>
       ))}
     </div>
