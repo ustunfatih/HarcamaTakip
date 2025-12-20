@@ -55,40 +55,39 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             <header
                 className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring px-4 
                 ${isScrolled
-                        ? 'py-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm pt-safe'
+                        ? 'bg-white/80 dark:bg-black/80 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm pt-safe pb-3'
                         : 'pt-safe'}`}
             >
                 <div className="max-w-xl mx-auto">
-                    {/* Navigation Row */}
-                    <div className="flex justify-between items-center py-2 h-12">
+                    {/* Navigation Row - Always contains balance or hero title */}
+                    <div className="flex justify-between items-center py-2 h-14">
                         {!isSharedView ? (
                             <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
 
-                        {isScrolled && (
-                            <div className="flex-1 flex items-center justify-center px-4 animate-spring-in">
-                                <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white">
-                                    <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
-                                </div>
+                        <div className={`flex-1 flex flex-col items-center transition-all duration-300 ${isScrolled ? 'translate-y-0 opacity-100' : 'opacity-0 translate-y-2'}`}>
+                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-0.5">TOPLAM</span>
+                            <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white">
+                                <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                             </div>
-                        )}
+                        </div>
 
                         <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all">
                             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                         </HapticButton>
                     </div>
 
-                    {/* Compact Selectors (Sticky Version) */}
+                    {/* Compact Selectors Row (Visible when scrolled) */}
                     {isScrolled && !isSharedView && (
-                        <div className="flex items-center justify-between pb-2 animate-spring-in">
-                            {/* Compact Flags */}
-                            <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
+                        <div className="flex items-center justify-between mt-2 animate-spring-in">
+                            {/* Larger Compact Flags for touchability */}
+                            <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1.5">
                                 {FLAGS.map(f => (
                                     <button
                                         key={f.value}
                                         onClick={() => handleFlagChange(f.value)}
-                                        className={`w-7 h-7 flex items-center justify-center rounded-full text-sm transition-all
-                                        ${selectedFlag === f.value ? 'bg-blue-600 scale-110 shadow-lg shadow-blue-500/30' : 'opacity-40 grayscale'}
+                                        className={`w-8 h-8 flex items-center justify-center rounded-full text-lg transition-all active:scale-90
+                                        ${selectedFlag === f.value ? 'bg-blue-600 shadow-md shadow-blue-500/20' : 'opacity-30 grayscale'}
                                         `}
                                     >
                                         {f.icon}
@@ -96,13 +95,13 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 ))}
                             </div>
 
-                            {/* Compact Dates */}
-                            <div className="flex p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
+                            {/* Larger Compact Dates for touchability */}
+                            <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1">
                                 {dateOptions.map(opt => (
                                     <button
                                         key={opt.id}
                                         onClick={() => handleDatePreset(opt.id)}
-                                        className={`px-3 py-1 rounded-full text-[9px] font-black transition-all
+                                        className={`px-3 py-1.5 rounded-full text-[10px] font-black transition-all active:scale-95
                                         ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}
                                         `}
                                     >
@@ -116,28 +115,28 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="max-w-xl mx-auto px-4 pt-24 space-y-10">
-                {/* Hero Section (Only visible when at top) */}
-                {!isScrolled && (
-                    <div className="py-12 flex flex-col items-center animate-spring-in">
-                        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
+            <main className="max-w-xl mx-auto px-4 pt-20 space-y-6">
+                {/* Hero Section */}
+                <div className={`pt-10 transition-all duration-300 ${isScrolled ? 'opacity-0 h-0 p-0 overflow-hidden' : 'pb-4 opacity-100'}`}>
+                    <div className="flex flex-col items-center">
+                        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">TOPLAM HARCAMA</span>
                         <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
                             <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                         </div>
                     </div>
-                )}
+                </div>
 
                 {!isSharedView && (activeTab === 'ana') && (
-                    <div className="space-y-6">
-                        {/* Flag Selector (Main) */}
-                        <div className={`flex justify-center gap-5 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'p-1'}`}>
+                    <div className="space-y-4">
+                        {/* Flag Selector (Main) - Reduced spacing below Hero */}
+                        <div className={`flex justify-center gap-5 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'p-1 mb-2'}`}>
                             {FLAGS.map((f) => (
                                 <button
                                     key={f.value}
                                     onClick={() => handleFlagChange(f.value)}
                                     className="flex flex-col items-center gap-2 group outline-none"
                                 >
-                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-500 
+                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-300 active:scale-90
                                     ${selectedFlag === f.value
                                             ? 'bg-blue-600 shadow-xl shadow-blue-500/40 scale-110 border-2 border-white dark:border-black'
                                             : 'bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5 opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0'}`}>
@@ -151,12 +150,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         </div>
 
                         {/* Date Preset Selector (Main) */}
-                        <div className={`transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
+                        <div className={`transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'mb-4'}`}>
                             <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} />
                         </div>
 
-                        {/* Custom Date Inputs (Appears when ÖZEL is selected) */}
-                        {showCustomDateInput && (
+                        {/* Custom Date Inputs */}
+                        {showCustomDateInput && !isScrolled && (
                             <div className="fintech-card p-6 space-y-4 bg-white dark:bg-zinc-900 animate-spring-in">
                                 <div className="flex items-center gap-2 text-gray-400 font-black text-[10px] uppercase tracking-widest mb-2">
                                     <Calendar size={14} /> <span>ÖZEL TARİH ARALIĞI</span>
@@ -193,7 +192,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 )}
 
                 {activeTab === 'ana' && (
-                    <div className="space-y-12 animate-spring-in">
+                    <div className={`space-y-10 animate-spring-in transition-all duration-300 ${isScrolled ? 'pt-24' : ''}`}>
                         <section>
                             <div className="flex justify-between items-end px-1 mb-5">
                                 <h2 className="text-[22px] font-black text-[#191919] dark:text-white tracking-tight uppercase">ÖZET</h2>
@@ -211,7 +210,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         <section className="space-y-4">
                             {reportData.comparisonData && (
                                 <CollapsibleSection title="KARŞILAŞTIRMA" subtitle="Dönem bazlı derin analiz" icon={<TrendingUp size={14} />} storageKey="comp">
-                                    <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5">
+                                    <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10">
                                         <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
                                     </div>
                                 </CollapsibleSection>
@@ -225,8 +224,16 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     </div>
                 )}
 
-                {activeTab === 'gelecek' && !isSharedView && <GelecekTab token={token} budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />}
-                {activeTab === 'deneysel' && !isSharedView && <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} />}
+                {activeTab === 'gelecek' && !isSharedView && (
+                    <div className={isScrolled ? 'pt-24' : ''}>
+                        <GelecekTab token={token} budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
+                    </div>
+                )}
+                {activeTab === 'deneysel' && !isSharedView && (
+                    <div className={isScrolled ? 'pt-24' : ''}>
+                        <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} />
+                    </div>
+                )}
             </main>
 
             {!isSharedView && (
