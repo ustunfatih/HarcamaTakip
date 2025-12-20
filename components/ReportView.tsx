@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, RefreshCw, Share2, Download, Moon, Sun, TrendingUp, PieChart, LayoutGrid, Clock, Beaker } from 'lucide-react';
+import { ArrowLeft, Moon, Sun, TrendingUp, PieChart, LayoutGrid, Clock, Beaker, Calendar, ArrowRight } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection } from './PieChartSection';
@@ -29,7 +29,7 @@ interface ReportViewProps {
 }
 
 export const ReportView: React.FC<ReportViewProps> = (props) => {
-    const { reportData, isLoading, error, isSharedView, handleShare, handleDownload, handleRefresh, isRefreshing, handleTouchStart, handleTouchMove, handleTouchEnd, isScrolled, setStep, selectedFlag, handleFlagChange, activeTab, setActiveTab, selectedDatePreset, handleDatePreset, toggleTheme, theme, token, selectedBudget, selectedAccount, FLAGS } = props;
+    const { reportData, isLoading, error, isSharedView, isScrolled, setStep, selectedFlag, handleFlagChange, activeTab, setActiveTab, selectedDatePreset, handleDatePreset, showCustomDateInput, startDate, endDate, setStartDate, setEndDate, onGenerateReport, toggleTheme, theme, FLAGS } = props;
 
     if (isLoading || !reportData) return <div className="min-h-screen flex flex-col items-center pb-32"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" /><SkeletonReport /></div>;
 
@@ -41,81 +41,165 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         { id: 'custom', label: 'ÖZEL' }
     ];
 
+    const compactDateLabels: Record<string, string> = {
+        'thisMonth': 'BA',
+        'prevMonth': 'GA',
+        'thisYear': 'BY',
+        'lastYear': '1Y',
+        'custom': 'ÖZ'
+    };
+
     return (
-        <div className="min-h-screen pb-32" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}>
-            <div className={`w-full px-4 transition-all duration-300 z-40 ${isScrolled ? 'fixed top-0 bg-white/90 dark:bg-black/90 backdrop-blur-xl border-b border-black/5 pt-safe pb-2' : 'pt-safe'}`}>
+        <div className="min-h-screen pb-32 bg-[#F5F5F7] dark:bg-black">
+            {/* Header Layer (Floating above content - Liquid Glass) */}
+            <header
+                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring px-4 
+                ${isScrolled
+                        ? 'py-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm pt-safe'
+                        : 'pt-safe'}`}
+            >
                 <div className="max-w-xl mx-auto">
-                    <div className="flex justify-between items-center py-2">
+                    {/* Navigation Row */}
+                    <div className="flex justify-between items-center py-2 h-12">
                         {!isSharedView ? (
-                            <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group active:scale-90 transition-transform"><ArrowLeft size={18} /></HapticButton>
+                            <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
 
                         {isScrolled && (
-                            <div className="flex flex-col items-center">
-                                <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-0.5">TOPLAM</span>
-                                <div className="text-lg font-black tracking-tighter"><AnimatedCounter value={reportData.totalSpent} format="currency" /></div>
+                            <div className="flex-1 flex items-center justify-center px-4 animate-spring-in">
+                                <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white">
+                                    <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                                </div>
                             </div>
                         )}
 
-                        <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group active:scale-90 transition-transform">{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</HapticButton>
+                        <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all">
+                            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                        </HapticButton>
                     </div>
 
-                    {!isScrolled && (
-                        <div className="py-8 flex flex-col items-center animate-spring-in">
-                            <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em]">HARCAMA ANALİZİ</span>
-                            <div className="text-6xl font-black tracking-tighter mb-10 text-[#191919] dark:text-white"><AnimatedCounter value={reportData.totalSpent} format="currency" /></div>
-                            <div className="flex gap-8">
-                                {!isSharedView && (
-                                    <div className="flex flex-col items-center gap-2">
-                                        <HapticButton onClick={handleRefresh} disabled={isRefreshing} className="w-12 h-12 flex items-center justify-center bg-blue-600 rounded-full text-white shadow-xl shadow-blue-500/25 active:scale-90 transition-transform">
-                                            <RefreshCw size={20} className={isRefreshing ? 'animate-spin' : ''} />
-                                        </HapticButton>
-                                        <span className="text-[10px] font-black text-gray-400 tracking-widest">YENİLE</span>
-                                    </div>
-                                )}
-                                <div className="flex flex-col items-center gap-2">
-                                    <HapticButton onClick={handleShare} className="w-12 h-12 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full active:scale-90 transition-transform"><Share2 size={20} /></HapticButton>
-                                    <span className="text-[10px] font-black text-gray-400 tracking-widest">PAYLAŞ</span>
-                                </div>
-                                <div className="flex flex-col items-center gap-2">
-                                    <HapticButton onClick={handleDownload} className="w-12 h-12 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full active:scale-90 transition-transform"><Download size={20} /></HapticButton>
-                                    <span className="text-[10px] font-black text-gray-400 tracking-widest">KAYDET</span>
-                                </div>
+                    {/* Compact Selectors (Sticky Version) */}
+                    {isScrolled && !isSharedView && (
+                        <div className="flex items-center justify-between pb-2 animate-spring-in">
+                            {/* Compact Flags */}
+                            <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
+                                {FLAGS.map(f => (
+                                    <button
+                                        key={f.value}
+                                        onClick={() => handleFlagChange(f.value)}
+                                        className={`w-7 h-7 flex items-center justify-center rounded-full text-sm transition-all
+                                        ${selectedFlag === f.value ? 'bg-blue-600 scale-110 shadow-lg shadow-blue-500/30' : 'opacity-40 grayscale'}
+                                        `}
+                                    >
+                                        {f.icon}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Compact Dates */}
+                            <div className="flex p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
+                                {dateOptions.map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        onClick={() => handleDatePreset(opt.id)}
+                                        className={`px-3 py-1 rounded-full text-[9px] font-black transition-all
+                                        ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}
+                                        `}
+                                    >
+                                        {compactDateLabels[opt.id]}
+                                    </button>
+                                ))}
                             </div>
                         </div>
                     )}
                 </div>
-            </div>
+            </header>
 
-            <main className="max-w-xl mx-auto px-4 mt-6 space-y-8">
-                {!isSharedView && (
-                    <div className={`space-y-6 ${isScrolled ? 'pt-16' : ''}`}>
-                        <div className="flex justify-center gap-4 overflow-x-auto no-scrollbar py-1">
+            {/* Content Layer (Standard backgrounds) */}
+            <main className="max-w-xl mx-auto px-4 pt-24 space-y-10">
+                {/* Hero Section (Only visible when at top) */}
+                {!isScrolled && (
+                    <div className="py-12 flex flex-col items-center animate-spring-in">
+                        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
+                        <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
+                            <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                        </div>
+                    </div>
+                )}
+
+                {!isSharedView && (activeTab === 'ana') && (
+                    <div className="space-y-6">
+                        {/* Flag Selector (Main) */}
+                        <div className={`flex justify-center gap-5 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'p-1'}`}>
                             {FLAGS.map((f) => (
                                 <button
                                     key={f.value}
                                     onClick={() => handleFlagChange(f.value)}
-                                    className="flex flex-col items-center gap-1.5 group outline-none"
+                                    className="flex flex-col items-center gap-2 group outline-none"
                                 >
-                                    <div className={`w-12 h-12 rounded-full flex items-center justify-center text-xl transition-all duration-300 ${selectedFlag === f.value ? 'bg-blue-600 shadow-lg shadow-blue-500/30 scale-110' : 'bg-black/5 dark:bg-white/5 opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0'}`}>
+                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-500 
+                                    ${selectedFlag === f.value
+                                            ? 'bg-blue-600 shadow-xl shadow-blue-500/40 scale-110 border-2 border-white dark:border-black'
+                                            : 'bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5 opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0'}`}>
                                         {f.icon}
                                     </div>
-                                    <span className={`text-[9px] font-black uppercase tracking-widest transition-colors ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
+                                    <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
                                         {f.label}
                                     </span>
                                 </button>
                             ))}
                         </div>
-                        <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} />
+
+                        {/* Date Preset Selector (Main) */}
+                        <div className={`transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
+                            <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} />
+                        </div>
+
+                        {/* Custom Date Inputs (Appears when ÖZEL is selected) */}
+                        {showCustomDateInput && (
+                            <div className="fintech-card p-6 space-y-4 bg-white dark:bg-zinc-900 animate-spring-in">
+                                <div className="flex items-center gap-2 text-gray-400 font-black text-[10px] uppercase tracking-widest mb-2">
+                                    <Calendar size={14} /> <span>ÖZEL TARİH ARALIĞI</span>
+                                </div>
+                                <div className="grid grid-cols-2 gap-4">
+                                    <div className="space-y-1">
+                                        <label className="text-[9px] font-black text-gray-400 uppercase tracking-tighter ml-1">BAŞLANGIÇ</label>
+                                        <input
+                                            type="date"
+                                            value={startDate}
+                                            onChange={(e) => setStartDate(e.target.value)}
+                                            className="w-full bg-black/5 dark:bg-white/5 border-none rounded-xl h-12 px-4 font-bold text-sm focus:ring-2 focus:ring-blue-500/20 transition-all outline-none"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[9px] font-black text-gray-400 uppercase tracking-tighter ml-1">BİTİŞ</label>
+                                        <input
+                                            type="date"
+                                            value={endDate}
+                                            onChange={(e) => setEndDate(e.target.value)}
+                                            className="w-full bg-black/5 dark:bg-white/5 border-none rounded-xl h-12 px-4 font-bold text-sm focus:ring-2 focus:ring-blue-500/20 transition-all outline-none"
+                                        />
+                                    </div>
+                                </div>
+                                <HapticButton
+                                    onClick={onGenerateReport}
+                                    className="w-full h-12 bg-[#191919] dark:bg-white text-white dark:text-[#191919] rounded-xl font-black text-xs uppercase tracking-widest flex gap-2 items-center justify-center mt-2 group"
+                                >
+                                    RAPORU GÜNCELLE <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                                </HapticButton>
+                            </div>
+                        )}
                     </div>
                 )}
 
                 {activeTab === 'ana' && (
-                    <div className="space-y-10 animate-spring-in">
+                    <div className="space-y-12 animate-spring-in">
                         <section>
-                            <div className="flex justify-between items-end px-1 mb-4">
-                                <h2 className="text-xl font-black text-[#191919] dark:text-white tracking-tight uppercase">ÖZET</h2>
-                                <span className="text-[10px] font-black text-gray-400 tracking-widest">{formatDateRange(reportData.startDate, reportData.endDate)}</span>
+                            <div className="flex justify-between items-end px-1 mb-5">
+                                <h2 className="text-[22px] font-black text-[#191919] dark:text-white tracking-tight uppercase">ÖZET</h2>
+                                <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">
+                                    {selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}
+                                </span>
                             </div>
                             <div className="space-y-6">
                                 <PieChartSection categories={reportData.categories} />
@@ -126,12 +210,14 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                         <section className="space-y-4">
                             {reportData.comparisonData && (
-                                <CollapsibleSection title="KARŞILAŞTIRMA" subtitle="Dönem analizi" icon={<TrendingUp size={14} />} storageKey="comp">
-                                    <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
+                                <CollapsibleSection title="KARŞILAŞTIRMA" subtitle="Dönem bazlı derin analiz" icon={<TrendingUp size={14} />} storageKey="comp">
+                                    <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5">
+                                        <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
+                                    </div>
                                 </CollapsibleSection>
                             )}
-                            <CollapsibleSection title="KATEGORİLER" subtitle={`${reportData.categories.length} kategori`} icon={<LayoutGrid size={14} />} storageKey="cats">
-                                <div className="space-y-3">
+                            <CollapsibleSection title="KATEGORİLER" subtitle={`${reportData.categories.length} HARCAMA GRUBU`} icon={<LayoutGrid size={14} />} storageKey="cats">
+                                <div className="space-y-4">
                                     {reportData.categories.map((c: any, i: number) => <CategoryCard key={c.categoryId} category={c} colorIndex={i} />)}
                                 </div>
                             </CollapsibleSection>
@@ -145,7 +231,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {!isSharedView && (
                 <div className="fixed bottom-6 left-0 right-0 z-50 px-6">
-                    <nav className="max-w-[320px] mx-auto bg-[#191919]/95 dark:bg-white/95 backdrop-blur-xl rounded-[28px] p-1.5 flex justify-between shadow-[0_20px_50px_rgba(0,0,0,0.3)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
+                    <nav className="max-w-[340px] mx-auto bg-[#191919]/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl border border-white/10">
                         {[
                             { id: 'ana', i: PieChart, l: 'Özet' },
                             { id: 'gelecek', i: Clock, l: 'Gelecek' },
@@ -154,10 +240,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             <button
                                 key={t.id}
                                 onClick={() => { setActiveTab(t.id as any); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                                className={`flex-1 flex flex-col items-center py-2.5 rounded-[22px] transition-all duration-300 ${activeTab === t.id ? 'bg-white/10 dark:bg-black/10 text-blue-500 scale-105 shadow-inner' : 'text-gray-500 hover:text-gray-300 hover:scale-105 active:scale-95'}`}
+                                className={`flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-300 ${activeTab === t.id ? 'bg-white/10 text-blue-500 scale-105 shadow-inner' : 'text-gray-500'}`}
                             >
                                 <t.i size={20} />
-                                <span className="text-[9px] font-black mt-1 uppercase tracking-widest leading-none">{t.l}</span>
+                                <span className="text-[10px] font-black mt-1 uppercase tracking-widest leading-none">{t.l}</span>
                             </button>
                         ))}
                     </nav>

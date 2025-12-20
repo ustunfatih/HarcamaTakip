@@ -18,9 +18,9 @@ import { ReportView } from './components/ReportView';
 const DEFAULT_TOKEN = import.meta.env?.VITE_YNAB_TOKEN || '';
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
-  { value: 'orange', label: 'Barış', color: 'filter-gradient-baris', icon: '💚' },
-  { value: 'purple', label: 'Şengül', color: 'filter-gradient-sengul', icon: '💗' },
-  { value: 'fatih', label: 'Fatih', color: 'filter-gradient-fatih', icon: '💙' },
+  { value: 'orange', label: 'Barış', color: 'filter-gradient-baris', icon: '👦🏽' },
+  { value: 'purple', label: 'Şengül', color: 'filter-gradient-sengul', icon: '👸' },
+  { value: 'fatih', label: 'Fatih', color: 'filter-gradient-fatih', icon: '👨🏻' },
 ];
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
