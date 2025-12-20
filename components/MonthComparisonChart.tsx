@@ -69,14 +69,14 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
   };
 
   return (
-    <div className="glass-panel rounded-[16px] p-6 shadow-glass dark:shadow-glass-dark mb-4 relative overflow-hidden">
+    <div className="fintech-card p-6 relative overflow-hidden bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm mb-4">
       {/* Dynamic Background Blob */}
-      <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none transition-colors duration-500 ${isLess ? 'bg-dssSuccess/10' : 'bg-dssError/10'}`}></div>
+      <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none transition-colors duration-500 ${isLess ? 'bg-green-500/10' : 'bg-red-500/10'}`}></div>
 
       <div className="flex justify-between items-end mb-6 relative z-10">
         <div>
-          <div className="text-[13px] font-semibold text-dssSecondaryLabel uppercase tracking-wide mb-1">{title}</div>
-          <div className="text-[17px] font-bold text-dssLabel dark:text-white">{subtitle}</div>
+          <div className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">{title}</div>
+          <div className="text-[15px] font-black text-[#191919] dark:text-white uppercase">{subtitle}</div>
         </div>
         <div className={`text-[12px] font-bold px-2 py-1 rounded-[8px] backdrop-blur-md border ${isLess ? 'bg-green-100/50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border-green-200/50 dark:border-green-800' : 'bg-red-100/50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-red-200/50 dark:border-red-800'}`}>
           {isLess

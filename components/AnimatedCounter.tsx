@@ -87,15 +87,17 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
     }
   }, [value, hasAnimated]);
 
-  const { integerPart, decimalPart, symbolPart } = formatParts(displayValue, format);
+  const { integerPart, decimalPart, symbolPart } = isNaN(displayValue)
+    ? { integerPart: '---', decimalPart: '', symbolPart: '' }
+    : formatParts(displayValue, format);
 
   return (
-    <span ref={elementRef} className={`${className} tabular-nums`}>
+    <span ref={elementRef} className={`${className} tabular-nums flex items-baseline gap-0.5 inline-flex`}>
       {prefix}
-      {symbolPart && <span className="mr-1 opacity-70 font-medium">{symbolPart}</span>}
-      <span>{integerPart}</span>
+      {symbolPart && <span className="mr-0.5 opacity-70 font-bold shrink-0">{symbolPart}</span>}
+      <span className="shrink-0">{integerPart}</span>
       {decimalPart && (
-        <span className={smallDecimals ? 'text-[0.6em] ml-0.5 opacity-70 font-bold' : ''}>
+        <span className={smallDecimals ? 'text-[0.55em] leading-none opacity-60 font-black' : ''}>
           {decimalPart}
         </span>
       )}

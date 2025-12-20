@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection } from './PieChartSection';
@@ -29,7 +29,13 @@ interface ReportViewProps {
 }
 
 export const ReportView: React.FC<ReportViewProps> = (props) => {
-    const { reportData, isLoading, error, isSharedView, isScrolled, setStep, selectedFlag, handleFlagChange, activeTab, setActiveTab, selectedDatePreset, handleDatePreset, showCustomDateInput, startDate, endDate, setStartDate, setEndDate, onGenerateReport, toggleTheme, theme, FLAGS } = props;
+    const {
+        reportData, isLoading, error, isSharedView, isScrolled, setStep,
+        selectedFlag, handleFlagChange, activeTab, setActiveTab,
+        selectedDatePreset, handleDatePreset, showCustomDateInput,
+        startDate, endDate, setStartDate, setEndDate, onGenerateReport,
+        toggleTheme, theme, FLAGS, token, selectedBudget, selectedAccount
+    } = props;
 
     if (isLoading || !reportData) return <div className="min-h-screen flex flex-col items-center pb-32"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" /><SkeletonReport /></div>;
 
