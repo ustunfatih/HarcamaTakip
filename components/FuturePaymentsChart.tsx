@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
 import { FuturePaymentMonth, ExpandedScheduledTransaction } from '../types';
 import { formatCurrency } from '../utils';
 import { ChevronDown, ChevronUp, RefreshCw, Calendar } from 'lucide-react';
