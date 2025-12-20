@@ -85,11 +85,8 @@ export const PieChartSection: React.FC<{ categories: CategorySpending[] }> = ({ 
             <div key={i} className="flex justify-between items-center py-2.5 px-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all group">
               <div className="flex items-center min-w-0 flex-1">
                 <div
-                  className="w-3.5 h-3.5 rounded-full mr-4 shrink-0 transition-transform group-hover:scale-125"
-                  style={{
-                    border: `3px solid ${COLORS[i % COLORS.length]}`,
-                    backgroundColor: 'transparent'
-                  }}
+                  className="w-3 h-3 rounded-full mr-4 shrink-0 transition-transform group-hover:scale-125"
+                  style={{ backgroundColor: COLORS[i % COLORS.length] }}
                 ></div>
                 <span className="text-[14px] font-black text-[#191919] dark:text-white uppercase truncate tracking-tight">{e.name}</span>
               </div>

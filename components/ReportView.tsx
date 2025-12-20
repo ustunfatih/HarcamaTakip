@@ -154,19 +154,11 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 {/* 1. Quick Stats (Moved to Top) */}
                                 <QuickStatsCards reportData={reportData} />
 
-                                {/* 2. Monthly Comparison (Moved to Second) */}
-                                {reportData.comparisonData && (
-                                    <CollapsibleSection title="KARŞILAŞTIRMA" subtitle="Dönem bazlı performans analizi" icon={<TrendingUp size={14} />} storageKey="comp">
-                                        <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
-                                            <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} type={reportData.comparisonType || 'daily'} />
-                                        </div>
-                                    </CollapsibleSection>
-                                )}
-
-                                {/* 3. Weekly Distribution */}
+                                {/* 2. Weekly Distribution */}
                                 <DayOfWeekChart reportData={reportData} />
 
-                                {/* 4. Redesigned Pie Chart (Donut) */}
+                                {/* 3. Redesigned Pie Chart (Donut) */}
+
                                 <PieChartSection categories={reportData.categories} />
 
                                 {/* 5. Categories (More Compact) */}
@@ -190,17 +182,18 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {!isSharedView && (
                 <div className="fixed bottom-6 left-0 right-0 z-50 px-6">
-                    <nav className="max-w-[340px] mx-auto bg-[#191919]/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl border border-white/10">
+                    <nav className="max-w-[340px] mx-auto bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl border border-black/10 dark:border-white/10">
                         {[
                             { id: 'ana', i: PieChart, l: 'Özet' },
                             { id: 'gelecek', i: Clock, l: 'Gelecek' },
                             { id: 'deneysel', i: Beaker, l: 'Analiz' }
                         ].map(t => (
-                            <button key={t.id} onClick={() => { setActiveTab(t.id as any); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className={`flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-300 ${activeTab === t.id ? 'bg-white/10 text-blue-500 scale-105 shadow-inner' : 'text-gray-500'}`}><t.i size={20} /><span className="text-[10px] font-black mt-1 uppercase tracking-widest leading-none">{t.l}</span></button>
+                            <button key={t.id} onClick={() => { setActiveTab(t.id as any); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className={`flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-300 ${activeTab === t.id ? 'bg-blue-500/10 dark:bg-white/10 text-blue-500 scale-105 shadow-inner' : 'text-gray-400 dark:text-gray-500'}`}><t.i size={20} /><span className="text-[10px] font-black mt-1 uppercase tracking-widest leading-none">{t.l}</span></button>
                         ))}
                     </nav>
                 </div>
             )}
+
         </div>
     );
 };
