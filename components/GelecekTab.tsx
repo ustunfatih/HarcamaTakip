@@ -5,6 +5,7 @@ import { FuturePaymentsChart, MonthDetail } from './FuturePaymentsChart';
 import { formatCurrency } from '../utils';
 import { Loader2, Calendar, TrendingUp, AlertTriangle, RefreshCw, Clock, Wallet } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
+import HapticButton from './HapticButton';
 
 interface GelecekTabProps { token: string; budgetId: string; selectedFlag: string; accountId: string; }
 

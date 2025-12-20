@@ -20,10 +20,18 @@ const FinancialPersonalitySection: React.FC<{ reportData: ReportData; personName
     categories.forEach(cat => {
       const isFood = ['yeme', 'içme', 'gıda', 'restoran', 'yemek', 'market', 'dining', 'food', 'groceries'].some(k => cat.categoryName.toLowerCase().includes(k));
       if (isFood) foodSpend += cat.totalAmount;
-      cat.transactions.forEach(tx => {
-        const amount = Math.abs(-tx.amount / 1000); const day = new Date(tx.date).getDay();
-        if (day === 0 || day === 6) weekendSpend += amount;
-        if (amount < 50) smallTxCount++;
+      cat.transactions?.forEach(tx => {
+        if (!tx.date) return;
+        const amount = Math.abs(-tx.amount / 1000);
+        const dateParts = tx.date.split('-').map(Number);
+        if (dateParts.length === 3 && !isNaN(dateParts[0]) && !isNaN(dateParts[1]) && !isNaN(dateParts[2])) {
+          const d = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+          if (!isNaN(d.getTime())) {
+            const day = d.getDay();
+            if (day === 0 || day === 6) weekendSpend += amount;
+            if (amount < 50) smallTxCount++;
+          }
+        }
       });
     });
     const wRatio = weekendSpend / totalSpent; const fRatio = foodSpend / totalSpent;
