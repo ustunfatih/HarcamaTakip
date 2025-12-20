@@ -235,17 +235,45 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 {/* 2. Weekly Distribution */}
                                 <DayOfWeekChart reportData={reportData} />
 
-                                {/* 3. Pie Chart */}
-                                <PieChartSection categories={reportData.categories} />
+                                {/* 3. Cumulative Comparison Chart */}
+                                {reportData.comparisonData && reportData.comparisonData.length > 0 && (
+                                    <MonthComparisonChart
+                                        data={reportData.comparisonData}
+                                        config={reportData.comparisonConfig}
+                                    />
+                                )}
 
-                                {/* 4. Categories */}
-                                <section className="space-y-4">
+                                {/* 4. Pie Chart */}
+                                <PieChartSection
+                                    categories={reportData.categories}
+                                    onCategoryClick={(categoryName, categoryId) => {
+                                        // Scroll to categories section and find the category card
+                                        const categoryElement = document.getElementById(`category-${categoryId}`);
+                                        if (categoryElement) {
+                                            categoryElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            // Trigger a visual highlight
+                                            categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                            setTimeout(() => {
+                                                categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                // Click to expand
+                                                categoryElement.click();
+                                            }, 500);
+                                        }
+                                    }}
+                                />
+
+                                {/* 5. Categories */}
+                                <section className="space-y-4" id="categories-section">
                                     <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
                                         <LayoutGrid size={14} />
                                         <span className="text-[10px] font-black uppercase tracking-widest">KATEGORİLER ({reportData.categories.length})</span>
                                     </div>
                                     <div className="space-y-2">
-                                        {reportData.categories.map((c: any, i: number) => <CategoryCard key={c.categoryId} category={c} colorIndex={i} />)}
+                                        {reportData.categories.map((c: any, i: number) => (
+                                            <div key={c.categoryId} id={`category-${c.categoryId}`} className="transition-all duration-300">
+                                                <CategoryCard category={c} colorIndex={i} />
+                                            </div>
+                                        ))}
                                     </div>
                                 </section>
                             </div>

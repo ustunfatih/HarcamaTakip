@@ -86,13 +86,15 @@ export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selecte
     <div className="space-y-10 animate-spring-in pb-24">
       {/* Hero Header */}
       <section className="px-1 pt-6 text-center">
-        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">ÖNÜMÜZDEKİ 30 GÜN</span>
+        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">
+          ÖNÜMÜZDEKİ {monthsAhead} AY
+        </span>
         <div className="text-5xl font-black tracking-tighter text-[#191919] dark:text-white mb-2">
-          <AnimatedCounter value={next30Total} format="currency" smallDecimals={true} />
+          <AnimatedCounter value={stats.total} format="currency" smallDecimals={true} />
         </div>
         <div className="flex items-center justify-center gap-2">
           <span className="px-2.5 py-1 bg-blue-500/10 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-widest leading-none">
-            {next30DaysTransactions.length} ÖDEME BEKLENİYOR
+            {expanded.filter(t => t.amount < 0).length} ÖDEME BEKLENİYOR
           </span>
         </div>
       </section>
