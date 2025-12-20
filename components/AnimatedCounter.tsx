@@ -45,8 +45,9 @@ const formatParts = (value: number, type: 'currency' | 'integer' | 'decimal' | '
 };
 
 export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
-  value, duration = 1200, format = 'integer', decimals = 2, prefix = '', suffix = '', className = '', delay = 0, smallDecimals = true
+  value, duration = 600, format = 'integer', decimals = 2, prefix = '', suffix = '', className = '', delay = 0, smallDecimals = true
 }) => {
+
   const [displayValue, setDisplayValue] = useState(0);
   const [hasAnimated, setHasAnimated] = useState(false);
   const elementRef = useRef<HTMLSpanElement>(null);

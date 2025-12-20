@@ -44,8 +44,9 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
     <div className="p-4 space-y-6">
       <div className="h-48">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} onClick={e => onMonthSelect?.(e?.activePayload?.[0]?.payload?._original)} margin={{ left: -30, right: 10 }}>
-            <XAxis dataKey="label" tick={{ fontSize: 9, fontWeight: 900, fill: '#9CA3AF' }} height={40} axisLine={false} tickLine={false} dy={10} />
+          <BarChart data={chartData} onClick={e => onMonthSelect?.(e?.activePayload?.[0]?.payload?._original)} margin={{ left: 10, right: 10, top: 10, bottom: 0 }}>
+            <XAxis dataKey="label" tick={{ fontSize: 9, fontWeight: 900, fill: '#9CA3AF' }} height={40} axisLine={false} tickLine={false} dy={10} interval={0} />
+
             <YAxis hide />
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)', radius: [12, 12, 0, 0] }} />
             <Bar
