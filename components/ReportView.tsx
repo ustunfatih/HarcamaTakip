@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays } from 'lucide-react';
+import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection } from './PieChartSection';
@@ -49,6 +49,75 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
     return (
         <div className="min-h-screen pb-32 bg-[#F5F5F7] dark:bg-black transition-colors duration-700">
+            {/* Custom Date Modal */}
+            {showCustomDateInput && (
+                <div className="fixed inset-0 z-[100] flex items-end justify-center">
+                    {/* Backdrop */}
+                    <div
+                        className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in"
+                        onClick={() => handleDatePreset('custom')}
+                    />
+
+                    {/* Modal Sheet */}
+                    <div className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-t-[32px] p-6 pb-10 animate-slide-up shadow-2xl">
+                        {/* Handle */}
+                        <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-6" />
+
+                        {/* Title */}
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-xl font-black text-[#191919] dark:text-white">Özel Tarih Aralığı</h3>
+                            <button
+                                onClick={() => handleDatePreset('custom')}
+                                className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 transition-all active:scale-90"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        {/* Date Inputs */}
+                        <div className="space-y-4">
+                            {/* Start Date */}
+                            <div>
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                                    Başlangıç Tarihi
+                                </label>
+                                <input
+                                    type="date"
+                                    value={startDate}
+                                    onChange={(e) => setStartDate(e.target.value)}
+                                    className="w-full px-4 py-3 bg-gray-100 dark:bg-zinc-800 rounded-xl text-[#191919] dark:text-white font-bold text-base border-2 border-transparent focus:border-blue-500 focus:outline-none transition-all"
+                                />
+                            </div>
+
+                            {/* End Date */}
+                            <div>
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                                    Bitiş Tarihi
+                                </label>
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    onChange={(e) => setEndDate(e.target.value)}
+                                    className="w-full px-4 py-3 bg-gray-100 dark:bg-zinc-800 rounded-xl text-[#191919] dark:text-white font-bold text-base border-2 border-transparent focus:border-blue-500 focus:outline-none transition-all"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Apply Button */}
+                        <button
+                            onClick={() => {
+                                handleDatePreset('custom'); // Close modal
+                                onGenerateReport(); // Generate with new dates
+                            }}
+                            className="w-full mt-6 py-4 bg-blue-500 hover:bg-blue-600 text-white rounded-2xl font-black text-sm uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-lg shadow-blue-500/30"
+                        >
+                            <Check size={18} />
+                            Uygula
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Header Layer (Sticky with selectors) */}
             <header
                 className={`fixed top-0 left-0 right-0 z-50 px-4 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]
