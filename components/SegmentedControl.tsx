@@ -25,8 +25,8 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, sel
             setIndicatorStyle({
                 width: `${selectedElement.offsetWidth}px`,
                 transform: `translateX(${selectedElement.offsetLeft}px)`,
-                height: `${selectedElement.offsetHeight - 4}px`,
-                top: '2px',
+                height: `${selectedElement.offsetHeight}px`,
+                top: `${selectedElement.offsetTop}px`,
             });
         }
     }, [selectedId, options]);
@@ -34,7 +34,7 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, sel
     return (
         <div
             ref={containerRef}
-            className={`relative flex p-1 bg-black/5 dark:bg-white/5 rounded-2xl overflow-hidden no-scrollbar ${className}`}
+            className={`relative flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-2xl overflow-hidden no-scrollbar ${className}`}
             style={{ WebkitOverflowScrolling: 'touch' }}
         >
             <div
@@ -46,7 +46,7 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, sel
                     key={opt.id}
                     data-id={opt.id}
                     onClick={() => onChange(opt.id)}
-                    className={`relative z-10 flex-1 px-4 py-2 text-[11px] font-black uppercase transition-colors duration-200 whitespace-nowrap
+                    className={`relative z-10 flex-1 flex items-center justify-center px-4 py-2.5 text-[11px] font-black uppercase transition-colors duration-200 whitespace-nowrap
             ${selectedId === opt.id ? 'text-blue-600' : 'text-gray-400'}
           `}
                 >
