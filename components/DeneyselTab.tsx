@@ -176,20 +176,20 @@ const SavingsChallengeSection: React.FC<{ reportData: ReportData }> = ({ reportD
     <div className="relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-lg shadow-purple-500/20">
       <div className="flex justify-between items-start mb-4 relative z-10">
         <div>
-          <div className="flex items-center gap-1.5 mb-1 opacity-80">
+          <div className="flex items-center gap-1.5 mb-1 opacity-90 text-shadow-sm">
             <Trophy className="w-4 h-4" />
             <span className="text-[11px] font-bold uppercase tracking-wider">Meydan Okuma</span>
           </div>
-          <h3 className="text-[18px] font-bold">{challenge.title}</h3>
+          <h3 className="text-[18px] font-bold text-shadow-md">{challenge.title}</h3>
         </div>
         <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center backdrop-blur-sm">
           <Target className="w-6 h-6 text-white" />
         </div>
       </div>
 
-      <p className="text-[14px] opacity-90 mb-4 relative z-10">{challenge.desc}</p>
+      <p className="text-[14px] opacity-95 mb-4 relative z-10 text-shadow-sm">{challenge.desc}</p>
 
-      <button className="relative z-10 w-full py-2.5 bg-white text-indigo-600 font-bold rounded-xl text-[14px] shadow-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
+      <button className="relative z-10 w-full py-2.5 bg-white text-indigo-600 font-bold rounded-xl text-[14px] shadow-sm active:scale-95 transition-transform flex items-center justify-center gap-2 haptic-press">
         <Flame className="w-4 h-4" />
         Meydan Okumayı Kabul Et
       </button>
@@ -296,7 +296,7 @@ const CategoryTrendSection: React.FC<{ categories: CategorySpending[]; trends?: 
         amount: cat.totalAmount,
         change,
         txCount: cat.transactions.length,
-        isNew: trend?.changePercentage === 100 && !trend.previousAmount // Optional: visual cue for new categories
+        isNew: change === 100 // Visual cue for new categories (100% increase means it's new)
       };
     });
   }, [categories, trends]);
@@ -523,18 +523,18 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData, personName
         <div className="absolute bottom-0 left-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -ml-10 -mb-10" />
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-3">
-            <div className="px-2.5 py-1 bg-white/20 backdrop-blur-md rounded-full text-[11px] font-bold uppercase tracking-wider border border-white/20">
+            <div className="px-2.5 py-1 bg-white/20 backdrop-blur-md rounded-full text-[11px] font-bold uppercase tracking-wider border border-white/20 text-shadow-sm">
               Lab v2.0
             </div>
             {personName && personName !== 'Tümü' && (
-              <div className="px-2.5 py-1 bg-black/20 backdrop-blur-md rounded-full text-[11px] font-bold uppercase tracking-wider border border-white/10 flex items-center gap-1">
+              <div className="px-2.5 py-1 bg-black/20 backdrop-blur-md rounded-full text-[11px] font-bold uppercase tracking-wider border border-white/10 flex items-center gap-1 text-shadow-sm">
                 <Users className="w-3 h-3" />
                 {personName}
               </div>
             )}
           </div>
-          <h2 className="text-[28px] leading-tight font-bold mb-2">Gelişmiş<br />Finansal Zeka</h2>
-          <p className="text-[15px] opacity-80 max-w-[260px]">
+          <h2 className="text-[28px] leading-tight font-bold mb-2 text-shadow-md">Gelişmiş<br />Finansal Zeka</h2>
+          <p className="text-[15px] opacity-90 max-w-[260px] text-shadow-sm">
             {personName && personName !== 'Tümü'
               ? `${personName} kullanıcısının harcama alışkanlıkları analiz edildi.`
               : 'Harcama alışkanlıklarını analiz eden yeni nesil araçlar.'}
