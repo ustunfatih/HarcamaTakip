@@ -2,14 +2,39 @@
 import LZString from 'lz-string';
 import { ReportData, CategorySpending, YNABTransaction } from './types';
 
-export const formatCurrency = (amount: number): string => {
-  // Turkish locale formatting
-  return new Intl.NumberFormat('tr-TR', {
-    style: 'currency',
-    currency: 'TRY',
+// Currency symbols map for common currencies
+export const CURRENCY_SYMBOLS: Record<string, string> = {
+  TRY: '₺',
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  QAR: 'ر.ق',  // Qatari Riyal
+  AED: 'د.إ',  // UAE Dirham
+  SAR: 'ر.س',  // Saudi Riyal
+  JPY: '¥',
+  KWD: 'د.ك',  // Kuwaiti Dinar
+  BHD: 'د.ب',  // Bahraini Dinar
+  OMR: 'ر.ع',  // Omani Rial
+};
+
+// Global currency state (set from App.tsx when budget changes)
+let currentCurrencySymbol = '₺';
+let currentCurrencyCode = 'TRY';
+
+export const setCurrency = (symbol: string, code: string) => {
+  currentCurrencySymbol = symbol || CURRENCY_SYMBOLS[code] || code;
+  currentCurrencyCode = code;
+};
+
+export const getCurrencySymbol = () => currentCurrencySymbol;
+
+export const formatCurrency = (amount: number, customSymbol?: string): string => {
+  const symbol = customSymbol || currentCurrencySymbol;
+  const formatted = new Intl.NumberFormat('tr-TR', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(amount).replace('TRY', '₺');
+  }).format(amount);
+  return `${symbol}${formatted}`;
 };
 
 export const formatDateRange = (start: string, end: string): string => {

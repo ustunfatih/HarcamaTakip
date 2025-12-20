@@ -5,6 +5,12 @@ export interface YNABBudgetSummary {
   last_modified_on: string;
   first_month: string;
   last_month: string;
+  currency_format?: {
+    iso_code: string;
+    currency_symbol: string;
+    decimal_digits: number;
+    symbol_first: boolean;
+  };
 }
 
 export interface YNABAccount {

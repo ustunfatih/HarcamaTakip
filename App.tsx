@@ -9,7 +9,7 @@ import {
   ComparisonDataPoint,
   ComparisonConfig
 } from './types';
-import { decompressData, compressData, downloadHtmlFile } from './utils';
+import { decompressData, compressData, downloadHtmlFile, setCurrency, CURRENCY_SYMBOLS } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { TokenInput } from './components/TokenInput';
 import { ReportConfig } from './components/ReportConfig';
@@ -177,6 +177,12 @@ const App: React.FC = () => {
       if (bds.length > 0) {
         const tr = bds.find(b => b.name.includes('TR')) || bds[0];
         setSelectedBudget(tr.id);
+        // Set currency based on the selected budget
+        if (tr.currency_format) {
+          const code = tr.currency_format.iso_code;
+          const symbol = tr.currency_format.currency_symbol || CURRENCY_SYMBOLS[code] || code;
+          setCurrency(symbol, code);
+        }
         const accs = await service.getAccounts(tr.id);
         setAccounts(accs);
         const target = accs.find(a => a.name.toLowerCase().includes('bonus'))?.id || accs[0]?.id || 'all';
@@ -219,7 +225,18 @@ const App: React.FC = () => {
   return (
     <div className="min-h-screen font-sans">
       {step === 1 && <TokenInput token={token} setToken={setToken} onContinue={loadInitialData} isLoading={isLoading} error={error} />}
-      {step === 2 && <ReportConfig selectedBudget={selectedBudget} onBudgetChange={id => { setSelectedBudget(id); new YNABService(token).getAccounts(id).then(setAccounts); }} budgets={budgets} selectedAccount={selectedAccount} onAccountChange={setSelectedAccount} accounts={accounts} selectedFlag={selectedFlag} onFlagChange={setSelectedFlag} flags={FLAGS} onGenerate={() => generateReport()} isLoading={isLoading} error={error} />}
+      {step === 2 && <ReportConfig selectedBudget={selectedBudget} onBudgetChange={id => {
+        setSelectedBudget(id);
+        const budget = budgets.find((b: YNABBudgetSummary) => b.id === id);
+        if (budget?.currency_format) {
+          const code = budget.currency_format.iso_code;
+          const symbol = budget.currency_format.currency_symbol || CURRENCY_SYMBOLS[code] || code;
+          setCurrency(symbol, code);
+        } else {
+          setCurrency('₺', 'TRY');
+        }
+        new YNABService(token).getAccounts(id).then(setAccounts);
+      }} budgets={budgets} selectedAccount={selectedAccount} onAccountChange={setSelectedAccount} accounts={accounts} selectedFlag={selectedFlag} onFlagChange={setSelectedFlag} flags={FLAGS} onGenerate={() => generateReport()} isLoading={isLoading} error={error} />}
       {step === 3 && <ReportView
         reportData={reportData} isLoading={isLoading} error={error} isSharedView={isSharedView} copySuccess={copySuccess}
         handleShare={async () => { if (!reportData) return; try { await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?data=${compressData(reportData)}`); setCopySuccess(true); setTimeout(() => setCopySuccess(false), 2000); } catch (e) { } }}
