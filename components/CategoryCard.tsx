@@ -43,7 +43,10 @@ export const CategoryCard: React.FC<{ category: CategorySpending, colorIndex: nu
   const color = COLORS[colorIndex % COLORS.length];
   const stats = useMemo(() => {
     const s: Record<string, number> = {};
-    category.transactions.forEach(t => { const p = t.payee_name || 'Bilinmeyen'; s[p] = (s[p] || 0) + (-t.amount / 1000); });
+    category.transactions?.forEach(t => {
+      const p = t.payee_name || 'Bilinmeyen';
+      s[p] = (s[p] || 0) + (-t.amount / 1000);
+    });
     return Object.entries(s).map(([n, t]) => ({ n, t })).sort((a, b) => b.t - a.t).slice(0, 8);
   }, [category.transactions]);
 

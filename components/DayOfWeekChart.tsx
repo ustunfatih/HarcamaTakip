@@ -12,13 +12,16 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
     const s = Array(7).fill(0);
     const c = Array(7).fill(0);
 
-    reportData.categories.forEach(cat => {
-      cat.transactions.forEach(t => {
+    reportData?.categories?.forEach(cat => {
+      cat.transactions?.forEach(t => {
+        if (!t.date) return;
         const p = t.date.split('-').map(Number);
-        if (p.length === 3) {
+        if (p.length === 3 && !isNaN(p[0]) && !isNaN(p[1]) && !isNaN(p[2])) {
           const d = new Date(p[0], p[1] - 1, p[2]);
-          s[d.getDay()] += (-t.amount / 1000);
-          c[d.getDay()]++;
+          if (!isNaN(d.getTime())) {
+            s[d.getDay()] += (-t.amount / 1000);
+            c[d.getDay()]++;
+          }
         }
       });
     });

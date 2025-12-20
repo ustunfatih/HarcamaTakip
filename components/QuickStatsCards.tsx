@@ -15,10 +15,10 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
   const effectiveDays = Math.min(daysPassed, totalDays);
 
   const dailyAverage = effectiveDays > 0 ? totalSpent / effectiveDays : 0;
-  const transactionCount = categories.reduce((sum, cat) => sum + cat.transactions.length, 0);
+  const transactionCount = categories?.reduce((sum, cat) => sum + (cat?.transactions?.length || 0), 0) || 0;
   const avgPerTransaction = transactionCount > 0 ? totalSpent / transactionCount : 0;
-  const topCategory = categories.length > 0 ? categories[0] : null;
-  const topCategoryPercentage = topCategory ? (topCategory.totalAmount / totalSpent) * 100 : 0;
+  const topCategory = categories?.length > 0 ? categories[0] : null;
+  const topCategoryPercentage = (topCategory && totalSpent > 0) ? (topCategory.totalAmount / totalSpent) * 100 : 0;
 
   const stats = [
     { id: 'daily_avg', label: 'GÜNLÜK ORT.', value: dailyAverage, format: 'currency' as const, icon: Calendar, ic: '#0075FF', bg: '#EBF5FF' },

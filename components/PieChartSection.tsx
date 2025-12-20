@@ -16,18 +16,18 @@ const COLORS = [
 ];
 
 export const PieChartSection: React.FC<{ categories: CategorySpending[] }> = ({ categories }) => {
-  const total = categories.reduce((s, c) => s + c.totalAmount, 0);
-  const sorted = [...categories].sort((a, b) => b.totalAmount - a.totalAmount);
+  const total = categories?.reduce((s, c) => s + c.totalAmount, 0) || 0;
+  const sorted = [...(categories || [])].sort((a, b) => b.totalAmount - a.totalAmount);
 
   // Show top categories and group rest into "Diğer"
-  const chartData = sorted.slice(0, 5).map(c => ({
+  const chartData = total > 0 ? sorted.slice(0, 5).map(c => ({
     name: c.categoryName,
     value: c.totalAmount,
     percentage: ((c.totalAmount / total) * 100).toFixed(1)
-  }));
+  })) : [];
 
-  const otherTotal = sorted.slice(5).reduce((s, c) => s + c.totalAmount, 0);
-  if (otherTotal > 0) {
+  const otherTotal = total > 0 ? sorted.slice(5).reduce((s, c) => s + c.totalAmount, 0) : 0;
+  if (otherTotal > 0 && total > 0) {
     chartData.push({
       name: 'DİĞER',
       value: otherTotal,
