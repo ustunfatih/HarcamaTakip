@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { getCurrencySymbol } from '../utils';
 
 type FormatType = 'integer' | 'currency' | 'percentage' | 'decimal';
 
@@ -12,7 +13,7 @@ const formatNumber = (value: number, format: FormatType) => {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       }).format(absValue);
-      return { formatted: sign + formatted, symbol: '₺' };
+      return { formatted: sign + formatted, symbol: getCurrencySymbol() };
     }
     case 'percentage': {
       return { formatted: sign + absValue.toFixed(1).replace('.', ','), symbol: '' };
@@ -94,8 +95,8 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
       {/* Animated container */}
       <span
         className={`shrink-0 transition-all ease-out ${isVisible
-            ? 'opacity-100 transform translate-y-0 blur-0'
-            : 'opacity-0 transform translate-y-4 blur-sm'
+          ? 'opacity-100 transform translate-y-0 blur-0'
+          : 'opacity-0 transform translate-y-4 blur-sm'
           }`}
         style={{
           transitionDuration: `${duration}ms`,
