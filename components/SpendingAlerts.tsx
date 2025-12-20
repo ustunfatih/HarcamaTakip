@@ -1,194 +1,46 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, TrendingUp, TrendingDown, Target, Zap, Info, CheckCircle, AlertCircle } from 'lucide-react';
-import { ReportData, ComparisonDataPoint } from '../types';
+import { TrendingUp, TrendingDown, Target, Zap, CheckCircle, AlertCircle } from 'lucide-react';
+import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
 
-interface SpendingAlertsProps {
-  reportData: ReportData;
-}
-
-type AlertType = 'warning' | 'success' | 'info' | 'danger';
-
-interface Alert {
-  id: string;
-  type: AlertType;
-  title: string;
-  message: string;
-  icon: React.ElementType;
-  value?: string;
-}
-
-export const SpendingAlerts: React.FC<SpendingAlertsProps> = ({ reportData }) => {
-  const { totalSpent, categories, comparisonData, startDate, endDate } = reportData;
-
+export const SpendingAlerts: React.FC<{ reportData: ReportData }> = ({ reportData }) => {
   const alerts = useMemo(() => {
-    const alertsList: Alert[] = [];
+    const list: any[] = [];
+    const { totalSpent, categories, comparisonData, startDate, endDate, potentialDuplicates } = reportData;
+    const start = new Date(startDate); const end = new Date(endDate);
+    const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+    const daysPassed = Math.max(1, Math.ceil((new Date().getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
+    const avg = totalSpent / Math.min(daysPassed, totalDays);
 
-    // Calculate current period stats
-    const startDateObj = new Date(startDate);
-    const endDateObj = new Date(endDate);
-    const today = new Date();
-    const totalDays = Math.ceil((endDateObj.getTime() - startDateObj.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-    const daysPassed = Math.max(1, Math.ceil((today.getTime() - startDateObj.getTime()) / (1000 * 60 * 60 * 24)));
-    const effectiveDays = Math.min(daysPassed, totalDays);
-    const dailyAverage = totalSpent / effectiveDays;
-
-    // Comparison with previous period
-    if (comparisonData && comparisonData.length > 0) {
-      const lastDataPoint = comparisonData[comparisonData.length - 1];
-      const currentTotal = lastDataPoint?.current || 0;
-      const previousTotal = lastDataPoint?.previous || 0;
-
-      if (previousTotal > 0) {
-        const percentChange = ((currentTotal - previousTotal) / previousTotal) * 100;
-
-        if (percentChange > 20) {
-          alertsList.push({
-            id: 'spending_increase',
-            type: 'danger',
-            title: 'Harcama Artışı',
-            message: `Geçen döneme göre %${Math.abs(percentChange).toFixed(0)} daha fazla harcadınız`,
-            icon: TrendingUp,
-            value: `+${formatCurrency(currentTotal - previousTotal)}`,
-          });
-        } else if (percentChange < -10) {
-          alertsList.push({
-            id: 'spending_decrease',
-            type: 'success',
-            title: 'Tasarruf',
-            message: `Geçen döneme göre %${Math.abs(percentChange).toFixed(0)} daha az harcadınız`,
-            icon: TrendingDown,
-            value: formatCurrency(Math.abs(currentTotal - previousTotal)),
-          });
-        }
-      }
+    if (comparisonData?.length) {
+      const last = comparisonData[comparisonData.length - 1];
+      const change = last.previous > 0 ? ((last.current - last.previous) / last.previous) * 100 : 0;
+      if (change > 20) list.push({ type: 'danger', title: 'Artış', msg: `%${change.toFixed(0)} artış`, icon: TrendingUp, val: `+${formatCurrency(last.current - last.previous)}` });
+      else if (change < -10) list.push({ type: 'success', title: 'Tasarruf', msg: `%${Math.abs(change).toFixed(0)} tasarruf`, icon: TrendingDown, val: formatCurrency(last.previous - last.current) });
     }
-
-    // Top category dominance
-    if (categories.length > 0) {
-      const topCategory = categories[0];
-      const topCategoryPercentage = (topCategory.totalAmount / totalSpent) * 100;
-
-      if (topCategoryPercentage > 40) {
-        alertsList.push({
-          id: 'category_dominance',
-          type: 'warning',
-          title: 'Kategori Yoğunluğu',
-          message: `"${topCategory.categoryName}" harcamalarınızın %${topCategoryPercentage.toFixed(0)}'ini oluşturuyor`,
-          icon: Target,
-          value: formatCurrency(topCategory.totalAmount),
-        });
-      }
+    if (categories.length && (categories[0].totalAmount / totalSpent) > 0.4) {
+      list.push({ type: 'warning', title: 'Yoğunluk', msg: `"${categories[0].categoryName}" %${((categories[0].totalAmount / totalSpent) * 100).toFixed(0)}`, icon: Target, val: formatCurrency(categories[0].totalAmount) });
     }
-
-    // Daily spending pace
-    const projectedMonthlySpend = dailyAverage * 30;
-    if (projectedMonthlySpend > 50000) {
-      alertsList.push({
-        id: 'high_pace',
-        type: 'info',
-        title: 'Harcama Hızı',
-        message: `Bu hızla aylık ${formatCurrency(projectedMonthlySpend)} harcama öngörülüyor`,
-        icon: Zap,
-      });
-    }
-
-    // If no alerts, add a positive message
-    if (alertsList.length === 0) {
-      alertsList.push({
-        id: 'all_good',
-        type: 'success',
-        title: 'Her Şey Yolunda',
-        message: 'Harcamalarınız normal görünüyor',
-        icon: CheckCircle,
-      });
-    }
-
-    return alertsList;
-    // Check for Duplicates
-    if (reportData.potentialDuplicates && reportData.potentialDuplicates.length > 0) {
-      alertsList.push({
-        id: 'duplicates_detected',
-        type: 'danger',
-        title: 'Mükerrer İşlem Şüphesi',
-        message: `${reportData.potentialDuplicates.length} işlem mükerrer olabilir. Kontrol etmeniz önerilir.`,
-        icon: AlertCircle,
-        value: formatCurrency(reportData.potentialDuplicates.reduce((sum, item) => sum + item.amount, 0))
-      });
-    }
-
-    return alertsList;
+    if (avg * 30 > 50000) list.push({ type: 'info', title: 'Hız', msg: `Tahmini ay sonu: ${formatCurrency(avg * 30)}`, icon: Zap });
+    if (potentialDuplicates?.length) list.push({ type: 'danger', title: 'Mükerrer?', msg: `${potentialDuplicates.length} şüpheli işlem`, icon: AlertCircle, val: formatCurrency(potentialDuplicates.reduce((s, i) => s + i.amount, 0)) });
+    if (!list.length) list.push({ type: 'success', title: 'Normal', msg: 'Harcamalar dengeli.', icon: CheckCircle });
+    return list;
   }, [reportData]);
 
-  const getAlertStyles = (type: AlertType) => {
-    const styles = {
-      warning: {
-        bg: 'bg-ios-orange/10 dark:bg-ios-orange/20',
-        border: 'border-ios-orange/20',
-        icon: 'bg-ios-orange/20 text-ios-orange',
-        title: 'text-ios-orange',
-      },
-      success: {
-        bg: 'bg-ios-green/10 dark:bg-ios-green/20',
-        border: 'border-ios-green/20',
-        icon: 'bg-ios-green/20 text-ios-green',
-        title: 'text-ios-green',
-      },
-      info: {
-        bg: 'bg-ios-blue/10 dark:bg-ios-blue/20',
-        border: 'border-ios-blue/20',
-        icon: 'bg-ios-blue/20 text-ios-blue',
-        title: 'text-ios-blue',
-      },
-      danger: {
-        bg: 'bg-ios-red/10 dark:bg-ios-red/20',
-        border: 'border-ios-red/20',
-        icon: 'bg-ios-red/20 text-ios-red',
-        title: 'text-ios-red',
-      },
-    };
-    return styles[type];
-  };
+  const styleMap: any = { danger: 'bg-red-500/10 text-red-500', success: 'bg-green-500/10 text-green-500', warning: 'bg-orange-500/10 text-orange-500', info: 'bg-blue-500/10 text-blue-500' };
 
   return (
     <div className="space-y-3">
-      {alerts.map((alert) => {
-        const styles = getAlertStyles(alert.type);
-        const IconComponent = alert.icon;
-
-        return (
-          <div
-            key={alert.id}
-            className={`${styles.bg} border ${styles.border} rounded-2xl p-4 transition-all hover:scale-[1.01]`}
-          >
-            <div className="flex items-start gap-3">
-              {/* Icon */}
-              <div className={`${styles.icon} w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0`}>
-                <IconComponent className="w-5 h-5" />
-              </div>
-
-              {/* Content */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className={`text-[15px] font-semibold ${styles.title}`}>
-                    {alert.title}
-                  </h4>
-                  {alert.value && (
-                    <span className={`text-[15px] font-bold ${styles.title}`}>
-                      {alert.value}
-                    </span>
-                  )}
-                </div>
-                <p className="text-[13px] text-[#6E6E73] dark:text-[#8E8E93] mt-0.5">
-                  {alert.message}
-                </p>
-              </div>
-            </div>
+      {alerts.map((a, i) => (
+        <div key={i} className={`${styleMap[a.type]} rounded-2xl p-4 flex gap-3`}>
+          <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0"><a.icon size={20} /></div>
+          <div className="flex-1">
+            <div className="flex justify-between font-bold text-sm"><span>{a.title}</span>{a.val && <span>{a.val}</span>}</div>
+            <p className="text-xs opacity-80">{a.msg}</p>
           </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 };
-
 export default SpendingAlerts;

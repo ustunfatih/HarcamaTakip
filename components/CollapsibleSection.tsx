@@ -13,18 +13,10 @@ interface CollapsibleSectionProps {
 }
 
 export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
-  title,
-  subtitle,
-  icon,
-  defaultExpanded = true,
-  children,
-  badge,
-  badgeColor = 'bg-ios-blue',
-  storageKey,
+  title, subtitle, icon, defaultExpanded = true, children, badge, badgeColor = 'bg-blue-600', storageKey,
 }) => {
   const uniqueId = useId();
   const sectionId = storageKey || `section-${uniqueId}`;
-
   const [isExpanded, setIsExpanded] = useState(() => {
     if (storageKey && typeof window !== 'undefined') {
       const stored = localStorage.getItem(`section_${storageKey}`);
@@ -35,26 +27,16 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
 
   const contentRef = useRef<HTMLDivElement>(null);
   const [contentHeight, setContentHeight] = useState<number | 'auto'>('auto');
-  const [isAnimating, setIsAnimating] = useState(false);
 
   useEffect(() => {
     if (contentRef.current) {
-      setIsAnimating(true);
       if (isExpanded) {
         setContentHeight(contentRef.current.scrollHeight);
-        const timer = setTimeout(() => {
-          setContentHeight('auto');
-          setIsAnimating(false);
-        }, 350);
+        const timer = setTimeout(() => setContentHeight('auto'), 350);
         return () => clearTimeout(timer);
       } else {
         setContentHeight(contentRef.current.scrollHeight);
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            setContentHeight(0);
-            setTimeout(() => setIsAnimating(false), 350);
-          });
-        });
+        requestAnimationFrame(() => requestAnimationFrame(() => setContentHeight(0)));
       }
     }
   }, [isExpanded]);
@@ -65,78 +47,48 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
     }
   }, [isExpanded, storageKey]);
 
-  const toggleExpanded = () => setIsExpanded(!isExpanded);
-
   return (
-    <div className="mb-4" role="region" aria-labelledby={`header-${sectionId}`}>
-      {/* Header Button - HIG Disclosure Style */}
+    <div className="mb-6" role="region">
       <button
-        id={`header-${sectionId}`}
-        onClick={toggleExpanded}
-        aria-expanded={isExpanded}
-        aria-controls={`content-${sectionId}`}
-        aria-label={`${title} bölümünü ${isExpanded ? 'daralt' : 'genişlet'}`}
-        className="hig-disclosure-button w-full flex items-center justify-between p-4 min-h-[56px] liquid-glass hover:bg-white/80 dark:hover:bg-[#1C1C1E]/80 active:scale-[0.99] group"
+        onClick={() => setIsExpanded(!isExpanded)}
+        className="w-full flex items-center justify-between py-2 group focus:outline-none"
       >
         <div className="flex items-center gap-3">
-          {/* Icon Container with HIG styling */}
           {icon && (
-            <div
-              className="w-9 h-9 flex items-center justify-center rounded-xl bg-[var(--hig-secondarySystemBackground)] text-[var(--hig-secondaryLabel)] group-hover:scale-105 transition-transform duration-200"
-              aria-hidden="true"
-            >
+            <div className={`w-8 h-8 flex items-center justify-center rounded-lg bg-black/5 dark:bg-white/5 text-gray-500 group-active:scale-95 transition-all`}>
               {icon}
             </div>
           )}
           <div className="text-left">
             <div className="flex items-center gap-2">
-              <span className="text-hig-body font-semibold text-[var(--hig-label)]">
+              <span className="text-[13px] font-black uppercase tracking-widest text-gray-400">
                 {title}
               </span>
               {badge && (
-                <span
-                  className={`px-2 py-0.5 text-[11px] font-bold text-white rounded-full ${badgeColor}`}
-                  aria-label={`${badge} öğe`}
-                >
+                <span className={`px-2 py-0.5 text-[10px] font-black text-white rounded-full ${badgeColor}`}>
                   {badge}
                 </span>
               )}
             </div>
             {subtitle && (
-              <span className="text-hig-caption1 text-[var(--hig-secondaryLabel)]">
+              <span className="text-[11px] font-bold text-gray-400/60 uppercase tracking-tighter">
                 {subtitle}
               </span>
             )}
           </div>
         </div>
-
-        {/* iOS-style Chevron Disclosure - rotates 90° */}
-        <div
-          className={`w-8 h-8 flex items-center justify-center rounded-full bg-[var(--hig-secondarySystemBackground)] transition-all duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] ${isExpanded ? 'rotate-90 bg-[var(--hig-blue)]/10' : 'rotate-0'
-            }`}
-          aria-hidden="true"
-        >
-          <ChevronRight
-            className={`w-4 h-4 transition-colors duration-200 ${isExpanded ? 'text-[var(--hig-blue)]' : 'text-[var(--hig-tertiaryLabel)]'
-              }`}
-          />
-        </div>
+        <ChevronRight size={16} className={`text-gray-300 transition-transform duration-300 ${isExpanded ? 'rotate-90 text-blue-500' : ''}`} />
       </button>
 
-      {/* Expandable Content with spring animation */}
       <div
-        id={`content-${sectionId}`}
-        role="region"
-        aria-hidden={!isExpanded}
-        className={`overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.175,0.885,0.32,1.275)] ${isAnimating ? '' : ''
-          }`}
+        className="overflow-hidden transition-all duration-350 ease-[cubic-bezier(0.175,0.885,0.32,1.275)]"
         style={{
-          maxHeight: isExpanded ? (contentHeight === 'auto' ? '5000px' : `${contentHeight}px`) : '0px',
+          maxHeight: isExpanded ? (contentHeight === 'auto' ? 'none' : `${contentHeight}px`) : '0px',
           opacity: isExpanded ? 1 : 0,
-          transform: isExpanded ? 'translateY(0)' : 'translateY(-8px)',
+          transform: isExpanded ? 'translateY(0)' : 'translateY(-4px)',
         }}
       >
-        <div ref={contentRef} className="pt-3">
+        <div ref={contentRef} className="pt-2">
           {children}
         </div>
       </div>
@@ -145,4 +97,3 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
 };
 
 export default CollapsibleSection;
-

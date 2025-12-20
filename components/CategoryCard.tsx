@@ -1,159 +1,77 @@
 import React, { useState, useMemo } from 'react';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
-import {
-  ChevronRight, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag,
-  Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed,
-  CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank
-} from 'lucide-react';
+import { ChevronRight, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag, Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed, CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank } from 'lucide-react';
 
-// HIG-aligned color palette matching the donut chart
-const CATEGORY_COLORS = [
-  { bg: '#FCD34D', text: '#78350F', light: 'rgba(252, 211, 77, 0.15)' }, // Amber
-  { bg: '#10B981', text: '#FFFFFF', light: 'rgba(16, 185, 129, 0.15)' }, // Emerald
-  { bg: '#EC4899', text: '#FFFFFF', light: 'rgba(236, 72, 153, 0.15)' }, // Pink
-  { bg: '#007AFF', text: '#FFFFFF', light: 'rgba(0, 122, 255, 0.15)' },  // Blue (iOS)
-  { bg: '#8B5CF6', text: '#FFFFFF', light: 'rgba(139, 92, 246, 0.15)' }, // Violet
-  { bg: '#F97316', text: '#FFFFFF', light: 'rgba(249, 115, 22, 0.15)' }, // Orange
+const COLORS = [
+  { bg: '#EBF5FF', ic: '#0075FF' }, // Blue
+  { bg: '#E8F9F0', ic: '#00C853' }, // Green
+  { bg: '#FFF0F0', ic: '#FF3B30' }, // Red
+  { bg: '#FFF5E6', ic: '#FF9500' }, // Orange
+  { bg: '#F5F0FF', ic: '#AF52DE' }, // Purple
+  { bg: '#FFF0F5', ic: '#FF2D55' }  // Pink
 ];
 
-interface CategoryCardProps {
-  category: CategorySpending;
-  colorIndex: number;
-}
-
-const getCategoryIcon = (name: string) => {
-  const n = name.toLowerCase();
-  if (n.includes('market') || n.includes('gıda') || n.includes('bakkal')) return ShoppingCart;
-  if (n.includes('yemek') || n.includes('restoran') || n.includes('kafe')) return UtensilsCrossed;
-  if (n.includes('kahve')) return Coffee;
-  if (n.includes('araba') || n.includes('yakıt') || n.includes('benzin') || n.includes('ulaşım') || n.includes('taksi')) return Car;
-  if (n.includes('kira') || n.includes('ev') || n.includes('aidat') || n.includes('mobilya')) return Home;
-  if (n.includes('fatura') || n.includes('elektrik') || n.includes('su') || n.includes('gaz')) return Zap;
-  if (n.includes('internet') || n.includes('telefon') || n.includes('iletişim')) return Wifi;
-  if (n.includes('sağlık') || n.includes('ilaç') || n.includes('hastane') || n.includes('doktor')) return HeartPulse;
-  if (n.includes('giyim') || n.includes('kıyafet') || n.includes('alışveriş') || n.includes('ayakkabı')) return ShoppingBag;
-  if (n.includes('teknoloji') || n.includes('elektronik') || n.includes('bilgisayar') || n.includes('yazılım')) return Smartphone;
-  if (n.includes('tatil') || n.includes('seyahat') || n.includes('uçak') || n.includes('otel')) return Plane;
-  if (n.includes('eğitim') || n.includes('okul') || n.includes('kurs') || n.includes('kitap')) return GraduationCap;
-  if (n.includes('hayvan') || n.includes('kedi') || n.includes('köpek') || n.includes('veteriner')) return PawPrint;
-  if (n.includes('eğlence') || n.includes('oyun') || n.includes('sinema') || n.includes('etkinlik') || n.includes('hobi')) return Gamepad2;
-  if (n.includes('çocuk') || n.includes('bebek') || n.includes('bakıcı')) return Baby;
-  if (n.includes('hediye') || n.includes('bağış')) return Gift;
-  if (n.includes('müzik') || n.includes('spotify') || n.includes('konser')) return Music;
-  if (n.includes('iş') || n.includes('ofis')) return Briefcase;
-  if (n.includes('birikim') || n.includes('yatırım')) return PiggyBank;
-  if (n.includes('kredi') || n.includes('kart') || n.includes('borç')) return CreditCard;
+const getIcon = (n: string) => {
+  const s = n.toLowerCase();
+  if (s.match(/market|gıda|bakkal/)) return ShoppingCart;
+  if (s.match(/yemek|restoran|kafe|gurme/)) return UtensilsCrossed;
+  if (s.includes('kahve')) return Coffee;
+  if (s.match(/araba|yakıt|ulaşım|taksi/)) return Car;
+  if (s.match(/kira|ev|aidat/)) return Home;
+  if (s.match(/fatura|elektrik|su|gaz/)) return Zap;
+  if (s.match(/internet|telefon|gsm/)) return Wifi;
+  if (s.match(/sağlık|ilaç|hastane/)) return HeartPulse;
+  if (s.match(/giyim|alışveriş|ayakkabı/)) return ShoppingBag;
+  if (s.match(/teknoloji|elektronik/)) return Smartphone;
+  if (s.match(/tatil|seyahat|uçak/)) return Plane;
+  if (s.match(/eğitim|okul|kitap/)) return GraduationCap;
+  if (s.match(/hayvan|kedi|köpek/)) return PawPrint;
+  if (s.match(/eğlence|oyun|sinema|hobi/)) return Gamepad2;
+  if (s.match(/çocuk|bebek/)) return Baby;
+  if (s.includes('hediye')) return Gift;
+  if (s.match(/müzik|spotify/)) return Music;
+  if (s.match(/iş|ofis/)) return Briefcase;
+  if (s.match(/birikim|yatırım/)) return PiggyBank;
+  if (s.match(/kredi|kart|borç/)) return CreditCard;
   return Wallet;
 };
 
-export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex }) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const IconComponent = getCategoryIcon(category.categoryName);
-  const color = CATEGORY_COLORS[colorIndex % CATEGORY_COLORS.length];
-
-  const payeeStats = useMemo(() => {
-    const stats: Record<string, number> = {};
-    category.transactions.forEach(t => {
-      const payee = t.payee_name || 'Bilinmeyen Satıcı';
-      const amount = -t.amount / 1000;
-      stats[payee] = (stats[payee] || 0) + amount;
-    });
-    return Object.entries(stats)
-      .map(([name, total]) => ({ name, total }))
-      .sort((a, b) => b.total - a.total);
+export const CategoryCard: React.FC<{ category: CategorySpending, colorIndex: number }> = ({ category, colorIndex }) => {
+  const [exp, setExp] = useState(false);
+  const Icon = getIcon(category.categoryName);
+  const color = COLORS[colorIndex % COLORS.length];
+  const stats = useMemo(() => {
+    const s: Record<string, number> = {};
+    category.transactions.forEach(t => { const p = t.payee_name || 'Bilinmeyen'; s[p] = (s[p] || 0) + (-t.amount / 1000); });
+    return Object.entries(s).map(([n, t]) => ({ n, t })).sort((a, b) => b.t - a.t).slice(0, 8);
   }, [category.transactions]);
 
   return (
-    <div
-      className="liquid-glass overflow-hidden cursor-pointer haptic-card"
-      onClick={() => setIsExpanded(!isExpanded)}
-      role="button"
-      aria-expanded={isExpanded}
-      aria-label={`${category.categoryName}: ${formatCurrency(category.totalAmount)}`}
-    >
-      {/* Main Card Content */}
+    <div className="fintech-card fintech-card-hover overflow-hidden cursor-pointer" onClick={() => setExp(!exp)}>
       <div className="flex items-center p-4 gap-4">
-        {/* Color Indicator & Icon */}
-        <div
-          className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm"
-          style={{ backgroundColor: color.bg }}
-        >
-          <IconComponent
-            size={24}
-            strokeWidth={2}
-            style={{ color: color.text }}
-          />
-        </div>
-
-        {/* Category Info */}
+        <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: color.bg }}><Icon size={24} color={color.ic} /></div>
         <div className="flex-1 min-w-0">
-          <h3 className="text-hig-headline text-dssLabel dark:text-white truncate mb-0.5">
-            {category.categoryName}
-          </h3>
-          <p className="text-hig-footnote text-dssSecondaryLabel">
-            {category.transactions.length} işlem
-          </p>
+          <h3 className="text-[17px] font-black tracking-tight text-[#191919] dark:text-white uppercase truncate">{category.categoryName}</h3>
+          <p className="text-[11px] font-bold text-gray-400">{category.transactions.length} İŞLEM</p>
         </div>
-
-        {/* Amount & Expand */}
-        <div className="flex items-center gap-3 flex-shrink-0">
-          <div className="text-right">
-            <div className="text-hig-headline text-dssLabel dark:text-white tabular-nums">
-              {formatCurrency(category.totalAmount)}
+        <div className="flex items-center gap-3">
+          <div className="font-black text-lg tracking-tight">{formatCurrency(category.totalAmount)}</div>
+          <ChevronRight size={16} className={`text-gray-300 transition-transform ${exp ? 'rotate-90' : ''}`} />
+        </div>
+      </div>
+      {exp && (
+        <div className="px-4 pb-4 animate-spring-in space-y-1">
+          <div className="h-px bg-black/5 dark:bg-white/5 mb-3" />
+          {stats.map((s, i) => (
+            <div key={i} className="flex justify-between items-center py-2 px-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
+              <span className="text-[13px] font-bold text-gray-500 uppercase truncate max-w-[200px]">{s.n}</span>
+              <span className="text-[13px] font-black text-[#191919] dark:text-white">{formatCurrency(s.t)}</span>
             </div>
-          </div>
-          <div
-            className={`
-              w-7 h-7 flex items-center justify-center rounded-full
-              bg-black/5 dark:bg-white/10 
-              transition-transform duration-300 ease-spring
-              ${isExpanded ? 'rotate-90' : ''}
-            `}
-          >
-            <ChevronRight size={16} className="text-dssSecondaryLabel" />
-          </div>
+          ))}
         </div>
-      </div>
-
-      {/* Expanded Details */}
-      <div
-        className={`
-          overflow-hidden transition-all duration-300 ease-spring
-          ${isExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'}
-        `}
-      >
-        <div className="px-4 pb-4">
-          {/* Separator */}
-          <div className="h-px bg-black/5 dark:bg-white/10 mb-3" />
-
-          {/* Payee List */}
-          <div
-            className="rounded-xl overflow-hidden"
-            style={{ backgroundColor: color.light }}
-          >
-            {payeeStats.map((stat, index) => (
-              <div
-                key={index}
-                className={`
-                  flex justify-between items-center px-4 py-3
-                  ${index < payeeStats.length - 1 ? 'border-b border-black/5 dark:border-white/5' : ''}
-                `}
-              >
-                <span className="text-hig-body text-dssLabel dark:text-white truncate pr-4 max-w-[180px]">
-                  {stat.name}
-                </span>
-                <span className="text-hig-body font-semibold text-dssLabel dark:text-white tabular-nums flex-shrink-0">
-                  {formatCurrency(stat.total)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   );
 };
-
-// Export colors for use in PieChart
-export const CATEGORY_CHART_COLORS = CATEGORY_COLORS.map(c => c.bg);
+export const CATEGORY_CHART_COLORS = COLORS.map(c => c.ic);

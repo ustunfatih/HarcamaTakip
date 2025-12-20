@@ -4,84 +4,51 @@ import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
 import { CATEGORY_CHART_COLORS } from './CategoryCard';
 
-interface PieChartSectionProps {
-  categories: CategorySpending[];
-}
-
-const COLORS = CATEGORY_CHART_COLORS;
-
-export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories }) => {
+export const PieChartSection: React.FC<{ categories: CategorySpending[] }> = ({ categories }) => {
   const sorted = [...categories].sort((a, b) => b.totalAmount - a.totalAmount);
-  const topCategories = sorted.slice(0, 5);
-  const otherCategories = sorted.slice(5);
-  const otherTotal = otherCategories.reduce((sum, c) => sum + c.totalAmount, 0);
-
-  const chartData = [...topCategories.map(c => ({ name: c.categoryName, value: c.totalAmount }))];
-  if (otherTotal > 0) {
-    chartData.push({ name: 'Diğer', value: otherTotal });
-  }
-
-  const renderCustomizedLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
-    if (percent < 0.05) return null;
-    const RADIAN = Math.PI / 180;
-    const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-    const x = cx + radius * Math.cos(-midAngle * RADIAN);
-    const y = cy + radius * Math.sin(-midAngle * RADIAN);
-
-    return (
-      <text
-        x={x} y={y} fill="white" textAnchor="middle" dominantBaseline="central"
-        className="text-[11px] sm:text-xs font-bold drop-shadow-md pointer-events-none font-sans"
-      >
-        %{`${(percent * 100).toFixed(0)}`}
-      </text>
-    );
-  };
+  const data = sorted.slice(0, 5).map(c => ({ name: c.categoryName, value: c.totalAmount }));
+  const otherTotal = sorted.slice(5).reduce((s, c) => s + c.totalAmount, 0);
+  if (otherTotal > 0) data.push({ name: 'DİĞER', value: otherTotal });
 
   return (
-    <div className="glass-panel rounded-[16px] p-6 shadow-glass dark:shadow-glass-dark mb-4 relative overflow-hidden">
-      {/* Decorative Blur */}
-      <div className="absolute top-0 left-0 w-24 h-24 bg-dssPrimary/10 rounded-full blur-2xl -ml-10 -mt-10 pointer-events-none"></div>
-
-      <div className="text-[13px] font-semibold text-dssSecondaryLabel uppercase tracking-wide mb-4 relative z-10">Kategori Dağılımı</div>
-
-      <div className="flex flex-col items-center relative z-10">
-        <div className="w-56 h-56 flex-shrink-0 mb-6 drop-shadow-xl">
+    <div className="fintech-card p-6">
+      <div className="flex flex-col items-center">
+        <div className="w-full h-56 -mt-6">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
-                data={chartData} cx="50%" cy="50%"
-                innerRadius={55} outerRadius={85} paddingAngle={4}
-                dataKey="value" stroke="none" cornerRadius={6}
-                label={renderCustomizedLabel} labelLine={false}
+                data={data}
+                cx="50%"
+                cy="50%"
+                innerRadius={65}
+                outerRadius={85}
+                paddingAngle={4}
+                dataKey="value"
+                stroke="none"
+                cornerRadius={8}
               >
-                {chartData.map((entry, index) => (
-                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                ))}
+                {data.map((_, i) => <Cell key={i} fill={CATEGORY_CHART_COLORS[i % CATEGORY_CHART_COLORS.length]} />)}
               </Pie>
             </PieChart>
           </ResponsiveContainer>
         </div>
 
-        <div className="w-full">
-          <ul className="space-y-0 divide-y divide-gray-200/50 dark:divide-white/10">
-            {chartData.map((entry, index) => (
-              <li key={index} className="flex justify-between items-center py-3 px-1 min-h-[44px]">
-                <div className="flex items-center min-w-0 pr-3">
-                  <span
-                    className="w-3 h-3 rounded-full mr-3 flex-shrink-0 shadow-sm ring-1 ring-black/5 dark:ring-white/10"
-                    style={{ backgroundColor: COLORS[index % COLORS.length] }}
-                  ></span>
-                  <span className="truncate font-medium text-dssLabel dark:text-white text-[15px]">{entry.name}</span>
-                </div>
-                <span className="font-semibold flex-shrink-0 text-dssLabel dark:text-white tabular-nums text-[15px]">
-                  {formatCurrency(entry.value)}
-                </span>
-              </li>
-            ))}
-          </ul>
+        <div className="w-full space-y-1 mt-2">
+          <div className="flex items-center gap-2 mb-4 text-gray-400">
+            <span className="text-[10px] font-black uppercase tracking-widest">KATEGORİ DAĞILIMI</span>
+          </div>
+          {data.map((e, i) => (
+            <div key={i} className="flex justify-between items-center py-2 px-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors group">
+              <div className="flex items-center min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full mr-3 shrink-0" style={{ backgroundColor: CATEGORY_CHART_COLORS[i % CATEGORY_CHART_COLORS.length] }}></span>
+                <span className="text-[13px] font-black text-[#191919] dark:text-white uppercase truncate">{e.name}</span>
+              </div>
+              <span className="text-[13px] font-black tabular-nums">{formatCurrency(e.value)}</span>
+            </div>
+          ))}
         </div>
       </div>
     </div>
   );
 };
+export default PieChartSection;

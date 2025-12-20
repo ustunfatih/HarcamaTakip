@@ -9,131 +9,98 @@ interface AnimatedCounterProps {
   suffix?: string;
   className?: string;
   delay?: number;
+  smallDecimals?: boolean;
 }
 
-const formatCurrency = (value: number): string => {
-  return new Intl.NumberFormat('tr-TR', {
-    style: 'currency',
-    currency: 'TRY',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value);
+const formatParts = (value: number, type: 'currency' | 'integer' | 'decimal' | 'percentage') => {
+  const options: Intl.NumberFormatOptions = {
+    minimumFractionDigits: type === 'integer' ? 0 : 2,
+    maximumFractionDigits: type === 'integer' ? 0 : 2,
+  };
+
+  if (type === 'currency') {
+    options.style = 'currency';
+    options.currency = 'TRY';
+  }
+
+  const formatter = new Intl.NumberFormat('tr-TR', options);
+  const parts = formatter.formatToParts(value);
+
+  let integerPart = "";
+  let decimalPart = "";
+  let symbolPart = "";
+
+  parts.forEach(part => {
+    if (part.type === 'integer' || part.type === 'group' || part.type === 'literal') {
+      if (part.value === "₺") symbolPart = part.value;
+      else integerPart += part.value;
+    } else if (part.type === 'fraction' || part.type === 'decimal') {
+      decimalPart += part.value;
+    } else if (part.type === 'currency') {
+      symbolPart = part.value;
+    }
+  });
+
+  return { integerPart, decimalPart, symbolPart };
 };
 
 export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
-  value,
-  duration = 1500,
-  format = 'integer',
-  decimals = 0,
-  prefix = '',
-  suffix = '',
-  className = '',
-  delay = 0,
+  value, duration = 1200, format = 'integer', decimals = 2, prefix = '', suffix = '', className = '', delay = 0, smallDecimals = true
 }) => {
   const [displayValue, setDisplayValue] = useState(0);
   const [hasAnimated, setHasAnimated] = useState(false);
   const elementRef = useRef<HTMLSpanElement>(null);
   const animationRef = useRef<number>();
 
-  const easeOutExpo = (t: number): number => {
-    return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
-  };
+  const easeOutExpo = (t: number): number => t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
 
   const startAnimation = (fromValue: number, toValue: number) => {
     const startTime = performance.now();
-
     const animate = (currentTime: number) => {
       const elapsed = currentTime - startTime;
       const progress = Math.min(elapsed / duration, 1);
       const easedProgress = easeOutExpo(progress);
       const currentValue = fromValue + (toValue - fromValue) * easedProgress;
-
       setDisplayValue(currentValue);
-
-      if (progress < 1) {
-        animationRef.current = requestAnimationFrame(animate);
-      } else {
-        setDisplayValue(toValue);
-        setHasAnimated(true);
-      }
+      if (progress < 1) animationRef.current = requestAnimationFrame(animate);
+      else { setDisplayValue(toValue); setHasAnimated(true); }
     };
-
     animationRef.current = requestAnimationFrame(animate);
   };
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && !hasAnimated && value > 0) {
-            setTimeout(() => {
-              startAnimation(0, value);
-            }, delay);
-          }
-        });
-      },
-      { threshold: 0.1, rootMargin: '50px' }
-    );
-
-    if (elementRef.current) {
-      observer.observe(elementRef.current);
-    }
-
-    // Fallback: if value is set but displayValue is still 0 after delay, show value
-    const fallbackTimer = setTimeout(() => {
-      if (displayValue === 0 && value > 0 && !hasAnimated) {
-        setDisplayValue(value);
-        setHasAnimated(true);
-      }
-    }, 500 + delay);
-
-    return () => {
-      observer.disconnect();
-      clearTimeout(fallbackTimer);
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
-    };
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting && !hasAnimated && value !== 0) {
+          setTimeout(() => startAnimation(0, value), delay);
+        }
+      });
+    }, { threshold: 0.1 });
+    if (elementRef.current) observer.observe(elementRef.current);
+    return () => observer.disconnect();
   }, [value, delay]);
 
-  // Update animation when value changes after initial animation
   useEffect(() => {
     if (hasAnimated && value !== displayValue) {
-      const difference = Math.abs(value - displayValue);
-      if (difference > 1) {
-        startAnimation(displayValue, value);
-      } else {
-        setDisplayValue(value);
-      }
+      if (Math.abs(value - displayValue) > 0.01) startAnimation(displayValue, value);
+      else setDisplayValue(value);
     }
   }, [value, hasAnimated]);
 
-  const getFormattedValue = (): string => {
-    let formatted: string;
-
-    switch (format) {
-      case 'currency':
-        formatted = formatCurrency(displayValue);
-        break;
-      case 'percentage':
-        formatted = `${displayValue.toFixed(decimals)}%`;
-        break;
-      case 'decimal':
-        formatted = displayValue.toFixed(decimals);
-        break;
-      case 'integer':
-      default:
-        formatted = Math.round(displayValue).toLocaleString('tr-TR');
-    }
-
-    return `${prefix}${formatted}${suffix}`;
-  };
+  const { integerPart, decimalPart, symbolPart } = formatParts(displayValue, format);
 
   return (
-    <span ref={elementRef} className={className}>
-      {getFormattedValue()}
+    <span ref={elementRef} className={`${className} tabular-nums`}>
+      {prefix}
+      {symbolPart && <span className="mr-1 opacity-70 font-medium">{symbolPart}</span>}
+      <span>{integerPart}</span>
+      {decimalPart && (
+        <span className={smallDecimals ? 'text-[0.6em] ml-0.5 opacity-70 font-bold' : ''}>
+          {decimalPart}
+        </span>
+      )}
+      {suffix}
     </span>
   );
 };
-
 export default AnimatedCounter;

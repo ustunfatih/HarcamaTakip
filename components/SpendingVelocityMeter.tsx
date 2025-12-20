@@ -3,177 +3,35 @@ import { TrendingUp, TrendingDown, Minus, Zap } from 'lucide-react';
 import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
 
-interface SpendingVelocityMeterProps {
-  reportData: ReportData;
-  monthlyBudget?: number;
-}
-
-export const SpendingVelocityMeter: React.FC<SpendingVelocityMeterProps> = ({
-  reportData,
-  monthlyBudget = 50000,
-}) => {
+export const SpendingVelocityMeter: React.FC<{ reportData: ReportData; monthlyBudget?: number }> = ({ reportData, monthlyBudget = 50000 }) => {
   const { totalSpent, startDate, endDate } = reportData;
-
-  const velocityData = useMemo(() => {
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const today = new Date();
-
-    // Calculate days in period
-    const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-    const daysPassed = Math.max(1, Math.ceil((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-    const daysRemaining = Math.max(0, totalDays - daysPassed);
-
-    // Calculate velocities
-    const idealDailyRate = monthlyBudget / totalDays;
-    const actualDailyRate = totalSpent / daysPassed;
-    const velocityRatio = actualDailyRate / idealDailyRate;
-
-    // Projected spending
-    const projectedTotal = actualDailyRate * totalDays;
-    const projectedOverUnder = projectedTotal - monthlyBudget;
-
-    // Status determination
-    let status: 'under' | 'on_track' | 'over' | 'danger';
-    if (velocityRatio < 0.85) status = 'under';
-    else if (velocityRatio <= 1.15) status = 'on_track';
-    else if (velocityRatio <= 1.5) status = 'over';
-    else status = 'danger';
-
-    return {
-      idealDailyRate,
-      actualDailyRate,
-      velocityRatio,
-      projectedTotal,
-      projectedOverUnder,
-      daysPassed,
-      daysRemaining,
-      totalDays,
-      status,
-    };
+  const d = useMemo(() => {
+    const s = new Date(startDate); const e = new Date(endDate); const t = new Date();
+    const tD = Math.ceil((e.getTime() - s.getTime()) / 864e5) + 1;
+    const dP = Math.max(1, Math.ceil((t.getTime() - s.getTime()) / 864e5));
+    const iR = monthlyBudget / tD; const aR = totalSpent / dP; const r = aR / iR;
+    let st: 'under' | 'on' | 'over' | 'danger' = 'under';
+    if (r > 1.5) st = 'danger'; else if (r > 1.15) st = 'over'; else if (r > 0.85) st = 'on';
+    return { aR, iR, r, pT: aR * tD, st, dP, tD };
   }, [reportData, monthlyBudget]);
 
-  const getStatusConfig = () => {
-    const configs = {
-      under: {
-        color: 'text-ios-green',
-        bg: 'bg-ios-green/10',
-        icon: TrendingDown,
-        label: 'Bütçe Altında',
-        description: 'Hedefin altında harcıyorsunuz',
-      },
-      on_track: {
-        color: 'text-ios-blue',
-        bg: 'bg-ios-blue/10',
-        icon: Minus,
-        label: 'Hedefe Uygun',
-        description: 'Harcama hızınız ideal',
-      },
-      over: {
-        color: 'text-ios-orange',
-        bg: 'bg-ios-orange/10',
-        icon: TrendingUp,
-        label: 'Dikkat',
-        description: 'Bütçeyi aşma riski var',
-      },
-      danger: {
-        color: 'text-ios-red',
-        bg: 'bg-ios-red/10',
-        icon: Zap,
-        label: 'Tehlike',
-        description: 'Harcama hızı çok yüksek',
-      },
-    };
-    return configs[velocityData.status];
-  };
-
-  const config = getStatusConfig();
-  const StatusIcon = config.icon;
-
-  // Calculate meter position (0-100)
-  const meterPosition = Math.min(Math.max((velocityData.velocityRatio - 0.5) * 100, 0), 100);
+  const cfg: any = { under: { c: 'text-green-500', b: 'bg-green-500/10', i: TrendingDown, l: 'Düşük' }, on: { c: 'text-blue-500', b: 'bg-blue-500/10', i: Minus, l: 'Normal' }, over: { c: 'text-orange-500', b: 'bg-orange-500/10', i: TrendingUp, l: 'Hızlı' }, danger: { c: 'text-red-500', b: 'bg-red-500/10', i: Zap, l: 'Tehlike' } }[d.st];
 
   return (
-    <div className="bg-white/80 dark:bg-[#1C1C1E]/80 backdrop-blur-xl border border-black/5 dark:border-white/10 rounded-2xl p-5">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <span className="text-[12px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase tracking-wider">
-          Harcama Hızı
-        </span>
-        <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full ${config.bg}`}>
-          <StatusIcon className={`w-3 h-3 ${config.color}`} />
-          <span className={`text-[11px] font-bold ${config.color}`}>{config.label}</span>
+    <div className="liquid-glass p-5">
+      <div className="flex justify-between mb-4"><span className="text-[10px] uppercase font-bold text-gray-500">Harcama Hızı</span><div className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${cfg.b} ${cfg.c} text-[10px] font-bold`}><cfg.i size={12} />{cfg.l}</div></div>
+      <div className="h-1.5 bg-gray-100 dark:bg-zinc-800 rounded-full relative mb-6"><div className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-blue-500 shadow-lg transition-all`} style={{ left: `${Math.min(Math.max((d.r - 0.5) * 100, 0), 100)}%` }} /></div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="p-3 bg-gray-50 dark:bg-zinc-800 rounded-xl">
+          <div className="text-[10px] uppercase font-bold text-gray-500">Günlük</div><div className="font-bold">{formatCurrency(d.aR)}</div>
+          <div className="text-[10px] text-gray-400">İdeal: {formatCurrency(d.iR)}</div>
         </div>
-      </div>
-
-      {/* Velocity Meter */}
-      <div className="relative h-8 mb-4">
-        {/* Track */}
-        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2 rounded-full bg-gradient-to-r from-ios-green via-ios-orange to-ios-red opacity-30" />
-
-        {/* Indicator */}
-        <div
-          className="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-[#1D1D1F] dark:bg-white shadow-lg transition-all duration-500"
-          style={{ left: `calc(${meterPosition}% - 8px)` }}
-        />
-
-        {/* Labels */}
-        <div className="absolute inset-x-0 bottom-0 flex justify-between text-[10px] text-[#8E8E93]">
-          <span>Yavaş</span>
-          <span>Normal</span>
-          <span>Hızlı</span>
-        </div>
-      </div>
-
-      {/* Stats Grid */}
-      <div className="grid grid-cols-2 gap-3 mt-4">
-        <div className="p-3 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl">
-          <div className="text-[11px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase mb-1">
-            Günlük Hız
-          </div>
-          <div className="text-[17px] font-bold text-[#1D1D1F] dark:text-white">
-            {formatCurrency(velocityData.actualDailyRate)}
-          </div>
-          <div className="text-[11px] text-[#8E8E93]">
-            İdeal: {formatCurrency(velocityData.idealDailyRate)}
-          </div>
-        </div>
-
-        <div className="p-3 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-xl">
-          <div className="text-[11px] font-semibold text-[#6E6E73] dark:text-[#8E8E93] uppercase mb-1">
-            Tahmini Toplam
-          </div>
-          <div className={`text-[17px] font-bold ${
-            velocityData.projectedOverUnder > 0 ? 'text-ios-red' : 'text-ios-green'
-          }`}>
-            {formatCurrency(velocityData.projectedTotal)}
-          </div>
-          <div className="text-[11px] text-[#8E8E93]">
-            {velocityData.projectedOverUnder > 0 ? '+' : ''}
-            {formatCurrency(velocityData.projectedOverUnder)} fark
-          </div>
-        </div>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="mt-4 pt-4 border-t border-black/5 dark:border-white/10">
-        <div className="flex justify-between text-[11px] mb-2">
-          <span className="text-[#6E6E73] dark:text-[#8E8E93]">
-            Dönem İlerlemesi
-          </span>
-          <span className="font-semibold text-[#1D1D1F] dark:text-white">
-            {velocityData.daysPassed} / {velocityData.totalDays} gün
-          </span>
-        </div>
-        <div className="h-2 bg-[#F5F5F7] dark:bg-[#2C2C2E] rounded-full overflow-hidden">
-          <div
-            className="h-full bg-ios-blue rounded-full transition-all duration-500"
-            style={{ width: `${(velocityData.daysPassed / velocityData.totalDays) * 100}%` }}
-          />
+        <div className="p-3 bg-gray-50 dark:bg-zinc-800 rounded-xl">
+          <div className="text-[10px] uppercase font-bold text-gray-500">Tahmini</div><div className={`font-bold ${d.pT > monthlyBudget ? 'text-red-500' : 'text-green-500'}`}>{formatCurrency(d.pT)}</div>
+          <div className="text-[10px] text-gray-400">{d.pT > monthlyBudget ? '+' : ''}{formatCurrency(d.pT - monthlyBudget)} fark</div>
         </div>
       </div>
     </div>
   );
 };
-
 export default SpendingVelocityMeter;
