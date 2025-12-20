@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
 type FormatType = 'integer' | 'currency' | 'percentage' | 'decimal';
 
-const formatParts = (value: number, format: FormatType) => {
+const formatNumber = (value: number, format: FormatType) => {
   const absValue = Math.abs(value);
   const sign = value < 0 ? '-' : '';
 
@@ -12,22 +12,17 @@ const formatParts = (value: number, format: FormatType) => {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       }).format(absValue);
-      const [int, dec] = formatted.split(',');
-      return { integerPart: sign + int, decimalPart: dec ? `,${dec}` : '', symbolPart: '₺' };
+      return { formatted: sign + formatted, symbol: '₺' };
     }
     case 'percentage': {
-      const formatted = absValue.toFixed(1);
-      const [int, dec] = formatted.split('.');
-      return { integerPart: sign + int, decimalPart: dec ? `,${dec}` : '', symbolPart: '' };
+      return { formatted: sign + absValue.toFixed(1).replace('.', ','), symbol: '' };
     }
     case 'decimal': {
-      const formatted = absValue.toFixed(2);
-      const [int, dec] = formatted.split('.');
-      return { integerPart: sign + int, decimalPart: dec ? `,${dec}` : '', symbolPart: '' };
+      return { formatted: sign + absValue.toFixed(2).replace('.', ','), symbol: '' };
     }
     default: {
       const formatted = new Intl.NumberFormat('tr-TR').format(Math.round(absValue));
-      return { integerPart: sign + formatted, decimalPart: '', symbolPart: '' };
+      return { formatted: sign + formatted, symbol: '' };
     }
   }
 };
@@ -36,7 +31,6 @@ interface AnimatedCounterProps {
   value: number;
   duration?: number;
   format?: FormatType;
-  decimals?: number;
   prefix?: string;
   suffix?: string;
   className?: string;
@@ -45,90 +39,88 @@ interface AnimatedCounterProps {
 }
 
 export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
-  value, duration = 800, format = 'integer', decimals = 2, prefix = '', suffix = '', className = '', delay = 0, smallDecimals = true
+  value, duration = 800, format = 'integer', prefix = '', suffix = '', className = '', delay = 0, smallDecimals = true
 }) => {
-  const [displayValue, setDisplayValue] = useState(0);
-  const [hasStarted, setHasStarted] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const [hasAnimated, setHasAnimated] = useState(false);
   const elementRef = useRef<HTMLSpanElement>(null);
-  const animationRef = useRef<number>();
-  const startTimeRef = useRef<number>(0);
-  const fromValueRef = useRef<number>(0);
-  const toValueRef = useRef<number>(0);
 
-  // Smoother easing function - cubic bezier approximation
-  const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
-
-  const animate = useCallback((currentTime: number) => {
-    if (startTimeRef.current === 0) startTimeRef.current = currentTime;
-
-    const elapsed = currentTime - startTimeRef.current;
-    const progress = Math.min(elapsed / duration, 1);
-    const easedProgress = easeOutCubic(progress);
-
-    const current = fromValueRef.current + (toValueRef.current - fromValueRef.current) * easedProgress;
-    setDisplayValue(current);
-
-    if (progress < 1) {
-      animationRef.current = requestAnimationFrame(animate);
-    } else {
-      setDisplayValue(toValueRef.current);
-    }
-  }, [duration]);
-
-  const startAnimation = useCallback((from: number, to: number) => {
-    if (animationRef.current) cancelAnimationFrame(animationRef.current);
-    startTimeRef.current = 0;
-    fromValueRef.current = from;
-    toValueRef.current = to;
-    animationRef.current = requestAnimationFrame(animate);
-  }, [animate]);
-
-  // Initial animation on visibility
+  // Observe visibility
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting && !hasStarted && value !== 0) {
-          setHasStarted(true);
-          setTimeout(() => startAnimation(0, value), delay);
+        if (entry.isIntersecting && !hasAnimated && value !== 0) {
+          setTimeout(() => {
+            setIsVisible(true);
+            setHasAnimated(true);
+          }, delay);
         }
       });
     }, { threshold: 0.1 });
 
     if (elementRef.current) observer.observe(elementRef.current);
-    return () => {
-      observer.disconnect();
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
-    };
-  }, [value, delay, hasStarted, startAnimation]);
+    return () => observer.disconnect();
+  }, [value, delay, hasAnimated]);
 
-  // Animate when value changes after initial animation
+  // Re-animate when value changes significantly
   useEffect(() => {
-    if (hasStarted && Math.abs(value - displayValue) > 0.5) {
-      startAnimation(displayValue, value);
+    if (hasAnimated) {
+      setIsVisible(true);
     }
-  }, [value, hasStarted, displayValue, startAnimation]);
+  }, [value, hasAnimated]);
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (animationRef.current) cancelAnimationFrame(animationRef.current);
-    };
-  }, []);
+  const { formatted, symbol } = formatNumber(value, format);
 
-  const { integerPart, decimalPart, symbolPart } = isNaN(displayValue)
-    ? { integerPart: '---', decimalPart: '', symbolPart: '' }
-    : formatParts(displayValue, format);
+  // Split into integer and decimal parts for styling
+  const parts = formatted.split(',');
+  const integerPart = parts[0] || '0';
+  const decimalPart = parts[1] ? `,${parts[1]}` : '';
+
+  // CSS custom properties for animation
+  const animationStyle = {
+    '--counter-duration': `${duration}ms`,
+    '--counter-delay': `${delay}ms`,
+  } as React.CSSProperties;
 
   return (
-    <span ref={elementRef} className={`${className} tabular-nums flex items-baseline gap-0.5 inline-flex`}>
+    <span
+      ref={elementRef}
+      className={`${className} tabular-nums inline-flex items-baseline gap-0.5`}
+      style={animationStyle}
+    >
       {prefix && <span className="mr-0.5 opacity-70 font-bold shrink-0">{prefix}</span>}
-      {symbolPart && <span className="mr-0.5 opacity-70 font-bold shrink-0">{symbolPart}</span>}
-      <span className="shrink-0">{integerPart}</span>
+      {symbol && <span className="mr-0.5 opacity-70 font-bold shrink-0">{symbol}</span>}
+
+      {/* Animated container */}
+      <span
+        className={`shrink-0 transition-all ease-out ${isVisible
+            ? 'opacity-100 transform translate-y-0 blur-0'
+            : 'opacity-0 transform translate-y-4 blur-sm'
+          }`}
+        style={{
+          transitionDuration: `${duration}ms`,
+          transitionDelay: `${delay}ms`,
+        }}
+      >
+        {integerPart}
+      </span>
+
       {decimalPart && (
-        <span className={smallDecimals ? 'text-[0.55em] leading-none opacity-60 font-black' : ''}>
+        <span
+          className={`transition-all ease-out ${smallDecimals ? 'text-[0.55em] leading-none opacity-60 font-black' : ''
+            } ${isVisible
+              ? 'opacity-60 transform translate-y-0'
+              : 'opacity-0 transform translate-y-2'
+            }`}
+          style={{
+            transitionDuration: `${duration}ms`,
+            transitionDelay: `${delay + 100}ms`,
+          }}
+        >
           {decimalPart}
         </span>
       )}
+
       {suffix && <span className="ml-0.5 opacity-70 font-bold shrink-0">{suffix}</span>}
     </span>
   );
