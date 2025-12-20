@@ -15,7 +15,12 @@ const COLORS = [
   '#8E8E93'  // Neutral Gray
 ];
 
-export const PieChartSection: React.FC<{ categories: CategorySpending[] }> = ({ categories }) => {
+interface PieChartSectionProps {
+  categories: CategorySpending[];
+  onCategoryClick?: (categoryName: string, categoryId: string) => void;
+}
+
+export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories, onCategoryClick }) => {
   const total = categories?.reduce((s, c) => s + c.totalAmount, 0) || 0;
   const sorted = [...(categories || [])].sort((a, b) => b.totalAmount - a.totalAmount);
 
@@ -23,7 +28,8 @@ export const PieChartSection: React.FC<{ categories: CategorySpending[] }> = ({ 
   const chartData = total > 0 ? sorted.slice(0, 5).map(c => ({
     name: c.categoryName,
     value: c.totalAmount,
-    percentage: ((c.totalAmount / total) * 100).toFixed(1)
+    percentage: ((c.totalAmount / total) * 100).toFixed(1),
+    categoryId: c.categoryId
   })) : [];
 
   const otherTotal = total > 0 ? sorted.slice(5).reduce((s, c) => s + c.totalAmount, 0) : 0;
@@ -31,9 +37,16 @@ export const PieChartSection: React.FC<{ categories: CategorySpending[] }> = ({ 
     chartData.push({
       name: 'DİĞER',
       value: otherTotal,
-      percentage: ((otherTotal / total) * 100).toFixed(1)
+      percentage: ((otherTotal / total) * 100).toFixed(1),
+      categoryId: 'other'
     });
   }
+
+  const handleCategoryClick = (categoryName: string, categoryId: string) => {
+    if (onCategoryClick) {
+      onCategoryClick(categoryName, categoryId);
+    }
+  };
 
   return (
     <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5 shadow-sm">
@@ -58,6 +71,8 @@ export const PieChartSection: React.FC<{ categories: CategorySpending[] }> = ({ 
                 cornerRadius={10}
                 startAngle={90}
                 endAngle={450}
+                onClick={(data) => handleCategoryClick(data.name, data.categoryId)}
+                style={{ cursor: onCategoryClick ? 'pointer' : 'default' }}
               >
                 {chartData.map((_, i) => (
                   <Cell
@@ -79,10 +94,14 @@ export const PieChartSection: React.FC<{ categories: CategorySpending[] }> = ({ 
           </div>
         </div>
 
-        {/* Legend List (Matches Uploaded Image Style) */}
+        {/* Legend List (Clickable) */}
         <div className="w-full space-y-2 mt-2">
           {chartData.map((e, i) => (
-            <div key={i} className="flex justify-between items-center py-2.5 px-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all group">
+            <div
+              key={i}
+              onClick={() => handleCategoryClick(e.name, e.categoryId)}
+              className={`flex justify-between items-center py-2.5 px-3 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-all group ${onCategoryClick ? 'cursor-pointer active:scale-[0.98]' : ''}`}
+            >
               <div className="flex items-center min-w-0 flex-1">
                 <div
                   className="w-3 h-3 rounded-full mr-4 shrink-0 transition-transform group-hover:scale-125"
