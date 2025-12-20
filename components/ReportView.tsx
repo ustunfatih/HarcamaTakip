@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart } from 'lucide-react';
+import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection } from './PieChartSection';
@@ -40,11 +40,11 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     if (isLoading || !reportData) return <div className="min-h-screen flex flex-col items-center pb-32"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" /><SkeletonReport /></div>;
 
     const dateOptions = [
-        { id: 'thisMonth', label: 'BU AY' },
-        { id: 'prevMonth', label: 'GEÇEN AY' },
-        { id: 'thisYear', label: 'BU YIL' },
-        { id: 'lastYear', label: 'SON 1 YIL' },
-        { id: 'custom', label: 'ÖZEL' }
+        { id: 'thisMonth', label: 'Bu Ay' },
+        { id: 'prevMonth', label: 'Geçen Ay' },
+        { id: 'thisYear', label: 'Bu Yıl' },
+        { id: 'lastYear', label: 'Son 1 Yıl' },
+        { id: 'custom', label: 'Özel' }
     ];
 
     const compactDateLabels: Record<string, string> = {
@@ -56,58 +56,38 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     };
 
     return (
-        <div className="min-h-screen pb-32 bg-[#F5F5F7] dark:bg-black">
-            {/* Header Layer (Floating above content - Liquid Glass) */}
+        <div className="min-h-screen pb-44 bg-[#F5F5F7] dark:bg-black transition-colors duration-500">
+            {/* Header Layer (Minimal Navigation) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring px-4 
+                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-out px-4 
                 ${isScrolled
-                        ? 'bg-white/80 dark:bg-black/80 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm pt-safe pb-3'
+                        ? 'bg-white/70 dark:bg-black/70 backdrop-blur-2xl border-b border-black/5 dark:border-white/5 shadow-sm pt-safe pb-2'
                         : 'pt-safe'}`}
             >
                 <div className="max-w-xl mx-auto">
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-14">
                         {!isSharedView ? (
-                            <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
+                            <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
 
-                        <div className={`flex-1 flex flex-col items-center transition-all duration-300 ${isScrolled ? 'translate-y-0 opacity-100' : 'opacity-0 translate-y-2'}`}>
+                        <div className={`flex-1 flex flex-col items-center transition-all duration-500 ease-out ${isScrolled ? 'translate-y-0 opacity-100' : 'opacity-0 translate-y-2'}`}>
                             <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-0.5">TOPLAM</span>
                             <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white">
                                 <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                             </div>
                         </div>
 
-                        <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all">
+                        <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95">
                             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                         </HapticButton>
                     </div>
-
-                    {/* Compact Selectors Row (Visible when scrolled) */}
-                    {isScrolled && !isSharedView && (
-                        <div className="flex items-center justify-between mt-2 animate-spring-in">
-                            <div className="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1.5">
-                                {FLAGS.map(f => (
-                                    <button key={f.value} onClick={() => handleFlagChange(f.value)} className={`w-8 h-8 flex items-center justify-center rounded-full text-lg transition-all active:scale-90 ${selectedFlag === f.value ? 'bg-blue-600 shadow-md shadow-blue-500/20' : 'opacity-30 grayscale'}`}>
-                                        {f.icon}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1">
-                                {dateOptions.map(opt => (
-                                    <button key={opt.id} onClick={() => handleDatePreset(opt.id)} className={`px-3 py-1.5 h-8 flex items-center justify-center rounded-full text-[10px] font-black transition-all active:scale-95 ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}`}>
-                                        {compactDateLabels[opt.id]}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )}
                 </div>
             </header>
 
             <main className="max-w-xl mx-auto px-4 pt-20 space-y-6">
                 {/* Hero Section */}
-                <div className={`pt-10 transition-all duration-300 ${isScrolled ? 'opacity-0 h-0 p-0 overflow-hidden' : 'pb-2 opacity-100'}`}>
+                <div className={`pt-10 transition-all duration-500 ease-out ${isScrolled ? 'opacity-0 h-0 p-0 overflow-hidden' : 'pb-2 opacity-100'}`}>
                     <div className="flex flex-col items-center">
                         <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">TOPLAM HARCAMA</span>
                         <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
@@ -118,50 +98,23 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                 {!isSharedView && (activeTab === 'ana') && (
                     <div className="space-y-4">
-                        <div className={`flex justify-center gap-5 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'p-1 mb-2'}`}>
-                            {FLAGS.map((f) => (
-                                <button key={f.value} onClick={() => handleFlagChange(f.value)} className="flex flex-col items-center gap-2 group outline-none">
-                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-300 active:scale-90 ${selectedFlag === f.value ? 'bg-blue-600 shadow-xl shadow-blue-500/40 scale-110 border-2 border-white dark:border-black' : 'bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5 opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0'}`}>{f.icon}</div>
-                                    <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>{f.label}</span>
-                                </button>
-                            ))}
-                        </div>
-                        <div className={`transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'mb-4'}`}>
-                            <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} />
-                        </div>
-                        {showCustomDateInput && !isScrolled && (
-                            <div className="fintech-card p-6 space-y-4 bg-white dark:bg-zinc-900 animate-spring-in">
-                                <div className="flex items-center gap-2 text-gray-400 font-black text-[10px] uppercase tracking-widest mb-2"><Calendar size={14} /> <span>ÖZEL TARİH ARALIĞI</span></div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="space-y-1"><label className="text-[9px] font-black text-gray-400 uppercase tracking-tighter ml-1">BAŞLANGIÇ</label><input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="w-full bg-black/5 dark:bg-white/5 border-none rounded-xl h-12 px-4 font-bold text-sm focus:ring-2 focus:ring-blue-500/20 transition-all outline-none" /></div>
-                                    <div className="space-y-1"><label className="text-[9px] font-black text-gray-400 uppercase tracking-tighter ml-1">BİTİŞ</label><input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="w-full bg-black/5 dark:bg-white/5 border-none rounded-xl h-12 px-4 font-bold text-sm focus:ring-2 focus:ring-blue-500/20 transition-all outline-none" /></div>
-                                </div>
-                                <HapticButton onClick={onGenerateReport} className="w-full h-12 bg-[#191919] dark:bg-white text-white dark:text-[#191919] rounded-xl font-black text-xs uppercase tracking-widest flex gap-2 items-center justify-center mt-2 group">RAPORU GÜNCELLE <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" /></HapticButton>
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {activeTab === 'ana' && (
-                    <div className={`space-y-10 animate-spring-in transition-all duration-300 ${isScrolled ? 'pt-24' : ''}`}>
-                        <section>
-                            <div className="flex justify-between items-end px-1 mb-5">
-                                <h2 className="text-[22px] font-black text-[#191919] dark:text-white tracking-tight uppercase">ÖZET</h2>
+                        {/* Date Range Info */}
+                        <section className="pt-4 space-y-6 animate-fade-in">
+                            <div className="text-center">
                                 <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
                             </div>
 
                             <div className="space-y-8">
-                                {/* 1. Quick Stats (Moved to Top) */}
+                                {/* 1. Quick Stats */}
                                 <QuickStatsCards reportData={reportData} />
 
                                 {/* 2. Weekly Distribution */}
                                 <DayOfWeekChart reportData={reportData} />
 
-                                {/* 3. Redesigned Pie Chart (Donut) */}
-
+                                {/* 3. Pie Chart */}
                                 <PieChartSection categories={reportData.categories} />
 
-                                {/* 5. Categories (More Compact) */}
+                                {/* 4. Categories */}
                                 <section className="space-y-4">
                                     <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
                                         <LayoutGrid size={14} />
@@ -176,25 +129,70 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     </div>
                 )}
 
-                {activeTab === 'gelecek' && !isSharedView && <div className={isScrolled ? 'pt-24' : ''}><GelecekTab token={token} budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} /></div>}
-                {activeTab === 'deneysel' && !isSharedView && <div className={isScrolled ? 'pt-24' : ''}><DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} /></div>}
+                {activeTab === 'gelecek' && !isSharedView && <div className={`transition-all duration-500 ${isScrolled ? 'pt-8' : ''}`}><GelecekTab token={token} budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} /></div>}
+                {activeTab === 'deneysel' && !isSharedView && <div className={`transition-all duration-500 ${isScrolled ? 'pt-8' : ''}`}><DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} /></div>}
             </main>
 
+            {/* Fixed Bottom Control Area with Liquid Glass */}
             {!isSharedView && (
-                <div className="fixed bottom-6 left-0 right-0 z-50 px-6">
-                    <nav className="max-w-[340px] mx-auto bg-white/95 dark:bg-[#1C1C1E]/95 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl border border-black/10 dark:border-white/10">
-                        {[
-                            { id: 'ana', i: PieChart, l: 'Özet' },
-                            { id: 'gelecek', i: Clock, l: 'Gelecek' },
-                            { id: 'deneysel', i: Beaker, l: 'Analiz' }
-                        ].map(t => (
-                            <button key={t.id} onClick={() => { setActiveTab(t.id as any); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className={`flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-300 ${activeTab === t.id ? 'bg-blue-500/10 dark:bg-white/10 text-blue-500 scale-105 shadow-inner' : 'text-gray-400 dark:text-gray-500'}`}><t.i size={20} /><span className="text-[10px] font-black mt-1 uppercase tracking-widest leading-none">{t.l}</span></button>
-                        ))}
-                    </nav>
+                <div className="fixed bottom-0 left-0 right-0 z-50 pb-safe">
+                    {/* Gradient fade for smooth transition */}
+                    <div className="h-12 bg-gradient-to-t from-[#F5F5F7] dark:from-black to-transparent pointer-events-none" />
+
+                    {/* Selector Controls Row */}
+                    <div className="bg-[#F5F5F7]/80 dark:bg-black/80 backdrop-blur-xl px-4 pb-2">
+                        <div className="max-w-[380px] mx-auto flex items-center justify-between gap-3">
+                            {/* Person Selector */}
+                            <div className="flex items-center p-1 bg-white/60 dark:bg-zinc-800/60 backdrop-blur-lg rounded-full border border-black/5 dark:border-white/10 shadow-sm gap-1">
+                                {FLAGS.map(f => (
+                                    <button
+                                        key={f.value}
+                                        onClick={() => handleFlagChange(f.value)}
+                                        className={`w-9 h-9 flex items-center justify-center rounded-full text-lg transition-all duration-300 active:scale-90 ${selectedFlag === f.value ? 'bg-blue-500 shadow-lg shadow-blue-500/30 scale-110' : 'opacity-40 grayscale hover:opacity-60'}`}
+                                    >
+                                        {f.icon}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Date Selector */}
+                            <div className="flex items-center p-1 bg-white/60 dark:bg-zinc-800/60 backdrop-blur-lg rounded-full border border-black/5 dark:border-white/10 shadow-sm gap-0.5">
+                                {dateOptions.map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        onClick={() => handleDatePreset(opt.id)}
+                                        className={`px-2.5 py-1.5 h-9 flex items-center justify-center rounded-full text-[10px] font-black uppercase transition-all duration-300 active:scale-95 ${selectedDatePreset === opt.id ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'}`}
+                                    >
+                                        {compactDateLabels[opt.id]}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Tab Bar - Liquid Glass Effect */}
+                    <div className="px-6 pb-4 pt-2 bg-[#F5F5F7]/80 dark:bg-black/80 backdrop-blur-xl">
+                        <nav className="max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10">
+                            {[
+                                { id: 'ana', i: PieChart, l: 'Özet' },
+                                { id: 'gelecek', i: Clock, l: 'Gelecek' },
+                                { id: 'deneysel', i: Beaker, l: 'Analiz' }
+                            ].map(t => (
+                                <button
+                                    key={t.id}
+                                    onClick={() => { setActiveTab(t.id as any); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                                    className={`flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-300 ${activeTab === t.id ? 'bg-white/80 dark:bg-white/15 text-blue-500 scale-105 shadow-lg' : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400'}`}
+                                >
+                                    <t.i size={20} className="transition-transform duration-300" />
+                                    <span className="text-[10px] font-black mt-1 uppercase tracking-widest leading-none">{t.l}</span>
+                                </button>
+                            ))}
+                        </nav>
+                    </div>
                 </div>
             )}
-
         </div>
     );
 };
+
 export default ReportView;
