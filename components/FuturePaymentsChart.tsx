@@ -40,14 +40,32 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
 
   if (!monthlyData.length) return <div className="p-12 text-center bg-white dark:bg-zinc-900 rounded-[24px] border border-black/5"><Calendar className="mx-auto text-gray-300 mb-2" size={32} /><p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">ÖDENECEK İŞLEM BULUNAMADI</p></div>;
 
+  /* Custom tick renderer for two-line axis labels */
+  const CustomXAxisTick = ({ x, y, payload }: any) => {
+    const parts = payload.value.split(' ');
+    const month = parts[0] || '';
+    const year = parts[1] || '';
+    return (
+      <g transform={`translate(${x},${y})`}>
+        <text x={0} y={0} dy={12} textAnchor="middle" fontSize={8} fontWeight={900} fill="#9CA3AF">
+          {month}
+        </text>
+        <text x={0} y={0} dy={22} textAnchor="middle" fontSize={7} fontWeight={700} fill="#D1D5DB">
+          {year}
+        </text>
+      </g>
+    );
+  };
+
   return (
     <div className="p-4 space-y-6">
-      <div className="h-48">
+      <div className="h-52">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={chartData} onClick={e => onMonthSelect?.(e?.activePayload?.[0]?.payload?._original)} margin={{ left: 10, right: 10, top: 10, bottom: 0 }}>
-            <XAxis dataKey="label" tick={{ fontSize: 9, fontWeight: 900, fill: '#9CA3AF' }} height={40} axisLine={false} tickLine={false} dy={10} interval={0} />
+            <XAxis dataKey="label" tick={<CustomXAxisTick />} height={50} axisLine={false} tickLine={false} interval={0} />
 
             <YAxis hide />
+
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)', radius: [12, 12, 0, 0] }} />
             <Bar
               dataKey="total"
