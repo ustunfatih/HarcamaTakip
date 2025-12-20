@@ -3,9 +3,10 @@ import { YNABService } from '../services/ynabService';
 import { FuturePaymentMonth, FutureCategoryBreakdown, ExpandedScheduledTransaction } from '../types';
 import { FuturePaymentsChart, MonthDetail } from './FuturePaymentsChart';
 import { formatCurrency } from '../utils';
-import { Loader2, Calendar, TrendingUp, AlertTriangle, RefreshCw, Clock, Wallet } from 'lucide-react';
+import { Loader2, Calendar, RefreshCw, Clock } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
 import HapticButton from './HapticButton';
+import { SegmentedControl } from './SegmentedControl';
 
 interface GelecekTabProps { token: string; budgetId: string; selectedFlag: string; accountId: string; }
 
@@ -61,48 +62,133 @@ export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selecte
     };
   }, [monthlyData, expanded]);
 
-  if (loading) return <div className="py-20 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-blue-500 mb-4" /><span className="text-xs font-black text-gray-400">YÜKLENİYOR...</span></div>;
+  const next30DaysTransactions = useMemo(() => {
+    const now = new Date();
+    const thirtyDaysLater = new Date();
+    thirtyDaysLater.setDate(now.getDate() + 30);
+
+    return expanded
+      .filter(t => {
+        const d = new Date(t.date);
+        return t.amount < 0 && d >= now && d <= thirtyDaysLater;
+      })
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+  }, [expanded]);
+
+  const next30Total = useMemo(() =>
+    next30DaysTransactions.reduce((s, t) => s + Math.abs(t.amount) / 1000, 0),
+    [next30DaysTransactions]);
+
+  if (loading) return <div className="py-20 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-blue-500 mb-4" /><span className="text-xs font-black text-gray-400 uppercase tracking-widest">YÜKLENİYOR...</span></div>;
   if (error) return <div className="p-8 text-center text-red-500 font-bold fintech-card">{error}<HapticButton onClick={fetchData} className="mt-4 px-6 py-2 bg-blue-500 text-white rounded-full mx-auto">TEKRAR DENE</HapticButton></div>;
 
   return (
-    <div className="space-y-6 animate-spring-in pb-24">
-      <div className="px-1 pt-4">
-        <h1 className="text-3xl font-black tracking-tight mb-2">Gelecek Tahmini</h1>
-        <p className="text-gray-400 font-bold text-xs uppercase tracking-widest">PLANLANAN ÖDEMELER</p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="fintech-card p-6 bg-blue-600 text-white"><div className="text-[10px] font-black uppercase opacity-60 mb-1 leading-none">TOPLAM ÖNGÖRÜ</div><AnimatedCounter value={stats.total} format="currency" className="text-2xl font-black tracking-tighter" /></div>
-        <div className="fintech-card p-6"><div className="text-[10px] font-black uppercase text-gray-400 mb-1 leading-none">AYLIK ORTALAMA</div><AnimatedCounter value={stats.avg} format="currency" className="text-2xl font-black tracking-tighter" /></div>
-      </div>
-
-      <div className="flex gap-2 p-1 bg-black/5 dark:bg-white/5 rounded-full w-fit mx-auto">
-        {[3, 6, 12].map(m => (
-          <button key={m} onClick={() => setMonthsAhead(m)} className={`px-5 py-1.5 rounded-full text-[11px] font-black transition-all ${monthsAhead === m ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400'}`}>
-            {m} AY
-          </button>
-        ))}
-      </div>
-
-      <div className="fintech-card p-6">
-        <div className="flex items-center gap-2 mb-6 text-gray-400"><Clock size={14} /> <span className="text-[10px] font-black uppercase tracking-widest">NAKİT AKIŞI PROJEKSİYONU</span></div>
-        <FuturePaymentsChart monthlyData={monthlyData} onMonthSelect={setSelected} selectedMonth={selected} />
-      </div>
-
-      {selected && <MonthDetail month={selected} categoryColorMap={COLORS.reduce((a, c, i) => ({ ...a, [i]: c }), {})} onClose={() => setSelected(null)} />}
-
-      <div className="responsive-grid">
-        <div className="fintech-card p-6 flex flex-col justify-center">
-          <div className="text-[10px] font-black uppercase text-gray-400 mb-1">EN YÜKSEK AY</div>
-          <div className="text-lg font-black">{stats.max.label}</div>
-          <div className="text-blue-600 font-black text-xs">{formatCurrency(stats.max.total)}</div>
+    <div className="space-y-10 animate-spring-in pb-24">
+      {/* Hero Header */}
+      <section className="px-1 pt-6 text-center">
+        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">ÖNÜMÜZDEKİ 30 GÜN</span>
+        <div className="text-5xl font-black tracking-tighter text-[#191919] dark:text-white mb-2">
+          <AnimatedCounter value={next30Total} format="currency" smallDecimals={true} />
         </div>
-        <div className="fintech-card p-6 flex flex-col justify-center">
-          <div className="text-[10px] font-black uppercase text-gray-400 mb-1">TEKRARLAYAN</div>
-          <div className="text-2xl font-black">{stats.recurring} <span className="text-xs text-gray-400 font-bold uppercase tracking-tight">ÖDEME</span></div>
+        <div className="flex items-center justify-center gap-2">
+          <span className="px-2.5 py-1 bg-blue-500/10 text-blue-600 rounded-full text-[10px] font-black uppercase tracking-widest leading-none">
+            {next30DaysTransactions.length} ÖDEME BEKLENİYOR
+          </span>
         </div>
-      </div>
+      </section>
+
+      {/* Month Selection */}
+      <section className="px-1">
+        <SegmentedControl
+          options={[
+            { id: '3', label: '3 AY' },
+            { id: '6', label: '6 AY' },
+            { id: '12', label: '12 AY' }
+          ]}
+          selectedId={monthsAhead.toString()}
+          onChange={(id) => setMonthsAhead(Number(id))}
+        />
+      </section>
+
+      {/* Main Stats Grid */}
+      <section className="grid grid-cols-2 gap-4">
+        <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
+          <div className="text-[10px] font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">AYLIK ORTALAMA</div>
+          <div className="text-xl font-black tracking-tight"><AnimatedCounter value={stats.avg} format="currency" smallDecimals={true} /></div>
+        </div>
+        <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
+          <div className="text-[10px] font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">EN YÜKSEK AY</div>
+          <div className="text-xl font-black tracking-tight">{stats.max.label}</div>
+          <div className="text-blue-600 font-black text-[10px] mt-1 uppercase tracking-widest">{formatCurrency(stats.max.total)}</div>
+        </div>
+      </section>
+
+      {/* Cash Flow Projection */}
+      <section>
+        <div className="flex items-center gap-2 mb-4 px-1 text-gray-400">
+          <Clock size={14} />
+          <span className="text-[10px] font-black uppercase tracking-[0.15em]">NAKİT AKIŞI PROJEKSİYONU</span>
+        </div>
+        <div className="fintech-card p-2 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm overflow-hidden">
+          <FuturePaymentsChart monthlyData={monthlyData} onMonthSelect={setSelected} selectedMonth={selected} />
+        </div>
+      </section>
+
+      {/* Upcoming Detail Section */}
+      {selected && (
+        <section className="animate-spring-in">
+          <MonthDetail month={selected} categoryColorMap={COLORS.reduce((a, c, i) => ({ ...a, [i]: c }), {})} onClose={() => setSelected(null)} />
+        </section>
+      )}
+
+      {/* Transaction List */}
+      <section className="space-y-4">
+        <div className="flex justify-between items-center px-1">
+          <div className="flex items-center gap-2 text-gray-400">
+            <Calendar size={14} />
+            <span className="text-[10px] font-black uppercase tracking-[0.15em]">YAKLAŞAN İŞLEMLER</span>
+          </div>
+          <span className="text-[10px] font-black text-blue-600 uppercase tracking-widest bg-blue-50 dark:bg-blue-900/30 px-2 py-1 rounded-md">
+            {expanded.length} TOPLAM
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          {next30DaysTransactions.slice(0, 10).map((t, i) => (
+            <div key={`${t.id}-${i}`} className="fintech-card flex items-center justify-between p-4 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm group active:scale-[0.98] transition-all">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600">
+                  {t.isRecurring ? <RefreshCw size={18} /> : <Calendar size={18} />}
+                </div>
+                <div>
+                  <div className="text-[14px] font-black text-[#191919] dark:text-white uppercase truncate max-w-[120px]">
+                    {t.payee_name || 'BİLINMEYEN'}
+                  </div>
+                  <div className="text-[10px] font-black text-gray-400 uppercase tracking-tighter">
+                    {new Date(t.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }).toUpperCase()} • {t.category_name || 'KATEGORİSİZ'}
+                  </div>
+                </div>
+              </div>
+              <div className="text-right">
+                <div className="text-[14px] font-black text-[#191919] dark:text-white">
+                  -{formatCurrency(Math.abs(t.amount) / 1000)}
+                </div>
+                {t.isRecurring && (
+                  <div className="text-[9px] font-black text-blue-500 uppercase tracking-widest leading-none mt-0.5">TEKRARLAYAN</div>
+                )}
+              </div>
+            </div>
+          ))}
+
+          {next30DaysTransactions.length > 10 && (
+            <div className="text-center py-4">
+              <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest">VE {next30DaysTransactions.length - 10} DİĞER ÖDEME</span>
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
 };
+
 export default GelecekTab;

@@ -86,16 +86,16 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     {/* Compact Selectors Row (Visible when scrolled) */}
                     {isScrolled && !isSharedView && (
                         <div className="flex items-center justify-between mt-2 animate-spring-in">
-                            <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1.5">
+                            <div className="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1.5">
                                 {FLAGS.map(f => (
                                     <button key={f.value} onClick={() => handleFlagChange(f.value)} className={`w-8 h-8 flex items-center justify-center rounded-full text-lg transition-all active:scale-90 ${selectedFlag === f.value ? 'bg-blue-600 shadow-md shadow-blue-500/20' : 'opacity-30 grayscale'}`}>
                                         {f.icon}
                                     </button>
                                 ))}
                             </div>
-                            <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1">
+                            <div className="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1">
                                 {dateOptions.map(opt => (
-                                    <button key={opt.id} onClick={() => handleDatePreset(opt.id)} className={`px-3 py-1.5 rounded-full text-[10px] font-black transition-all active:scale-95 ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}`}>
+                                    <button key={opt.id} onClick={() => handleDatePreset(opt.id)} className={`px-3 py-1.5 h-8 flex items-center justify-center rounded-full text-[10px] font-black transition-all active:scale-95 ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}`}>
                                         {compactDateLabels[opt.id]}
                                     </button>
                                 ))}

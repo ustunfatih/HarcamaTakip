@@ -29,44 +29,72 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
     );
   };
 
-  if (!monthlyData.length) return <div className="liquid-glass p-8 text-center"><Calendar className="mx-auto text-gray-400 mb-2" /><p>Ödeme bulunamadı.</p></div>;
+  const getBarColor = (val: number, max: number) => {
+    const perc = (val / max) * 100;
+    if (perc < 30) return '#DBEAFE'; // Light Blue
+    if (perc < 60) return '#93C5FD'; // Medium Blue
+    return '#2563EB'; // Deep Blue
+  };
+
+  const maxTotal = useMemo(() => Math.max(...monthlyData.map(m => m.total), 1), [monthlyData]);
+
+  if (!monthlyData.length) return <div className="p-12 text-center bg-white dark:bg-zinc-900 rounded-[24px] border border-black/5"><Calendar className="mx-auto text-gray-300 mb-2" size={32} /><p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">ÖDENECEK İŞLEM BULUNAMADI</p></div>;
 
   return (
-    <div className="liquid-glass p-5">
-      <div className="flex justify-between mb-4"><div><span className="text-xs font-bold text-gray-500 uppercase">Aylık Ödemeler</span></div><div className="text-right"><div className="text-xs text-gray-500 uppercase">Toplam</div><div className="text-lg font-bold">{formatCurrency(monthlyData.reduce((s, m) => s + m.total, 0))}</div></div></div>
-      <div className="h-40"><ResponsiveContainer><BarChart data={chartData} onClick={e => onMonthSelect?.(e?.activePayload?.[0]?.payload?._original)} margin={{ left: -20 }}><XAxis dataKey="label" tick={{ fontSize: 10 }} height={30} /><YAxis hide /><Tooltip content={<CustomTooltip />} /><Bar dataKey="total" fill="#007AFF" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
-      <div className="text-center mt-2 text-[10px] text-gray-400">Detay için dokunun</div>
+    <div className="p-4 space-y-6">
+      <div className="h-48">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={chartData} onClick={e => onMonthSelect?.(e?.activePayload?.[0]?.payload?._original)} margin={{ left: -30, right: 10 }}>
+            <XAxis dataKey="label" tick={{ fontSize: 9, fontWeight: 900, fill: '#9CA3AF' }} height={40} axisLine={false} tickLine={false} dy={10} />
+            <YAxis hide />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)', radius: [12, 12, 0, 0] }} />
+            <Bar
+              dataKey="total"
+              radius={[20, 20, 20, 20]}
+              barSize={24}
+            >
+              {chartData.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={getBarColor(entry.total, maxTotal)} />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </div>
   );
 };
 
 export const MonthDetail: React.FC<{ month: FuturePaymentMonth; categoryColorMap: any; onClose: () => void }> = ({ month, onClose }) => {
-  const [exp, setExp] = useState<string | null>(null);
-  const freqMap = (f: string) => ({ 'never': 'Tek', 'daily': 'Günlük', 'weekly': 'Haftalık', 'monthly': 'Aylık', 'yearly': 'Yıllık' }[f] || f);
-
   return (
-    <div className="liquid-glass overflow-hidden animate-spring-in">
-      <div className="p-4 bg-blue-500/10 border-b border-black/5 flex justify-between"><div className="font-bold">{month.label}</div><div className="font-bold text-lg">{formatCurrency(month.total)}</div></div>
-      <div className="divide-y divide-black/5 max-h-60 overflow-y-auto">
-        {month.categories.map(c => (
-          <div key={c.categoryId}>
-            <button onClick={() => setExp(exp === c.categoryId ? null : c.categoryId)} className="w-full p-3 flex justify-between text-sm">
-              <span className="font-semibold">{c.categoryName}</span><span className="font-bold">{formatCurrency(c.amount)}</span>
-            </button>
-            {exp === c.categoryId && (
-              <div className="px-3 pb-3 space-y-1">
-                {c.transactions.map((t: any, i: number) => (
-                  <div key={i} className="p-2 bg-gray-50 dark:bg-zinc-800 rounded-lg flex justify-between text-xs">
-                    <div><div>{t.payee_name || 'Bilinmeyen'}</div><div className="text-[10px] text-gray-400">{freqMap(t.frequency)}</div></div>
-                    <span className="font-bold">{formatCurrency(Math.abs(t.amount) / 1000)}</span>
-                  </div>
-                ))}
+    <div className="fintech-card overflow-hidden animate-spring-in bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-2xl">
+      <div className="p-6 bg-blue-600 text-white flex justify-between items-center">
+        <div>
+          <div className="text-[10px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">AY DETAYLARI</div>
+          <div className="text-xl font-black uppercase tracking-tight">{month.label}</div>
+        </div>
+        <div className="text-right">
+          <div className="text-[10px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">TOPLAM</div>
+          <div className="text-xl font-black tracking-tight">{formatCurrency(month.total)}</div>
+        </div>
+      </div>
+
+      <div className="p-4 max-h-[400px] overflow-y-auto space-y-2 no-scrollbar">
+        {month.categories.map((c, i) => (
+          <div key={c.categoryId} className="p-4 rounded-2xl bg-black/5 dark:bg-white/5 flex justify-between items-center transition-all">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: COLORS[i % COLORS.length] }}>
+                <span className="text-[10px] font-black">{c.categoryName.charAt(0)}</span>
               </div>
-            )}
+              <div className="text-[13px] font-black text-[#191919] dark:text-white uppercase truncate max-w-[150px] tracking-tight">{c.categoryName}</div>
+            </div>
+            <div className="text-[14px] font-black">{formatCurrency(c.amount)}</div>
           </div>
         ))}
       </div>
-      <div className="p-3"><button onClick={onClose} className="w-full py-2 bg-gray-100 dark:bg-zinc-800 rounded-xl font-bold">Kapat</button></div>
+
+      <div className="p-4 bg-gray-50 dark:bg-zinc-800/50">
+        <button onClick={onClose} className="w-full py-4 bg-[#191919] dark:bg-white text-white dark:text-[#191919] rounded-2xl font-black text-xs uppercase tracking-widest active:scale-[0.98] transition-all">PENCEREYİ KAPAT</button>
+      </div>
     </div>
   );
 };
