@@ -1,5 +1,5 @@
 import React, { ChangeEvent, FormEvent } from 'react';
-import { AlertCircle, Key, Loader2 } from 'lucide-react';
+import { AlertCircle, Info, Key, Loader2 } from 'lucide-react';
 import HapticButton from '../../components/HapticButton';
 
 interface ConnectYNABProps {
@@ -58,6 +58,29 @@ const ConnectYNAB: React.FC<ConnectYNABProps> = ({
               <span>{error}</span>
             </div>
           )}
+
+          <div className="flex gap-3 items-start p-4 bg-gray-100 dark:bg-zinc-900 rounded-2xl border border-black/5 dark:border-white/5">
+            <div className="w-9 h-9 rounded-2xl bg-white dark:bg-black flex items-center justify-center shadow-sm">
+              <Info className="w-4 h-4 text-blue-600" />
+            </div>
+            <div className="text-sm text-gray-600 dark:text-gray-300 space-y-1">
+              <p className="font-semibold text-[#191919] dark:text-white">Token nasıl alınır?</p>
+              <p>
+                <a
+                  href="https://app.ynab.com/settings/developer"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-blue-600 font-semibold underline"
+                >
+                  YNAB geliştirici ayarları
+                </a>
+                'ndan yeni bir kişisel erişim token'ı oluşturun ve buraya yapıştırın.
+              </p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Token'ı istediğiniz zaman aynı sayfadan iptal ederek bağlantıyı güvenle kapatabilirsiniz.
+              </p>
+            </div>
+          </div>
         </form>
       </div>
 
