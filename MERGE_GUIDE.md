@@ -21,9 +21,12 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AuthError, TimeoutError, YNABService } from './services/ynabService';
 ```
 
-- Retains the `loadingTimeoutRef` watchdog effect that resets auth after 15s and surfaces the timeout error:
+- Retains the `LOADING_TIMEOUT_MS`/`LOADING_TIMEOUT_MESSAGE` constants and the `loadingTimeoutRef` watchdog effect that resets auth after 15s and surfaces the timeout error:
 
 ```ts
+const LOADING_TIMEOUT_MS = 15000;
+const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.';
+
 const loadingTimeoutRef = useRef<number | null>(null);
 
 useEffect(() => {
@@ -36,10 +39,10 @@ useEffect(() => {
   }
 
   loadingTimeoutRef.current = window.setTimeout(() => {
-    resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
+    resetForAuth(LOADING_TIMEOUT_MESSAGE);
     setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
     setIsLoading(false);
-  }, 15000);
+  }, LOADING_TIMEOUT_MS);
 
   return () => {
     if (loadingTimeoutRef.current) {

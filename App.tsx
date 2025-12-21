@@ -28,6 +28,9 @@ const FLAGS = [
 ];
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
+const LOADING_TIMEOUT_MS = 15000;
+const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.';
+
 const App: React.FC = () => {
   // Initialize service worker for offline support
   useServiceWorker();
@@ -279,10 +282,10 @@ const App: React.FC = () => {
 
     loadingStartedAtRef.current = performance.now();
     loadingTimeoutRef.current = window.setTimeout(() => {
-      resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
+      resetForAuth(LOADING_TIMEOUT_MESSAGE);
       setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
       setIsLoading(false);
-    }, 15000);
+    }, LOADING_TIMEOUT_MS);
 
     return () => {
       if (loadingTimeoutRef.current) {
@@ -297,8 +300,8 @@ const App: React.FC = () => {
     const handleVisibilityChange = () => {
       if (!document.hidden && isLoading && loadingStartedAtRef.current) {
         const elapsed = performance.now() - loadingStartedAtRef.current;
-        if (elapsed >= 15000) {
-          resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
+        if (elapsed >= LOADING_TIMEOUT_MS) {
+          resetForAuth(LOADING_TIMEOUT_MESSAGE);
           setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
           setIsLoading(false);
         }
