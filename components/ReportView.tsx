@@ -238,83 +238,93 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     )}
                 </div>
 
-                {!isSharedView && (activeTab === 'ana') && (
-                    <div className="space-y-4">
-                        {/* Date Range Info */}
-                        <section className="pt-2 space-y-6 animate-fade-in">
-                            <div className="text-center">
-                                <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
-                            </div>
+                {!isSharedView && (
+                    <>
+                        {/* Ana Tab - Keep mounted, toggle visibility */}
+                        <div className={`space-y-4 transition-opacity duration-200 ${activeTab === 'ana' ? 'block' : 'hidden'}`}>
+                            {/* Date Range Info */}
+                            <section className="pt-2 space-y-6 animate-fade-in">
+                                <div className="text-center">
+                                    <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
+                                </div>
 
-                            {/* Transaction Search */}
-                            <TransactionSearch
-                                query={search.query}
-                                onQueryChange={search.setQuery}
-                                activeFilters={search.activeFilters}
-                                onToggleFilter={search.toggleFilter}
-                                onClearFilters={search.clearFilters}
-                                results={search.results}
-                                resultCount={search.resultCount}
-                                categoryCount={search.categoryCount}
-                                hasActiveSearch={search.hasActiveSearch}
-                                onTransactionClick={handleSearchResultClick}
-                            />
-
-                            <div className="space-y-8">
-                                {/* 1. Quick Stats */}
-                                <QuickStatsCards reportData={reportData} />
-
-                                {/* 2. Weekly Distribution */}
-                                <DayOfWeekChart reportData={reportData} />
-
-                                {/* 3. Cumulative Comparison Chart */}
-                                {reportData.comparisonData && reportData.comparisonData.length > 0 && (
-                                    <MonthComparisonChart
-                                        data={reportData.comparisonData}
-                                        config={reportData.comparisonConfig}
-                                    />
-                                )}
-
-                                {/* 4. Pie Chart */}
-                                <PieChartSection
-                                    categories={reportData.categories}
-                                    onCategoryClick={(categoryName, categoryId) => {
-                                        // Scroll to categories section and find the category card
-                                        const categoryElement = document.getElementById(`category-${categoryId}`);
-                                        if (categoryElement) {
-                                            categoryElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            // Trigger a visual highlight
-                                            categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
-                                            setTimeout(() => {
-                                                categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
-                                                // Click to expand
-                                                categoryElement.click();
-                                            }, 500);
-                                        }
-                                    }}
+                                {/* Transaction Search */}
+                                <TransactionSearch
+                                    query={search.query}
+                                    onQueryChange={search.setQuery}
+                                    activeFilters={search.activeFilters}
+                                    onToggleFilter={search.toggleFilter}
+                                    onClearFilters={search.clearFilters}
+                                    results={search.results}
+                                    resultCount={search.resultCount}
+                                    categoryCount={search.categoryCount}
+                                    hasActiveSearch={search.hasActiveSearch}
+                                    onTransactionClick={handleSearchResultClick}
                                 />
 
-                                {/* 5. Categories */}
-                                <section className="space-y-4" id="categories-section">
-                                    <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
-                                        <LayoutGrid size={14} />
-                                        <span className="text-[10px] font-black uppercase tracking-widest">KATEGORİLER ({reportData.categories.length})</span>
-                                    </div>
-                                    <div className="space-y-2">
-                                        {reportData.categories.map((c: any, i: number) => (
-                                            <div key={c.categoryId} id={`category-${c.categoryId}`} className="transition-all duration-300">
-                                                <CategoryCard category={c} colorIndex={i} />
-                                            </div>
-                                        ))}
-                                    </div>
-                                </section>
-                            </div>
-                        </section>
-                    </div>
-                )}
+                                <div className="space-y-8">
+                                    {/* 1. Quick Stats */}
+                                    <QuickStatsCards reportData={reportData} />
 
-                {activeTab === 'gelecek' && !isSharedView && <div className={`transition-all duration-500 ${isScrolled ? 'pt-16' : ''}`}><GelecekTab token={token} budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} /></div>}
-                {activeTab === 'deneysel' && !isSharedView && <div className={`transition-all duration-500 ${isScrolled ? 'pt-16' : ''}`}><DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} /></div>}
+                                    {/* 2. Weekly Distribution */}
+                                    <DayOfWeekChart reportData={reportData} />
+
+                                    {/* 3. Cumulative Comparison Chart */}
+                                    {reportData.comparisonData && reportData.comparisonData.length > 0 && (
+                                        <MonthComparisonChart
+                                            data={reportData.comparisonData}
+                                            config={reportData.comparisonConfig}
+                                        />
+                                    )}
+
+                                    {/* 4. Pie Chart */}
+                                    <PieChartSection
+                                        categories={reportData.categories}
+                                        onCategoryClick={(categoryName, categoryId) => {
+                                            // Scroll to categories section and find the category card
+                                            const categoryElement = document.getElementById(`category-${categoryId}`);
+                                            if (categoryElement) {
+                                                categoryElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                // Trigger a visual highlight
+                                                categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                setTimeout(() => {
+                                                    categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                    // Click to expand
+                                                    categoryElement.click();
+                                                }, 500);
+                                            }
+                                        }}
+                                    />
+
+                                    {/* 5. Categories */}
+                                    <section className="space-y-4" id="categories-section">
+                                        <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
+                                            <LayoutGrid size={14} />
+                                            <span className="text-[10px] font-black uppercase tracking-widest">KATEGORİLER ({reportData.categories.length})</span>
+                                        </div>
+                                        <div className="space-y-2">
+                                            {reportData.categories.map((c: any, i: number) => (
+                                                <div key={c.categoryId} id={`category-${c.categoryId}`} className="transition-all duration-300">
+                                                    <CategoryCard category={c} colorIndex={i} />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </section>
+                                </div>
+                            </section>
+                        </div>
+
+                        {/* Gelecek Tab - Keep mounted, toggle visibility */}
+                        <div className={`transition-opacity duration-200 ${activeTab === 'gelecek' ? 'block' : 'hidden'} ${isScrolled ? 'pt-16' : ''}`}>
+                            <GelecekTab token={token} budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
+                        </div>
+
+                        {/* Deneysel Tab - Keep mounted, toggle visibility */}
+                        <div className={`transition-opacity duration-200 ${activeTab === 'deneysel' ? 'block' : 'hidden'} ${isScrolled ? 'pt-16' : ''}`}>
+                            <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} />
+                        </div>
+                    </>
+                )}
             </main>
 
             {/* Footer Tab Bar - Liquid Glass */}

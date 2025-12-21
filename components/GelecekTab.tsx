@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, memo } from 'react';
 import { YNABService } from '../services/ynabService';
 import { FuturePaymentMonth, FutureCategoryBreakdown, ExpandedScheduledTransaction } from '../types';
 import { FuturePaymentsChart, MonthDetail } from './FuturePaymentsChart';
@@ -13,20 +13,41 @@ interface GelecekTabProps { token: string; budgetId: string; selectedFlag: strin
 const COLORS = ['#0075FF', '#00C853', '#FF3B30', '#FF9500', '#AF52DE', '#5856D6', '#FF2D55', '#34C759', '#5AC8FA'];
 const MONTHS = ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'];
 
-export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selectedFlag, accountId }) => {
+const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selectedFlag, accountId }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ExpandedScheduledTransaction[]>([]);
   const [selected, setSelected] = useState<FuturePaymentMonth | null>(null);
   const [monthsAhead, setMonthsAhead] = useState(6);
 
+  // Cache key to prevent unnecessary refetches
+  const cacheKeyRef = useRef<string>('');
+  const isFetchingRef = useRef(false);
+
   const fetchData = async () => {
+    // Prevent duplicate fetches
+    if (isFetchingRef.current) return;
+
+    const cacheKey = `${budgetId}-${accountId}-${selectedFlag}-${monthsAhead}`;
+
+    // Skip if we already have this data
+    if (cacheKeyRef.current === cacheKey && expanded.length > 0) {
+      return;
+    }
+
+    isFetchingRef.current = true;
     setLoading(true); setError(null);
     try {
       const service = new YNABService(token);
       const scheduled = await service.getScheduledTransactions(budgetId, accountId, selectedFlag || null);
       setExpanded(service.expandScheduledTransactions(scheduled, monthsAhead));
-    } catch (err: any) { setError(err.message || 'Hata oluştu.'); } finally { setLoading(false); }
+      cacheKeyRef.current = cacheKey;
+    } catch (err: any) {
+      setError(err.message || 'Hata oluştu.');
+    } finally {
+      setLoading(false);
+      isFetchingRef.current = false;
+    }
   };
 
   useEffect(() => { if (token && budgetId) fetchData(); }, [token, budgetId, selectedFlag, accountId, monthsAhead]);
@@ -81,6 +102,29 @@ export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selecte
 
   if (loading) return <div className="py-20 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-blue-500 mb-4" /><span className="text-xs font-black text-gray-400 uppercase tracking-widest">YÜKLENİYOR...</span></div>;
   if (error) return <div className="p-8 text-center text-red-500 font-bold fintech-card">{error}<HapticButton onClick={fetchData} className="mt-4 px-6 py-2 bg-blue-500 text-white rounded-full mx-auto">TEKRAR DENE</HapticButton></div>;
+
+  // Handle empty state
+  if (expanded.length === 0 || expanded.filter(t => t.amount < 0).length === 0) {
+    return (
+      <div className="py-20 flex flex-col items-center justify-center space-y-4">
+        <div className="w-20 h-20 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center">
+          <Calendar size={32} className="text-gray-400" />
+        </div>
+        <div className="text-center space-y-2">
+          <h3 className="text-lg font-black text-gray-900 dark:text-white uppercase tracking-wide">
+            Gelecek Ödeme Yok
+          </h3>
+          <p className="text-xs font-bold text-gray-400 max-w-xs">
+            Seçili hesap ve filtrelere göre planlanmış ödeme bulunamadı.
+          </p>
+        </div>
+        <HapticButton onClick={fetchData} className="mt-4 px-6 py-3 bg-blue-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest flex items-center gap-2">
+          <RefreshCw size={16} />
+          YENİLE
+        </HapticButton>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-10 animate-spring-in pb-24">
@@ -193,4 +237,6 @@ export const GelecekTab: React.FC<GelecekTabProps> = ({ token, budgetId, selecte
   );
 };
 
+// Memoize the component to prevent unnecessary re-renders
+export const GelecekTab = memo(GelecekTabComponent);
 export default GelecekTab;
