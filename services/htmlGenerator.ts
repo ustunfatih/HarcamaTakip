@@ -2,6 +2,20 @@
 import { ReportData, CategorySpending } from '../types';
 import { formatCurrency, formatDateRange, getRandomColorClass } from '../utils';
 
+/**
+ * Escapes HTML special characters to prevent XSS attacks
+ * when inserting user-controlled strings into HTML
+ */
+const escapeHtml = (str: string): string => {
+  if (!str) return '';
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+};
+
 export const generateStandaloneHtml = (data: ReportData): string => {
   const { totalSpent, startDate, endDate, categories } = data;
 
@@ -55,7 +69,7 @@ export const generateStandaloneHtml = (data: ReportData): string => {
 
     const payeesRows = payeeStats.map(p => `
       <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.1);">
-        <span style="max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.name}</span>
+        <span style="max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(p.name)}</span>
         <span style="font-weight: bold;">${formatCurrency(p.total)}</span>
       </div>
     `).join('');
@@ -65,7 +79,7 @@ export const generateStandaloneHtml = (data: ReportData): string => {
         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
             <div>
                 <div style="font-size: 0.875rem; opacity: 0.8; margin-bottom: 0.25rem;">Kategori Harcamaları</div>
-                <h3 style="font-size: 1.875rem; font-weight: 700; margin-bottom: 0.5rem; line-height: 1.1;">${cat.categoryName}</h3>
+                <h3 style="font-size: 1.875rem; font-weight: 700; margin-bottom: 0.5rem; line-height: 1.1;">${escapeHtml(cat.categoryName)}</h3>
                 <div style="font-size: 2.25rem; font-weight: 800;">${formatCurrency(cat.totalAmount)}</div>
             </div>
             <div>
@@ -89,7 +103,7 @@ export const generateStandaloneHtml = (data: ReportData): string => {
     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 1.125rem; margin-bottom: 0.25rem; padding-bottom: 0.25rem; border-bottom: 1px solid rgba(0,0,0,0.05);">
         <div style="display: flex; align-items: center; overflow: hidden;">
             <span style="width: 0.75rem; height: 0.75rem; border-radius: 9999px; margin-right: 0.5rem; background-color: ${COLORS[index % COLORS.length]}; flex-shrink: 0;"></span>
-            <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;">${item.name}</span>
+            <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;">${escapeHtml(item.name)}</span>
         </div>
         <span style="font-weight: 700; padding-left: 0.5rem; white-space: nowrap;">${formatCurrency(item.value)}</span>
     </div>

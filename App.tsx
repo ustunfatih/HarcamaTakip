@@ -14,6 +14,7 @@ import { generateStandaloneHtml } from './services/htmlGenerator';
 import { TokenInput } from './components/TokenInput';
 import { ReportConfig } from './components/ReportConfig';
 import { ReportView } from './components/ReportView';
+import { ShareWarningModal } from './components/ShareWarningModal';
 
 const DEFAULT_TOKEN = import.meta.env?.VITE_YNAB_TOKEN || '';
 const FLAGS = [
@@ -31,6 +32,7 @@ const App: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isSharedView, setIsSharedView] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [showShareWarning, setShowShareWarning] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
   const [isPulling, setIsPulling] = useState(false);
@@ -38,8 +40,14 @@ const App: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('theme') as 'light' | 'dark';
-      if (saved === 'dark' || saved === 'light') return saved;
+      try {
+        const saved = localStorage.getItem('theme');
+        // Validate that the saved value is exactly 'dark' or 'light'
+        if (saved === 'dark' || saved === 'light') return saved;
+      } catch (e) {
+        // localStorage may be blocked in some contexts (e.g., private browsing)
+        console.warn('Unable to access localStorage for theme preference');
+      }
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
     return 'light';
@@ -208,7 +216,12 @@ const App: React.FC = () => {
   useEffect(() => {
     const root = window.document.documentElement;
     if (theme === 'dark') root.classList.add('dark'); else root.classList.remove('dark');
-    localStorage.setItem('theme', theme);
+    try {
+      localStorage.setItem('theme', theme);
+    } catch (e) {
+      // localStorage may be blocked in some contexts
+      console.warn('Unable to save theme preference to localStorage');
+    }
   }, [theme]);
 
   const handleDatePreset = (preset: any) => {
@@ -222,8 +235,26 @@ const App: React.FC = () => {
     generateReport(s, e, undefined, undefined, undefined, preset);
   };
 
+  const performShare = async () => {
+    if (!reportData) return;
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?data=${compressData(reportData)}`);
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
+    } catch (e) {
+      console.error('Failed to copy share link:', e);
+    }
+  };
+
   return (
     <div className="min-h-screen font-sans">
+      {/* Share Warning Modal */}
+      <ShareWarningModal
+        isOpen={showShareWarning}
+        onClose={() => setShowShareWarning(false)}
+        onConfirm={performShare}
+      />
+
       {step === 1 && <TokenInput token={token} setToken={setToken} onContinue={loadInitialData} isLoading={isLoading} error={error} />}
       {step === 2 && <ReportConfig selectedBudget={selectedBudget} onBudgetChange={id => {
         setSelectedBudget(id);
@@ -239,7 +270,7 @@ const App: React.FC = () => {
       }} budgets={budgets} selectedAccount={selectedAccount} onAccountChange={setSelectedAccount} accounts={accounts} selectedFlag={selectedFlag} onFlagChange={setSelectedFlag} flags={FLAGS} onGenerate={() => generateReport()} isLoading={isLoading} error={error} />}
       {step === 3 && <ReportView
         reportData={reportData} isLoading={isLoading} error={error} isSharedView={isSharedView} copySuccess={copySuccess}
-        handleShare={async () => { if (!reportData) return; try { await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}?data=${compressData(reportData)}`); setCopySuccess(true); setTimeout(() => setCopySuccess(false), 2000); } catch (e) { } }}
+        handleShare={() => { if (!reportData) return; setShowShareWarning(true); }}
         handleDownload={() => reportData && downloadHtmlFile(`harcama-${reportData.endDate}.html`, generateStandaloneHtml(reportData))}
         handleRefresh={async () => { if (isRefreshing || isLoading || isSharedView) return; setIsRefreshing(true); await generateReport(); setIsRefreshing(false); }}
         isRefreshing={isRefreshing} pullDistance={pullDistance} handleTouchStart={e => { if (!isSharedView && window.scrollY <= 5) { setPullStartY(e.touches[0].clientY); setIsPulling(true); } }}
