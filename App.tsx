@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { AuthError, YNABService } from './services/ynabService';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { AuthError, TimeoutError, YNABService } from './services/ynabService';
+import { authStorage } from './services/authStorage';
+import { validateToken } from './services/ynabClient';
 import {
   YNABBudgetSummary,
   YNABAccount,
@@ -481,10 +483,6 @@ const App: React.FC = () => {
       generateReport();
     }
   }, [step, token, reportData, generateReport, loadInitialData]);
-
-  const handleAuthReset = useCallback(() => {
-    resetForAuth();
-  }, [resetForAuth]);
 
   const handleAuthReset = useCallback(() => {
     resetForAuth();
