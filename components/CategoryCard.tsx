@@ -2,14 +2,17 @@ import React, { useState, useMemo } from 'react';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
 import { ChevronRight, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag, Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed, CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank } from 'lucide-react';
+import { GlassEffect } from './ui/GlassEffect';
+import { Text, Currency } from './ui/Typography';
+import { AccessibleIcon } from './ui/AccessibleIcon';
 
 const COLORS = [
-  { bg: '#EBF5FF', ic: '#0075FF' }, // Blue
-  { bg: '#E8F9F0', ic: '#00C853' }, // Green
-  { bg: '#FFF0F0', ic: '#FF3B30' }, // Red
-  { bg: '#FFF5E6', ic: '#FF9500' }, // Orange
-  { bg: '#F5F0FF', ic: '#AF52DE' }, // Purple
-  { bg: '#FFF0F5', ic: '#FF2D55' }  // Pink
+  { bg: 'rgba(0, 122, 255, 0.12)', ic: '#007AFF' }, // Blue
+  { bg: 'rgba(52, 199, 89, 0.12)', ic: '#34C759' }, // Green
+  { bg: 'rgba(255, 59, 48, 0.12)', ic: '#FF3B30' }, // Red
+  { bg: 'rgba(255, 149, 0, 0.12)', ic: '#FF9500' }, // Orange
+  { bg: 'rgba(175, 82, 222, 0.12)', ic: '#AF52DE' }, // Purple
+  { bg: 'rgba(255, 45, 85, 0.12)', ic: '#FF2D55' }  // Pink
 ];
 
 const getIcon = (n: string) => {
@@ -37,44 +40,126 @@ const getIcon = (n: string) => {
   return Wallet;
 };
 
-export const CategoryCard: React.FC<{ category: CategorySpending, colorIndex: number }> = ({ category, colorIndex }) => {
-  const [exp, setExp] = useState(false);
+interface CategoryCardProps {
+  category: CategorySpending;
+  colorIndex: number;
+}
+
+export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex }) => {
+  const [isExpanded, setIsExpanded] = useState(false);
   const Icon = getIcon(category.categoryName);
   const color = COLORS[colorIndex % COLORS.length];
-  const stats = useMemo(() => {
-    const s: Record<string, number> = {};
+
+  const payeeStats = useMemo(() => {
+    const stats: Record<string, number> = {};
     category.transactions?.forEach(t => {
-      const p = t.payee_name || 'Bilinmeyen';
-      s[p] = (s[p] || 0) + (-t.amount / 1000);
+      const payee = t.payee_name || 'Bilinmeyen';
+      stats[payee] = (stats[payee] || 0) + (-t.amount / 1000);
     });
-    return Object.entries(s).map(([n, t]) => ({ n, t })).sort((a, b) => b.t - a.t).slice(0, 8);
+    return Object.entries(stats)
+      .map(([name, total]) => ({ name, total }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 8);
   }, [category.transactions]);
 
+  const handleToggle = () => setIsExpanded(!isExpanded);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      handleToggle();
+    }
+  };
+
   return (
-    <div className="fintech-card fintech-card-hover overflow-hidden cursor-pointer" onClick={() => setExp(!exp)}>
+    <GlassEffect
+      as="article"
+      variant="regular"
+      interactive
+      className="overflow-hidden cursor-pointer"
+      onClick={handleToggle}
+      onKeyDown={handleKeyDown}
+      role="button"
+      tabIndex={0}
+      aria-expanded={isExpanded}
+      aria-label={`${category.categoryName}: ${formatCurrency(category.totalAmount)}, ${category.transactions.length} işlem`}
+    >
       <div className="flex items-center p-4 gap-4">
-        <div className="w-12 h-12 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: color.bg }}><Icon size={24} color={color.ic} /></div>
-        <div className="flex-1 min-w-0">
-          <h3 className="text-[17px] font-black tracking-tight text-[#191919] dark:text-white uppercase truncate">{category.categoryName}</h3>
-          <p className="text-[11px] font-bold text-gray-400">{category.transactions.length} İŞLEM</p>
+        {/* Category Icon */}
+        <div
+          className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 touch-target"
+          style={{ backgroundColor: color.bg }}
+        >
+          <AccessibleIcon label={category.categoryName} size={24}>
+            <Icon size={24} color={color.ic} />
+          </AccessibleIcon>
         </div>
+
+        {/* Category Info */}
+        <div className="flex-1 min-w-0">
+          <Text
+            as="span"
+            variant="headline"
+            className="block uppercase truncate"
+          >
+            {category.categoryName}
+          </Text>
+          <Text
+            variant="caption2"
+            color="tertiary"
+            className="block uppercase font-semibold"
+          >
+            {category.transactions.length} İŞLEM
+          </Text>
+        </div>
+
+        {/* Amount and Expand Icon */}
         <div className="flex items-center gap-3">
-          <div className="font-black text-lg tracking-tight">{formatCurrency(category.totalAmount)}</div>
-          <ChevronRight size={16} className={`text-gray-300 transition-transform ${exp ? 'rotate-90' : ''}`} />
+          <Currency
+            value={category.totalAmount}
+            variant="headline"
+            className="font-bold"
+          />
+          <ChevronRight
+            size={16}
+            className={`text-gray-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+            aria-hidden="true"
+          />
         </div>
       </div>
-      {exp && (
-        <div className="px-4 pb-4 animate-spring-in space-y-1">
-          <div className="h-px bg-black/5 dark:bg-white/5 mb-3" />
-          {stats.map((s, i) => (
-            <div key={i} className="flex justify-between items-center py-2 px-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-              <span className="text-[13px] font-bold text-gray-500 uppercase truncate max-w-[200px]">{s.n}</span>
-              <span className="text-[13px] font-black text-[#191919] dark:text-white">{formatCurrency(s.t)}</span>
+
+      {/* Expanded Payee List */}
+      {isExpanded && (
+        <div
+          className="px-4 pb-4 animate-glass-slide-up space-y-1"
+          role="list"
+          aria-label={`${category.categoryName} işlem detayları`}
+        >
+          <div className="h-px bg-black/5 dark:bg-white/10 mb-3" aria-hidden="true" />
+          {payeeStats.map((stat, index) => (
+            <div
+              key={index}
+              className="flex justify-between items-center py-2 px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              role="listitem"
+            >
+              <Text
+                variant="footnote"
+                color="secondary"
+                className="uppercase truncate max-w-[200px] font-semibold"
+              >
+                {stat.name}
+              </Text>
+              <Currency
+                value={stat.total}
+                variant="footnote"
+                className="font-bold"
+              />
             </div>
           ))}
         </div>
       )}
-    </div>
+    </GlassEffect>
   );
 };
+
 export const CATEGORY_CHART_COLORS = COLORS.map(c => c.ic);
