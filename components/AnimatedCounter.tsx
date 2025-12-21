@@ -1,6 +1,24 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { getCurrencySymbol } from '../utils';
 
+const usePrefersReducedMotion = () => {
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updatePreference = () => setPrefersReducedMotion(media.matches);
+
+    updatePreference();
+    media.addEventListener('change', updatePreference);
+
+    return () => media.removeEventListener('change', updatePreference);
+  }, []);
+
+  return prefersReducedMotion;
+};
+
 type FormatType = 'integer' | 'currency' | 'percentage' | 'decimal';
 
 interface AnimatedCounterProps {
@@ -16,7 +34,7 @@ interface AnimatedCounterProps {
 
 export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   value,
-  duration = 1200,
+  duration = 900,
   format = 'integer',
   prefix = '',
   suffix = '',
@@ -26,11 +44,14 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 }) => {
   const [displayValue, setDisplayValue] = useState(0);
   const [hasStarted, setHasStarted] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
   const elementRef = useRef<HTMLSpanElement>(null);
   const animationRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
   const startValueRef = useRef<number>(0);
   const targetValueRef = useRef<number>(value);
+  const latestDisplayRef = useRef<number>(0);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   // Smooth easing function - easeOutExpo for fast start, slow end
   const easeOutExpo = (t: number): number => {
@@ -43,13 +64,15 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
     }
 
     const elapsed = timestamp - startTimeRef.current;
-    const progress = Math.min(elapsed / duration, 1);
+    const targetDuration = prefersReducedMotion ? Math.min(duration * 0.6, 450) : duration;
+    const progress = Math.min(elapsed / targetDuration, 1);
     const easedProgress = easeOutExpo(progress);
 
     const currentValue = startValueRef.current +
       (targetValueRef.current - startValueRef.current) * easedProgress;
 
     setDisplayValue(currentValue);
+    latestDisplayRef.current = currentValue;
 
     if (progress < 1) {
       animationRef.current = requestAnimationFrame(animate);
@@ -58,12 +81,19 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
       setDisplayValue(targetValueRef.current);
       animationRef.current = null;
     }
-  }, [duration]);
+  }, [duration, prefersReducedMotion]);
 
   const startAnimation = useCallback((from: number, to: number) => {
-    // Cancel any existing animation
     if (animationRef.current !== null) {
       cancelAnimationFrame(animationRef.current);
+    }
+
+    // For reduced motion or zero-duration cases, jump to the target immediately
+    const targetDuration = prefersReducedMotion ? Math.min(duration * 0.6, 450) : duration;
+    if (targetDuration <= 0) {
+      setDisplayValue(to);
+      latestDisplayRef.current = to;
+      return;
     }
 
     startTimeRef.current = 0;
@@ -71,47 +101,63 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
     targetValueRef.current = to;
 
     animationRef.current = requestAnimationFrame(animate);
-  }, [animate]);
+  }, [animate, duration, prefersReducedMotion]);
 
-  // Initial mount animation triggered by IntersectionObserver
+  // Observe visibility to avoid offscreen work, with a fallback for iOS WKWebView
   useEffect(() => {
+    const node = elementRef.current;
+    if (!node) return;
+
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
-          if (entry.isIntersecting && !hasStarted && value !== 0) {
-            setHasStarted(true);
-            // Start counting from 0 after delay
-            setTimeout(() => {
-              startAnimation(0, value);
-            }, delay);
+          if (entry.isIntersecting) {
+            setIsVisible(true);
           }
         });
       },
-      { threshold: 0.1 }
+      { threshold: 0.15 }
     );
 
-    if (elementRef.current) {
-      observer.observe(elementRef.current);
-    }
+    observer.observe(node);
+
+    // iOS WKWebView can throttle observers; start after a short fallback delay
+    const fallback = window.setTimeout(() => setIsVisible(true), 900 + delay);
 
     return () => {
       observer.disconnect();
-      if (animationRef.current !== null) {
-        cancelAnimationFrame(animationRef.current);
-      }
+      window.clearTimeout(fallback);
     };
-  }, [value, delay, hasStarted, startAnimation]);
+  }, [delay]);
+
+  // Initial animation when visible
+  useEffect(() => {
+    if (!isVisible || hasStarted) return;
+    setHasStarted(true);
+
+    if (prefersReducedMotion || value === 0) {
+      setDisplayValue(value);
+      latestDisplayRef.current = value;
+      return;
+    }
+
+    const startFrom = latestDisplayRef.current || 0;
+    const timer = window.setTimeout(() => startAnimation(startFrom, value), delay);
+
+    return () => window.clearTimeout(timer);
+  }, [delay, hasStarted, isVisible, prefersReducedMotion, startAnimation, value]);
 
   // Animate when value changes after initial animation
   useEffect(() => {
-    if (hasStarted) {
-      targetValueRef.current = value;
-      // Animate from current display value to new value
-      if (Math.abs(value - displayValue) > 0.5) {
-        startAnimation(displayValue, value);
-      }
+    if (!hasStarted) return;
+    if (prefersReducedMotion) {
+      setDisplayValue(value);
+      latestDisplayRef.current = value;
+      return;
     }
-  }, [value, hasStarted]);
+
+    startAnimation(latestDisplayRef.current, value);
+  }, [hasStarted, prefersReducedMotion, startAnimation, value]);
 
   // Cleanup on unmount
   useEffect(() => {

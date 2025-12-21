@@ -4,7 +4,7 @@ import { YNABBudgetSummary, YNABAccount, YNABTransaction, YNABScheduledTransacti
 const BASE_URL = 'https://api.ynab.com/v1';
 
 // Request configuration
-const REQUEST_TIMEOUT_MS = 30000; // 30 seconds
+const REQUEST_TIMEOUT_MS = 15000; // 15 seconds to avoid long hangs on mobile
 const MAX_RETRIES = 3;
 const RETRY_DELAYS_MS = [1000, 2000, 4000]; // Exponential backoff
 

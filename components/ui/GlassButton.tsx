@@ -141,7 +141,7 @@ export const GlassButton = forwardRef<HTMLButtonElement, GlassButtonProps>(
       .join(' ');
 
     // Ensure icon-only buttons have aria-label
-    if (iconOnly && !props['aria-label'] && process.env.NODE_ENV === 'development') {
+    if (iconOnly && !props['aria-label'] && import.meta.env.DEV) {
       console.warn(
         'GlassButton: Icon-only buttons should have an aria-label for accessibility'
       );
