@@ -1,5 +1,9 @@
 /* Global Styles for Liquid Glass Design System */
 /* Phase 6: Performance & Production Optimized */
+/* v2: iOS 26 Design System Implementation */
+
+/* Import iOS 26 Glass Effect System */
+@import './styles/glass.css';
 
 /* ============================================
    Performance Layer - GPU Acceleration Hints

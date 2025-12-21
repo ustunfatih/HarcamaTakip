@@ -58,10 +58,20 @@ export default {
         'hig-caption2': ['11px', { lineHeight: '13px', fontWeight: '400' }],
       },
       boxShadow: {
-        'glass': '0 4px 30px rgba(0, 0, 0, 0.1)',
+        // Glass shadows (iOS 26)
+        'glass-sm': '0 4px 16px rgba(0, 0, 0, 0.08)',
+        'glass': '0 8px 32px rgba(0, 0, 0, 0.12)',
+        'glass-lg': '0 16px 48px rgba(0, 0, 0, 0.16)',
+        'glass-xl': '0 24px 64px rgba(0, 0, 0, 0.20)',
         'glass-dark': '0 4px 30px rgba(0, 0, 0, 0.3)',
+        // Card shadows
         'card': '0 2px 12px rgba(0, 0, 0, 0.08)',
         'card-hover': '0 8px 24px rgba(0, 0, 0, 0.12)',
+      },
+      backdropBlur: {
+        'glass': '20px',
+        'glass-clear': '12px',
+        'glass-prominent': '28px',
       },
       animation: {
         blob: "blob 7s infinite",
@@ -70,6 +80,10 @@ export default {
         'scale-in': 'scaleIn 0.2s ease-out',
         'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
         'spin-slow': 'spin 1s linear infinite',
+        // Glass animations (iOS 26)
+        'glass-morph': 'glassMorph 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        'glass-glow': 'glassGlow 0.4s ease-out',
+        'glass-slide-up': 'glassSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
       },
       keyframes: {
         blob: {
@@ -96,6 +110,19 @@ export default {
         },
         shimmer: {
           '100%': { transform: 'translateX(100%)' },
+        },
+        // Glass keyframes (iOS 26)
+        glassMorph: {
+          '0%': { opacity: '0', transform: 'scale(0.95)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        glassGlow: {
+          '0%': { boxShadow: '0 0 0 0 rgba(0, 122, 255, 0.4)' },
+          '100%': { boxShadow: '0 0 0 8px rgba(0, 122, 255, 0)' },
+        },
+        glassSlideUp: {
+          '0%': { opacity: '0', transform: 'translateY(20px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
       borderRadius: {

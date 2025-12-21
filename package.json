@@ -1,7 +1,8 @@
 {
-  "name": "harcama-takip",
+  "name": "harcama-takip-v2",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0-alpha.1",
+  "description": "Expense Tracking App v2 - iOS 26 Design System with Liquid Glass",
   "type": "module",
   "scripts": {
     "dev": "vite",
