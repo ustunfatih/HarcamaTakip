@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useMemo, useState, useRef, memo } from 'react';
 import { ReportData, CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
 import { CollapsibleSection } from './CollapsibleSection';
@@ -353,7 +353,7 @@ const TopMerchantsSection: React.FC<{ categories: CategorySpending[] }> = ({ cat
 /* =========================
    MAIN COMPONENT
 ========================= */
-export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData, personName }) => {
+const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personName }) => {
   if (!reportData) return null;
 
   return (
@@ -392,4 +392,6 @@ export const DeneyselTab: React.FC<DeneyselTabProps> = ({ reportData, personName
   );
 };
 
+// Memoize the component to prevent unnecessary re-renders
+export const DeneyselTab = memo(DeneyselTabComponent);
 export default DeneyselTab;
