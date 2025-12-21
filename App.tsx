@@ -36,6 +36,7 @@ const App: React.FC = () => {
   const [step, setStep] = useState<number>(DEFAULT_TOKEN ? 2 : 1);
   const [isLoading, setIsLoading] = useState(false);
   const loadingTimeoutRef = useRef<number | null>(null);
+  const loadingStartedAtRef = useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastError, setLastError] = useState<Error | null>(null);
   const [isSharedView, setIsSharedView] = useState(false);
@@ -272,9 +273,11 @@ const App: React.FC = () => {
         clearTimeout(loadingTimeoutRef.current);
         loadingTimeoutRef.current = null;
       }
+      loadingStartedAtRef.current = null;
       return;
     }
 
+    loadingStartedAtRef.current = performance.now();
     loadingTimeoutRef.current = window.setTimeout(() => {
       resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
       setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
@@ -287,6 +290,23 @@ const App: React.FC = () => {
         loadingTimeoutRef.current = null;
       }
     };
+  }, [isLoading, resetForAuth]);
+
+  // Fallback guard for iOS/Safari timer throttling that can stall the loading spinner
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden && isLoading && loadingStartedAtRef.current) {
+        const elapsed = performance.now() - loadingStartedAtRef.current;
+        if (elapsed >= 15000) {
+          resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
+          setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
+          setIsLoading(false);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [isLoading, resetForAuth]);
 
   const handleDatePreset = (preset: any) => {
