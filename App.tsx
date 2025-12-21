@@ -365,6 +365,48 @@ const App: React.FC = () => {
     }
   }, [theme]);
 
+  useEffect(() => {
+    if (!isLoading) {
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+        loadingTimeoutRef.current = null;
+      }
+      loadingStartedAtRef.current = null;
+      return;
+    }
+
+    loadingStartedAtRef.current = performance.now();
+    loadingTimeoutRef.current = window.setTimeout(() => {
+      resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
+      setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
+      setIsLoading(false);
+    }, 15000);
+
+    return () => {
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+        loadingTimeoutRef.current = null;
+      }
+    };
+  }, [isLoading, resetForAuth]);
+
+  // Fallback guard for iOS/Safari timer throttling that can stall the loading spinner
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden && isLoading && loadingStartedAtRef.current) {
+        const elapsed = performance.now() - loadingStartedAtRef.current;
+        if (elapsed >= 15000) {
+          resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
+          setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
+          setIsLoading(false);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [isLoading, resetForAuth]);
+
   const handleDatePreset = (preset: any) => {
     if (preset === 'custom') { setShowCustomDateInput(!showCustomDateInput); return; }
     const now = new Date(); let s = ''; let e = toLocalDateString(now);
@@ -434,6 +476,10 @@ const App: React.FC = () => {
       generateReport();
     }
   }, [step, token, reportData, generateReport, loadInitialData]);
+
+  const handleAuthReset = useCallback(() => {
+    resetForAuth();
+  }, [resetForAuth]);
 
   const handleAuthReset = useCallback(() => {
     resetForAuth();
