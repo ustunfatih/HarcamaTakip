@@ -2085,6 +2085,34 @@ Liquid Glass is hardware-accelerated but requires performance consideration. Avo
 
 ## Design Resources & Tools
 
+### Official Apple Figma UI Kit for iOS 26
+
+**Primary Resource:** [iOS and iPadOS 26 Figma UI Kit](https://www.figma.com/community/file/1527721578857867021/ios-and-ipados-26)
+
+Apple's official Figma UI kit for iOS and iPadOS 26 is the authoritative design resource for implementing the Liquid Glass design system. This kit was last updated on December 18, 2025 and provides:
+
+**Included Components:**
+- Complete Liquid Glass material system with proper layering
+- Updated control sizes and layouts reflecting iOS 26 standards
+- Concentric corner radius specifications
+- System color palette for light and dark modes
+- Typography styles matching SF Pro specifications
+- Common controls and views (buttons, toggles, sliders, pickers)
+- Navigation patterns (tab bars, navigation bars, sidebars)
+- Design templates for common app layouts
+- Layout guides and spacing specifications
+
+**Key Features:**
+- Fully reflects the Liquid Glass design language
+- Accurate representations of control behaviors
+- Materials and vibrancy effects
+- Accessibility considerations built-in
+
+**Related Resources (Coming Soon):**
+- tvOS 26 UI Kit
+- visionOS 26 UI Kit
+- watchOS 26 UI Kit
+
 ### Apple Design Resources
 
 Apple provides comprehensive design resources including UI kits for Sketch, Figma, and Adobe XD with iOS 26 components, production templates for app icons and launch screens, SF Symbols app for browsing and customizing symbols, and Icon Composer for creating layered app icons.
@@ -2153,6 +2181,319 @@ Tab("Name", systemImage: "icon", role: .search)
 .scrollEdgeEffectStyle(.hard, for: .top)
 GlassEffectContainer { }
 GlassEffectContainer(spacing: CGFloat) { }
+```
+
+---
+
+## Appendix C: Web Implementation of Liquid Glass
+
+This appendix provides guidance for implementing iOS 26 Liquid Glass effects in web applications using CSS and JavaScript. While true Liquid Glass requires native platform capabilities, web implementations can achieve visually similar results.
+
+### CSS Liquid Glass Approximation
+
+```css
+/* Base Liquid Glass Variables */
+:root {
+  /* Glass opacity levels */
+  --glass-opacity-regular: 0.72;
+  --glass-opacity-clear: 0.45;
+  --glass-opacity-thick: 0.85;
+
+  /* Blur intensities */
+  --glass-blur-regular: 20px;
+  --glass-blur-clear: 12px;
+  --glass-blur-thick: 28px;
+
+  /* Border effects for lensing simulation */
+  --glass-border-light: rgba(255, 255, 255, 0.35);
+  --glass-border-dark: rgba(255, 255, 255, 0.12);
+
+  /* Shadow for depth */
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  --glass-shadow-elevated: 0 16px 48px rgba(0, 0, 0, 0.16);
+
+  /* Specular highlight simulation */
+  --glass-highlight: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.4) 0%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+/* Dark mode adjustments */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glass-opacity-regular: 0.65;
+    --glass-border-light: rgba(255, 255, 255, 0.18);
+    --glass-border-dark: rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* Regular Glass Effect */
+.glass-regular {
+  background: rgba(255, 255, 255, var(--glass-opacity-regular));
+  backdrop-filter: blur(var(--glass-blur-regular)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-regular)) saturate(180%);
+  border: 1px solid var(--glass-border-light);
+  box-shadow: var(--glass-shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Specular highlight overlay */
+.glass-regular::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background: var(--glass-highlight);
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+/* Clear Glass Effect (for media backgrounds) */
+.glass-clear {
+  background: rgba(255, 255, 255, var(--glass-opacity-clear));
+  backdrop-filter: blur(var(--glass-blur-clear)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-clear)) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Interactive Glass (touch feedback) */
+.glass-interactive {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.glass-interactive:hover {
+  background: rgba(255, 255, 255, calc(var(--glass-opacity-regular) + 0.08));
+  box-shadow: var(--glass-shadow-elevated);
+  transform: translateY(-1px);
+}
+
+.glass-interactive:active {
+  transform: scale(0.97);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Tinted Glass Variants */
+.glass-tint-blue {
+  background: rgba(0, 122, 255, 0.15);
+  border-color: rgba(0, 122, 255, 0.3);
+}
+
+.glass-tint-green {
+  background: rgba(52, 199, 89, 0.15);
+  border-color: rgba(52, 199, 89, 0.3);
+}
+
+.glass-tint-red {
+  background: rgba(255, 59, 48, 0.15);
+  border-color: rgba(255, 59, 48, 0.3);
+}
+
+/* Dark mode glass */
+@media (prefers-color-scheme: dark) {
+  .glass-regular {
+    background: rgba(38, 38, 40, var(--glass-opacity-regular));
+    border-color: var(--glass-border-dark);
+  }
+
+  .glass-clear {
+    background: rgba(38, 38, 40, var(--glass-opacity-clear));
+  }
+}
+```
+
+### React Component Pattern
+
+```tsx
+// GlassEffect.tsx - Reusable glass effect component
+import React from 'react';
+
+type GlassVariant = 'regular' | 'clear' | 'prominent';
+type GlassTint = 'none' | 'blue' | 'green' | 'red' | 'orange';
+
+interface GlassEffectProps {
+  children: React.ReactNode;
+  variant?: GlassVariant;
+  tint?: GlassTint;
+  interactive?: boolean;
+  className?: string;
+  as?: keyof JSX.IntrinsicElements;
+}
+
+export function GlassEffect({
+  children,
+  variant = 'regular',
+  tint = 'none',
+  interactive = false,
+  className = '',
+  as: Component = 'div',
+}: GlassEffectProps) {
+  const baseClasses = 'rounded-2xl transition-all duration-200';
+
+  const variantClasses = {
+    regular: 'bg-white/72 dark:bg-zinc-800/65 backdrop-blur-xl border border-white/35 dark:border-white/12 shadow-lg',
+    clear: 'bg-white/45 dark:bg-zinc-800/45 backdrop-blur-md border border-white/20',
+    prominent: 'bg-white/85 dark:bg-zinc-800/80 backdrop-blur-2xl border border-white/40 shadow-xl',
+  };
+
+  const tintClasses = {
+    none: '',
+    blue: 'bg-blue-500/15 border-blue-500/30',
+    green: 'bg-green-500/15 border-green-500/30',
+    red: 'bg-red-500/15 border-red-500/30',
+    orange: 'bg-orange-500/15 border-orange-500/30',
+  };
+
+  const interactiveClasses = interactive
+    ? 'hover:bg-white/80 dark:hover:bg-zinc-800/75 hover:shadow-xl hover:-translate-y-0.5 active:scale-[0.97]'
+    : '';
+
+  return (
+    <Component
+      className={`${baseClasses} ${variantClasses[variant]} ${tintClasses[tint]} ${interactiveClasses} ${className}`}
+    >
+      {children}
+    </Component>
+  );
+}
+```
+
+### Tailwind CSS Configuration for Glass Effects
+
+```javascript
+// tailwind.config.js additions
+module.exports = {
+  theme: {
+    extend: {
+      // Glass-specific backdrop blur values
+      backdropBlur: {
+        'glass': '20px',
+        'glass-clear': '12px',
+        'glass-thick': '28px',
+      },
+
+      // Glass background opacity utilities
+      backgroundColor: {
+        'glass-light': 'rgba(255, 255, 255, 0.72)',
+        'glass-dark': 'rgba(38, 38, 40, 0.65)',
+        'glass-clear-light': 'rgba(255, 255, 255, 0.45)',
+        'glass-clear-dark': 'rgba(38, 38, 40, 0.45)',
+      },
+
+      // Glass border colors
+      borderColor: {
+        'glass-light': 'rgba(255, 255, 255, 0.35)',
+        'glass-dark': 'rgba(255, 255, 255, 0.12)',
+      },
+
+      // Glass shadows
+      boxShadow: {
+        'glass': '0 8px 32px rgba(0, 0, 0, 0.12)',
+        'glass-elevated': '0 16px 48px rgba(0, 0, 0, 0.16)',
+        'glass-inset': 'inset 0 1px 1px rgba(255, 255, 255, 0.1)',
+      },
+
+      // Animation for glass morphing
+      animation: {
+        'glass-morph': 'glassMorph 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        'glass-glow': 'glassGlow 0.4s ease-out',
+      },
+
+      keyframes: {
+        glassMorph: {
+          '0%': { opacity: '0', transform: 'scale(0.95)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        glassGlow: {
+          '0%': { boxShadow: '0 0 0 0 rgba(0, 122, 255, 0.4)' },
+          '100%': { boxShadow: '0 0 0 8px rgba(0, 122, 255, 0)' },
+        },
+      },
+    },
+  },
+};
+```
+
+### Accessibility Considerations for Web Glass Effects
+
+When implementing glass effects on the web, accessibility must be carefully considered:
+
+1. **Ensure Sufficient Contrast**: Glass effects can reduce text contrast. Always verify WCAG 2.1 AA compliance (4.5:1 for normal text, 3:1 for large text).
+
+2. **Respect Reduced Transparency**: Honor the `prefers-reduced-transparency` media query:
+
+```css
+@media (prefers-reduced-transparency: reduce) {
+  .glass-regular,
+  .glass-clear {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .glass-regular,
+    .glass-clear {
+      background: rgba(38, 38, 40, 0.95);
+    }
+  }
+}
+```
+
+3. **Respect Reduced Motion**: Disable animations for users who prefer reduced motion:
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  .glass-interactive {
+    transition: none;
+  }
+
+  .glass-interactive:hover {
+    transform: none;
+  }
+
+  .glass-interactive:active {
+    transform: none;
+  }
+}
+```
+
+4. **Provide Focus Indicators**: Ensure keyboard focus is clearly visible on glass elements:
+
+```css
+.glass-interactive:focus-visible {
+  outline: 2px solid var(--hig-blue);
+  outline-offset: 2px;
+}
+```
+
+### Browser Support Considerations
+
+| Feature | Chrome | Firefox | Safari | Edge |
+|---------|--------|---------|--------|------|
+| `backdrop-filter` | 76+ | 103+ | 9+ | 79+ |
+| `prefers-reduced-transparency` | 118+ | No | 14+ | 118+ |
+| CSS `color-mix()` | 111+ | 113+ | 16.2+ | 111+ |
+
+**Fallback Strategy:**
+
+```css
+/* Fallback for browsers without backdrop-filter support */
+@supports not (backdrop-filter: blur(20px)) {
+  .glass-regular {
+    background: rgba(255, 255, 255, 0.95);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .glass-regular {
+      background: rgba(38, 38, 40, 0.95);
+    }
+  }
+}
 ```
 
 ---
@@ -2257,4 +2598,8 @@ This master guide was compiled from four AI-generated reference documents:
 
 ---
 
-*This document should be considered a living reference and updated as Apple releases additional design guidance and platform updates. Last compiled: December 2025.*
+*This document should be considered a living reference and updated as Apple releases additional design guidance and platform updates.*
+
+**Version History:**
+- v1.0 (December 2025): Initial compilation from multiple AI-generated sources
+- v1.1 (December 21, 2025): Added official Apple Figma UI Kit reference, Web Implementation appendix for React/CSS Liquid Glass approximation
