@@ -6,13 +6,13 @@ import { GlassEffect } from './ui/GlassEffect';
 import { Text, Currency } from './ui/Typography';
 import { AccessibleIcon } from './ui/AccessibleIcon';
 
-const COLORS = [
-  { bg: 'rgba(0, 122, 255, 0.12)', ic: '#007AFF' }, // Blue
-  { bg: 'rgba(52, 199, 89, 0.12)', ic: '#34C759' }, // Green
-  { bg: 'rgba(255, 59, 48, 0.12)', ic: '#FF3B30' }, // Red
-  { bg: 'rgba(255, 149, 0, 0.12)', ic: '#FF9500' }, // Orange
-  { bg: 'rgba(175, 82, 222, 0.12)', ic: '#AF52DE' }, // Purple
-  { bg: 'rgba(255, 45, 85, 0.12)', ic: '#FF2D55' }  // Pink
+const ACCENT_COLORS = [
+  { surface: 'var(--accent-surface-blue, rgba(0, 122, 255, 0.12))', ink: 'var(--accent-ink-blue, #007AFF)' }, // Blue
+  { surface: 'var(--accent-surface-green, rgba(52, 199, 89, 0.12))', ink: 'var(--accent-ink-green, #34C759)' }, // Green
+  { surface: 'var(--accent-surface-red, rgba(255, 59, 48, 0.12))', ink: 'var(--accent-ink-red, #FF3B30)' }, // Red
+  { surface: 'var(--accent-surface-orange, rgba(255, 149, 0, 0.12))', ink: 'var(--accent-ink-orange, #FF9500)' }, // Orange
+  { surface: 'var(--accent-surface-purple, rgba(175, 82, 222, 0.12))', ink: 'var(--accent-ink-purple, #AF52DE)' }, // Purple
+  { surface: 'var(--accent-surface-pink, rgba(255, 45, 85, 0.12))', ink: 'var(--accent-ink-pink, #FF2D55)' }  // Pink
 ];
 
 const getIcon = (n: string) => {
@@ -48,7 +48,7 @@ interface CategoryCardProps {
 export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const Icon = getIcon(category.categoryName);
-  const color = COLORS[colorIndex % COLORS.length];
+  const color = ACCENT_COLORS[colorIndex % ACCENT_COLORS.length];
 
   const payeeStats = useMemo(() => {
     const stats: Record<string, number> = {};
@@ -88,10 +88,10 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
         {/* Category Icon */}
         <div
           className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 touch-target"
-          style={{ backgroundColor: color.bg }}
+          style={{ backgroundColor: color.surface }}
         >
           <AccessibleIcon label={category.categoryName} size={24}>
-            <Icon size={24} color={color.ic} />
+            <Icon size={24} color={color.ink} />
           </AccessibleIcon>
         </div>
 
@@ -162,4 +162,4 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
   );
 };
 
-export const CATEGORY_CHART_COLORS = COLORS.map(c => c.ic);
+export const CATEGORY_CHART_COLORS = ACCENT_COLORS.map(c => c.ink);

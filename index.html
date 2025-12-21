@@ -105,10 +105,14 @@
         try {
           const localTheme = localStorage.getItem('theme');
           const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const root = document.documentElement;
+
           if (localTheme === 'dark' || (!localTheme && supportDarkMode)) {
-            document.documentElement.classList.add('dark');
+            root.classList.add('dark');
+            root.setAttribute('data-theme', 'dark');
           } else {
-            document.documentElement.classList.remove('dark');
+            root.classList.remove('dark');
+            root.setAttribute('data-theme', 'light');
           }
         } catch (e) { }
       })();

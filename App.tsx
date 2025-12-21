@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { YNABService } from './services/ynabService';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { AuthError, TimeoutError, YNABService } from './services/ynabService';
 import {
   YNABBudgetSummary,
   YNABAccount,
@@ -35,6 +35,8 @@ const App: React.FC = () => {
   const [token, setToken] = useState<string>(DEFAULT_TOKEN);
   const [step, setStep] = useState<number>(DEFAULT_TOKEN ? 2 : 1);
   const [isLoading, setIsLoading] = useState(false);
+  const loadingTimeoutRef = useRef<number | null>(null);
+  const loadingStartedAtRef = useRef<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lastError, setLastError] = useState<Error | null>(null);
   const [isSharedView, setIsSharedView] = useState(false);
@@ -69,6 +71,20 @@ const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'ana' | 'deneysel' | 'gelecek'>('ana');
   const [showCustomDateInput, setShowCustomDateInput] = useState(false);
   const [selectedDatePreset, setSelectedDatePreset] = useState<string>('thisMonth');
+
+  const resetForAuth = useCallback((message?: string) => {
+    setToken('');
+    setBudgets([]);
+    setAccounts([]);
+    setSelectedBudget('');
+    setSelectedAccount('all');
+    setReportData(null);
+    setActiveTab('ana');
+    setIsSharedView(false);
+    setError(message || null);
+    setLastError(null);
+    setStep(1);
+  }, []);
 
   const toLocalDateString = (date: Date): string => {
     const year = date.getFullYear();
@@ -181,8 +197,12 @@ const App: React.FC = () => {
       });
       setStep(3); setShowCustomDateInput(false);
     } catch (err: any) {
-      setError(err.message || 'Hata oluştu.');
-      setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+      if (err instanceof AuthError) {
+        resetForAuth(err.message);
+      } else {
+        setError(err.message || 'Hata oluştu.');
+        setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+      }
     } finally { setIsLoading(false); }
   }, [startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset, token]);
 
@@ -206,11 +226,15 @@ const App: React.FC = () => {
         const target = accs.find(a => a.name.toLowerCase().includes('bonus'))?.id || accs[0]?.id || 'all';
         setSelectedAccount(target);
         generateReport(startDate, endDate, selectedFlag, tr.id, target);
-      } else { setError('Bütçe bulunamadı.'); setStep(1); }
+      } else { resetForAuth('Bütçe bulunamadı.'); }
     } catch (err: any) {
-      setError(err.message || 'Bağlantı hatası.');
-      setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
-      setStep(1);
+      if (err instanceof AuthError) {
+        resetForAuth(err.message);
+      } else {
+        setError(err.message || 'Bağlantı hatası.');
+        setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
+        setStep(1);
+      }
     } finally { setIsLoading(false); }
   };
 
@@ -229,7 +253,12 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const root = window.document.documentElement;
-    if (theme === 'dark') root.classList.add('dark'); else root.classList.remove('dark');
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    root.dataset.theme = theme;
     try {
       localStorage.setItem('theme', theme);
     } catch (e) {
@@ -237,6 +266,48 @@ const App: React.FC = () => {
       console.warn('Unable to save theme preference to localStorage');
     }
   }, [theme]);
+
+  useEffect(() => {
+    if (!isLoading) {
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+        loadingTimeoutRef.current = null;
+      }
+      loadingStartedAtRef.current = null;
+      return;
+    }
+
+    loadingStartedAtRef.current = performance.now();
+    loadingTimeoutRef.current = window.setTimeout(() => {
+      resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
+      setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
+      setIsLoading(false);
+    }, 15000);
+
+    return () => {
+      if (loadingTimeoutRef.current) {
+        clearTimeout(loadingTimeoutRef.current);
+        loadingTimeoutRef.current = null;
+      }
+    };
+  }, [isLoading, resetForAuth]);
+
+  // Fallback guard for iOS/Safari timer throttling that can stall the loading spinner
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (!document.hidden && isLoading && loadingStartedAtRef.current) {
+        const elapsed = performance.now() - loadingStartedAtRef.current;
+        if (elapsed >= 15000) {
+          resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
+          setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
+          setIsLoading(false);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [isLoading, resetForAuth]);
 
   const handleDatePreset = (preset: any) => {
     if (preset === 'custom') { setShowCustomDateInput(!showCustomDateInput); return; }
@@ -271,6 +342,10 @@ const App: React.FC = () => {
     }
   }, [step, token, reportData, generateReport]);
 
+  const handleAuthResetAction = useCallback(() => {
+    resetForAuth();
+  }, [resetForAuth]);
+
   return (
     <div className="min-h-screen font-sans">
       {/* Offline Status Banner */}
@@ -289,6 +364,7 @@ const App: React.FC = () => {
           <RetryableError
             error={lastError}
             onRetry={handleRetry}
+            onAuthReset={handleAuthResetAction}
             isRetrying={isLoading}
           />
         </div>
