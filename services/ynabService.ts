@@ -3,6 +3,48 @@ import { YNABBudgetSummary, YNABAccount, YNABTransaction, YNABScheduledTransacti
 
 const BASE_URL = 'https://api.ynab.com/v1';
 
+// Request configuration
+const REQUEST_TIMEOUT_MS = 30000; // 30 seconds
+const MAX_RETRIES = 3;
+const RETRY_DELAYS_MS = [1000, 2000, 4000]; // Exponential backoff
+
+// Custom error types for better error handling
+export class TimeoutError extends Error {
+  constructor(message: string = 'İstek zaman aşımına uğradı. Lütfen tekrar deneyin.') {
+    super(message);
+    this.name = 'TimeoutError';
+  }
+}
+
+export class NetworkError extends Error {
+  public isRetryable: boolean;
+  public statusCode?: number;
+
+  constructor(message: string, isRetryable: boolean = true, statusCode?: number) {
+    super(message);
+    this.name = 'NetworkError';
+    this.isRetryable = isRetryable;
+    this.statusCode = statusCode;
+  }
+}
+
+export class AuthError extends Error {
+  constructor(message: string = 'Yetkisiz Giriş (401). Token hatalı veya süresi dolmuş.') {
+    super(message);
+    this.name = 'AuthError';
+  }
+}
+
+export class RateLimitError extends Error {
+  public retryAfter: number;
+
+  constructor(retryAfter: number = 60) {
+    super(`Çok fazla istek gönderildi. ${retryAfter} saniye sonra tekrar deneyin.`);
+    this.name = 'RateLimitError';
+    this.retryAfter = retryAfter;
+  }
+}
+
 export class YNABService {
   private token: string;
 
@@ -15,6 +57,94 @@ export class YNABService {
       'Authorization': `Bearer ${this.token}`,
       'Content-Type': 'application/json',
     };
+  }
+
+  /**
+   * Fetch with timeout using AbortController
+   */
+  private async fetchWithTimeout(
+    url: string,
+    options: RequestInit,
+    timeoutMs: number = REQUEST_TIMEOUT_MS
+  ): Promise<Response> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const response = await fetch(url, {
+        ...options,
+        signal: controller.signal,
+      });
+      return response;
+    } catch (error: any) {
+      if (error.name === 'AbortError') {
+        throw new TimeoutError();
+      }
+      throw new NetworkError('Bağlantı hatası oluştu. İnternet bağlantınızı kontrol edin.', true);
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  /**
+   * Fetch with automatic retry for transient errors
+   */
+  private async fetchWithRetry(
+    url: string,
+    options: RequestInit,
+    retries: number = MAX_RETRIES
+  ): Promise<Response> {
+    let lastError: Error | null = null;
+
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        const response = await this.fetchWithTimeout(url, options);
+
+        // Check for rate limiting
+        if (response.status === 429) {
+          const retryAfter = parseInt(response.headers.get('Retry-After') || '60', 10);
+          throw new RateLimitError(retryAfter);
+        }
+
+        // Check for auth errors (non-retryable)
+        if (response.status === 401) {
+          throw new AuthError();
+        }
+
+        // Check for server errors (retryable)
+        if (response.status >= 500 && attempt < retries) {
+          const delay = RETRY_DELAYS_MS[attempt] || RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1];
+          console.log(`[YNAB] Server error (${response.status}), retrying in ${delay}ms... (attempt ${attempt + 1}/${retries})`);
+          await this.sleep(delay);
+          continue;
+        }
+
+        return response;
+      } catch (error: any) {
+        lastError = error;
+
+        // Don't retry auth errors or rate limit errors
+        if (error instanceof AuthError || error instanceof RateLimitError) {
+          throw error;
+        }
+
+        // Retry timeout and network errors
+        if ((error instanceof TimeoutError || error instanceof NetworkError) && attempt < retries) {
+          const delay = RETRY_DELAYS_MS[attempt] || RETRY_DELAYS_MS[RETRY_DELAYS_MS.length - 1];
+          console.log(`[YNAB] ${error.message}, retrying in ${delay}ms... (attempt ${attempt + 1}/${retries})`);
+          await this.sleep(delay);
+          continue;
+        }
+
+        throw error;
+      }
+    }
+
+    throw lastError || new NetworkError('Bilinmeyen hata oluştu.');
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   private async handleResponse(response: Response) {
@@ -33,16 +163,20 @@ export class YNABService {
       }
 
       if (response.status === 401) {
-        errorMessage = "Yetkisiz Giriş (401). Token hatalı veya süresi dolmuş.";
+        throw new AuthError();
       }
 
-      throw new Error(errorMessage);
+      if (response.status === 429) {
+        throw new RateLimitError();
+      }
+
+      throw new NetworkError(errorMessage, response.status >= 500, response.status);
     }
     return response.json();
   }
 
   async getBudgets(): Promise<YNABBudgetSummary[]> {
-    const response = await fetch(`${BASE_URL}/budgets`, {
+    const response = await this.fetchWithRetry(`${BASE_URL}/budgets`, {
       headers: this.getHeaders(),
     });
     const data = await this.handleResponse(response);
@@ -50,7 +184,7 @@ export class YNABService {
   }
 
   async getAccounts(budgetId: string): Promise<YNABAccount[]> {
-    const response = await fetch(`${BASE_URL}/budgets/${budgetId}/accounts`, {
+    const response = await this.fetchWithRetry(`${BASE_URL}/budgets/${budgetId}/accounts`, {
       headers: this.getHeaders(),
     });
     const data = await this.handleResponse(response);
@@ -70,7 +204,7 @@ export class YNABService {
       since_date: startDate,
     });
 
-    const response = await fetch(`${url}?${params.toString()}`, {
+    const response = await this.fetchWithRetry(`${url}?${params.toString()}`, {
       headers: this.getHeaders(),
     });
 
@@ -105,7 +239,7 @@ export class YNABService {
   }
 
   async getScheduledTransactions(budgetId: string, accountId: string = 'all', flagFilter: string | null = null): Promise<YNABScheduledTransaction[]> {
-    const response = await fetch(`${BASE_URL}/budgets/${budgetId}/scheduled_transactions`, {
+    const response = await this.fetchWithRetry(`${BASE_URL}/budgets/${budgetId}/scheduled_transactions`, {
       headers: this.getHeaders(),
     });
 
