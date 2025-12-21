@@ -14,7 +14,7 @@ const COLORS = ['#0075FF', '#00C853', '#FF3B30', '#FF9500', '#AF52DE', '#5856D6'
 const MONTHS = ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'];
 
 const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selectedFlag, accountId }) => {
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ExpandedScheduledTransaction[]>([]);
   const [selected, setSelected] = useState<FuturePaymentMonth | null>(null);
@@ -23,6 +23,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selec
   // Cache key to prevent unnecessary refetches
   const cacheKeyRef = useRef<string>('');
   const isFetchingRef = useRef(false);
+  const hasInitializedRef = useRef(false);
 
   const fetchData = async () => {
     // Prevent duplicate fetches
@@ -32,25 +33,33 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selec
 
     // Skip if we already have this data
     if (cacheKeyRef.current === cacheKey && expanded.length > 0) {
+      setLoading(false);
       return;
     }
 
     isFetchingRef.current = true;
-    setLoading(true); setError(null);
+    setLoading(true);
+    setError(null);
     try {
       const service = new YNABService(token);
       const scheduled = await service.getScheduledTransactions(budgetId, accountId, selectedFlag || null);
       setExpanded(service.expandScheduledTransactions(scheduled, monthsAhead));
       cacheKeyRef.current = cacheKey;
+      hasInitializedRef.current = true;
     } catch (err: any) {
       setError(err.message || 'Hata oluştu.');
+      console.error('[GelecekTab] Error fetching data:', err);
     } finally {
       setLoading(false);
       isFetchingRef.current = false;
     }
   };
 
-  useEffect(() => { if (token && budgetId) fetchData(); }, [token, budgetId, selectedFlag, accountId, monthsAhead]);
+  useEffect(() => {
+    if (token && budgetId) {
+      fetchData();
+    }
+  }, [token, budgetId, selectedFlag, accountId, monthsAhead]);
 
   const monthlyData = useMemo(() => {
     const map: Record<string, any> = {};
