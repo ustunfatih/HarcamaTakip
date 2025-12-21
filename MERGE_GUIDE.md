@@ -11,6 +11,50 @@ import React, { useMemo } from 'react';
 
 Dropping `useMemo` will reintroduce type errors and unnecessary recomputation in chart components.
 
+## App entrypoint (YNAB auth + loading guard)
+When resolving conflicts in `App.tsx`, keep the variant that:
+
+- Imports `useRef` from React **and** `TimeoutError` from `./services/ynabService`:
+
+```ts
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { AuthError, TimeoutError, YNABService } from './services/ynabService';
+```
+
+- Retains the `LOADING_TIMEOUT_MS`/`LOADING_TIMEOUT_MESSAGE` constants and the `loadingTimeoutRef` watchdog effect that resets auth after 15s and surfaces the timeout error:
+
+```ts
+const LOADING_TIMEOUT_MS = 15000;
+const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.';
+
+const loadingTimeoutRef = useRef<number | null>(null);
+
+useEffect(() => {
+  if (!isLoading) {
+    if (loadingTimeoutRef.current) {
+      clearTimeout(loadingTimeoutRef.current);
+      loadingTimeoutRef.current = null;
+    }
+    return;
+  }
+
+  loadingTimeoutRef.current = window.setTimeout(() => {
+    resetForAuth(LOADING_TIMEOUT_MESSAGE);
+    setLastError(new TimeoutError(LOADING_TIMEOUT_MESSAGE));
+    setIsLoading(false);
+  }, LOADING_TIMEOUT_MS);
+
+  return () => {
+    if (loadingTimeoutRef.current) {
+      clearTimeout(loadingTimeoutRef.current);
+      loadingTimeoutRef.current = null;
+    }
+  };
+}, [isLoading, resetForAuth]);
+```
+
+Choosing this version preserves the iOS-friendly loading guard that prevents users from being stuck on the spinner when auth/report requests stall.
+
 ## Glass and chart tokens
 Retain the current theme-aware chart and tooltip tokens in `styles/glass.css`:
 

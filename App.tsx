@@ -27,6 +27,9 @@ const FLAGS = [
 ];
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
+const LOADING_TIMEOUT_MS = 15000;
+const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.';
+
 const App: React.FC = () => {
   // Initialize service worker for offline support
   useServiceWorker();
@@ -34,6 +37,8 @@ const App: React.FC = () => {
   const [token, setToken] = useState<string>('');
   const [step, setStep] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(false);
+  const loadingTimeoutRef = useRef<number | null>(null);
+  const loadingStartedAtRef = useRef<number | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [requireBiometric, setRequireBiometric] = useState(false);
@@ -377,10 +382,10 @@ const App: React.FC = () => {
 
     loadingStartedAtRef.current = performance.now();
     loadingTimeoutRef.current = window.setTimeout(() => {
-      resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
-      setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
+      resetForAuth(LOADING_TIMEOUT_MESSAGE);
+      setLastError(new TimeoutError(LOADING_TIMEOUT_MESSAGE));
       setIsLoading(false);
-    }, 15000);
+    }, LOADING_TIMEOUT_MS);
 
     return () => {
       if (loadingTimeoutRef.current) {
@@ -395,9 +400,9 @@ const App: React.FC = () => {
     const handleVisibilityChange = () => {
       if (!document.hidden && isLoading && loadingStartedAtRef.current) {
         const elapsed = performance.now() - loadingStartedAtRef.current;
-        if (elapsed >= 15000) {
-          resetForAuth('Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.');
-          setLastError(new TimeoutError('Bağlantı kurulamadı. Lütfen tekrar deneyin.'));
+        if (elapsed >= LOADING_TIMEOUT_MS) {
+          resetForAuth(LOADING_TIMEOUT_MESSAGE);
+          setLastError(new TimeoutError(LOADING_TIMEOUT_MESSAGE));
           setIsLoading(false);
         }
       }
@@ -510,7 +515,7 @@ const App: React.FC = () => {
           <RetryableError
             error={lastError}
             onRetry={handleRetry}
-            onAuthReset={handleAuthReset}
+            onAuthReset={resetForAuth}
             isRetrying={isLoading}
           />
         </div>
