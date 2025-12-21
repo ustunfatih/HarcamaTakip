@@ -342,10 +342,6 @@ const App: React.FC = () => {
     }
   }, [step, token, reportData, generateReport]);
 
-  const handleAuthResetAction = useCallback(() => {
-    resetForAuth();
-  }, [resetForAuth]);
-
   return (
     <div className="min-h-screen font-sans">
       {/* Offline Status Banner */}
@@ -364,7 +360,7 @@ const App: React.FC = () => {
           <RetryableError
             error={lastError}
             onRetry={handleRetry}
-            onAuthReset={handleAuthResetAction}
+            onAuthReset={resetForAuth}
             isRetrying={isLoading}
           />
         </div>
