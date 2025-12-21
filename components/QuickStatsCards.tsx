@@ -1,5 +1,5 @@
-import React from 'react';
-import { Calendar, Wallet, Target, Activity } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Calendar, Wallet, Target, Activity, type LucideIcon } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
 import { ReportData } from '../types';
 import { GlassEffect } from './ui/GlassEffect';
@@ -10,17 +10,37 @@ interface QuickStatsCardsProps {
   reportData: ReportData;
 }
 
+type AccentColor = 'blue' | 'purple' | 'orange' | 'green';
+
 interface StatConfig {
   id: string;
   label: string;
   value: number;
   format: 'currency' | 'integer' | 'percentage';
-  icon: React.FC<{ size?: number; color?: string }>;
-  iconColor: string;
-  iconBg: string;
+  icon: LucideIcon;
+  accent: AccentColor;
   prefix?: string;
   ariaLabel: string;
 }
+
+const accentStyles: Record<AccentColor, { surface: string; ink: string }> = {
+  blue: {
+    surface: 'var(--accent-surface-blue, rgba(0, 122, 255, 0.12))',
+    ink: 'var(--accent-ink-blue, #007AFF)',
+  },
+  purple: {
+    surface: 'var(--accent-surface-purple, rgba(175, 82, 222, 0.12))',
+    ink: 'var(--accent-ink-purple, #AF52DE)',
+  },
+  orange: {
+    surface: 'var(--accent-surface-orange, rgba(255, 149, 0, 0.12))',
+    ink: 'var(--accent-ink-orange, #FF9500)',
+  },
+  green: {
+    surface: 'var(--accent-surface-green, rgba(52, 199, 89, 0.12))',
+    ink: 'var(--accent-ink-green, #34C759)',
+  },
+};
 
 export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) => {
   const { totalSpent, categories, startDate, endDate } = reportData;
@@ -35,22 +55,23 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
   const transactionCount = categories?.reduce((sum, cat) => sum + (cat?.transactions?.length || 0), 0) || 0;
   const avgPerTransaction = transactionCount > 0 ? totalSpent / transactionCount : 0;
 
-  const topCategory = categories?.length > 0
-    ? [...categories].sort((a, b) => b.totalAmount - a.totalAmount)[0]
-    : null;
+  const topCategory = useMemo(
+    () => (categories?.length ? [...categories].sort((a, b) => b.totalAmount - a.totalAmount)[0] : null),
+    [categories]
+  );
+
   const topCategoryPercentage = (topCategory && totalSpent > 0)
     ? (topCategory.totalAmount / totalSpent) * 100
     : 0;
 
-  const stats: StatConfig[] = [
+  const stats: StatConfig[] = useMemo(() => ([
     {
       id: 'daily_avg',
       label: 'GÜNLÜK ORT.',
       value: dailyAverage,
       format: 'currency',
       icon: Calendar,
-      iconColor: '#007AFF',
-      iconBg: 'rgba(0, 122, 255, 0.12)',
+      accent: 'blue',
       ariaLabel: `Günlük ortalama harcama: ${dailyAverage.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}`,
     },
     {
@@ -59,8 +80,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
       value: transactionCount,
       format: 'integer',
       icon: Activity,
-      iconColor: '#AF52DE',
-      iconBg: 'rgba(175, 82, 222, 0.12)',
+      accent: 'purple',
       ariaLabel: `Toplam işlem sayısı: ${transactionCount}`,
     },
     {
@@ -69,8 +89,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
       value: avgPerTransaction,
       format: 'currency',
       icon: Wallet,
-      iconColor: '#FF9500',
-      iconBg: 'rgba(255, 149, 0, 0.12)',
+      accent: 'orange',
       ariaLabel: `İşlem başına ortalama: ${avgPerTransaction.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}`,
     },
     {
@@ -79,12 +98,11 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
       value: topCategoryPercentage,
       format: 'percentage',
       icon: Target,
-      iconColor: '#34C759',
-      iconBg: 'rgba(52, 199, 89, 0.12)',
+      accent: 'green',
       prefix: '%',
       ariaLabel: `En yüksek kategori ${topCategory?.categoryName || 'yok'}: yüzde ${topCategoryPercentage.toFixed(1)}`,
     },
-  ];
+  ]), [avgPerTransaction, dailyAverage, topCategory?.categoryName, topCategory?.totalAmount, topCategoryPercentage, transactionCount]);
 
   return (
     <div
@@ -104,10 +122,10 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
           {/* Icon */}
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center mb-2 transition-transform group-hover:scale-110"
-            style={{ backgroundColor: stat.iconBg }}
+            style={{ backgroundColor: accentStyles[stat.accent].surface }}
           >
             <AccessibleIcon size={16}>
-              <stat.icon size={16} color={stat.iconColor} />
+              <stat.icon size={16} color={accentStyles[stat.accent].ink} />
             </AccessibleIcon>
           </div>
 
