@@ -61,6 +61,22 @@
   --hig-purple: #AF52DE;
   --hig-indigo: #5856D6;
 
+  /* === Accent Surfaces (Light) === */
+  --accent-surface-blue: rgba(0, 122, 255, 0.12);
+  --accent-surface-green: rgba(52, 199, 89, 0.12);
+  --accent-surface-red: rgba(255, 59, 48, 0.12);
+  --accent-surface-orange: rgba(255, 149, 0, 0.12);
+  --accent-surface-purple: rgba(175, 82, 222, 0.12);
+  --accent-surface-pink: rgba(255, 45, 85, 0.12);
+
+  /* === Accent Ink (Light) === */
+  --accent-ink-blue: var(--hig-blue);
+  --accent-ink-green: var(--hig-green);
+  --accent-ink-red: var(--hig-red);
+  --accent-ink-orange: var(--hig-orange);
+  --accent-ink-purple: var(--hig-purple);
+  --accent-ink-pink: #FF2D55;
+
   /* === Semantic Colors === */
   --color-primary: var(--hig-blue);
   --color-success: var(--hig-green);
@@ -121,8 +137,58 @@
 }
 
 /* === Dark Mode Variables === */
+:root[data-theme="dark"],
+.dark {
+  --glass-opacity-regular: 0.65;
+  --glass-opacity-clear: 0.40;
+  --glass-opacity-prominent: 0.75;
+
+  --glass-bg-light: rgba(38, 38, 40, var(--glass-opacity-regular));
+  --glass-bg-clear-light: rgba(38, 38, 40, var(--glass-opacity-clear));
+  --glass-bg-prominent-light: rgba(38, 38, 40, var(--glass-opacity-prominent));
+
+  --glass-border-light: rgba(255, 255, 255, 0.12);
+  --glass-border-subtle-light: rgba(255, 255, 255, 0.08);
+  --glass-border-strong-light: rgba(255, 255, 255, 0.18);
+
+  --glass-highlight: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.15) 0%,
+    rgba(255, 255, 255, 0.05) 40%,
+    rgba(255, 255, 255, 0.02) 60%,
+    rgba(255, 255, 255, 0) 100%
+  );
+
+  /* Dark mode HIG colors */
+  --hig-blue: #0A84FF;
+  --hig-green: #30D158;
+  --hig-red: #FF453A;
+  --hig-orange: #FF9F0A;
+  --hig-yellow: #FFD60A;
+  --hig-teal: #64D2FF;
+  --hig-purple: #BF5AF2;
+  --hig-indigo: #5E5CE6;
+
+  /* Accent Surfaces (Dark) */
+  --accent-surface-blue: rgba(10, 132, 255, 0.20);
+  --accent-surface-green: rgba(48, 209, 88, 0.20);
+  --accent-surface-red: rgba(255, 69, 58, 0.20);
+  --accent-surface-orange: rgba(255, 159, 10, 0.20);
+  --accent-surface-purple: rgba(191, 90, 242, 0.20);
+  --accent-surface-pink: rgba(255, 55, 95, 0.20);
+
+  /* Accent Ink (Dark) */
+  --accent-ink-blue: var(--hig-blue);
+  --accent-ink-green: var(--hig-green);
+  --accent-ink-red: var(--hig-red);
+  --accent-ink-orange: var(--hig-orange);
+  --accent-ink-purple: var(--hig-purple);
+  --accent-ink-pink: #FF375F;
+}
+
+/* === System preference fallback when explicit theme is not set === */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --glass-opacity-regular: 0.65;
     --glass-opacity-clear: 0.40;
     --glass-opacity-prominent: 0.75;
@@ -152,6 +218,22 @@
     --hig-teal: #64D2FF;
     --hig-purple: #BF5AF2;
     --hig-indigo: #5E5CE6;
+
+    /* Accent Surfaces (Dark fallback) */
+    --accent-surface-blue: rgba(10, 132, 255, 0.20);
+    --accent-surface-green: rgba(48, 209, 88, 0.20);
+    --accent-surface-red: rgba(255, 69, 58, 0.20);
+    --accent-surface-orange: rgba(255, 159, 10, 0.20);
+    --accent-surface-purple: rgba(191, 90, 242, 0.20);
+    --accent-surface-pink: rgba(255, 55, 95, 0.20);
+
+    /* Accent Ink (Dark fallback) */
+    --accent-ink-blue: var(--hig-blue);
+    --accent-ink-green: var(--hig-green);
+    --accent-ink-red: var(--hig-red);
+    --accent-ink-orange: var(--hig-orange);
+    --accent-ink-purple: var(--hig-purple);
+    --accent-ink-pink: #FF375F;
   }
 }
 
@@ -250,30 +332,60 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .glass-tint-blue {
+  :root:not([data-theme='light']) .glass-tint-blue {
     background: rgba(10, 132, 255, 0.20);
     border-color: rgba(10, 132, 255, 0.35);
   }
 
-  .glass-tint-green {
+  :root:not([data-theme='light']) .glass-tint-green {
     background: rgba(48, 209, 88, 0.20);
     border-color: rgba(48, 209, 88, 0.35);
   }
 
-  .glass-tint-red {
+  :root:not([data-theme='light']) .glass-tint-red {
     background: rgba(255, 69, 58, 0.20);
     border-color: rgba(255, 69, 58, 0.35);
   }
 
-  .glass-tint-orange {
+  :root:not([data-theme='light']) .glass-tint-orange {
     background: rgba(255, 159, 10, 0.20);
     border-color: rgba(255, 159, 10, 0.35);
   }
 
-  .glass-tint-purple {
+  :root:not([data-theme='light']) .glass-tint-purple {
     background: rgba(191, 90, 242, 0.20);
     border-color: rgba(191, 90, 242, 0.35);
   }
+}
+
+:root[data-theme='dark'] .glass-tint-blue,
+.dark .glass-tint-blue {
+  background: rgba(10, 132, 255, 0.20);
+  border-color: rgba(10, 132, 255, 0.35);
+}
+
+:root[data-theme='dark'] .glass-tint-green,
+.dark .glass-tint-green {
+  background: rgba(48, 209, 88, 0.20);
+  border-color: rgba(48, 209, 88, 0.35);
+}
+
+:root[data-theme='dark'] .glass-tint-red,
+.dark .glass-tint-red {
+  background: rgba(255, 69, 58, 0.20);
+  border-color: rgba(255, 69, 58, 0.35);
+}
+
+:root[data-theme='dark'] .glass-tint-orange,
+.dark .glass-tint-orange {
+  background: rgba(255, 159, 10, 0.20);
+  border-color: rgba(255, 159, 10, 0.35);
+}
+
+:root[data-theme='dark'] .glass-tint-purple,
+.dark .glass-tint-purple {
+  background: rgba(191, 90, 242, 0.20);
+  border-color: rgba(191, 90, 242, 0.35);
 }
 
 /* ============================================
@@ -301,9 +413,14 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .glass-interactive:hover {
+  :root:not([data-theme='light']) .glass-interactive:hover {
     background: rgba(38, 38, 40, calc(var(--glass-opacity-regular) + 0.10));
   }
+}
+
+:root[data-theme='dark'] .glass-interactive:hover,
+.dark .glass-interactive:hover {
+  background: rgba(38, 38, 40, calc(var(--glass-opacity-regular) + 0.10));
 }
 
 /* ============================================
@@ -359,11 +476,20 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    .glass,
-    .glass-clear,
-    .glass-prominent {
+    :root:not([data-theme='light']) .glass,
+    :root:not([data-theme='light']) .glass-clear,
+    :root:not([data-theme='light']) .glass-prominent {
       background: rgba(38, 38, 40, 0.95);
     }
+  }
+
+  :root[data-theme='dark'] .glass,
+  :root[data-theme='dark'] .glass-clear,
+  :root[data-theme='dark'] .glass-prominent,
+  .dark .glass,
+  .dark .glass-clear,
+  .dark .glass-prominent {
+    background: rgba(38, 38, 40, 0.95);
   }
 }
 
@@ -384,11 +510,20 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    .glass,
-    .glass-clear,
-    .glass-prominent {
+    :root:not([data-theme='light']) .glass,
+    :root:not([data-theme='light']) .glass-clear,
+    :root:not([data-theme='light']) .glass-prominent {
       background: rgba(38, 38, 40, 0.92);
     }
+  }
+
+  :root[data-theme='dark'] .glass,
+  :root[data-theme='dark'] .glass-clear,
+  :root[data-theme='dark'] .glass-prominent,
+  .dark .glass,
+  .dark .glass-clear,
+  .dark .glass-prominent {
+    background: rgba(38, 38, 40, 0.92);
   }
 }
 
@@ -546,14 +681,25 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .glass-button-secondary {
+  :root:not([data-theme='light']) .glass-button-secondary {
     background: rgba(38, 38, 40, var(--glass-opacity-regular));
     color: var(--hig-blue);
   }
 
-  .glass-button-secondary:hover:not(:disabled) {
+  :root:not([data-theme='light']) .glass-button-secondary:hover:not(:disabled) {
     background: rgba(38, 38, 40, 0.80);
   }
+}
+
+:root[data-theme='dark'] .glass-button-secondary,
+.dark .glass-button-secondary {
+  background: rgba(38, 38, 40, var(--glass-opacity-regular));
+  color: var(--hig-blue);
+}
+
+:root[data-theme='dark'] .glass-button-secondary:hover:not(:disabled),
+.dark .glass-button-secondary:hover:not(:disabled) {
+  background: rgba(38, 38, 40, 0.80);
 }
 
 /* Destructive Button */
@@ -805,16 +951,31 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme='light']) {
       --glass-border-light: rgba(255, 255, 255, 0.5);
       --glass-border-subtle-light: rgba(255, 255, 255, 0.3);
       --glass-border-strong-light: rgba(255, 255, 255, 0.7);
     }
 
-    .glass,
-    .glass-clear,
-    .glass-prominent {
+    :root:not([data-theme='light']) .glass,
+    :root:not([data-theme='light']) .glass-clear,
+    :root:not([data-theme='light']) .glass-prominent {
       background: rgba(0, 0, 0, 0.95);
     }
+  }
+
+  :root[data-theme='dark'] {
+    --glass-border-light: rgba(255, 255, 255, 0.5);
+    --glass-border-subtle-light: rgba(255, 255, 255, 0.3);
+    --glass-border-strong-light: rgba(255, 255, 255, 0.7);
+  }
+
+  :root[data-theme='dark'] .glass,
+  :root[data-theme='dark'] .glass-clear,
+  :root[data-theme='dark'] .glass-prominent,
+  .dark .glass,
+  .dark .glass-clear,
+  .dark .glass-prominent {
+    background: rgba(0, 0, 0, 0.95);
   }
 }

@@ -149,7 +149,7 @@ function buildClasses(props: BaseTypographyProps): string {
  */
 export interface TextProps
   extends BaseTypographyProps,
-    React.HTMLAttributes<HTMLSpanElement> {
+    Omit<React.HTMLAttributes<HTMLSpanElement>, 'color'> {
   /** The HTML element to render as */
   as?: 'span' | 'p' | 'div' | 'label';
   children: React.ReactNode;
