@@ -19,8 +19,12 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   const sectionId = storageKey || `section-${uniqueId}`;
   const [isExpanded, setIsExpanded] = useState(() => {
     if (storageKey && typeof window !== 'undefined') {
-      const stored = localStorage.getItem(`section_${storageKey}`);
-      if (stored !== null) return stored === 'true';
+      try {
+        const stored = localStorage.getItem(`section_${storageKey}`);
+        if (stored === 'true' || stored === 'false') return stored === 'true';
+      } catch (e) {
+        // localStorage may be blocked
+      }
     }
     return defaultExpanded;
   });
@@ -43,7 +47,11 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
 
   useEffect(() => {
     if (storageKey && typeof window !== 'undefined') {
-      localStorage.setItem(`section_${storageKey}`, String(isExpanded));
+      try {
+        localStorage.setItem(`section_${storageKey}`, String(isExpanded));
+      } catch (e) {
+        // localStorage may be blocked
+      }
     }
   }, [isExpanded, storageKey]);
 

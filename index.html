@@ -24,6 +24,21 @@
   <meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: dark)" />
   <meta name="color-scheme" content="light dark" />
 
+  <!-- Content Security Policy -->
+  <!-- Restricts resource loading to trusted sources for defense-in-depth against XSS -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'self';
+    script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://aistudiocdn.com blob:;
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com;
+    img-src 'self' data: blob: https:;
+    connect-src 'self' https://api.ynab.com https://generativelanguage.googleapis.com https://aistudiocdn.com;
+    frame-src 'none';
+    object-src 'none';
+    base-uri 'self';
+    form-action 'self';
+  " />
+
   <!-- Performance: Preconnect to CDN -->
   <link rel="preconnect" href="https://aistudiocdn.com" crossorigin />
   <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
