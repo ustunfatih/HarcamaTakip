@@ -11,6 +11,8 @@ import { DayOfWeekChart } from './DayOfWeekChart';
 import { GelecekTab } from './GelecekTab';
 import { DeneyselTab } from './DeneyselTab';
 import { SegmentedControl } from './SegmentedControl';
+import { TransactionSearch } from './TransactionSearch';
+import { useTransactionSearch } from '../hooks/useTransactionSearch';
 import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
 import { SkeletonReport } from './Skeleton';
@@ -36,6 +38,22 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         startDate, endDate, setStartDate, setEndDate, onGenerateReport,
         toggleTheme, theme, FLAGS, token, selectedBudget, selectedAccount
     } = props;
+
+    // Transaction search functionality
+    const search = useTransactionSearch({ reportData });
+
+    // Handle clicking on a search result
+    const handleSearchResultClick = (categoryId: string, transactionId: string) => {
+        const categoryElement = document.getElementById(`category-${categoryId}`);
+        if (categoryElement) {
+            categoryElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+            setTimeout(() => {
+                categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+                categoryElement.click();
+            }, 500);
+        }
+    };
 
     if (isLoading || !reportData) return <div className="min-h-screen flex flex-col items-center pb-32"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" /><SkeletonReport /></div>;
 
@@ -227,6 +245,20 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             <div className="text-center">
                                 <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
                             </div>
+
+                            {/* Transaction Search */}
+                            <TransactionSearch
+                                query={search.query}
+                                onQueryChange={search.setQuery}
+                                activeFilters={search.activeFilters}
+                                onToggleFilter={search.toggleFilter}
+                                onClearFilters={search.clearFilters}
+                                results={search.results}
+                                resultCount={search.resultCount}
+                                categoryCount={search.categoryCount}
+                                hasActiveSearch={search.hasActiveSearch}
+                                onTransactionClick={handleSearchResultClick}
+                            />
 
                             <div className="space-y-8">
                                 {/* 1. Quick Stats */}

@@ -15,6 +15,9 @@ import { TokenInput } from './components/TokenInput';
 import { ReportConfig } from './components/ReportConfig';
 import { ReportView } from './components/ReportView';
 import { ShareWarningModal } from './components/ShareWarningModal';
+import { OfflineBanner } from './components/OfflineBanner';
+import { RetryableError } from './components/RetryableError';
+import { useServiceWorker } from './hooks/useServiceWorker';
 
 const DEFAULT_TOKEN = import.meta.env?.VITE_YNAB_TOKEN || '';
 const FLAGS = [
@@ -26,10 +29,14 @@ const FLAGS = [
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
 const App: React.FC = () => {
+  // Initialize service worker for offline support
+  useServiceWorker();
+
   const [token, setToken] = useState<string>(DEFAULT_TOKEN);
   const [step, setStep] = useState<number>(DEFAULT_TOKEN ? 2 : 1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastError, setLastError] = useState<Error | null>(null);
   const [isSharedView, setIsSharedView] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
   const [showShareWarning, setShowShareWarning] = useState(false);
@@ -173,7 +180,10 @@ const App: React.FC = () => {
         cashFlowStats: { income: totalIncome, expense: totalExpense, net: totalIncome - totalExpense, savingsRate: totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0 }
       });
       setStep(3); setShowCustomDateInput(false);
-    } catch (err: any) { setError(err.message || 'Hata oluştu.'); } finally { setIsLoading(false); }
+    } catch (err: any) {
+      setError(err.message || 'Hata oluştu.');
+      setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+    } finally { setIsLoading(false); }
   }, [startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset, token]);
 
   const loadInitialData = async (tkn: string) => {
@@ -197,7 +207,11 @@ const App: React.FC = () => {
         setSelectedAccount(target);
         generateReport(startDate, endDate, selectedFlag, tr.id, target);
       } else { setError('Bütçe bulunamadı.'); setStep(1); }
-    } catch (err: any) { setError(err.message || 'Bağlantı hatası.'); setStep(1); } finally { setIsLoading(false); }
+    } catch (err: any) {
+      setError(err.message || 'Bağlantı hatası.');
+      setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
+      setStep(1);
+    } finally { setIsLoading(false); }
   };
 
   useEffect(() => {
@@ -246,8 +260,22 @@ const App: React.FC = () => {
     }
   };
 
+  // Retry handler for error recovery
+  const handleRetry = useCallback(() => {
+    setError(null);
+    setLastError(null);
+    if (step === 1 && token) {
+      loadInitialData(token);
+    } else if (step === 3 || reportData) {
+      generateReport();
+    }
+  }, [step, token, reportData, generateReport]);
+
   return (
     <div className="min-h-screen font-sans">
+      {/* Offline Status Banner */}
+      <OfflineBanner onRetry={() => generateReport()} />
+
       {/* Share Warning Modal */}
       <ShareWarningModal
         isOpen={showShareWarning}
@@ -255,8 +283,19 @@ const App: React.FC = () => {
         onConfirm={performShare}
       />
 
+      {/* Show RetryableError for API errors when not on step 1 */}
+      {lastError && step !== 1 && !isLoading && (
+        <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
+          <RetryableError
+            error={lastError}
+            onRetry={handleRetry}
+            isRetrying={isLoading}
+          />
+        </div>
+      )}
+
       {step === 1 && <TokenInput token={token} setToken={setToken} onContinue={loadInitialData} isLoading={isLoading} error={error} />}
-      {step === 2 && <ReportConfig selectedBudget={selectedBudget} onBudgetChange={id => {
+      {step === 2 && !lastError && <ReportConfig selectedBudget={selectedBudget} onBudgetChange={id => {
         setSelectedBudget(id);
         const budget = budgets.find((b: YNABBudgetSummary) => b.id === id);
         if (budget?.currency_format) {
@@ -268,7 +307,7 @@ const App: React.FC = () => {
         }
         new YNABService(token).getAccounts(id).then(setAccounts);
       }} budgets={budgets} selectedAccount={selectedAccount} onAccountChange={setSelectedAccount} accounts={accounts} selectedFlag={selectedFlag} onFlagChange={setSelectedFlag} flags={FLAGS} onGenerate={() => generateReport()} isLoading={isLoading} error={error} />}
-      {step === 3 && <ReportView
+      {step === 3 && !lastError && <ReportView
         reportData={reportData} isLoading={isLoading} error={error} isSharedView={isSharedView} copySuccess={copySuccess}
         handleShare={() => { if (!reportData) return; setShowShareWarning(true); }}
         handleDownload={() => reportData && downloadHtmlFile(`harcama-${reportData.endDate}.html`, generateStandaloneHtml(reportData))}
