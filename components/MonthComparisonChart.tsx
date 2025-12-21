@@ -51,17 +51,35 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
     return data;
   }, [data, chartType, currentLabel]);
 
+  const tooltipStyle = {
+    backgroundColor: 'var(--glass-tooltip-bg)',
+    backdropFilter: 'blur(12px)',
+    WebkitBackdropFilter: 'blur(12px)',
+    borderRadius: '12px',
+    border: '1px solid var(--glass-tooltip-border)',
+    color: 'var(--glass-tooltip-text)',
+    boxShadow: 'var(--glass-shadow-md)',
+    padding: '8px 12px'
+  } satisfies React.CSSProperties;
+
+  const tooltipLabelStyle = {
+    fontWeight: 600,
+    color: 'var(--glass-tooltip-subtle)',
+    fontSize: '11px',
+    marginBottom: '4px'
+  } satisfies React.CSSProperties;
+
   const renderTodayMarker = (props: any) => {
     const { cx, cy, payload } = props;
     const today = new Date().getDate();
     if (chartType === 'daily' && currentLabel === 'Bu Ay' && payload.index === today) {
       return (
         <g key="today-marker">
-          <circle cx={cx} cy={cy} r={8} fill="#34C759" fillOpacity="0.3">
+          <circle cx={cx} cy={cy} r={8} fill="var(--chart-current, #34C759)" fillOpacity="0.3">
             <animate attributeName="r" from="4" to="12" dur="2s" repeatCount="indefinite" />
             <animate attributeName="opacity" from="0.6" to="0" dur="2s" repeatCount="indefinite" />
           </circle>
-          <circle cx={cx} cy={cy} r={4} fill="#ffffff" stroke="#34C759" strokeWidth={2} />
+          <circle cx={cx} cy={cy} r={4} fill="var(--glass-tooltip-bg, #ffffff)" stroke="var(--chart-current, #34C759)" strokeWidth={2} />
         </g>
       );
     }
@@ -91,47 +109,39 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
           <AreaChart data={chartData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="colorCurrent" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#34C759" stopOpacity={0.4} />
-                <stop offset="95%" stopColor="#34C759" stopOpacity={0.0} />
+                <stop offset="5%" stopColor="var(--chart-current, #34C759)" stopOpacity={0.4} />
+                <stop offset="95%" stopColor="var(--chart-current, #34C759)" stopOpacity={0.0} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.1} />
+            <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--chart-axis, #8E8E93)" strokeOpacity={0.14} />
             <XAxis
               dataKey="label" axisLine={false} tickLine={false}
-              tick={{ fontSize: 10, fill: '#888' }}
+              tick={{ fontSize: 10, fill: 'var(--chart-axis, #8E8E93)' }}
               interval={chartType === 'daily' ? 4 : 0}
               padding={{ right: 12 }}
             />
             <YAxis
               axisLine={false} tickLine={false}
-              tick={{ fontSize: 10, fill: '#888' }}
+              tick={{ fontSize: 10, fill: 'var(--chart-axis, #8E8E93)' }}
               tickFormatter={(val) => `₺${val / 1000}k`}
             />
             <Tooltip
-              contentStyle={{
-                backgroundColor: 'rgba(28, 28, 30, 0.9)',
-                backdropFilter: 'blur(12px)',
-                borderRadius: '12px',
-                border: '1px solid rgba(255,255,255,0.1)',
-                color: '#fff',
-                boxShadow: '0 8px 16px rgba(0,0,0,0.25)',
-                padding: '8px 12px'
-              }}
-              itemStyle={{ color: '#fff', fontSize: '12px', padding: 0 }}
+              contentStyle={tooltipStyle}
+              itemStyle={{ color: 'var(--chart-text, #1c1c1e)', fontSize: '12px', padding: 0 }}
               formatter={(value: number) => value !== null ? formatCurrency(value) : ''}
-              labelStyle={{ fontWeight: 600, color: '#AEAEB2', fontSize: '11px', marginBottom: '4px' }}
-              cursor={{ stroke: '#fff', strokeWidth: 1, strokeDasharray: '4 4', opacity: 0.3 }}
+              labelStyle={tooltipLabelStyle}
+              cursor={{ stroke: 'var(--glass-tooltip-border, rgba(0,0,0,0.08))', strokeWidth: 1, strokeDasharray: '4 4', opacity: 0.35 }}
             />
 
             <Area
               type="monotone" dataKey="previous" name={previousLabel}
-              stroke="#8E8E93" strokeWidth={2} strokeDasharray="4 4"
+              stroke="var(--chart-previous, #8E8E93)" strokeWidth={2} strokeDasharray="4 4"
               fill="none" activeDot={false} animationDuration={1500}
             />
             <Area
               type="monotone" dataKey="current" name={currentLabel}
-              stroke="#34C759" strokeWidth={3} fillOpacity={1}
-              fill="url(#colorCurrent)" activeDot={{ r: 6, strokeWidth: 0, fill: '#fff' }}
+              stroke="var(--chart-current, #34C759)" strokeWidth={3} fillOpacity={1}
+              fill="url(#colorCurrent)" activeDot={{ r: 6, strokeWidth: 0, fill: 'var(--glass-tooltip-bg, #ffffff)' }}
               dot={renderTodayMarker} animationDuration={1500} connectNulls={false}
             />
           </AreaChart>

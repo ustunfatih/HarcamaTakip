@@ -5,6 +5,7 @@ interface RetryableErrorProps {
   error: Error | string;
   onRetry: () => void;
   isRetrying?: boolean;
+  onAuthReset?: () => void;
 }
 
 /**
@@ -15,6 +16,7 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
   error,
   onRetry,
   isRetrying = false,
+  onAuthReset,
 }) => {
   const [countdown, setCountdown] = useState<number | null>(null);
   const errorMessage = typeof error === 'string' ? error : error.message;
@@ -139,7 +141,7 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
       {/* Auth error: Go back button */}
       {isAuthError && (
         <button
-          onClick={() => window.location.reload()}
+          onClick={() => onAuthReset ? onAuthReset() : window.location.reload()}
           className="flex items-center gap-2 px-6 py-3 rounded-2xl font-bold text-sm bg-blue-500 hover:bg-blue-600 text-white shadow-lg shadow-blue-500/30 transition-all active:scale-95"
         >
           Yeniden Giriş Yap

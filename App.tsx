@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { YNABService } from './services/ynabService';
+import { AuthError, YNABService } from './services/ynabService';
 import {
   YNABBudgetSummary,
   YNABAccount,
@@ -69,6 +69,20 @@ const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'ana' | 'deneysel' | 'gelecek'>('ana');
   const [showCustomDateInput, setShowCustomDateInput] = useState(false);
   const [selectedDatePreset, setSelectedDatePreset] = useState<string>('thisMonth');
+
+  const resetForAuth = useCallback((message?: string) => {
+    setToken('');
+    setBudgets([]);
+    setAccounts([]);
+    setSelectedBudget('');
+    setSelectedAccount('all');
+    setReportData(null);
+    setActiveTab('ana');
+    setIsSharedView(false);
+    setError(message || null);
+    setLastError(null);
+    setStep(1);
+  }, []);
 
   const toLocalDateString = (date: Date): string => {
     const year = date.getFullYear();
@@ -181,8 +195,12 @@ const App: React.FC = () => {
       });
       setStep(3); setShowCustomDateInput(false);
     } catch (err: any) {
-      setError(err.message || 'Hata oluştu.');
-      setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+      if (err instanceof AuthError) {
+        resetForAuth(err.message);
+      } else {
+        setError(err.message || 'Hata oluştu.');
+        setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+      }
     } finally { setIsLoading(false); }
   }, [startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset, token]);
 
@@ -206,11 +224,15 @@ const App: React.FC = () => {
         const target = accs.find(a => a.name.toLowerCase().includes('bonus'))?.id || accs[0]?.id || 'all';
         setSelectedAccount(target);
         generateReport(startDate, endDate, selectedFlag, tr.id, target);
-      } else { setError('Bütçe bulunamadı.'); setStep(1); }
+      } else { resetForAuth('Bütçe bulunamadı.'); }
     } catch (err: any) {
-      setError(err.message || 'Bağlantı hatası.');
-      setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
-      setStep(1);
+      if (err instanceof AuthError) {
+        resetForAuth(err.message);
+      } else {
+        setError(err.message || 'Bağlantı hatası.');
+        setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
+        setStep(1);
+      }
     } finally { setIsLoading(false); }
   };
 
@@ -229,7 +251,12 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const root = window.document.documentElement;
-    if (theme === 'dark') root.classList.add('dark'); else root.classList.remove('dark');
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    root.dataset.theme = theme;
     try {
       localStorage.setItem('theme', theme);
     } catch (e) {
@@ -271,6 +298,10 @@ const App: React.FC = () => {
     }
   }, [step, token, reportData, generateReport]);
 
+  const handleAuthReset = useCallback(() => {
+    resetForAuth();
+  }, [resetForAuth]);
+
   return (
     <div className="min-h-screen font-sans">
       {/* Offline Status Banner */}
@@ -289,6 +320,7 @@ const App: React.FC = () => {
           <RetryableError
             error={lastError}
             onRetry={handleRetry}
+            onAuthReset={handleAuthReset}
             isRetrying={isLoading}
           />
         </div>
