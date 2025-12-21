@@ -48,12 +48,22 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
     if (!active || !payload?.length) return null;
     const m = payload[0].payload._original as NormalizedFuturePaymentMonth;
     return (
-      <div className="bg-white dark:bg-zinc-800 p-3 rounded-xl shadow-xl border border-black/5 min-w-[180px]">
+      <div
+        className="p-3 rounded-xl shadow-xl border min-w-[180px]"
+        style={{
+          background: 'var(--glass-tooltip-bg)',
+          color: 'var(--glass-tooltip-text)',
+          borderColor: 'var(--glass-tooltip-border)',
+          boxShadow: 'var(--glass-shadow-md)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)'
+        }}
+      >
         <div className="text-[13px] font-bold mb-2">{m.label}</div>
         <div className="space-y-1">
           {m.categories.slice(0, 5).map(c => (
             <div key={c.categoryId} className="flex justify-between text-[11px]">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--glass-tooltip-subtle)' }}>
                 <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: cColorMap[c.categoryName] }} />
                 {c.categoryName}
               </div>
@@ -61,7 +71,10 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
             </div>
           ))}
         </div>
-        <div className="mt-2 pt-2 border-t border-black/5 flex justify-between font-bold text-[13px]"><span>Toplam</span><span>{formatCurrency(m.total)}</span></div>
+        <div className="mt-2 pt-2 flex justify-between font-bold text-[13px]" style={{ borderTop: '1px solid var(--glass-tooltip-border)' }}>
+          <span>Toplam</span>
+          <span>{formatCurrency(m.total)}</span>
+        </div>
       </div>
     );
   };
@@ -75,7 +88,21 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
 
   const maxTotal = useMemo(() => Math.max(...normalizedMonths.map(m => m.total), 1), [normalizedMonths]);
 
-  if (!monthlyData.length) return <div className="p-12 text-center bg-white dark:bg-zinc-900 rounded-[24px] border border-black/5"><Calendar className="mx-auto text-gray-300 mb-2" size={32} /><p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">ÖDENECEK İŞLEM BULUNAMADI</p></div>;
+  if (!monthlyData.length) return (
+    <div
+      className="p-12 text-center rounded-[24px] border shadow-md"
+      style={{
+        background: 'var(--glass-bg-light)',
+        color: 'var(--glass-tooltip-text)',
+        borderColor: 'var(--glass-tooltip-border)',
+        backdropFilter: 'blur(14px)',
+        WebkitBackdropFilter: 'blur(14px)'
+      }}
+    >
+      <Calendar className="mx-auto text-gray-300 mb-2" size={32} />
+      <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">ÖDENECEK İŞLEM BULUNAMADI</p>
+    </div>
+  );
 
   /* Custom tick renderer for two-line axis labels */
   const CustomXAxisTick = ({ x, y, payload }: any) => {
@@ -105,7 +132,7 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
 
             <Tooltip
               content={<CustomTooltip />}
-              cursor={{ fill: 'rgba(0,0,0,0.03)' }}
+              cursor={{ fill: 'var(--glass-border-subtle-light, rgba(0,0,0,0.04))' }}
             />
             <Bar
               dataKey="total"
