@@ -100,6 +100,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
               dataKey="label" axisLine={false} tickLine={false}
               tick={{ fontSize: 10, fill: '#888' }}
               interval={chartType === 'daily' ? 4 : 0}
+              padding={{ right: 12 }}
             />
             <YAxis
               axisLine={false} tickLine={false}

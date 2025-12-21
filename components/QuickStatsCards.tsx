@@ -12,7 +12,8 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
   const endDateObj = new Date(endDate);
   const totalDays = Math.ceil((endDateObj.getTime() - startDateObj.getTime()) / (1000 * 60 * 60 * 24)) + 1;
   const daysPassed = Math.ceil((new Date().getTime() - startDateObj.getTime()) / (1000 * 60 * 60 * 24));
-  const effectiveDays = Math.min(daysPassed, totalDays);
+  // Prevent negative day counts when the reporting window starts in the future
+  const effectiveDays = Math.max(0, Math.min(daysPassed, totalDays));
 
   const dailyAverage = effectiveDays > 0 ? totalSpent / effectiveDays : 0;
   const transactionCount = categories?.reduce((sum, cat) => sum + (cat?.transactions?.length || 0), 0) || 0;
@@ -43,7 +44,6 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
             <AnimatedCounter
               value={stat.value}
               format={stat.format}
-              decimals={stat.format === 'percentage' ? 1 : 0}
               prefix={stat.prefix || ''}
               delay={index * 100}
               className="text-[18px] font-black tracking-tighter text-[#191919] dark:text-white leading-none"
