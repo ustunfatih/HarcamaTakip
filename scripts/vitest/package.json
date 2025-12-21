@@ -1,0 +1,5 @@
+{
+  "name": "vitest",
+  "main": "index.cjs",
+  "type": "commonjs"
+}
