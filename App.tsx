@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { YNABService } from './services/ynabService';
-import { validateToken } from './services/ynabClient';
-import authStorage from './services/authStorage';
+import { AuthError, YNABService } from './services/ynabService';
 import {
   YNABBudgetSummary,
   YNABAccount,
@@ -74,6 +72,20 @@ const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'ana' | 'deneysel' | 'gelecek'>('ana');
   const [showCustomDateInput, setShowCustomDateInput] = useState(false);
   const [selectedDatePreset, setSelectedDatePreset] = useState<string>('thisMonth');
+
+  const resetForAuth = useCallback((message?: string) => {
+    setToken('');
+    setBudgets([]);
+    setAccounts([]);
+    setSelectedBudget('');
+    setSelectedAccount('all');
+    setReportData(null);
+    setActiveTab('ana');
+    setIsSharedView(false);
+    setError(message || null);
+    setLastError(null);
+    setStep(1);
+  }, []);
 
   const toLocalDateString = (date: Date): string => {
     const year = date.getFullYear();
@@ -219,8 +231,12 @@ const App: React.FC = () => {
       });
       setStep(3); setShowCustomDateInput(false);
     } catch (err: any) {
-      setError(err.message || 'Hata oluştu.');
-      setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+      if (err instanceof AuthError) {
+        resetForAuth(err.message);
+      } else {
+        setError(err.message || 'Hata oluştu.');
+        setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+      }
     } finally { setIsLoading(false); }
   }, [startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset, token]);
 
@@ -245,11 +261,15 @@ const App: React.FC = () => {
         setSelectedAccount(target);
         setStep(2);
         generateReport(startDate, endDate, selectedFlag, tr.id, target);
-      } else { setError('Bütçe bulunamadı.'); setStep(1); }
+      } else { resetForAuth('Bütçe bulunamadı.'); }
     } catch (err: any) {
-      setError(err.message || 'Bağlantı hatası.');
-      setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
-      setStep(1);
+      if (err instanceof AuthError) {
+        resetForAuth(err.message);
+      } else {
+        setError(err.message || 'Bağlantı hatası.');
+        setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
+        setStep(1);
+      }
     } finally { setIsLoading(false); }
   }, [endDate, generateReport, selectedFlag, startDate]);
 
@@ -415,6 +435,10 @@ const App: React.FC = () => {
     }
   }, [step, token, reportData, generateReport, loadInitialData]);
 
+  const handleAuthReset = useCallback(() => {
+    resetForAuth();
+  }, [resetForAuth]);
+
   return (
     isBootstrapping ? (
       <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
@@ -440,6 +464,7 @@ const App: React.FC = () => {
           <RetryableError
             error={lastError}
             onRetry={handleRetry}
+            onAuthReset={handleAuthReset}
             isRetrying={isLoading}
           />
         </div>
