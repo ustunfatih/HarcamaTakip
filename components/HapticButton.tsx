@@ -1,38 +1,78 @@
-import React from 'react';
+import React, { forwardRef, useCallback } from 'react';
+import { GlassButton, GlassButtonProps } from './ui/GlassButton';
 
-interface HapticButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-    children: React.ReactNode;
-    impact?: 'light' | 'medium' | 'heavy';
+/**
+ * HapticButton Component
+ *
+ * A button component that provides haptic feedback on touch devices.
+ * Extends GlassButton with haptic vibration support.
+ */
+
+type HapticImpact = 'light' | 'medium' | 'heavy';
+
+interface HapticButtonProps extends Omit<GlassButtonProps, 'ref'> {
+  /** Intensity of haptic feedback */
+  impact?: HapticImpact;
 }
 
-const HapticButton: React.FC<HapticButtonProps> = ({
-    children,
-    impact = 'light',
-    onClick,
-    className = '',
-    ...props
-}) => {
-    const triggerHaptic = () => {
-        if ('vibrate' in navigator) {
-            const duration = impact === 'light' ? 10 : impact === 'medium' ? 20 : 30;
-            navigator.vibrate(duration);
-        }
-    };
-
-    const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-        triggerHaptic();
-        if (onClick) onClick(e);
-    };
-
-    return (
-        <button
-            onClick={handleClick}
-            className={`active:scale-95 transition-transform duration-100 ease-out select-none touch-manipulation ${className}`}
-            {...props}
-        >
-            {children}
-        </button>
-    );
+/**
+ * Maps impact level to vibration duration in milliseconds
+ */
+const impactDurations: Record<HapticImpact, number> = {
+  light: 10,
+  medium: 20,
+  heavy: 30,
 };
 
+/**
+ * Triggers haptic feedback if the browser supports vibration
+ */
+function triggerHaptic(impact: HapticImpact): void {
+  if ('vibrate' in navigator) {
+    navigator.vibrate(impactDurations[impact]);
+  }
+}
+
+/**
+ * HapticButton - A glass-styled button with haptic feedback
+ *
+ * @example
+ * ```tsx
+ * <HapticButton
+ *   variant="primary"
+ *   impact="medium"
+ *   onClick={() => console.log('Clicked!')}
+ * >
+ *   Submit
+ * </HapticButton>
+ * ```
+ */
+const HapticButton = forwardRef<HTMLButtonElement, HapticButtonProps>(
+  ({ impact = 'light', onClick, children, ...props }, ref) => {
+    const handleClick = useCallback(
+      (e: React.MouseEvent<HTMLButtonElement>) => {
+        triggerHaptic(impact);
+        onClick?.(e);
+      },
+      [impact, onClick]
+    );
+
+    return (
+      <GlassButton
+        ref={ref}
+        onClick={handleClick}
+        {...props}
+      >
+        {children}
+      </GlassButton>
+    );
+  }
+);
+
+HapticButton.displayName = 'HapticButton';
+
 export default HapticButton;
+
+// Also export as named export for consistency
+export { HapticButton };
+export type { HapticButtonProps, HapticImpact };
