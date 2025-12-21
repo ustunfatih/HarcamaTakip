@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
-import { FuturePaymentMonth, ExpandedScheduledTransaction } from '../types';
+import React, { useMemo } from 'react';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, TooltipProps } from 'recharts';
+import { FuturePaymentMonth, FutureCategoryBreakdown } from '../types';
 import { formatCurrency } from '../utils';
 import { ChevronDown, ChevronUp, RefreshCw, Calendar } from 'lucide-react';
 
@@ -8,20 +8,57 @@ interface FuturePaymentsChartProps { monthlyData: FuturePaymentMonth[]; onMonthS
 
 const COLORS = ['#007AFF', '#FF9500', '#34C759', '#FF3B30', '#AF52DE', '#5856D6', '#FF2D55', '#00C7BE', '#FFD60A', '#8E8E93'];
 
-export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthlyData, onMonthSelect, selectedMonth }) => {
-  const allCats = useMemo(() => Array.from(new Set(monthlyData.flatMap(m => m.categories.map(c => c.categoryName)))), [monthlyData]);
-  const cColorMap = useMemo(() => allCats.reduce((a, c, i) => ({ ...a, [c]: COLORS[i % COLORS.length] }), {} as any), [allCats]);
-  const chartData = useMemo(() => monthlyData.map(m => ({ month: m.month, label: m.label, total: m.total, _original: m, ...m.categories.reduce((a, c) => ({ ...a, [c.categoryName]: Math.abs(c.amount) }), {}) })), [monthlyData]);
+type CategoryColorMap = Record<string, string>;
+type NormalizedFutureCategory = FutureCategoryBreakdown & { amount: number };
+type NormalizedFuturePaymentMonth = FuturePaymentMonth & { categories: NormalizedFutureCategory[] };
 
-  const CustomTooltip = ({ active, payload }: any) => {
+export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthlyData, onMonthSelect, selectedMonth }) => {
+  const normalizedMonths = useMemo<NormalizedFuturePaymentMonth[]>(
+    () => monthlyData.map(m => ({
+      ...m,
+      // Ensure category amounts are always positive for consistent chart + tooltip rendering
+      categories: m.categories.map(c => ({ ...c, amount: Math.abs(c.amount) })),
+    })),
+    [monthlyData]
+  );
+
+  const allCats = useMemo(
+    () => Array.from(new Set(normalizedMonths.flatMap(m => m.categories.map(c => c.categoryName)))),
+    [normalizedMonths]
+  );
+
+  const cColorMap = useMemo<CategoryColorMap>(
+    () => allCats.reduce<CategoryColorMap>((a, c, i) => ({ ...a, [c]: COLORS[i % COLORS.length] }), {}),
+    [allCats]
+  );
+
+  const chartData = useMemo(
+    () =>
+      normalizedMonths.map(m => ({
+        month: m.month,
+        label: m.label,
+        total: m.total,
+        _original: m,
+        ...m.categories.reduce<Record<string, number>>((a, c) => ({ ...a, [c.categoryName]: c.amount }), {}),
+      })),
+    [normalizedMonths]
+  );
+
+  const CustomTooltip: React.FC<TooltipProps<number, string>> = ({ active, payload }) => {
     if (!active || !payload?.length) return null;
-    const m = payload[0].payload._original as FuturePaymentMonth;
+    const m = payload[0].payload._original as NormalizedFuturePaymentMonth;
     return (
       <div className="bg-white dark:bg-zinc-800 p-3 rounded-xl shadow-xl border border-black/5 min-w-[180px]">
         <div className="text-[13px] font-bold mb-2">{m.label}</div>
         <div className="space-y-1">
           {m.categories.slice(0, 5).map(c => (
-            <div key={c.categoryId} className="flex justify-between text-[11px]"><div className="flex items-center gap-1.5"><div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: cColorMap[c.categoryName] }} />{c.categoryName}</div><span>{formatCurrency(c.amount)}</span></div>
+            <div key={c.categoryId} className="flex justify-between text-[11px]">
+              <div className="flex items-center gap-1.5">
+                <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: cColorMap[c.categoryName] }} />
+                {c.categoryName}
+              </div>
+              <span>{formatCurrency(c.amount)}</span>
+            </div>
           ))}
         </div>
         <div className="mt-2 pt-2 border-t border-black/5 flex justify-between font-bold text-[13px]"><span>Toplam</span><span>{formatCurrency(m.total)}</span></div>
@@ -36,7 +73,7 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
     return '#2563EB'; // Deep Blue
   };
 
-  const maxTotal = useMemo(() => Math.max(...monthlyData.map(m => m.total), 1), [monthlyData]);
+  const maxTotal = useMemo(() => Math.max(...normalizedMonths.map(m => m.total), 1), [normalizedMonths]);
 
   if (!monthlyData.length) return <div className="p-12 text-center bg-white dark:bg-zinc-900 rounded-[24px] border border-black/5"><Calendar className="mx-auto text-gray-300 mb-2" size={32} /><p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">ÖDENECEK İŞLEM BULUNAMADI</p></div>;
 
@@ -66,7 +103,10 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
 
             <YAxis hide />
 
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(0,0,0,0.03)', radius: [12, 12, 0, 0] }} />
+            <Tooltip
+              content={<CustomTooltip />}
+              cursor={{ fill: 'rgba(0,0,0,0.03)' }}
+            />
             <Bar
               dataKey="total"
               radius={[20, 20, 20, 20]}
