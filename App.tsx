@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { YNABService } from './services/ynabService';
+import { validateToken } from './services/ynabClient';
 import {
   YNABBudgetSummary,
   YNABAccount,
@@ -11,15 +12,26 @@ import {
 } from './types';
 import { decompressData, compressData, downloadHtmlFile, setCurrency, CURRENCY_SYMBOLS } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
-import { TokenInput } from './components/TokenInput';
 import { ReportConfig } from './components/ReportConfig';
 import { ReportView } from './components/ReportView';
 import { ShareWarningModal } from './components/ShareWarningModal';
 import { OfflineBanner } from './components/OfflineBanner';
 import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
+import ConnectYNAB from './screens/Auth/ConnectYNAB';
 
 const DEFAULT_TOKEN = import.meta.env?.VITE_YNAB_TOKEN || '';
+const TOKEN_STORAGE_KEY = 'ynab_token';
+
+const getInitialToken = () => {
+  if (typeof window === 'undefined') return DEFAULT_TOKEN;
+  try {
+    return localStorage.getItem(TOKEN_STORAGE_KEY) || DEFAULT_TOKEN;
+  } catch (error) {
+    console.warn('Unable to read stored token from localStorage');
+    return DEFAULT_TOKEN;
+  }
+};
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
   { value: 'orange', label: 'Barış', color: 'filter-gradient-baris', icon: '👨🏼' },
@@ -32,8 +44,9 @@ const App: React.FC = () => {
   // Initialize service worker for offline support
   useServiceWorker();
 
-  const [token, setToken] = useState<string>(DEFAULT_TOKEN);
-  const [step, setStep] = useState<number>(DEFAULT_TOKEN ? 2 : 1);
+  const initialToken = getInitialToken();
+  const [token, setToken] = useState<string>(initialToken);
+  const [step, setStep] = useState<number>(initialToken ? 2 : 1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastError, setLastError] = useState<Error | null>(null);
@@ -214,13 +227,46 @@ const App: React.FC = () => {
     } finally { setIsLoading(false); }
   };
 
+  const persistToken = (value: string) => {
+    try {
+      localStorage.setItem(TOKEN_STORAGE_KEY, value);
+    } catch (error) {
+      console.warn('Unable to persist token to localStorage');
+    }
+  };
+
+  const handleConnect = async (value: string) => {
+    const sanitizedToken = value.trim();
+    setError(null);
+    setLastError(null);
+
+    if (!sanitizedToken) {
+      setError('Token boş olamaz.');
+      return;
+    }
+
+    setIsLoading(true);
+
+    const validationResult = await validateToken(sanitizedToken);
+
+    if (!validationResult.isValid) {
+      setIsLoading(false);
+      setError(validationResult.error?.message || 'Token doğrulanamadı.');
+      return;
+    }
+
+    persistToken(sanitizedToken);
+    setToken(sanitizedToken);
+    await loadInitialData(sanitizedToken);
+  };
+
   useEffect(() => {
     const shared = new URLSearchParams(window.location.search).get('data') || window.location.hash.split('data=')[1];
     if (shared) {
       const data = decompressData(shared);
       if (data) { setReportData(data); setIsSharedView(true); setStep(3); }
       else setError('Link hatalı.');
-    } else if (DEFAULT_TOKEN) loadInitialData(DEFAULT_TOKEN);
+    } else if (initialToken) loadInitialData(initialToken);
 
     const onScroll = () => setIsScrolled(window.scrollY > 20);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -299,7 +345,15 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {step === 1 && <TokenInput token={token} setToken={setToken} onContinue={loadInitialData} isLoading={isLoading} error={error} />}
+      {step === 1 && (
+        <ConnectYNAB
+          token={token}
+          error={error}
+          isLoading={isLoading}
+          onTokenChange={setToken}
+          onConnect={handleConnect}
+        />
+      )}
       {step === 2 && !lastError && <ReportConfig selectedBudget={selectedBudget} onBudgetChange={id => {
         setSelectedBudget(id);
         const budget = budgets.find((b: YNABBudgetSummary) => b.id === id);
