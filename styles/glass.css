@@ -61,6 +61,17 @@
   --hig-purple: #AF52DE;
   --hig-indigo: #5856D6;
 
+  /* === Chart + Tooltip Surfaces (Light) === */
+  --chart-current: #34C759;
+  --chart-previous: #8E8E93;
+  --chart-axis: #8E8E93;
+  --chart-surface: rgba(255, 255, 255, 0.92);
+  --chart-text: #1c1c1e;
+  --glass-tooltip-bg: rgba(255, 255, 255, 0.92);
+  --glass-tooltip-border: rgba(0, 0, 0, 0.06);
+  --glass-tooltip-text: #1c1c1e;
+  --glass-tooltip-subtle: #8e8e93;
+
   /* === Accent Surfaces (Light) === */
   --accent-surface-blue: rgba(0, 122, 255, 0.12);
   --accent-surface-green: rgba(52, 199, 89, 0.12);
@@ -136,6 +147,26 @@
   --transition-spring: 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* Mobile + iOS performance clamps for heavy glass effects */
+@media (max-width: 768px) {
+  :root {
+    --glass-blur-regular: 16px;
+    --glass-blur-clear: 10px;
+    --glass-blur-prominent: 22px;
+    --glass-shadow-md: 0 6px 20px rgba(0, 0, 0, 0.10);
+    --glass-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.14);
+  }
+}
+
+/* Target iOS browsers that aggressively blur glass surfaces */
+@supports (-webkit-touch-callout: none) {
+  :root {
+    --glass-blur-regular: 14px;
+    --glass-blur-clear: 9px;
+    --glass-blur-prominent: 20px;
+  }
+}
+
 /* === Dark Mode Variables === */
 :root[data-theme="dark"],
 .dark {
@@ -168,6 +199,17 @@
   --hig-teal: #64D2FF;
   --hig-purple: #BF5AF2;
   --hig-indigo: #5E5CE6;
+
+  /* Chart + Tooltip Surfaces (Dark) */
+  --chart-current: #30D158;
+  --chart-previous: #9A9A9E;
+  --chart-axis: #8E8E93;
+  --chart-surface: rgba(28, 28, 30, 0.88);
+  --chart-text: #f2f2f7;
+  --glass-tooltip-bg: rgba(28, 28, 30, 0.88);
+  --glass-tooltip-border: rgba(255, 255, 255, 0.12);
+  --glass-tooltip-text: #f2f2f7;
+  --glass-tooltip-subtle: #aeaeb2;
 
   /* Accent Surfaces (Dark) */
   --accent-surface-blue: rgba(10, 132, 255, 0.20);

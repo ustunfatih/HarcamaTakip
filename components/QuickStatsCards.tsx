@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Calendar, Wallet, Target, Activity, type LucideIcon } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
 import { ReportData } from '../types';
@@ -55,14 +55,16 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
   const transactionCount = categories?.reduce((sum, cat) => sum + (cat?.transactions?.length || 0), 0) || 0;
   const avgPerTransaction = transactionCount > 0 ? totalSpent / transactionCount : 0;
 
-  const topCategory = categories?.length > 0
-    ? [...categories].sort((a, b) => b.totalAmount - a.totalAmount)[0]
-    : null;
+  const topCategory = useMemo(
+    () => (categories?.length ? [...categories].sort((a, b) => b.totalAmount - a.totalAmount)[0] : null),
+    [categories]
+  );
+
   const topCategoryPercentage = (topCategory && totalSpent > 0)
     ? (topCategory.totalAmount / totalSpent) * 100
     : 0;
 
-  const stats: StatConfig[] = [
+  const stats: StatConfig[] = useMemo(() => ([
     {
       id: 'daily_avg',
       label: 'GÜNLÜK ORT.',
@@ -100,7 +102,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
       prefix: '%',
       ariaLabel: `En yüksek kategori ${topCategory?.categoryName || 'yok'}: yüzde ${topCategoryPercentage.toFixed(1)}`,
     },
-  ];
+  ]), [avgPerTransaction, dailyAverage, topCategory?.categoryName, topCategory?.totalAmount, topCategoryPercentage, transactionCount]);
 
   return (
     <div
