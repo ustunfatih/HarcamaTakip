@@ -37,6 +37,7 @@ const App: React.FC = () => {
   const [step, setStep] = useState<number>(1);
   const [isLoading, setIsLoading] = useState(false);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [requireBiometric, setRequireBiometric] = useState(false);
   const [biometricSupported, setBiometricSupported] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -372,6 +373,37 @@ const App: React.FC = () => {
     authStorage.setRequireBiometric(value);
   };
 
+  const handleDisconnect = useCallback(async () => {
+    setIsDisconnecting(true);
+    try {
+      await authStorage.clearToken();
+      authStorage.setRequireBiometric(false);
+      setToken('');
+      setBudgets([]);
+      setAccounts([]);
+      setReportData(null);
+      setSelectedBudget('');
+      setSelectedAccount('all');
+      setSelectedFlag('');
+      setActiveTab('ana');
+      setIsSharedView(false);
+      setCopySuccess(false);
+      setError(null);
+      setLastError(null);
+      setRequireBiometric(false);
+      setSelectedDatePreset('thisMonth');
+      setShowCustomDateInput(false);
+
+      const now = new Date();
+      setStartDate(toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1)));
+      setEndDate(toLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
+      setStep(1);
+    } finally {
+      setIsDisconnecting(false);
+      setIsLoading(false);
+    }
+  }, [toLocalDateString]);
+
   // Retry handler for error recovery
   const handleRetry = useCallback(() => {
     setError(null);
@@ -433,7 +465,7 @@ const App: React.FC = () => {
           setCurrency('₺', 'TRY');
         }
         new YNABService(token).getAccounts(id).then(setAccounts);
-      }} budgets={budgets} selectedAccount={selectedAccount} onAccountChange={setSelectedAccount} accounts={accounts} selectedFlag={selectedFlag} onFlagChange={setSelectedFlag} flags={FLAGS} onGenerate={() => generateReport()} isLoading={isLoading} error={error} requireBiometric={requireBiometric} onRequireBiometricChange={handleBiometricRequirementChange} biometricSupported={biometricSupported} />}
+      }} budgets={budgets} selectedAccount={selectedAccount} onAccountChange={setSelectedAccount} accounts={accounts} selectedFlag={selectedFlag} onFlagChange={setSelectedFlag} flags={FLAGS} onGenerate={() => generateReport()} isLoading={isLoading} error={error} requireBiometric={requireBiometric} onRequireBiometricChange={handleBiometricRequirementChange} biometricSupported={biometricSupported} onDisconnect={handleDisconnect} isDisconnecting={isDisconnecting} />}
       {step === 3 && !lastError && <ReportView
         reportData={reportData} isLoading={isLoading} error={error} isSharedView={isSharedView} copySuccess={copySuccess}
         handleShare={() => { if (!reportData) return; setShowShareWarning(true); }}

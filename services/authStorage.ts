@@ -1,6 +1,8 @@
 const TOKEN_STORAGE_KEY = 'ynab_secure_token';
 const BIOMETRIC_PREF_KEY = 'ynab_require_biometric';
 
+declare const process: { env?: Record<string, string> };
+
 const hasWindow = typeof window !== 'undefined';
 const hasLocalStorage = () => {
   if (!hasWindow) return false;
@@ -15,7 +17,7 @@ const hasLocalStorage = () => {
   }
 };
 
-const supportsWebCrypto = hasWindow && !!window.crypto?.subtle;
+const supportsWebCrypto = () => hasWindow && !!window.crypto?.subtle;
 let inMemoryToken: string | null = null;
 
 const encodeBuffer = (buffer: ArrayBuffer) => {
@@ -23,11 +25,15 @@ const encodeBuffer = (buffer: ArrayBuffer) => {
 };
 
 const computeIntegrityHash = async (value: string) => {
-  if (!supportsWebCrypto) return null;
+  if (!supportsWebCrypto()) return null;
   try {
     const data = new TextEncoder().encode(value);
     const digest = await window.crypto.subtle.digest('SHA-256', data);
-    return encodeBuffer(digest);
+    const hash = encodeBuffer(digest);
+    if (process.env.VITEST_DEBUG === '1') {
+      console.log('[authStorage] computed hash', hash);
+    }
+    return hash;
   } catch (error) {
     console.warn('Failed to compute token hash with Web Crypto');
     return null;
@@ -42,6 +48,9 @@ const readStoredToken = async (): Promise<string | null> => {
 
   try {
     const parsed = JSON.parse(raw) as { token?: string; hash?: string } | string;
+    if (process.env.VITEST_DEBUG === '1') {
+      console.log('[authStorage] raw token payload', parsed);
+    }
     if (typeof parsed === 'string') {
       inMemoryToken = parsed;
       return parsed;
@@ -50,7 +59,7 @@ const readStoredToken = async (): Promise<string | null> => {
     if (parsed.token) {
       if (parsed.hash) {
         const hash = await computeIntegrityHash(parsed.token);
-        if (hash && hash !== parsed.hash) {
+        if (!hash || hash !== parsed.hash) {
           await clearToken();
           return null;
         }
@@ -69,7 +78,7 @@ const persistToken = async (token: string) => {
   inMemoryToken = token;
   if (!hasLocalStorage()) return;
 
-  const payload: string | { token: string; hash: string | null } = supportsWebCrypto
+  const payload: string | { token: string; hash: string | null } = supportsWebCrypto()
     ? { token, hash: await computeIntegrityHash(token) }
     : token;
   try {
