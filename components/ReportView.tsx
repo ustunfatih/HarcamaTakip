@@ -163,8 +163,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         </HapticButton>
                     </div>
 
-                    {/* Compact Selectors Row (Visible when scrolled) - Smooth transition */}
-                    <div className={`flex items-center justify-between overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${isScrolled && !isSharedView ? 'max-h-16 opacity-100 mt-1 pb-1' : 'max-h-0 opacity-0'}`}>
+                    {/* Compact Selectors Row (Visible when scrolled OR on non-Ana tabs) - Smooth transition */}
+                    <div className={`flex items-center justify-between overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${(isScrolled || activeTab !== 'ana') && !isSharedView ? 'max-h-16 opacity-100 mt-1 pb-1' : 'max-h-0 opacity-0'}`}>
                         {/* Person Selector - Compact (emoji only) */}
                         <div className="flex items-center p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1">
                             {FLAGS.map(f => (

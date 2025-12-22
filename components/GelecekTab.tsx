@@ -42,8 +42,12 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selec
     setError(null);
     try {
       const service = new YNABService(token);
+      console.log('[GelecekTab] Fetching with:', { budgetId, accountId, selectedFlag: selectedFlag || null, monthsAhead });
       const scheduled = await service.getScheduledTransactions(budgetId, accountId, selectedFlag || null);
-      setExpanded(service.expandScheduledTransactions(scheduled, monthsAhead));
+      console.log('[GelecekTab] Received scheduled transactions:', scheduled.length);
+      const expandedTxs = service.expandScheduledTransactions(scheduled, monthsAhead);
+      console.log('[GelecekTab] Expanded to transactions:', expandedTxs.length);
+      setExpanded(expandedTxs);
       cacheKeyRef.current = cacheKey;
       hasInitializedRef.current = true;
     } catch (err: any) {
@@ -60,6 +64,15 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selec
       fetchData();
     }
   }, [token, budgetId, selectedFlag, accountId, monthsAhead]);
+
+  // Debug logging to help diagnose issues
+  useEffect(() => {
+    if (expanded.length > 0) {
+      console.log('[GelecekTab] Expanded transactions:', expanded.length);
+      console.log('[GelecekTab] Expense transactions:', expanded.filter(t => t.amount < 0).length);
+      console.log('[GelecekTab] Sample transaction:', expanded[0]);
+    }
+  }, [expanded]);
 
   const monthlyData = useMemo(() => {
     const map: Record<string, any> = {};
@@ -112,8 +125,9 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selec
   if (loading) return <div className="py-20 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-blue-500 mb-4" /><span className="text-xs font-black text-gray-400 uppercase tracking-widest">YÜKLENİYOR...</span></div>;
   if (error) return <div className="p-8 text-center text-red-500 font-bold fintech-card">{error}<HapticButton onClick={fetchData} className="mt-4 px-6 py-2 bg-blue-500 text-white rounded-full mx-auto">TEKRAR DENE</HapticButton></div>;
 
-  // Handle empty state
-  if (expanded.length === 0 || expanded.filter(t => t.amount < 0).length === 0) {
+  // Handle empty state - only check for expense transactions (amount < 0)
+  const expenseTransactions = expanded.filter(t => t.amount < 0);
+  if (expenseTransactions.length === 0) {
     return (
       <div className="py-20 flex flex-col items-center justify-center space-y-4">
         <div className="w-20 h-20 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center">
@@ -124,7 +138,9 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selec
             Gelecek Ödeme Yok
           </h3>
           <p className="text-xs font-bold text-gray-400 max-w-xs">
-            Seçili hesap ve filtrelere göre planlanmış ödeme bulunamadı.
+            {expanded.length === 0
+              ? 'Planlanmış işlem bulunamadı. YNAB\'de zamanlanmış işlem ekleyin.'
+              : 'Seçili hesap ve filtrelere göre planlanmış gider bulunamadı. Filtre ayarlarınızı kontrol edin.'}
           </p>
         </div>
         <HapticButton onClick={fetchData} className="mt-4 px-6 py-3 bg-blue-500 text-white rounded-2xl font-black text-xs uppercase tracking-widest flex items-center gap-2">
