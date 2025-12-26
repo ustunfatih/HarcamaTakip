@@ -98,7 +98,7 @@ const emptyStateConfig: Record<EmptyStateType, {
     'first-time': {
         icon: <PiggyBank className="w-10 h-10" />,
         defaultTitle: 'Hoş Geldiniz!',
-        defaultMessage: 'Başlamak için YNAB hesabınızı bağlayın ve harcama raporlarınızı görün.',
+        defaultMessage: 'Başlamak için bütçenizi seçin ve raporunuzu görüntüleyin.',
         iconColor: 'text-[#34C759]',
         bgGradient: 'from-green-500/10 to-teal-500/10',
     },
