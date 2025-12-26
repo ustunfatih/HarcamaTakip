@@ -8,12 +8,12 @@ import { AnimatedCounter } from './AnimatedCounter';
 import HapticButton from './HapticButton';
 import { SegmentedControl } from './SegmentedControl';
 
-interface GelecekTabProps { token: string; budgetId: string; selectedFlag: string; accountId: string; }
+interface GelecekTabProps { budgetId: string; selectedFlag: string; accountId: string; }
 
 const COLORS = ['#0075FF', '#00C853', '#FF3B30', '#FF9500', '#AF52DE', '#5856D6', '#FF2D55', '#34C759', '#5AC8FA'];
 const MONTHS = ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'];
 
-const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selectedFlag, accountId }) => {
+const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag, accountId }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<ExpandedScheduledTransaction[]>([]);
@@ -41,7 +41,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selec
     setLoading(true);
     setError(null);
     try {
-      const service = new YNABService(token);
+      const service = new YNABService();
       console.log('[GelecekTab] Fetching with:', { budgetId, accountId, selectedFlag: selectedFlag || null, monthsAhead });
       const scheduled = await service.getScheduledTransactions(budgetId, accountId, selectedFlag || null);
       console.log('[GelecekTab] Received scheduled transactions:', scheduled.length);
@@ -60,10 +60,10 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ token, budgetId, selec
   };
 
   useEffect(() => {
-    if (token && budgetId) {
+    if (budgetId) {
       fetchData();
     }
-  }, [token, budgetId, selectedFlag, accountId, monthsAhead]);
+  }, [budgetId, selectedFlag, accountId, monthsAhead]);
 
   // Debug logging to help diagnose issues
   useEffect(() => {

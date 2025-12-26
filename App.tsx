@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { AuthError, TimeoutError, YNABService } from './services/ynabService';
-import { authStorage } from './services/authStorage';
-import { validateToken } from './services/ynabClient';
+import { TimeoutError, YNABService } from './services/ynabService';
 import {
   YNABBudgetSummary,
   YNABAccount,
@@ -19,7 +17,6 @@ import { ShareWarningModal } from './components/ShareWarningModal';
 import { OfflineBanner } from './components/OfflineBanner';
 import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
-import ConnectYNAB from './screens/Auth/ConnectYNAB';
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -30,21 +27,17 @@ const FLAGS = [
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 
 const LOADING_TIMEOUT_MS = 15000;
-const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tokenınızı yeniden girin.';
+const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tekrar deneyin.';
 
 const App: React.FC = () => {
   // Initialize service worker for offline support
   useServiceWorker();
 
-  const [token, setToken] = useState<string>('');
-  const [step, setStep] = useState<number>(1);
+  const [step, setStep] = useState<number>(2);
   const [isLoading, setIsLoading] = useState(false);
   const loadingTimeoutRef = useRef<number | null>(null);
   const loadingStartedAtRef = useRef<number | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
-  const [isDisconnecting, setIsDisconnecting] = useState(false);
-  const [requireBiometric, setRequireBiometric] = useState(false);
-  const [biometricSupported, setBiometricSupported] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastError, setLastError] = useState<Error | null>(null);
   const [isSharedView, setIsSharedView] = useState(false);
@@ -80,8 +73,7 @@ const App: React.FC = () => {
   const [showCustomDateInput, setShowCustomDateInput] = useState(false);
   const [selectedDatePreset, setSelectedDatePreset] = useState<string>('thisMonth');
 
-  const resetForAuth = useCallback((message?: string) => {
-    setToken('');
+  const resetView = useCallback((message?: string) => {
     setBudgets([]);
     setAccounts([]);
     setSelectedBudget('');
@@ -91,7 +83,7 @@ const App: React.FC = () => {
     setIsSharedView(false);
     setError(message || null);
     setLastError(null);
-    setStep(1);
+    setStep(2);
   }, []);
 
   const toLocalDateString = (date: Date): string => {
@@ -104,39 +96,6 @@ const App: React.FC = () => {
   const today = new Date();
   const [startDate, setStartDate] = useState<string>(toLocalDateString(new Date(today.getFullYear(), today.getMonth(), 1)));
   const [endDate, setEndDate] = useState<string>(toLocalDateString(new Date(today.getFullYear(), today.getMonth() + 1, 0)));
-
-  const detectBiometricSupport = useCallback(async () => {
-    if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
-    if (window.PublicKeyCredential && typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
-      try {
-        return await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-      } catch (error) {
-        console.warn('Biometric capability check failed');
-        return false;
-      }
-    }
-    return false;
-  }, []);
-
-  const requestLocalAuthentication = useCallback(async (shouldRequire?: boolean) => {
-    const needVerification = shouldRequire ?? requireBiometric;
-    if (!needVerification || !biometricSupported) return true;
-    if (typeof window === 'undefined') return true;
-
-    try {
-      const supportsCredentialReset = 'credentials' in navigator && typeof (navigator as any).credentials?.preventSilentAccess === 'function';
-      if (supportsCredentialReset) {
-        await (navigator as any).credentials.preventSilentAccess();
-      }
-    } catch (error) {
-      console.warn('Preparing for local authentication failed', error);
-    }
-
-    if (typeof window.confirm === 'function') {
-      return window.confirm('Güvenli veriye erişmek için Face ID / Touch ID / şifre doğrulamasını tamamlayın.');
-    }
-    return true;
-  }, [biometricSupported, requireBiometric]);
 
   const generateReport = useCallback(async (
     overrideStart?: string, overrideEnd?: string, overrideFlag?: string,
@@ -153,7 +112,7 @@ const App: React.FC = () => {
     if (!useBudget) { setError('Bütçe seçimi yapılamadı.'); setIsLoading(false); return; }
 
     try {
-      const service = new YNABService(token);
+      const service = new YNABService();
       const transactions = await service.getTransactions(useBudget, useAccount, useStart, useEnd, useFlag || null);
       let comparisonData: ComparisonDataPoint[] = [];
       let comparisonConfig: ComparisonConfig | undefined;
@@ -238,19 +197,15 @@ const App: React.FC = () => {
       });
       setStep(3); setShowCustomDateInput(false);
     } catch (err: any) {
-      if (err instanceof AuthError) {
-        resetForAuth(err.message);
-      } else {
-        setError(err.message || 'Hata oluştu.');
-        setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
-      }
+      setError(err.message || 'Hata oluştu.');
+      setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
     } finally { setIsLoading(false); }
-  }, [startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset, token]);
+  }, [startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset]);
 
-  const loadInitialData = useCallback(async (tkn: string) => {
+  const loadInitialData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const service = new YNABService(tkn.trim());
+      const service = new YNABService();
       const bds = await service.getBudgets();
       setBudgets(bds);
       if (bds.length > 0) {
@@ -268,42 +223,13 @@ const App: React.FC = () => {
         setSelectedAccount(target);
         setStep(2);
         generateReport(startDate, endDate, selectedFlag, tr.id, target);
-      } else { resetForAuth('Bütçe bulunamadı.'); }
+      } else { resetView('Bütçe bulunamadı.'); }
     } catch (err: any) {
-      if (err instanceof AuthError) {
-        resetForAuth(err.message);
-      } else {
-        setError(err.message || 'Bağlantı hatası.');
-        setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
-        setStep(1);
-      }
+      setError(err.message || 'Bağlantı hatası.');
+      setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
+      setStep(2);
     } finally { setIsLoading(false); }
-  }, [endDate, generateReport, selectedFlag, startDate]);
-
-  const handleConnect = async (value: string) => {
-    const sanitizedToken = value.trim();
-    setError(null);
-    setLastError(null);
-
-    if (!sanitizedToken) {
-      setError('Token boş olamaz.');
-      return;
-    }
-
-    setIsLoading(true);
-
-    const validationResult = await validateToken(sanitizedToken);
-
-    if (!validationResult.isValid) {
-      setIsLoading(false);
-      setError(validationResult.error?.message || 'Token doğrulanamadı.');
-      return;
-    }
-
-    await authStorage.setToken(sanitizedToken);
-    setToken(sanitizedToken);
-    await loadInitialData(sanitizedToken);
-  };
+  }, [endDate, generateReport, selectedFlag, startDate, resetView]);
 
   useEffect(() => {
     const shared = new URLSearchParams(window.location.search).get('data') || window.location.hash.split('data=')[1];
@@ -315,36 +241,7 @@ const App: React.FC = () => {
     } else {
       const initialize = async () => {
         setIsLoading(true);
-        const biometricAvailable = await detectBiometricSupport();
-        setBiometricSupported(biometricAvailable);
-        const storedBiometricPreference = authStorage.getRequireBiometric();
-        setRequireBiometric(storedBiometricPreference && biometricAvailable);
-
-        const storedToken = await authStorage.getToken();
-        const fallbackToken = import.meta.env?.VITE_YNAB_TOKEN || '';
-        const candidateToken = storedToken || fallbackToken;
-
-        if (candidateToken) {
-          setToken(candidateToken);
-          const canUnlock = storedBiometricPreference ? await requestLocalAuthentication(true) : true;
-          if (!canUnlock) {
-            setIsLoading(false);
-            setIsBootstrapping(false);
-            setStep(1);
-            return;
-          }
-          const validationResult = await validateToken(candidateToken.trim());
-          if (validationResult.isValid) {
-            await loadInitialData(candidateToken.trim());
-          } else {
-            setError(validationResult.error?.message || 'Token doğrulanamadı.');
-            await authStorage.clearToken();
-            setToken('');
-            setStep(1);
-          }
-        } else {
-          setStep(1);
-        }
+        await loadInitialData();
         setIsBootstrapping(false);
         setIsLoading(false);
       };
@@ -354,7 +251,7 @@ const App: React.FC = () => {
     const onScroll = () => setIsScrolled(window.scrollY > 20);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [detectBiometricSupport, requestLocalAuthentication]);
+  }, [loadInitialData]);
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -384,7 +281,7 @@ const App: React.FC = () => {
 
     loadingStartedAtRef.current = performance.now();
     loadingTimeoutRef.current = window.setTimeout(() => {
-      resetForAuth(LOADING_TIMEOUT_MESSAGE);
+      resetView(LOADING_TIMEOUT_MESSAGE);
       setLastError(new TimeoutError(LOADING_TIMEOUT_MESSAGE));
       setIsLoading(false);
     }, LOADING_TIMEOUT_MS);
@@ -395,7 +292,7 @@ const App: React.FC = () => {
         loadingTimeoutRef.current = null;
       }
     };
-  }, [isLoading, resetForAuth]);
+  }, [isLoading, resetView]);
 
   // Fallback guard for iOS/Safari timer throttling that can stall the loading spinner
   useEffect(() => {
@@ -403,7 +300,7 @@ const App: React.FC = () => {
       if (!document.hidden && isLoading && loadingStartedAtRef.current) {
         const elapsed = performance.now() - loadingStartedAtRef.current;
         if (elapsed >= LOADING_TIMEOUT_MS) {
-          resetForAuth(LOADING_TIMEOUT_MESSAGE);
+          resetView(LOADING_TIMEOUT_MESSAGE);
           setLastError(new TimeoutError(LOADING_TIMEOUT_MESSAGE));
           setIsLoading(false);
         }
@@ -412,7 +309,7 @@ const App: React.FC = () => {
 
     document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [isLoading, resetForAuth]);
+  }, [isLoading, resetView]);
 
   const handleDatePreset = (preset: any) => {
     if (preset === 'custom') { setShowCustomDateInput(!showCustomDateInput); return; }
@@ -436,64 +333,23 @@ const App: React.FC = () => {
     }
   };
 
-  const handleBiometricRequirementChange = (value: boolean) => {
-    if (!biometricSupported && value) return;
-    setRequireBiometric(value);
-    authStorage.setRequireBiometric(value);
-  };
-
-  const handleDisconnect = useCallback(async () => {
-    setIsDisconnecting(true);
-    try {
-      await authStorage.clearToken();
-      authStorage.setRequireBiometric(false);
-      setToken('');
-      setBudgets([]);
-      setAccounts([]);
-      setReportData(null);
-      setSelectedBudget('');
-      setSelectedAccount('all');
-      setSelectedFlag('');
-      setActiveTab('ana');
-      setIsSharedView(false);
-      setCopySuccess(false);
-      setError(null);
-      setLastError(null);
-      setRequireBiometric(false);
-      setSelectedDatePreset('thisMonth');
-      setShowCustomDateInput(false);
-
-      const now = new Date();
-      setStartDate(toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1)));
-      setEndDate(toLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
-      setStep(1);
-    } finally {
-      setIsDisconnecting(false);
-      setIsLoading(false);
-    }
-  }, [toLocalDateString]);
-
   // Retry handler for error recovery
   const handleRetry = useCallback(() => {
     setError(null);
     setLastError(null);
-    if (step === 1 && token) {
-      loadInitialData(token);
+    if (step === 2 && !reportData) {
+      loadInitialData();
     } else if (step === 3 || reportData) {
       generateReport();
     }
-  }, [step, token, reportData, generateReport, loadInitialData]);
-
-  const handleAuthReset = useCallback(() => {
-    resetForAuth();
-  }, [resetForAuth]);
+  }, [step, reportData, generateReport, loadInitialData]);
 
   return (
     isBootstrapping ? (
       <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
         <div className="text-center space-y-3">
           <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto" />
-          <p className="text-sm font-bold text-gray-500">Güvenli oturum hazırlanıyor...</p>
+          <p className="text-sm font-bold text-gray-500">Veriler hazırlanıyor...</p>
         </div>
       </div>
     ) : <div className="min-h-screen font-sans">
@@ -507,27 +363,18 @@ const App: React.FC = () => {
         onConfirm={performShare}
       />
 
-      {/* Show RetryableError for API errors when not on step 1 */}
-      {lastError && step !== 1 && !isLoading && (
+      {/* Show RetryableError for API errors */}
+      {lastError && !isLoading && (
         <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
           <RetryableError
             error={lastError}
             onRetry={handleRetry}
-            onAuthReset={resetForAuth}
+            onAuthReset={resetView}
             isRetrying={isLoading}
           />
         </div>
       )}
 
-      {step === 1 && (
-        <ConnectYNAB
-          token={token}
-          error={error}
-          isLoading={isLoading}
-          onTokenChange={setToken}
-          onConnect={handleConnect}
-        />
-      )}
       {step === 2 && !lastError && <ReportConfig selectedBudget={selectedBudget} onBudgetChange={id => {
         setSelectedBudget(id);
         const budget = budgets.find((b: YNABBudgetSummary) => b.id === id);
@@ -538,8 +385,8 @@ const App: React.FC = () => {
         } else {
           setCurrency('₺', 'TRY');
         }
-        new YNABService(token).getAccounts(id).then(setAccounts);
-      }} budgets={budgets} selectedAccount={selectedAccount} onAccountChange={setSelectedAccount} accounts={accounts} selectedFlag={selectedFlag} onFlagChange={setSelectedFlag} flags={FLAGS} onGenerate={() => generateReport()} isLoading={isLoading} error={error} requireBiometric={requireBiometric} onRequireBiometricChange={handleBiometricRequirementChange} biometricSupported={biometricSupported} onDisconnect={handleDisconnect} isDisconnecting={isDisconnecting} />}
+        new YNABService().getAccounts(id).then(setAccounts);
+      }} budgets={budgets} selectedAccount={selectedAccount} onAccountChange={setSelectedAccount} accounts={accounts} selectedFlag={selectedFlag} onFlagChange={setSelectedFlag} flags={FLAGS} onGenerate={() => generateReport()} isLoading={isLoading} error={error} />}
       {step === 3 && !lastError && <ReportView
         reportData={reportData} isLoading={isLoading} error={error} isSharedView={isSharedView} copySuccess={copySuccess}
         handleShare={() => { if (!reportData) return; setShowShareWarning(true); }}
@@ -552,7 +399,7 @@ const App: React.FC = () => {
         activeTab={activeTab} setActiveTab={setActiveTab} selectedDatePreset={selectedDatePreset} handleDatePreset={handleDatePreset}
         showCustomDateInput={showCustomDateInput} startDate={startDate} endDate={endDate} setStartDate={setStartDate} setEndDate={setEndDate}
         onGenerateReport={() => generateReport()} toggleTheme={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} theme={theme}
-        token={token} selectedBudget={selectedBudget} selectedAccount={selectedAccount} FLAGS={FLAGS}
+        selectedBudget={selectedBudget} selectedAccount={selectedAccount} FLAGS={FLAGS}
       />}
     </div>
   );
