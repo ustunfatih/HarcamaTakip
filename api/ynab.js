@@ -1,6 +1,6 @@
 import { proxyRequest, writeNodeResponse, getClientId } from '../server/ynabProxy.js';
 
-export default async function handler(req, res) {
+export async function handler(req, res) {
   const clientId = getClientId(req.headers, req.socket?.remoteAddress);
   const response = await proxyRequest({
     method: req.method,
@@ -10,3 +10,5 @@ export default async function handler(req, res) {
   });
   writeNodeResponse(res, response);
 }
+
+export default handler;

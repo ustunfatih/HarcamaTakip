@@ -77,6 +77,17 @@ const serveStatic = async (req, res) => {
   }
 };
 
+const handleProxy = async (req, res) => {
+  const clientId = getClientId(req.headers, req.socket?.remoteAddress);
+  const response = await proxyRequest({
+    method: req.method,
+    url: req.url,
+    headers: req.headers,
+    clientId,
+  });
+  writeNodeResponse(res, response);
+};
+
 const server = createServer((req, res) => {
   if (!req.url) {
     sendNotFound(res);
@@ -84,13 +95,7 @@ const server = createServer((req, res) => {
   }
 
   if (req.url.startsWith('/api/ynab')) {
-    const clientId = getClientId(req.headers, req.socket?.remoteAddress);
-    proxyRequest({
-      method: req.method,
-      url: req.url,
-      headers: req.headers,
-      clientId,
-    }).then((response) => writeNodeResponse(res, response));
+    handleProxy(req, res);
     return;
   }
 
