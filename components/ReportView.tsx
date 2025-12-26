@@ -26,7 +26,7 @@ interface ReportViewProps {
     selectedDatePreset: string; handleDatePreset: (preset: any) => void; showCustomDateInput: boolean;
     startDate: string; endDate: string; setStartDate: (date: string) => void; setEndDate: (date: string) => void;
     onGenerateReport: () => void; toggleTheme: () => void; theme: 'light' | 'dark';
-    token: string; selectedBudget: string; selectedAccount: string;
+    selectedBudget: string; selectedAccount: string;
     FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
 }
 
@@ -36,7 +36,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         selectedFlag, handleFlagChange, activeTab, setActiveTab,
         selectedDatePreset, handleDatePreset, showCustomDateInput,
         startDate, endDate, setStartDate, setEndDate, onGenerateReport,
-        toggleTheme, theme, FLAGS, token, selectedBudget, selectedAccount
+        toggleTheme, theme, FLAGS, selectedBudget, selectedAccount
     } = props;
 
     // Transaction search functionality
@@ -316,7 +316,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                         {/* Gelecek Tab - Keep mounted, toggle visibility */}
                         <div className={`transition-opacity duration-200 ${activeTab === 'gelecek' ? 'block' : 'hidden'} ${isScrolled ? 'pt-16' : ''}`}>
-                            <GelecekTab token={token} budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
+                            <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
                         </div>
 
                         {/* Deneysel Tab - Keep mounted, toggle visibility */}

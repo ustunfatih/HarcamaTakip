@@ -69,7 +69,7 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
   // Get helpful hint based on error type
   const getErrorHint = () => {
     if (isAuthError) {
-      return 'Token\'ınızı kontrol edin veya yeni bir token oluşturun.';
+      return 'Sunucu erişimi doğrulanamadı. Lütfen yapılandırmayı kontrol edin.';
     }
     if (isTimeoutError) {
       return 'Sunucu yanıt vermedi. İnternet bağlantınızı kontrol edin.';

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const ts = require('typescript');
-const { runAllTests } = require('./vitest-lite.cjs');
+let runAllTests;
 
 process.env.NODE_PATH = [process.env.NODE_PATH, path.join(process.cwd(), 'scripts')]
   .filter(Boolean)
@@ -165,6 +165,13 @@ async function run() {
   const outDir = path.join(process.cwd(), '.vitest-dist');
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
+  const scriptsOutDir = path.join(outDir, 'scripts');
+  fs.mkdirSync(scriptsOutDir, { recursive: true });
+  fs.copyFileSync(
+    path.join(process.cwd(), 'scripts', 'vitest-lite.cjs'),
+    path.join(scriptsOutDir, 'vitest-lite.cjs')
+  );
+  ({ runAllTests } = require(path.join(scriptsOutDir, 'vitest-lite.cjs')));
 
   const compiledTests = compileTests(outDir);
 
