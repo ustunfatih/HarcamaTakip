@@ -1,0 +1,97 @@
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import { dirname, extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import ynabHandler from '../api/ynab.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const distDir = normalize(join(__dirname, '..', 'dist'));
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+};
+
+const sendNotFound = (res) => {
+  res.statusCode = 404;
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.end('Not found');
+};
+
+const serveFile = async (filePath, res) => {
+  const data = await readFile(filePath);
+  const ext = extname(filePath);
+  res.statusCode = 200;
+  res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+  res.end(data);
+};
+
+const resolveFilePath = (pathname) => {
+  const sanitized = pathname.replace(/\/+/g, '/');
+  const resolved = normalize(join(distDir, sanitized));
+  if (!resolved.startsWith(distDir)) {
+    return null;
+  }
+  return resolved;
+};
+
+const serveStatic = async (req, res) => {
+  const requestUrl = new URL(req.url, `http://${req.headers.host}`);
+  const pathname = requestUrl.pathname === '/' ? '/index.html' : requestUrl.pathname;
+  const filePath = resolveFilePath(pathname);
+
+  if (!filePath) {
+    sendNotFound(res);
+    return;
+  }
+
+  try {
+    const fileStats = await stat(filePath);
+    if (fileStats.isDirectory()) {
+      await serveFile(join(filePath, 'index.html'), res);
+      return;
+    }
+    await serveFile(filePath, res);
+  } catch (error) {
+    if (pathname !== '/index.html') {
+      try {
+        await serveFile(join(distDir, 'index.html'), res);
+        return;
+      } catch (fallbackError) {
+        sendNotFound(res);
+        return;
+      }
+    }
+    sendNotFound(res);
+  }
+};
+
+const server = createServer((req, res) => {
+  if (!req.url) {
+    sendNotFound(res);
+    return;
+  }
+
+  if (req.url.startsWith('/api/ynab')) {
+    ynabHandler(req, res);
+    return;
+  }
+
+  serveStatic(req, res);
+});
+
+const port = Number(process.env.PORT || 4173);
+server.listen(port, () => {
+  console.log(`[server] listening on http://localhost:${port}`);
+});

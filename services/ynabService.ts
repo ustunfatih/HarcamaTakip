@@ -159,6 +159,10 @@ export class YNABService {
         throw new AuthError();
       }
 
+      if (response.status === 404) {
+        throw new NetworkError('YNAB proxy bulunamadı. Sunucu dağıtımını kontrol edin.', false, response.status);
+      }
+
       if (response.status === 429) {
         throw new RateLimitError();
       }
