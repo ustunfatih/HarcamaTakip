@@ -1,7 +1,10 @@
 
 import { YNABBudgetSummary, YNABAccount, YNABTransaction, YNABScheduledTransaction, ExpandedScheduledTransaction } from '../types';
 
-const BASE_URL = 'https://api.ynab.com/v1';
+// Use proxy in production, direct API in development
+const USE_PROXY = import.meta.env.PROD;
+const PROXY_URL = '/api/ynab-proxy';
+const DIRECT_URL = 'https://api.ynab.com/v1';
 
 export class YNABService {
   private token: string;
@@ -17,6 +20,16 @@ export class YNABService {
     };
   }
 
+  private buildUrl(path: string): string {
+    if (USE_PROXY) {
+      // In production, use the proxy
+      return `${PROXY_URL}?path=${encodeURIComponent(path)}`;
+    } else {
+      // In development, call YNAB API directly
+      return `${DIRECT_URL}${path}`;
+    }
+  }
+
   private async handleResponse(response: Response) {
     if (!response.ok) {
       let errorMessage = `Hata kodu: ${response.status}`;
@@ -29,7 +42,11 @@ export class YNABService {
         }
       } catch (e) {
         // If response is not JSON or parsing fails, fall back to status text
-        errorMessage = `Bağlantı Hatası: ${response.status} ${response.statusText}`;
+        if (response.status === 0 || !response.status) {
+          errorMessage = `Bağlantı Hatası: YNAB proxy bulunamadı. Sunucu dağıtımını kontrol edin.`;
+        } else {
+          errorMessage = `Bağlantı Hatası: ${response.status} ${response.statusText}`;
+        }
       }
 
       if (response.status === 401) {
@@ -42,7 +59,7 @@ export class YNABService {
   }
 
   async getBudgets(): Promise<YNABBudgetSummary[]> {
-    const response = await fetch(`${BASE_URL}/budgets`, {
+    const response = await fetch(this.buildUrl('/budgets'), {
       headers: this.getHeaders(),
     });
     const data = await this.handleResponse(response);
@@ -50,7 +67,7 @@ export class YNABService {
   }
 
   async getAccounts(budgetId: string): Promise<YNABAccount[]> {
-    const response = await fetch(`${BASE_URL}/budgets/${budgetId}/accounts`, {
+    const response = await fetch(this.buildUrl(`/budgets/${budgetId}/accounts`), {
       headers: this.getHeaders(),
     });
     const data = await this.handleResponse(response);
@@ -58,19 +75,19 @@ export class YNABService {
   }
 
   async getTransactions(budgetId: string, accountId: string, startDate: string, endDate: string, flagFilter: string | null = null): Promise<YNABTransaction[]> {
-    // Determine fetch URL based on account selection
-    let url = `${BASE_URL}/budgets/${budgetId}/transactions`;
+    // Determine fetch path based on account selection
+    let path = `/budgets/${budgetId}/transactions`;
 
     // If a specific account is selected (not "all"), filter by it
     if (accountId !== 'all') {
-      url = `${BASE_URL}/budgets/${budgetId}/accounts/${accountId}/transactions`;
+      path = `/budgets/${budgetId}/accounts/${accountId}/transactions`;
     }
 
     const params = new URLSearchParams({
       since_date: startDate,
     });
 
-    const response = await fetch(`${url}?${params.toString()}`, {
+    const response = await fetch(`${this.buildUrl(path)}${USE_PROXY ? '&' : '?'}${params.toString()}`, {
       headers: this.getHeaders(),
     });
 
@@ -105,7 +122,7 @@ export class YNABService {
   }
 
   async getScheduledTransactions(budgetId: string, accountId: string = 'all', flagFilter: string | null = null): Promise<YNABScheduledTransaction[]> {
-    const response = await fetch(`${BASE_URL}/budgets/${budgetId}/scheduled_transactions`, {
+    const response = await fetch(this.buildUrl(`/budgets/${budgetId}/scheduled_transactions`), {
       headers: this.getHeaders(),
     });
 
