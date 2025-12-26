@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ynabHandler from '../api/ynab.js';
+import { proxyRequest, writeNodeResponse, getClientId } from './ynabProxy.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -77,6 +77,17 @@ const serveStatic = async (req, res) => {
   }
 };
 
+const handleProxy = async (req, res) => {
+  const clientId = getClientId(req.headers, req.socket?.remoteAddress);
+  const response = await proxyRequest({
+    method: req.method,
+    url: req.url,
+    headers: req.headers,
+    clientId,
+  });
+  writeNodeResponse(res, response);
+};
+
 const server = createServer((req, res) => {
   if (!req.url) {
     sendNotFound(res);
@@ -84,7 +95,7 @@ const server = createServer((req, res) => {
   }
 
   if (req.url.startsWith('/api/ynab')) {
-    ynabHandler(req, res);
+    handleProxy(req, res);
     return;
   }
 
