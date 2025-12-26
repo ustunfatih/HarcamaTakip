@@ -7,7 +7,8 @@ import { SpendingVelocityMeter } from './SpendingVelocityMeter';
 import {
   Bell, TrendingUp, Activity, ShoppingBag,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
-  ChevronLeft, ChevronRight, Zap, AlertCircle, TrendingDown, Award
+  ChevronLeft, ChevronRight, Zap, AlertCircle, TrendingDown, Award,
+  Coffee, Smartphone, CreditCard, Plane, ChefHat, Car, PiggyBank
 } from 'lucide-react';
 
 interface DeneyselTabProps { reportData: ReportData; personName?: string; }
@@ -123,26 +124,60 @@ const AIInsightHero: React.FC<{ reportData: ReportData; personName?: string }> =
 ========================= */
 const BehavioralBadges: React.FC<{ reportData: ReportData }> = ({ reportData }) => {
   const badges = useMemo(() => {
-    const { categories, totalSpent, startDate, endDate } = reportData;
+    const { categories, totalSpent, startDate, endDate, historicalMonthlyAverage } = reportData;
     if (!categories?.length) return [];
 
     const result: { label: string; color: string; icon: React.ReactNode }[] = [];
 
     // Calculate metrics
     let totalTx = 0, smallTxCount = 0, weekendSpend = 0, foodSpend = 0;
+    let techSpend = 0, grocerySpend = 0, restaurantSpend = 0, travelSpend = 0;
+    let onlineSpend = 0, mobileSpend = 0;
+    let coffeeCount = 0, maxTransaction = 0;
+    const subscriptionMerchants = new Set<string>();
+
     const start = new Date(startDate);
     const end = new Date(endDate);
     const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
     const dailyAvg = totalSpent / days;
 
     categories.forEach(cat => {
-      const isFood = ['yeme', 'içme', 'gıda', 'restoran', 'yemek', 'market', 'dining', 'food'].some(k => cat.categoryName.toLowerCase().includes(k));
+      const catNameLower = cat.categoryName.toLowerCase();
+
+      // Category-based detection
+      const isFood = ['yeme', 'içme', 'gıda', 'restoran', 'yemek', 'market', 'dining', 'food'].some(k => catNameLower.includes(k));
       if (isFood) foodSpend += cat.totalAmount;
+
+      // Tech category - exact match for "Cihaz / Teknoloji"
+      if (cat.categoryName === 'Cihaz / Teknoloji' || catNameLower.includes('teknoloji') || catNameLower.includes('elektronik')) {
+        techSpend += cat.totalAmount;
+      }
+
+      // Grocery vs Restaurant
+      if (['market', 'grocery', 'gıda', 'süpermarket', 'migros', 'carrefour'].some(k => catNameLower.includes(k))) {
+        grocerySpend += cat.totalAmount;
+      }
+      if (['restoran', 'restaurant', 'dining'].some(k => catNameLower.includes(k))) {
+        restaurantSpend += cat.totalAmount;
+      }
+
+      // Travel
+      if (['seyahat', 'ulaşım', 'travel', 'transport', 'otel', 'hotel', 'flight', 'uçak'].some(k => catNameLower.includes(k))) {
+        travelSpend += cat.totalAmount;
+      }
 
       cat.transactions?.forEach(tx => {
         totalTx++;
         const amt = Math.abs(-tx.amount / 1000);
+        const payeeLower = (tx.payee_name || '').toLowerCase();
+
+        // Track max transaction
+        if (amt > maxTransaction) maxTransaction = amt;
+
+        // Small transactions
         if (amt < 50) smallTxCount++;
+
+        // Weekend spending
         if (tx.date) {
           const parts = tx.date.split('-').map(Number);
           if (parts.length === 3) {
@@ -150,19 +185,62 @@ const BehavioralBadges: React.FC<{ reportData: ReportData }> = ({ reportData }) 
             if (d.getDay() === 0 || d.getDay() === 6) weekendSpend += amt;
           }
         }
+
+        // Coffee detection - payee includes cafe/coffee keywords AND category is food
+        if (catNameLower.includes('yemek') || catNameLower.includes('dining') || catNameLower.includes('food')) {
+          if (['cafe', 'café', 'coffee', 'kahve', 'starbucks', 'espresso'].some(k => payeeLower.includes(k))) {
+            coffeeCount++;
+          }
+        }
+
+        // Online shopping
+        if (['amazon', 'trendyol', 'hepsiburada', 'n11', 'getir', 'yemeksepeti', 'online', 'digital', '.com'].some(k => payeeLower.includes(k))) {
+          onlineSpend += amt;
+        }
+
+        // Subscriptions (including itunes)
+        if (['netflix', 'spotify', 'youtube', 'apple', 'google', 'microsoft', 'adobe', 'itunes', 'abonelik', 'subscription'].some(k => payeeLower.includes(k))) {
+          subscriptionMerchants.add(payeeLower);
+        }
+
+        // Mobile dependent (including itunes)
+        if (['uber', 'bolt', 'bitaksi', 'getir', 'yemeksepeti', 'delivery', 'teslimat', 'itunes'].some(k => payeeLower.includes(k))) {
+          mobileSpend += amt;
+        }
       });
     });
 
     // Generate badges
+    // Original badges
     if (dailyAvg < 150) result.push({ label: 'TUTUMLU', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400', icon: <Award size={12} /> });
     if (dailyAvg > 500) result.push({ label: 'YÜKSEK HARCAMA', color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400', icon: <TrendingUp size={12} /> });
     if (weekendSpend / totalSpent > 0.4) result.push({ label: 'HAFTA SONU SAVAŞÇISI', color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400', icon: <Flame size={12} /> });
     if (foodSpend / totalSpent > 0.3) result.push({ label: 'GURME', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400', icon: <Utensils size={12} /> });
     if (smallTxCount / totalTx > 0.5) result.push({ label: 'UFAK TEFEK', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400', icon: <Coins size={12} /> });
     if (totalTx > 50) result.push({ label: 'AKTİF HARCAYICI', color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400', icon: <Activity size={12} /> });
+
+    // New badges
+    if (techSpend / totalSpent > 0.15) result.push({ label: 'TEKNOLOJİ MERAKLISI', color: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400', icon: <Smartphone size={12} /> });
+    if (coffeeCount > 10) result.push({ label: 'KAHVE BAĞIMLISI', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400', icon: <Coffee size={12} /> });
+    if (onlineSpend / totalSpent > 0.40) result.push({ label: 'ONLINE AŞIĞI', color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400', icon: <ShoppingBag size={12} /> });
+    if (subscriptionMerchants.size > 5) result.push({ label: 'ABONELİK KRALİ', color: 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400', icon: <CreditCard size={12} /> });
+    if (travelSpend / totalSpent > 0.20) result.push({ label: 'SEYAHAT RUHU', color: 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400', icon: <Plane size={12} /> });
+    if (maxTransaction / totalSpent > 0.30) result.push({ label: 'BÜYÜK ATIŞ', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400', icon: <Zap size={12} /> });
+    if (grocerySpend / totalSpent > 0.40 && restaurantSpend / totalSpent < 0.15) result.push({ label: 'ŞEF ADAYI', color: 'bg-lime-100 text-lime-700 dark:bg-lime-900/30 dark:text-lime-400', icon: <ChefHat size={12} /> });
+    if (mobileSpend / totalSpent > 0.25) result.push({ label: 'MOBİL BAĞIMLI', color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400', icon: <Car size={12} /> });
+
+    // Budget conscious - only if historical data available
+    if (historicalMonthlyAverage && historicalMonthlyAverage > 0) {
+      const currentMonthly = totalSpent / (days / 30);
+      if (currentMonthly < historicalMonthlyAverage * 0.90) {
+        result.push({ label: 'BÜTÇE DOSTU', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400', icon: <PiggyBank size={12} /> });
+      }
+    }
+
+    // Fallback
     if (result.length === 0) result.push({ label: 'DENGELİ', color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400', icon: <Scale size={12} /> });
 
-    return result.slice(0, 4);
+    return result.slice(0, 5);
   }, [reportData]);
 
   if (!badges.length) return null;
