@@ -16,7 +16,7 @@ const STATIC_ASSETS = [
 
 // API endpoints to cache
 const API_PATTERNS = [
-  'api.ynab.com',
+  '/api/ynab',
 ];
 
 // Install event - cache static assets

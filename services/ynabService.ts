@@ -1,7 +1,7 @@
 
 import { YNABBudgetSummary, YNABAccount, YNABTransaction, YNABScheduledTransaction, ExpandedScheduledTransaction } from '../types';
 
-const BASE_URL = 'https://api.ynab.com/v1';
+const BASE_URL = '/api/ynab';
 
 // Request configuration
 const REQUEST_TIMEOUT_MS = 15000; // 15 seconds to avoid long hangs on mobile
@@ -29,7 +29,7 @@ export class NetworkError extends Error {
 }
 
 export class AuthError extends Error {
-  constructor(message: string = 'Yetkisiz Giriş (401). Token hatalı veya süresi dolmuş.') {
+  constructor(message: string = 'Yetkisiz erişim. Sunucu yapılandırmasını kontrol edin.') {
     super(message);
     this.name = 'AuthError';
   }
@@ -46,15 +46,8 @@ export class RateLimitError extends Error {
 }
 
 export class YNABService {
-  private token: string;
-
-  constructor(token: string) {
-    this.token = token;
-  }
-
   private getHeaders() {
     return {
-      'Authorization': `Bearer ${this.token}`,
       'Content-Type': 'application/json',
     };
   }
@@ -164,6 +157,10 @@ export class YNABService {
 
       if (response.status === 401) {
         throw new AuthError();
+      }
+
+      if (response.status === 404) {
+        throw new NetworkError('YNAB proxy bulunamadı. Sunucu dağıtımını kontrol edin.', false, response.status);
       }
 
       if (response.status === 429) {
