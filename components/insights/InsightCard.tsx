@@ -1,0 +1,131 @@
+import React from 'react';
+import {
+  AlertCircle,
+  TrendingUp,
+  TrendingDown,
+  Flame,
+  Award,
+  Calendar,
+  Repeat,
+  AlertTriangle,
+  CheckCircle,
+  PiggyBank
+} from 'lucide-react';
+import { Insight, getInsightColorClasses } from '../../utils/insights/generateInsights';
+import { GlassEffect } from '../ui/GlassEffect';
+import { Text } from '../ui/Typography';
+
+interface InsightCardProps {
+  insight: Insight;
+  index?: number;
+}
+
+const iconComponents: Record<string, any> = {
+  AlertCircle,
+  TrendingUp,
+  TrendingDown,
+  Flame,
+  Award,
+  Calendar,
+  Repeat,
+  AlertTriangle,
+  CheckCircle,
+  PiggyBank
+};
+
+export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) => {
+  const IconComponent = iconComponents[insight.icon] || AlertCircle;
+  const colors = getInsightColorClasses(insight.color);
+
+  const severityBadges: Record<string, { label: string; className: string }> = {
+    critical: {
+      label: 'Kritik',
+      className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+    },
+    warning: {
+      label: 'Uyarı',
+      className: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
+    },
+    info: {
+      label: 'Bilgi',
+      className: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+    },
+    success: {
+      label: 'Başarı',
+      className: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+    }
+  };
+
+  const badge = severityBadges[insight.severity];
+
+  return (
+    <GlassEffect
+      className={`p-5 border ${colors.border} relative overflow-hidden animate-spring-in`}
+      style={{ animationDelay: `${index * 100}ms` }}
+    >
+      {/* Background icon decoration */}
+      <div className={`absolute top-0 right-0 p-6 opacity-[0.03] transform scale-[3] ${colors.text}`}>
+        <IconComponent size={64} />
+      </div>
+
+      {/* Content */}
+      <div className="relative z-10">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-3">
+          <div className="flex items-center gap-3">
+            <div className={`w-12 h-12 rounded-2xl ${colors.bg} flex items-center justify-center shadow-sm`}>
+              <IconComponent className={colors.text} size={24} />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-gray-900 dark:text-white">{insight.title}</h3>
+              <span className={`inline-block px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest mt-1 ${badge.className}`}>
+                {badge.label}
+              </span>
+            </div>
+          </div>
+
+          {/* Value badge */}
+          {insight.value && (
+            <div className={`px-3 py-1.5 rounded-xl ${colors.bg} ${colors.text} text-sm font-bold`}>
+              {insight.value}
+            </div>
+          )}
+        </div>
+
+        {/* Description */}
+        <Text className="text-gray-600 dark:text-gray-400 mb-3 text-sm">
+          {insight.description}
+        </Text>
+
+        {/* Percentage bar (if applicable) */}
+        {insight.percentage !== undefined && (
+          <div className="mb-3">
+            <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+              <div
+                className={`h-full ${colors.bg} ${colors.text} rounded-full transition-all duration-1000 ease-out`}
+                style={{ width: `${Math.min(insight.percentage, 100)}%` }}
+              />
+            </div>
+            <Text className="text-gray-500 dark:text-gray-400 mt-1 text-xs">
+              %{insight.percentage.toFixed(1)}
+            </Text>
+          </div>
+        )}
+
+        {/* Action button */}
+        {insight.actionable && insight.action && (
+          <div className={`pt-3 border-t ${colors.border}`}>
+            <button
+              className={`w-full py-2.5 px-4 rounded-xl ${colors.bg} ${colors.text} text-sm font-semibold hover:opacity-80 active:scale-95 transition-all flex items-center justify-center gap-2`}
+            >
+              <span>{insight.action}</span>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        )}
+      </div>
+    </GlassEffect>
+  );
+};

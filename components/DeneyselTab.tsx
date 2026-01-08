@@ -4,6 +4,12 @@ import { formatCurrency } from '../utils';
 import { CollapsibleSection } from './CollapsibleSection';
 import { SpendingAlerts } from './SpendingAlerts';
 import { SpendingVelocityMeter } from './SpendingVelocityMeter';
+import { InsightsDashboard } from './insights/InsightsDashboard';
+import { ForecastChart } from './forecasting/ForecastChart';
+import { BudgetProjection } from './forecasting/BudgetProjection';
+import { AnomaliesDashboard } from './anomalies/AnomaliesDashboard';
+import { SubscriptionsDashboard } from './subscriptions/SubscriptionsDashboard';
+import { RecommendationsDashboard } from './recommendations/RecommendationsDashboard';
 import {
   Bell, TrendingUp, Activity, ShoppingBag,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
@@ -445,6 +451,9 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
       {/* AI Insight Hero */}
       <AIInsightHero reportData={reportData} personName={personName} />
 
+      {/* Smart Insights Dashboard */}
+      <InsightsDashboard reportData={reportData} />
+
       {/* Behavioral Badges */}
       <BehavioralBadges reportData={reportData} />
 
@@ -453,6 +462,14 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
 
       {/* Cash Flow */}
       <CashFlowSection stats={reportData.cashFlowStats} />
+
+      {/* Spending Forecast */}
+      <CollapsibleSection title="Harcama Tahmini" subtitle="Dönem sonu projeksiyon" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="forecast">
+        <div className="space-y-4">
+          <BudgetProjection reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
+          <ForecastChart reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
+        </div>
+      </CollapsibleSection>
 
       {/* Collapsible Sections */}
       <CollapsibleSection title="Harcama Mekanları" subtitle="En çok harcanan yerler" icon={<ShoppingBag size={14} />} defaultExpanded={true} storageKey="merch">
@@ -465,6 +482,18 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
 
       <CollapsibleSection title="Uyarılar" icon={<Bell size={14} />} defaultExpanded={false} storageKey="alerts">
         <SpendingAlerts reportData={reportData} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Anomali Tespiti" subtitle="Olağandışı harcamalar" icon={<AlertCircle size={14} />} defaultExpanded={true} storageKey="anomalies">
+        <AnomaliesDashboard reportData={reportData} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Abonelikler" subtitle="Düzenli ödemeler" icon={<TrendingDown size={14} />} defaultExpanded={false} storageKey="subscriptions">
+        <SubscriptionsDashboard reportData={reportData} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations">
+        <RecommendationsDashboard reportData={reportData} />
       </CollapsibleSection>
     </div>
   );
