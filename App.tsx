@@ -17,6 +17,8 @@ import { ShareWarningModal } from './components/ShareWarningModal';
 import { OfflineBanner } from './components/OfflineBanner';
 import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
+import { useIOSInstallPrompt } from './hooks/useIOSInstallPrompt';
+import { IOSInstallPrompt } from './components/IOSInstallPrompt';
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -32,6 +34,9 @@ const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tekrar deneyin.
 const App: React.FC = () => {
   // Initialize service worker for offline support
   useServiceWorker();
+
+  // iOS Install Prompt
+  const { shouldShowPrompt, dismissPrompt } = useIOSInstallPrompt();
 
   const [step, setStep] = useState<number>(2);
   const [isLoading, setIsLoading] = useState(false);
@@ -362,6 +367,14 @@ const App: React.FC = () => {
         onClose={() => setShowShareWarning(false)}
         onConfirm={performShare}
       />
+
+      {/* iOS Install Prompt */}
+      {shouldShowPrompt && (
+        <IOSInstallPrompt
+          onDismiss={() => dismissPrompt(false)}
+          onPermanentDismiss={() => dismissPrompt(true)}
+        />
+      )}
 
       {/* Show RetryableError for API errors */}
       {lastError && !isLoading && (

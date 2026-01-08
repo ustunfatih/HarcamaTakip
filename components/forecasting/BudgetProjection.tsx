@@ -1,0 +1,274 @@
+import React, { useMemo } from 'react';
+import { ReportData } from '../../types';
+import { calculateSpendingForecast, ForecastData } from '../../utils/forecasting/spendingForecast';
+import { formatCurrency } from '../../utils';
+import { GlassEffect } from '../ui/GlassEffect';
+import {
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  AlertTriangle,
+  CheckCircle,
+  Info,
+  Target,
+  Calendar,
+  Activity
+} from 'lucide-react';
+
+interface BudgetProjectionProps {
+  reportData: ReportData;
+  monthlyBudget?: number;
+}
+
+export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, monthlyBudget }) => {
+  const forecast: ForecastData = useMemo(() => {
+    return calculateSpendingForecast(reportData, monthlyBudget);
+  }, [reportData, monthlyBudget]);
+
+  const trendConfig = {
+    increasing: {
+      icon: TrendingUp,
+      label: 'Artan',
+      color: 'text-orange-600 dark:text-orange-400',
+      bg: 'bg-orange-50 dark:bg-orange-900/20'
+    },
+    decreasing: {
+      icon: TrendingDown,
+      label: 'Azalan',
+      color: 'text-green-600 dark:text-green-400',
+      bg: 'bg-green-50 dark:bg-green-900/20'
+    },
+    stable: {
+      icon: Minus,
+      label: 'Dengeli',
+      color: 'text-blue-600 dark:text-blue-400',
+      bg: 'bg-blue-50 dark:bg-blue-900/20'
+    }
+  };
+
+  const confidenceConfig = {
+    low: {
+      label: 'Düşük',
+      color: 'text-gray-500',
+      description: 'Daha fazla veri gerekli'
+    },
+    medium: {
+      label: 'Orta',
+      color: 'text-blue-500',
+      description: '10+ günlük veri'
+    },
+    high: {
+      label: 'Yüksek',
+      color: 'text-green-500',
+      description: '20+ günlük veri'
+    }
+  };
+
+  const budgetStatusConfig = {
+    under: {
+      icon: CheckCircle,
+      label: 'Bütçe Altında',
+      color: 'text-green-600 dark:text-green-400',
+      bg: 'bg-green-50 dark:bg-green-900/20',
+      border: 'border-green-200 dark:border-green-800'
+    },
+    on_track: {
+      icon: Target,
+      label: 'Hedefte',
+      color: 'text-blue-600 dark:text-blue-400',
+      bg: 'bg-blue-50 dark:bg-blue-900/20',
+      border: 'border-blue-200 dark:border-blue-800'
+    },
+    over: {
+      icon: Info,
+      label: 'Bütçe Aşımı Riski',
+      color: 'text-orange-600 dark:text-orange-400',
+      bg: 'bg-orange-50 dark:bg-orange-900/20',
+      border: 'border-orange-200 dark:border-orange-800'
+    },
+    danger: {
+      icon: AlertTriangle,
+      label: 'Kritik Durum',
+      color: 'text-red-600 dark:text-red-400',
+      bg: 'bg-red-50 dark:bg-red-900/20',
+      border: 'border-red-200 dark:border-red-800'
+    }
+  };
+
+  const trendInfo = trendConfig[forecast.trend];
+  const TrendIcon = trendInfo.icon;
+
+  const confidenceInfo = confidenceConfig[forecast.confidence];
+
+  return (
+    <div className="space-y-4">
+      {/* Main Projection Card */}
+      <GlassEffect className="p-5 border border-black/5 dark:border-white/10">
+        <div className="flex items-start justify-between mb-4">
+          <div>
+            <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 mb-1">
+              Dönem Sonu Tahmini
+            </h3>
+            <div className="text-3xl font-black text-gray-900 dark:text-white">
+              {formatCurrency(forecast.projectedTotal)}
+            </div>
+          </div>
+          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl ${trendInfo.bg}`}>
+            <TrendIcon className={`w-4 h-4 ${trendInfo.color}`} />
+            <span className={`text-xs font-bold ${trendInfo.color}`}>
+              {trendInfo.label}
+            </span>
+          </div>
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-3 gap-3">
+          <div className="text-center p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
+            <div className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mb-1">
+              GÜNLÜK ORT.
+            </div>
+            <div className="text-lg font-black text-gray-900 dark:text-white">
+              {formatCurrency(forecast.dailyAverage)}
+            </div>
+          </div>
+          <div className="text-center p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
+            <div className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mb-1">
+              GEÇİRİLEN
+            </div>
+            <div className="text-lg font-black text-gray-900 dark:text-white">
+              {forecast.daysElapsed} Gün
+            </div>
+          </div>
+          <div className="text-center p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
+            <div className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mb-1">
+              KALAN
+            </div>
+            <div className="text-lg font-black text-gray-900 dark:text-white">
+              {forecast.daysRemaining} Gün
+            </div>
+          </div>
+        </div>
+
+        {/* Confidence Indicator */}
+        <div className="flex items-center justify-between mt-4 pt-4 border-t border-black/5 dark:border-white/10">
+          <div className="flex items-center gap-2">
+            <Activity className={`w-4 h-4 ${confidenceInfo.color}`} />
+            <span className="text-xs font-bold text-gray-600 dark:text-gray-400">
+              Güven Seviyesi:
+            </span>
+            <span className={`text-xs font-black ${confidenceInfo.color}`}>
+              {confidenceInfo.label}
+            </span>
+          </div>
+          <span className="text-[10px] text-gray-400">
+            {confidenceInfo.description}
+          </span>
+        </div>
+      </GlassEffect>
+
+      {/* Budget Comparison Card */}
+      {forecast.budgetComparison && (
+        <GlassEffect className={`p-5 border ${budgetStatusConfig[forecast.budgetComparison.status].border}`}>
+          <div className="flex items-start justify-between mb-4">
+            <div className="flex items-center gap-3">
+              {React.createElement(budgetStatusConfig[forecast.budgetComparison.status].icon, {
+                className: `w-8 h-8 ${budgetStatusConfig[forecast.budgetComparison.status].color}`
+              })}
+              <div>
+                <h3 className={`text-base font-black ${budgetStatusConfig[forecast.budgetComparison.status].color}`}>
+                  {budgetStatusConfig[forecast.budgetComparison.status].label}
+                </h3>
+                <p className="text-xs text-gray-600 dark:text-gray-400">
+                  Aylık bütçe ile karşılaştırma
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {/* Budget vs Projected */}
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-gray-600 dark:text-gray-400">Bütçe</span>
+              <span className="text-sm font-black text-gray-900 dark:text-white">
+                {formatCurrency(forecast.budgetComparison.budget)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-bold text-gray-600 dark:text-gray-400">Tahmini</span>
+              <span className="text-sm font-black text-gray-900 dark:text-white">
+                {formatCurrency(forecast.budgetComparison.projected)}
+              </span>
+            </div>
+
+            {/* Difference */}
+            <div className={`pt-3 border-t ${budgetStatusConfig[forecast.budgetComparison.status].border}`}>
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-bold text-gray-600 dark:text-gray-400">Fark</span>
+                <div className="text-right">
+                  <span className={`text-lg font-black ${budgetStatusConfig[forecast.budgetComparison.status].color}`}>
+                    {forecast.budgetComparison.difference > 0 ? '+' : ''}
+                    {formatCurrency(forecast.budgetComparison.difference)}
+                  </span>
+                  <div className={`text-xs font-bold ${budgetStatusConfig[forecast.budgetComparison.status].color}`}>
+                    {forecast.budgetComparison.percentageDifference > 0 ? '+' : ''}
+                    {forecast.budgetComparison.percentageDifference.toFixed(1)}%
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Progress Bar */}
+            <div className="pt-3">
+              <div className="h-3 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                <div
+                  className={`h-full ${budgetStatusConfig[forecast.budgetComparison.status].bg} ${budgetStatusConfig[forecast.budgetComparison.status].color} transition-all duration-1000`}
+                  style={{
+                    width: `${Math.min((forecast.budgetComparison.projected / forecast.budgetComparison.budget) * 100, 100)}%`
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        </GlassEffect>
+      )}
+
+      {/* Top Category Forecasts */}
+      {forecast.categoryForecasts.length > 0 && (
+        <GlassEffect className="p-5 border border-black/5 dark:border-white/10">
+          <h3 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight mb-4">
+            Kategori Tahminleri
+          </h3>
+          <div className="space-y-2">
+            {forecast.categoryForecasts.map(cat => (
+              <div key={cat.categoryId} className="flex items-center gap-3">
+                <div
+                  className="w-3 h-3 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: cat.color }}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-xs font-bold text-gray-900 dark:text-white truncate">
+                      {cat.categoryName}
+                    </span>
+                    <span className="text-xs font-black text-gray-900 dark:text-white">
+                      {formatCurrency(cat.projectedTotal)}
+                    </span>
+                  </div>
+                  <div className="h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-1000"
+                      style={{
+                        width: `${(cat.currentSpending / cat.projectedTotal) * 100}%`,
+                        backgroundColor: cat.color
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </GlassEffect>
+      )}
+    </div>
+  );
+};

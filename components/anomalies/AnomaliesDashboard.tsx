@@ -1,0 +1,138 @@
+import React, { useMemo } from 'react';
+import { ReportData } from '../../types';
+import { detectAnomalies, getAnomalySeverityColor, Anomaly } from '../../utils/anomalies/detectAnomalies';
+import { formatCurrency } from '../../utils';
+import { GlassEffect } from '../ui/GlassEffect';
+import { AlertCircle, AlertTriangle, Info, ShieldAlert } from 'lucide-react';
+
+interface AnomaliesDashboardProps {
+  reportData: ReportData;
+}
+
+const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, index }) => {
+  const colors = getAnomalySeverityColor(anomaly.severity);
+
+  const severityIcons = {
+    critical: ShieldAlert,
+    high: AlertTriangle,
+    medium: AlertCircle,
+    low: Info
+  };
+
+  const SeverityIcon = severityIcons[anomaly.severity];
+
+  const severityLabels = {
+    critical: 'Kritik',
+    high: 'Yüksek',
+    medium: 'Orta',
+    low: 'Düşük'
+  };
+
+  return (
+    <GlassEffect
+      className={`p-4 border ${colors.border} animate-spring-in`}
+      style={{ animationDelay: `${index * 50}ms` }}
+    >
+      <div className="flex items-start gap-3">
+        <div className={`w-10 h-10 rounded-xl ${colors.bg} flex items-center justify-center flex-shrink-0`}>
+          <SeverityIcon className={`w-5 h-5 ${colors.text}`} />
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between mb-1">
+            <h4 className="text-sm font-bold text-gray-900 dark:text-white">{anomaly.title}</h4>
+            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${colors.bg} ${colors.text}`}>
+              {severityLabels[anomaly.severity]}
+            </span>
+          </div>
+
+          <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
+            {anomaly.description}
+          </p>
+
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3 text-[10px] text-gray-500 dark:text-gray-400">
+              {anomaly.amount && (
+                <span className="font-bold">{formatCurrency(anomaly.amount)}</span>
+              )}
+              {anomaly.date && (
+                <span>{anomaly.date}</span>
+              )}
+            </div>
+
+            {anomaly.actionable && anomaly.action && (
+              <button
+                className={`text-xs font-semibold ${colors.text} hover:opacity-70 transition-opacity`}
+              >
+                {anomaly.action} →
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </GlassEffect>
+  );
+};
+
+export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportData }) => {
+  const anomalies = useMemo(() => {
+    return detectAnomalies(reportData);
+  }, [reportData]);
+
+  if (anomalies.length === 0) {
+    return (
+      <GlassEffect className="p-6 text-center border border-green-200 dark:border-green-800">
+        <ShieldAlert className="w-10 h-10 text-green-500 mx-auto mb-2" />
+        <p className="text-sm font-bold text-green-600 dark:text-green-400 mb-1">
+          Anomali Tespit Edilmedi
+        </p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Harcamalarınız normal sınırlar içinde görünüyor.
+        </p>
+      </GlassEffect>
+    );
+  }
+
+  const criticalCount = anomalies.filter(a => a.severity === 'critical').length;
+  const highCount = anomalies.filter(a => a.severity === 'high').length;
+
+  return (
+    <div className="space-y-4">
+      {/* Header with summary */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h3 className="text-base font-black text-gray-900 dark:text-white uppercase tracking-tight">
+            Anomali Tespiti
+          </h3>
+          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+            {anomalies.length} UYARI BULUNDU
+          </p>
+        </div>
+
+        {(criticalCount > 0 || highCount > 0) && (
+          <div className="flex items-center gap-2">
+            {criticalCount > 0 && (
+              <div className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
+                <span className="text-xs font-black">{criticalCount}</span>
+                <span className="text-[9px] font-bold ml-1">KRİTİK</span>
+              </div>
+            )}
+            {highCount > 0 && (
+              <div className="px-2 py-1 rounded-lg bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400">
+                <span className="text-xs font-black">{highCount}</span>
+                <span className="text-[9px] font-bold ml-1">YÜKSEK</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Anomalies List */}
+      <div className="space-y-3">
+        {anomalies.map((anomaly, index) => (
+          <AnomalyCard key={anomaly.id} anomaly={anomaly} index={index} />
+        ))}
+      </div>
+    </div>
+  );
+};
