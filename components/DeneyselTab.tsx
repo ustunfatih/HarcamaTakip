@@ -10,6 +10,7 @@ import { BudgetProjection } from './forecasting/BudgetProjection';
 import { AnomaliesDashboard } from './anomalies/AnomaliesDashboard';
 import { SubscriptionsDashboard } from './subscriptions/SubscriptionsDashboard';
 import { RecommendationsDashboard } from './recommendations/RecommendationsDashboard';
+import { GoalsTracker } from './goals/GoalsTracker';
 import {
   Bell, TrendingUp, Activity, ShoppingBag,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
@@ -494,6 +495,10 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
 
       <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations">
         <RecommendationsDashboard reportData={reportData} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Tasarruf Hedefleri" subtitle="Aktif hedefleriniz" icon={<Trophy size={14} />} defaultExpanded={false} storageKey="goals">
+        <GoalsTracker />
       </CollapsibleSection>
     </div>
   );

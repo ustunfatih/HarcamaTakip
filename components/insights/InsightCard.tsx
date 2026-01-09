@@ -116,6 +116,10 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) 
         {insight.actionable && insight.action && (
           <div className={`pt-3 border-t ${colors.border}`}>
             <button
+              onClick={() => {
+                const category = insight.category || 'ilgili kategoride';
+                alert(`💡 ${insight.action}\n\n${category ? `"${category}" kategorisine göz atın ve` : ''} harcamalarınızı gözden geçirin.`);
+              }}
               className={`w-full py-2.5 px-4 rounded-xl ${colors.bg} ${colors.text} text-sm font-semibold hover:opacity-80 active:scale-95 transition-all flex items-center justify-center gap-2`}
             >
               <span>{insight.action}</span>

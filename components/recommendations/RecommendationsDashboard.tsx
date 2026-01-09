@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ReportData } from '../../types';
 import {
   generateRecommendations,
@@ -9,12 +9,17 @@ import {
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
 import { Lightbulb, TrendingDown, CheckSquare, Target, Zap } from 'lucide-react';
+import { GoalCreationModal } from '../goals/GoalCreationModal';
 
 interface RecommendationsDashboardProps {
   reportData: ReportData;
 }
 
-const RecommendationCard: React.FC<{ recommendation: Recommendation; index: number }> = ({ recommendation, index }) => {
+const RecommendationCard: React.FC<{
+  recommendation: Recommendation;
+  index: number;
+  onCreateGoal: () => void;
+}> = ({ recommendation, index, onCreateGoal }) => {
   const difficultyColors = getDifficultyColor(recommendation.difficulty);
   const impactColors = getImpactColor(recommendation.impact);
 
@@ -83,7 +88,10 @@ const RecommendationCard: React.FC<{ recommendation: Recommendation; index: numb
       </div>
 
       {/* Action Button */}
-      <button className="w-full mt-4 py-3 px-4 rounded-xl bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold text-sm hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2">
+      <button
+        onClick={onCreateGoal}
+        className="w-full mt-4 py-3 px-4 rounded-xl bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold text-sm hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2"
+      >
         <Target className="w-4 h-4" />
         <span>Bu Tasarrufu Hedefle</span>
       </button>
@@ -92,6 +100,9 @@ const RecommendationCard: React.FC<{ recommendation: Recommendation; index: numb
 };
 
 export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> = ({ reportData }) => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedRecommendation, setSelectedRecommendation] = useState<Recommendation | null>(null);
+
   const recommendations = useMemo(() => {
     return generateRecommendations(reportData);
   }, [reportData]);
@@ -99,6 +110,16 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
   const totalPotentialSavings = useMemo(() => {
     return recommendations.reduce((sum, rec) => sum + rec.potentialSavings, 0);
   }, [recommendations]);
+
+  const handleCreateGoal = (recommendation: Recommendation) => {
+    setSelectedRecommendation(recommendation);
+    setIsModalOpen(true);
+  };
+
+  const handleGoalCreated = () => {
+    // Optionally show a success message
+    alert('✅ Tasarruf hedefi oluşturuldu! Hedeflerinizi aşağıdaki "Tasarruf Hedefleri" bölümünden takip edebilirsiniz.');
+  };
 
   if (recommendations.length === 0) {
     return (
@@ -147,9 +168,25 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
       {/* Recommendations List */}
       <div className="space-y-4">
         {recommendations.map((recommendation, index) => (
-          <RecommendationCard key={recommendation.id} recommendation={recommendation} index={index} />
+          <RecommendationCard
+            key={recommendation.id}
+            recommendation={recommendation}
+            index={index}
+            onCreateGoal={() => handleCreateGoal(recommendation)}
+          />
         ))}
       </div>
+
+      {/* Goal Creation Modal */}
+      <GoalCreationModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        prefilledTitle={selectedRecommendation?.title || ''}
+        prefilledAmount={selectedRecommendation?.potentialSavings || 0}
+        prefilledDescription={selectedRecommendation?.description || ''}
+        prefilledCategory={selectedRecommendation?.category}
+        onGoalCreated={handleGoalCreated}
+      />
 
       {/* Motivation Card */}
       <GlassEffect className="p-5 text-center border border-purple-200 dark:border-purple-800">

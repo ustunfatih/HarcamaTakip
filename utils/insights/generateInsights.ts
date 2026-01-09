@@ -26,6 +26,7 @@ export interface Insight {
   color: string;
   actionable?: boolean;
   action?: string;
+  category?: string;
 }
 
 export const generateInsights = (reportData: ReportData): Insight[] => {
@@ -63,7 +64,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         icon: 'AlertCircle',
         color: 'orange',
         actionable: true,
-        action: 'Bu kategorideki harcamaları detaylı inceleyin'
+        action: 'Bu kategorideki harcamaları detaylı inceleyin',
+        category: topCat.categoryName
       });
     } else if (topPercentage > 25) {
       insights.push({
@@ -76,7 +78,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         percentage: topPercentage,
         icon: 'TrendingUp',
         color: 'blue',
-        actionable: false
+        actionable: false,
+        category: topCat.categoryName
       });
     }
   }
@@ -172,7 +175,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         icon: 'TrendingUp',
         color: 'orange',
         actionable: true,
-        action: 'Bu kategori için bütçe belirleyin'
+        action: 'Bu kategori için bütçe belirleyin',
+        category: categoryName
       });
     }
 
@@ -192,7 +196,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         percentage: Math.abs(trend.changePercentage),
         icon: 'TrendingDown',
         color: 'green',
-        actionable: false
+        actionable: false,
+        category: categoryName
       });
     }
   }
