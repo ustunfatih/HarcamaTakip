@@ -401,7 +401,13 @@ const App: React.FC = () => {
           }
           const accounts = await new YNABService().getAccounts(id);
           setAccounts(accounts);
-          setSelectedAccount(accounts[0]?.id || 'all');
+          const firstAccount = accounts[0]?.id || 'all';
+          setSelectedAccount(firstAccount);
+
+          // Auto-generate report with new budget if we already have a report
+          if (reportData) {
+            await generateReport(startDate, endDate, selectedFlag, id, firstAccount);
+          }
         } catch (err: any) {
           console.error('Failed to load accounts:', err);
           setError('Hesaplar yüklenemedi. Lütfen tekrar deneyin.');

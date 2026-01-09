@@ -60,10 +60,9 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) 
 
   return (
     <GlassEffect
-      className={`p-5 border ${colors.border} relative overflow-hidden transition-all duration-200 hover:scale-[1.01] hover:shadow-lg active:scale-[0.99]`}
+      className={`p-5 border ${colors.border} relative overflow-hidden transition-all duration-200 hover:scale-[1.01] hover:shadow-lg active:scale-[0.99] animate-fade-in`}
       style={{
-        animation: `fadeUp 300ms cubic-bezier(0.16, 1, 0.3, 1) ${index * 50}ms forwards`,
-        opacity: 0
+        animationDelay: `${index * 50}ms`
       }}
     >
       {/* Background gradient decoration */}

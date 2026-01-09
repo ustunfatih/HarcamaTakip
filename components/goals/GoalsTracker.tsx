@@ -8,19 +8,29 @@ import { formatCurrency } from '../../utils';
 export const GoalsTracker: React.FC = () => {
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
 
-  useEffect(() => {
-    loadGoalsData();
-  }, []);
-
   const loadGoalsData = () => {
     const loadedGoals = loadGoals();
     setGoals(loadedGoals);
   };
 
+  useEffect(() => {
+    loadGoalsData();
+
+    // Listen for goal updates from other components
+    const handleGoalsUpdate = () => {
+      loadGoalsData();
+    };
+
+    window.addEventListener('goalsUpdated', handleGoalsUpdate);
+    return () => window.removeEventListener('goalsUpdated', handleGoalsUpdate);
+  }, []);
+
   const handleDelete = (id: string) => {
     if (confirm('Bu hedefi silmek istediğinize emin misiniz?')) {
       deleteGoal(id);
       loadGoalsData();
+      // Notify other components
+      window.dispatchEvent(new Event('goalsUpdated'));
     }
   };
 
