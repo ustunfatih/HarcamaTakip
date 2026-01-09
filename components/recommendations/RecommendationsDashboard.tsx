@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ReportData } from '../../types';
 import {
   generateRecommendations,
@@ -9,12 +9,17 @@ import {
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
 import { Lightbulb, TrendingDown, CheckSquare, Target, Zap } from 'lucide-react';
+import { GoalCreationModal } from '../goals/GoalCreationModal';
 
 interface RecommendationsDashboardProps {
   reportData: ReportData;
 }
 
-const RecommendationCard: React.FC<{ recommendation: Recommendation; index: number }> = ({ recommendation, index }) => {
+const RecommendationCard: React.FC<{
+  recommendation: Recommendation;
+  index: number;
+  onCreateGoal: () => void;
+}> = ({ recommendation, index, onCreateGoal }) => {
   const difficultyColors = getDifficultyColor(recommendation.difficulty);
   const impactColors = getImpactColor(recommendation.impact);
 
@@ -63,15 +68,15 @@ const RecommendationCard: React.FC<{ recommendation: Recommendation; index: numb
       {/* Action Steps */}
       <div className="space-y-2 pt-4 border-t border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-2">
-          <CheckSquare className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+          <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span className="text-xs font-bold text-gray-900 dark:text-white uppercase tracking-wider">
             Aksiyon Adımları
           </span>
         </div>
         {recommendation.actionSteps.map((step, idx) => (
           <div key={idx} className="flex items-start gap-2">
-            <div className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400">
+            <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                 {idx + 1}
               </span>
             </div>
@@ -83,7 +88,10 @@ const RecommendationCard: React.FC<{ recommendation: Recommendation; index: numb
       </div>
 
       {/* Action Button */}
-      <button className="w-full mt-4 py-3 px-4 rounded-xl bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold text-sm hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2">
+      <button
+        onClick={onCreateGoal}
+        className="w-full mt-4 py-3 px-4 rounded-xl bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold text-sm hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2"
+      >
         <Target className="w-4 h-4" />
         <span>Bu Tasarrufu Hedefle</span>
       </button>
@@ -92,6 +100,9 @@ const RecommendationCard: React.FC<{ recommendation: Recommendation; index: numb
 };
 
 export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> = ({ reportData }) => {
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedRecommendation, setSelectedRecommendation] = useState<Recommendation | null>(null);
+
   const recommendations = useMemo(() => {
     return generateRecommendations(reportData);
   }, [reportData]);
@@ -99,6 +110,16 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
   const totalPotentialSavings = useMemo(() => {
     return recommendations.reduce((sum, rec) => sum + rec.potentialSavings, 0);
   }, [recommendations]);
+
+  const handleCreateGoal = (recommendation: Recommendation) => {
+    setSelectedRecommendation(recommendation);
+    setIsModalOpen(true);
+  };
+
+  const handleGoalCreated = () => {
+    // Optionally show a success message
+    alert('✅ Tasarruf hedefi oluşturuldu! Hedeflerinizi aşağıdaki "Tasarruf Hedefleri" bölümünden takip edebilirsiniz.');
+  };
 
   if (recommendations.length === 0) {
     return (
@@ -147,17 +168,33 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
       {/* Recommendations List */}
       <div className="space-y-4">
         {recommendations.map((recommendation, index) => (
-          <RecommendationCard key={recommendation.id} recommendation={recommendation} index={index} />
+          <RecommendationCard
+            key={recommendation.id}
+            recommendation={recommendation}
+            index={index}
+            onCreateGoal={() => handleCreateGoal(recommendation)}
+          />
         ))}
       </div>
 
+      {/* Goal Creation Modal */}
+      <GoalCreationModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        prefilledTitle={selectedRecommendation?.title || ''}
+        prefilledAmount={selectedRecommendation?.potentialSavings || 0}
+        prefilledDescription={selectedRecommendation?.description || ''}
+        prefilledCategory={selectedRecommendation?.category}
+        onGoalCreated={handleGoalCreated}
+      />
+
       {/* Motivation Card */}
-      <GlassEffect className="p-5 text-center border border-purple-200 dark:border-purple-800">
-        <Zap className="w-8 h-8 text-purple-600 dark:text-purple-400 mx-auto mb-2" />
-        <p className="text-sm font-bold text-purple-900 dark:text-purple-100 mb-1">
+      <GlassEffect className="p-5 text-center border border-purple-200 dark:border-emerald-800">
+        <Zap className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
+        <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100 mb-1">
           Küçük Değişiklikler, Büyük Sonuçlar
         </p>
-        <p className="text-xs text-purple-700 dark:text-purple-300">
+        <p className="text-xs text-emerald-700 dark:text-purple-300">
           Bu önerileri uygulayarak yılda{' '}
           <span className="font-black">{formatCurrency(totalPotentialSavings * 12)}</span>{' '}
           tasarruf edebilirsiniz!

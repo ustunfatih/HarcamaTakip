@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { ReportData } from '../../types';
 import {
   detectSubscriptions,
@@ -6,15 +6,55 @@ import {
   getSubscriptionFrequencyColor,
   Subscription
 } from '../../utils/subscriptions/detectSubscriptions';
+import {
+  getSubscriptionState,
+  markSubscriptionCancelled,
+  toggleSubscriptionReminder,
+  SubscriptionState
+} from '../../utils/subscriptions/subscriptionStorage';
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
-import { CreditCard, Calendar, TrendingUp, AlertCircle, CheckCircle, Repeat } from 'lucide-react';
+import { CreditCard, Calendar, TrendingUp, AlertCircle, CheckCircle, Repeat, XCircle, RotateCcw, Bell, BellOff } from 'lucide-react';
 
 interface SubscriptionsDashboardProps {
   reportData: ReportData;
 }
 
-const SubscriptionCard: React.FC<{ subscription: Subscription; index: number }> = ({ subscription, index }) => {
+interface SubscriptionCardProps {
+  subscription: Subscription;
+  index: number;
+  onStateChange: () => void;
+}
+
+const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index, onStateChange }) => {
+  const [state, setState] = useState<SubscriptionState | null>(null);
+
+  useEffect(() => {
+    setState(getSubscriptionState(subscription.id));
+  }, [subscription.id]);
+
+  const handleToggleCancelled = () => {
+    const newState = markSubscriptionCancelled(
+      subscription.id,
+      subscription.merchant,
+      !state?.markedAsCancelled
+    );
+    setState(newState);
+    onStateChange();
+  };
+
+  const handleToggleReminder = () => {
+    const newState = toggleSubscriptionReminder(
+      subscription.id,
+      subscription.merchant,
+      !state?.reminderEnabled
+    );
+    setState(newState);
+    onStateChange();
+  };
+
+  const isCancelled = state?.markedAsCancelled || !subscription.isActive;
+  const hasReminder = state?.reminderEnabled;
   const frequencyColors = getSubscriptionFrequencyColor(subscription.frequency);
   const frequencyLabel = getSubscriptionFrequencyLabel(subscription.frequency);
 
@@ -83,7 +123,7 @@ const SubscriptionCard: React.FC<{ subscription: Subscription; index: number }> 
         </div>
       </div>
 
-      {subscription.isActive && (
+      {subscription.isActive && !isCancelled && (
         <div className={`flex items-center justify-between p-3 rounded-xl ${
           isOverdue
             ? 'bg-red-50 dark:bg-red-900/20'
@@ -125,14 +165,65 @@ const SubscriptionCard: React.FC<{ subscription: Subscription; index: number }> 
           </div>
         </div>
       )}
+
+      {/* Action Buttons */}
+      <div className="flex gap-2 mt-3 pt-3 border-t border-black/5 dark:border-white/5">
+        <button
+          onClick={handleToggleCancelled}
+          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+            isCancelled
+              ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30'
+              : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30'
+          }`}
+        >
+          {isCancelled ? (
+            <>
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Yeniden Aktifleştir</span>
+            </>
+          ) : (
+            <>
+              <XCircle className="w-3.5 h-3.5" />
+              <span>İptal Edildi İşaretle</span>
+            </>
+          )}
+        </button>
+
+        <button
+          onClick={handleToggleReminder}
+          className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
+            hasReminder
+              ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30'
+              : 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
+          }`}
+        >
+          {hasReminder ? (
+            <>
+              <Bell className="w-3.5 h-3.5" />
+              <span>Hatırlatıcı Aktif</span>
+            </>
+          ) : (
+            <>
+              <BellOff className="w-3.5 h-3.5" />
+              <span>Hatırlatıcı Kur</span>
+            </>
+          )}
+        </button>
+      </div>
     </GlassEffect>
   );
 };
 
 export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ reportData }) => {
+  const [refreshKey, setRefreshKey] = useState(0);
+
   const subscriptions = useMemo(() => {
     return detectSubscriptions(reportData);
   }, [reportData]);
+
+  const handleStateChange = () => {
+    setRefreshKey(prev => prev + 1);
+  };
 
   const activeSubscriptions = subscriptions.filter(s => s.isActive);
   const totalMonthlySpend = useMemo(() => {
@@ -182,7 +273,7 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
 
         <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
           <div className="flex items-center gap-2 mb-2">
-            <TrendingUp className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+            <TrendingUp className="w-5 h-5 text-red-600 dark:text-red-400" />
             <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
               Aylık Toplam
             </span>
@@ -216,7 +307,12 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
       {/* Subscriptions List */}
       <div className="space-y-3">
         {subscriptions.map((subscription, index) => (
-          <SubscriptionCard key={subscription.id} subscription={subscription} index={index} />
+          <SubscriptionCard
+            key={`${subscription.id}-${refreshKey}`}
+            subscription={subscription}
+            index={index}
+            onStateChange={handleStateChange}
+          />
         ))}
       </div>
     </div>

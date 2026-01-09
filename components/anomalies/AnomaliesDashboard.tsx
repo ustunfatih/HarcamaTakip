@@ -62,6 +62,23 @@ const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, i
 
             {anomaly.actionable && anomaly.action && (
               <button
+                onClick={() => {
+                  const details = [
+                    `🚨 ${anomaly.title}`,
+                    '',
+                    `📋 ${anomaly.description}`,
+                    '',
+                    anomaly.amount ? `💰 Tutar: ${formatCurrency(anomaly.amount)}` : '',
+                    anomaly.date ? `📅 Tarih: ${anomaly.date}` : '',
+                    anomaly.category ? `🏷️ Kategori: ${anomaly.category}` : '',
+                    '',
+                    `⚠️ Önem: ${severityLabels[anomaly.severity]}`,
+                    '',
+                    'Bu işlemle ilgili daha fazla detay için "Harcamalar" sekmesini kullanabilirsiniz.'
+                  ].filter(Boolean).join('\n');
+
+                  alert(details);
+                }}
                 className={`text-xs font-semibold ${colors.text} hover:opacity-70 transition-opacity`}
               >
                 {anomaly.action} →

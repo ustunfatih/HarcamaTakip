@@ -60,11 +60,22 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) 
 
   return (
     <GlassEffect
-      className={`p-5 border ${colors.border} relative overflow-hidden animate-spring-in`}
-      style={{ animationDelay: `${index * 100}ms` }}
+      className={`p-5 border ${colors.border} relative overflow-hidden transition-all duration-200 hover:scale-[1.01] hover:shadow-lg active:scale-[0.99]`}
+      style={{
+        animation: `fadeUp 300ms cubic-bezier(0.16, 1, 0.3, 1) ${index * 50}ms forwards`,
+        opacity: 0
+      }}
     >
+      {/* Background gradient decoration */}
+      <div
+        className="absolute inset-0 opacity-[0.03]"
+        style={{
+          background: `radial-gradient(circle at top right, currentColor 0%, transparent 70%)`
+        }}
+      />
+
       {/* Background icon decoration */}
-      <div className={`absolute top-0 right-0 p-6 opacity-[0.03] transform scale-[3] ${colors.text}`}>
+      <div className={`absolute top-0 right-0 p-6 opacity-[0.05] transform scale-[3] ${colors.text}`}>
         <IconComponent size={64} />
       </div>
 
@@ -100,13 +111,25 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) 
         {/* Percentage bar (if applicable) */}
         {insight.percentage !== undefined && (
           <div className="mb-3">
-            <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">
+            <div className="h-2 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden relative">
               <div
-                className={`h-full ${colors.bg} ${colors.text} rounded-full transition-all duration-1000 ease-out`}
-                style={{ width: `${Math.min(insight.percentage, 100)}%` }}
-              />
+                className={`h-full rounded-full relative overflow-hidden`}
+                style={{
+                  width: `${Math.min(insight.percentage, 100)}%`,
+                  background: `linear-gradient(90deg, var(--tw-gradient-from), var(--tw-gradient-to))`,
+                  animation: 'progressFill 800ms cubic-bezier(0.16, 1, 0.3, 1) forwards'
+                }}
+              >
+                <div
+                  className="absolute inset-0 opacity-30"
+                  style={{
+                    background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent)',
+                    animation: 'shimmer 2s linear infinite'
+                  }}
+                />
+              </div>
             </div>
-            <Text className="text-gray-500 dark:text-gray-400 mt-1 text-xs">
+            <Text className="text-gray-500 dark:text-gray-400 mt-1 text-xs font-bold">
               %{insight.percentage.toFixed(1)}
             </Text>
           </div>
@@ -116,6 +139,10 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) 
         {insight.actionable && insight.action && (
           <div className={`pt-3 border-t ${colors.border}`}>
             <button
+              onClick={() => {
+                const category = insight.category || 'ilgili kategoride';
+                alert(`💡 ${insight.action}\n\n${category ? `"${category}" kategorisine göz atın ve` : ''} harcamalarınızı gözden geçirin.`);
+              }}
               className={`w-full py-2.5 px-4 rounded-xl ${colors.bg} ${colors.text} text-sm font-semibold hover:opacity-80 active:scale-95 transition-all flex items-center justify-center gap-2`}
             >
               <span>{insight.action}</span>

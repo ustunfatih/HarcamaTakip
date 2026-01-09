@@ -266,8 +266,8 @@ export const getImpactColor = (impact: 'low' | 'medium' | 'high') => {
       label: 'Orta'
     },
     high: {
-      bg: 'bg-purple-50 dark:bg-purple-900/20',
-      text: 'text-purple-600 dark:text-purple-400',
+      bg: 'bg-emerald-50 dark:bg-emerald-900/20',
+      text: 'text-emerald-600 dark:text-emerald-400',
       label: 'Yüksek'
     }
   };

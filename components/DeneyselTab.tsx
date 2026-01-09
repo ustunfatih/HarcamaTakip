@@ -10,6 +10,7 @@ import { BudgetProjection } from './forecasting/BudgetProjection';
 import { AnomaliesDashboard } from './anomalies/AnomaliesDashboard';
 import { SubscriptionsDashboard } from './subscriptions/SubscriptionsDashboard';
 import { RecommendationsDashboard } from './recommendations/RecommendationsDashboard';
+import { GoalsTracker } from './goals/GoalsTracker';
 import {
   Bell, TrendingUp, Activity, ShoppingBag,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
@@ -220,7 +221,7 @@ const BehavioralBadges: React.FC<{ reportData: ReportData }> = ({ reportData }) 
     // Original badges
     if (dailyAvg < 150) result.push({ label: 'TUTUMLU', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400', icon: <Award size={12} /> });
     if (dailyAvg > 500) result.push({ label: 'YÜKSEK HARCAMA', color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400', icon: <TrendingUp size={12} /> });
-    if (weekendSpend / totalSpent > 0.4) result.push({ label: 'HAFTA SONU SAVAŞÇISI', color: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400', icon: <Flame size={12} /> });
+    if (weekendSpend / totalSpent > 0.4) result.push({ label: 'HAFTA SONU SAVAŞÇISI', color: 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400', icon: <Flame size={12} /> });
     if (foodSpend / totalSpent > 0.3) result.push({ label: 'GURME', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400', icon: <Utensils size={12} /> });
     if (smallTxCount / totalTx > 0.5) result.push({ label: 'UFAK TEFEK', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400', icon: <Coins size={12} /> });
     if (totalTx > 50) result.push({ label: 'AKTİF HARCAYICI', color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400', icon: <Activity size={12} /> });
@@ -494,6 +495,10 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
 
       <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations">
         <RecommendationsDashboard reportData={reportData} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Tasarruf Hedefleri" subtitle="Aktif hedefleriniz" icon={<Trophy size={14} />} defaultExpanded={false} storageKey="goals">
+        <GoalsTracker />
       </CollapsibleSection>
     </div>
   );

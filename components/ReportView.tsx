@@ -327,22 +327,42 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 )}
             </main>
 
-            {/* Footer Tab Bar - Liquid Glass */}
+            {/* Footer Tab Bar - Liquid Glass with Morphing Indicator */}
             {!isSharedView && (
                 <div className="fixed bottom-6 left-0 right-0 z-50 px-6">
-                    <nav className="max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10">
+                    <nav className="relative max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10">
+                        {/* Morphing Background Indicator */}
+                        <div
+                            className={`absolute top-1.5 bottom-1.5 w-[calc(33.333%-4px)] rounded-[26px] transition-all duration-300 ease-smooth ${
+                                activeTab === 'ana' ? 'left-1.5 bg-gradient-to-br from-blue-500 to-blue-600 shadow-glow-ocean' :
+                                activeTab === 'gelecek' ? 'left-[calc(33.333%+0.5px)] bg-gradient-to-br from-orange-500 to-orange-600 shadow-glow-coral' :
+                                'left-[calc(66.666%+2px)] bg-gradient-to-br from-teal-500 to-teal-600 shadow-glow-sky'
+                            }`}
+                            style={{ boxShadow: '0 4px 16px rgba(0,0,0,0.15)' }}
+                        />
+
                         {[
-                            { id: 'ana', i: PieChart, l: 'Özet' },
-                            { id: 'gelecek', i: Clock, l: 'Gelecek' },
-                            { id: 'deneysel', i: Beaker, l: 'Analiz' }
+                            { id: 'ana', i: PieChart, l: 'Özet', color: 'text-blue-600 dark:text-blue-400' },
+                            { id: 'gelecek', i: Clock, l: 'Gelecek', color: 'text-orange-600 dark:text-orange-400' },
+                            { id: 'deneysel', i: Beaker, l: 'Analiz', color: 'text-teal-600 dark:text-teal-400' }
                         ].map(t => (
                             <button
                                 key={t.id}
                                 onClick={() => { setActiveTab(t.id as any); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                                className={`flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-300 ${activeTab === t.id ? 'bg-white/80 dark:bg-white/15 text-blue-500 scale-105 shadow-lg' : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400'}`}
+                                className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 ${
+                                    activeTab === t.id
+                                        ? 'text-white scale-105'
+                                        : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
+                                }`}
                             >
-                                <t.i size={20} className="transition-transform duration-300" />
-                                <span className="text-[10px] font-black mt-1 uppercase tracking-widest leading-none">{t.l}</span>
+                                <t.i
+                                    size={20}
+                                    className={`transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
+                                    strokeWidth={activeTab === t.id ? 2.5 : 2}
+                                />
+                                <span className={`text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
+                                    {t.l}
+                                </span>
                             </button>
                         ))}
                     </nav>

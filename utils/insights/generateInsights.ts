@@ -26,6 +26,7 @@ export interface Insight {
   color: string;
   actionable?: boolean;
   action?: string;
+  category?: string;
 }
 
 export const generateInsights = (reportData: ReportData): Insight[] => {
@@ -63,7 +64,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         icon: 'AlertCircle',
         color: 'orange',
         actionable: true,
-        action: 'Bu kategorideki harcamaları detaylı inceleyin'
+        action: 'Bu kategorideki harcamaları detaylı inceleyin',
+        category: topCat.categoryName
       });
     } else if (topPercentage > 25) {
       insights.push({
@@ -76,7 +78,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         percentage: topPercentage,
         icon: 'TrendingUp',
         color: 'blue',
-        actionable: false
+        actionable: false,
+        category: topCat.categoryName
       });
     }
   }
@@ -172,7 +175,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         icon: 'TrendingUp',
         color: 'orange',
         actionable: true,
-        action: 'Bu kategori için bütçe belirleyin'
+        action: 'Bu kategori için bütçe belirleyin',
+        category: categoryName
       });
     }
 
@@ -192,7 +196,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         percentage: Math.abs(trend.changePercentage),
         icon: 'TrendingDown',
         color: 'green',
-        actionable: false
+        actionable: false,
+        category: categoryName
       });
     }
   }
@@ -347,10 +352,10 @@ export const getInsightColorClasses = (color: string) => {
       text: 'text-yellow-600 dark:text-yellow-400',
       border: 'border-yellow-200 dark:border-yellow-800'
     },
-    purple: {
-      bg: 'bg-purple-50 dark:bg-purple-900/20',
-      text: 'text-purple-600 dark:text-purple-400',
-      border: 'border-purple-200 dark:border-purple-800'
+    teal: {
+      bg: 'bg-teal-50 dark:bg-teal-900/20',
+      text: 'text-teal-600 dark:text-teal-400',
+      border: 'border-teal-200 dark:border-teal-800'
     }
   };
 

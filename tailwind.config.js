@@ -8,24 +8,39 @@ export default {
   theme: {
     extend: {
       colors: {
-        // iOS System Colors
+        // NEW PRIMARY COLORS - Vibrant yet minimalistic (NO PURPLE)
+        primary: {
+          coral: '#FF6B6B',      // Warm, energetic - replaces purple
+          ocean: '#4A90E2',      // Blue - trustworthy, calm
+          mint: '#51CF66',       // Green - success, growth
+          amber: '#FFB84D',      // Orange/Yellow - warning
+          crimson: '#E74C3C',    // Red - critical
+          sky: '#3BC9DB',        // Cyan - insights, data
+        },
+        // ACCENT COLORS for variety
+        accent: {
+          peach: '#FFA07A',      // Soft orange
+          lime: '#94D82D',       // Fresh green
+          rose: '#FF6B9D',       // Pink
+          gold: '#FFD93D',       // Bright yellow
+          indigo: '#6366F1',     // Blue-purple (only for variety, not primary)
+        },
+        // iOS System Colors (keeping for compatibility)
         ios: {
           blue: '#007AFF',
           green: '#34C759',
           orange: '#FF9500',
           red: '#FF3B30',
-          purple: '#5856D6',
           pink: '#FF2D55',
           yellow: '#FFCC00',
           teal: '#5AC8FA',
-          indigo: '#5856D6',
         },
         // Design System Semantic Colors
         dss: {
-          primary: '#007AFF',
-          success: '#34C759',
-          warning: '#FF9500',
-          error: '#FF3B30',
+          primary: '#4A90E2',    // Changed from blue to ocean
+          success: '#51CF66',     // Changed to mint
+          warning: '#FFB84D',     // Changed to amber
+          error: '#E74C3C',       // Changed to crimson
           // Labels
           label: '#1D1D1F',
           secondaryLabel: '#6E6E73',
@@ -41,14 +56,15 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
+        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
+        display: ['DM Sans', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Helvetica Neue', 'sans-serif'],
       },
       fontSize: {
         // HIG Typography Scale (Dynamic Type - Large/Default)
         'hig-largeTitle': ['34px', { lineHeight: '41px', fontWeight: '700' }],
-        'hig-title1': ['28px', { lineHeight: '34px', fontWeight: '400' }],
-        'hig-title2': ['22px', { lineHeight: '28px', fontWeight: '400' }],
-        'hig-title3': ['20px', { lineHeight: '25px', fontWeight: '400' }],
+        'hig-title1': ['28px', { lineHeight: '34px', fontWeight: '700' }],
+        'hig-title2': ['22px', { lineHeight: '28px', fontWeight: '700' }],
+        'hig-title3': ['20px', { lineHeight: '25px', fontWeight: '600' }],
         'hig-headline': ['17px', { lineHeight: '22px', fontWeight: '600' }],
         'hig-body': ['17px', { lineHeight: '22px', fontWeight: '400' }],
         'hig-callout': ['16px', { lineHeight: '21px', fontWeight: '400' }],
@@ -67,6 +83,11 @@ export default {
         // Card shadows
         'card': '0 2px 12px rgba(0, 0, 0, 0.08)',
         'card-hover': '0 8px 24px rgba(0, 0, 0, 0.12)',
+        // Colored glows
+        'glow-coral': '0 4px 20px rgba(255, 107, 107, 0.3)',
+        'glow-ocean': '0 4px 20px rgba(74, 144, 226, 0.3)',
+        'glow-mint': '0 4px 20px rgba(81, 207, 102, 0.3)',
+        'glow-sky': '0 4px 20px rgba(59, 201, 219, 0.3)',
       },
       backdropBlur: {
         'glass': '20px',
@@ -74,55 +95,126 @@ export default {
         'glass-prominent': '28px',
       },
       animation: {
-        blob: "blob 7s infinite",
-        'fade-in': 'fadeIn 0.3s ease-out',
-        'slide-up': 'slideUp 0.3s ease-out',
-        'scale-in': 'scaleIn 0.2s ease-out',
+        // Fast, subtle animations
+        'fade-in': 'fadeIn 200ms ease-out',
+        'fade-out': 'fadeOut 150ms ease-in',
+        'slide-up': 'slideUp 250ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'slide-down': 'slideDown 250ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'slide-left': 'slideLeft 300ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'slide-right': 'slideRight 300ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'scale-in': 'scaleIn 200ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'scale-out': 'scaleOut 150ms cubic-bezier(0.4, 0, 1, 1)',
+
+        // Micro-interactions
+        'bounce-subtle': 'bounceSubtle 400ms cubic-bezier(0.34, 1.56, 0.64, 1)',
         'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
-        'spin-slow': 'spin 1s linear infinite',
-        // Glass animations (iOS 26)
-        'glass-morph': 'glassMorph 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        'glass-glow': 'glassGlow 0.4s ease-out',
-        'glass-slide-up': 'glassSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+        'shimmer': 'shimmer 2s linear infinite',
+        'progress-fill': 'progressFill 800ms cubic-bezier(0.16, 1, 0.3, 1)',
+
+        // Success/feedback
+        'success-bounce': 'successBounce 500ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'checkmark': 'checkmark 400ms cubic-bezier(0.16, 1, 0.3, 1)',
+
+        // Loading
+        'spin-slow': 'spin 1.5s linear infinite',
+        'spin-fast': 'spin 0.6s linear infinite',
+        'skeleton': 'skeleton 1.5s ease-in-out infinite',
+
+        // Page transitions
+        'page-enter': 'pageEnter 300ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'page-exit': 'pageExit 200ms cubic-bezier(0.4, 0, 1, 1)',
+
+        // Staggered animations
+        'stagger-1': 'fadeUp 300ms cubic-bezier(0.16, 1, 0.3, 1) 50ms forwards',
+        'stagger-2': 'fadeUp 300ms cubic-bezier(0.16, 1, 0.3, 1) 100ms forwards',
+        'stagger-3': 'fadeUp 300ms cubic-bezier(0.16, 1, 0.3, 1) 150ms forwards',
+
+        // Glass effects
+        'glass-morph': 'glassMorph 250ms cubic-bezier(0.16, 1, 0.3, 1)',
+        'glass-glow': 'glassGlow 300ms ease-out',
       },
       keyframes: {
-        blob: {
-          "0%": { transform: "translate(0px, 0px) scale(1)" },
-          "33%": { transform: "translate(30px, -50px) scale(1.1)" },
-          "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
-          "100%": { transform: "translate(0px, 0px) scale(1)" },
-        },
         fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },
+        },
+        fadeOut: {
+          '0%': { opacity: '1' },
+          '100%': { opacity: '0' },
         },
         slideUp: {
           '0%': { opacity: '0', transform: 'translateY(10px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
+        slideDown: {
+          '0%': { opacity: '0', transform: 'translateY(-10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        slideLeft: {
+          '0%': { opacity: '0', transform: 'translateX(20px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        slideRight: {
+          '0%': { opacity: '0', transform: 'translateX(-20px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
         scaleIn: {
           '0%': { opacity: '0', transform: 'scale(0.95)' },
           '100%': { opacity: '1', transform: 'scale(1)' },
+        },
+        scaleOut: {
+          '0%': { opacity: '1', transform: 'scale(1)' },
+          '100%': { opacity: '0', transform: 'scale(0.95)' },
+        },
+        bounceSubtle: {
+          '0%': { transform: 'scale(0.95)' },
+          '50%': { transform: 'scale(1.02)' },
+          '100%': { transform: 'scale(1)' },
         },
         pulseSoft: {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.7' },
         },
         shimmer: {
+          '0%': { transform: 'translateX(-100%)' },
           '100%': { transform: 'translateX(100%)' },
         },
-        // Glass keyframes (iOS 26)
+        progressFill: {
+          '0%': { width: '0%' },
+          '100%': { width: 'var(--progress-width)' },
+        },
+        successBounce: {
+          '0%': { transform: 'scale(0.8)' },
+          '50%': { transform: 'scale(1.05)' },
+          '100%': { transform: 'scale(1)' },
+        },
+        checkmark: {
+          '0%': { strokeDashoffset: '100' },
+          '100%': { strokeDashoffset: '0' },
+        },
+        skeleton: {
+          '0%': { backgroundPosition: '200% 0' },
+          '100%': { backgroundPosition: '-200% 0' },
+        },
+        pageEnter: {
+          '0%': { opacity: '0', transform: 'translateX(10px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
+        },
+        pageExit: {
+          '0%': { opacity: '1', transform: 'translateX(0)' },
+          '100%': { opacity: '0', transform: 'translateX(-10px)' },
+        },
+        fadeUp: {
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
         glassMorph: {
-          '0%': { opacity: '0', transform: 'scale(0.95)' },
+          '0%': { opacity: '0', transform: 'scale(0.96)' },
           '100%': { opacity: '1', transform: 'scale(1)' },
         },
         glassGlow: {
-          '0%': { boxShadow: '0 0 0 0 rgba(0, 122, 255, 0.4)' },
-          '100%': { boxShadow: '0 0 0 8px rgba(0, 122, 255, 0)' },
-        },
-        glassSlideUp: {
-          '0%': { opacity: '0', transform: 'translateY(20px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
+          '0%': { boxShadow: '0 0 0 0 rgba(74, 144, 226, 0.4)' },
+          '100%': { boxShadow: '0 0 0 8px rgba(74, 144, 226, 0)' },
         },
       },
       borderRadius: {
@@ -134,6 +226,10 @@ export default {
       spacing: {
         '18': '4.5rem',
         '88': '22rem',
+      },
+      transitionTimingFunction: {
+        'smooth': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'bounce': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
       },
     },
   },

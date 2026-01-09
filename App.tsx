@@ -388,17 +388,24 @@ const App: React.FC = () => {
         </div>
       )}
 
-      {step === 2 && !lastError && <ReportConfig selectedBudget={selectedBudget} onBudgetChange={id => {
-        setSelectedBudget(id);
-        const budget = budgets.find((b: YNABBudgetSummary) => b.id === id);
-        if (budget?.currency_format) {
-          const code = budget.currency_format.iso_code;
-          const symbol = budget.currency_format.currency_symbol || CURRENCY_SYMBOLS[code] || code;
-          setCurrency(symbol, code);
-        } else {
-          setCurrency('₺', 'TRY');
+      {step === 2 && !lastError && <ReportConfig selectedBudget={selectedBudget} onBudgetChange={async id => {
+        try {
+          setSelectedBudget(id);
+          const budget = budgets.find((b: YNABBudgetSummary) => b.id === id);
+          if (budget?.currency_format) {
+            const code = budget.currency_format.iso_code;
+            const symbol = budget.currency_format.currency_symbol || CURRENCY_SYMBOLS[code] || code;
+            setCurrency(symbol, code);
+          } else {
+            setCurrency('₺', 'TRY');
+          }
+          const accounts = await new YNABService().getAccounts(id);
+          setAccounts(accounts);
+          setSelectedAccount(accounts[0]?.id || 'all');
+        } catch (err: any) {
+          console.error('Failed to load accounts:', err);
+          setError('Hesaplar yüklenemedi. Lütfen tekrar deneyin.');
         }
-        new YNABService().getAccounts(id).then(setAccounts);
       }} budgets={budgets} selectedAccount={selectedAccount} onAccountChange={setSelectedAccount} accounts={accounts} selectedFlag={selectedFlag} onFlagChange={setSelectedFlag} flags={FLAGS} onGenerate={() => generateReport()} isLoading={isLoading} error={error} />}
       {step === 3 && !lastError && <ReportView
         reportData={reportData} isLoading={isLoading} error={error} isSharedView={isSharedView} copySuccess={copySuccess}

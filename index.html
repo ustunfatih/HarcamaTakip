@@ -44,6 +44,11 @@
   <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
   <link rel="dns-prefetch" href="https://aistudiocdn.com" />
 
+  <!-- Fonts: Inter + DM Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=DM+Sans:wght@400;500;700;900&display=swap" rel="stylesheet">
+
   <!-- PWA Manifest -->
   <link rel="manifest" href="/manifest.json" />
 
@@ -195,13 +200,16 @@
   <!-- Ambient Background Blobs (Liquid Glass) - GPU Optimized -->
   <div class="fixed inset-0 overflow-hidden pointer-events-none z-0" style="contain: strict;" aria-hidden="true">
     <div
-      class="absolute bg-blue-400 dark:bg-blue-600 w-96 h-96 rounded-full top-[-10%] left-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-40 dark:opacity-15 blur-[100px] animate-blob gpu-accelerated">
+      class="absolute w-96 h-96 rounded-full top-[-10%] left-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-30 dark:opacity-10 blur-[100px] animate-blob gpu-accelerated"
+      style="background-color: #4A90E2;">
     </div>
     <div
-      class="absolute bg-purple-400 dark:bg-purple-600 w-96 h-96 rounded-full top-[-10%] right-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-40 dark:opacity-15 blur-[100px] animate-blob animation-delay-2000 gpu-accelerated">
+      class="absolute w-96 h-96 rounded-full top-[-10%] right-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-30 dark:opacity-10 blur-[100px] animate-blob animation-delay-2000 gpu-accelerated"
+      style="background-color: #FF6B6B;">
     </div>
     <div
-      class="absolute bg-pink-400 dark:bg-pink-600 w-96 h-96 rounded-full bottom-[-10%] left-[20%] mix-blend-multiply dark:mix-blend-normal opacity-40 dark:opacity-15 blur-[100px] animate-blob animation-delay-4000 gpu-accelerated">
+      class="absolute w-96 h-96 rounded-full bottom-[-10%] left-[20%] mix-blend-multiply dark:mix-blend-normal opacity-30 dark:opacity-10 blur-[100px] animate-blob animation-delay-4000 gpu-accelerated"
+      style="background-color: #51CF66;">
     </div>
   </div>
 
