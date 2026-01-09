@@ -45,6 +45,12 @@ export const addGoal = (goal: Omit<SavingsGoal, 'id' | 'createdAt' | 'updatedAt'
 
   goals.push(newGoal);
   saveGoals(goals);
+
+  // Notify listeners that goals have been updated
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('goalsUpdated'));
+  }
+
   return newGoal;
 };
 
