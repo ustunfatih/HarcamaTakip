@@ -53,7 +53,7 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
     if (isAuthError) return <Key className="text-red-500" size={32} />;
     if (isTimeoutError) return <Clock className="text-orange-500" size={32} />;
     if (isNetworkError) return <WifiOff className="text-amber-500" size={32} />;
-    if (isRateLimitError) return <ServerCrash className="text-purple-500" size={32} />;
+    if (isRateLimitError) return <ServerCrash className="text-teal-500" size={32} />;
     return <AlertCircle className="text-red-500" size={32} />;
   };
 
@@ -112,8 +112,8 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
 
       {/* Countdown for rate limit */}
       {isRateLimitError && countdown !== null && (
-        <div className="mb-4 px-4 py-2 bg-purple-100 dark:bg-purple-900/30 rounded-full">
-          <span className="text-sm font-bold text-purple-600 dark:text-purple-400">
+        <div className="mb-4 px-4 py-2 bg-teal-100 dark:bg-teal-900/30 rounded-full">
+          <span className="text-sm font-bold text-teal-600 dark:text-teal-400">
             Bekleniyor: {countdown}s
           </span>
         </div>

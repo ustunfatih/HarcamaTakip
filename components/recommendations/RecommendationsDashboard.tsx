@@ -68,15 +68,15 @@ const RecommendationCard: React.FC<{
       {/* Action Steps */}
       <div className="space-y-2 pt-4 border-t border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-2">
-          <CheckSquare className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+          <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span className="text-xs font-bold text-gray-900 dark:text-white uppercase tracking-wider">
             Aksiyon Adımları
           </span>
         </div>
         {recommendation.actionSteps.map((step, idx) => (
           <div key={idx} className="flex items-start gap-2">
-            <div className="w-5 h-5 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <span className="text-[10px] font-bold text-purple-600 dark:text-purple-400">
+            <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
+              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
                 {idx + 1}
               </span>
             </div>
@@ -189,12 +189,12 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
       />
 
       {/* Motivation Card */}
-      <GlassEffect className="p-5 text-center border border-purple-200 dark:border-purple-800">
-        <Zap className="w-8 h-8 text-purple-600 dark:text-purple-400 mx-auto mb-2" />
-        <p className="text-sm font-bold text-purple-900 dark:text-purple-100 mb-1">
+      <GlassEffect className="p-5 text-center border border-purple-200 dark:border-emerald-800">
+        <Zap className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
+        <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100 mb-1">
           Küçük Değişiklikler, Büyük Sonuçlar
         </p>
-        <p className="text-xs text-purple-700 dark:text-purple-300">
+        <p className="text-xs text-emerald-700 dark:text-purple-300">
           Bu önerileri uygulayarak yılda{' '}
           <span className="font-black">{formatCurrency(totalPotentialSavings * 12)}</span>{' '}
           tasarruf edebilirsiniz!

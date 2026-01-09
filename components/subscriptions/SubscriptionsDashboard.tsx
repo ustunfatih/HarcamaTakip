@@ -193,7 +193,7 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index
           onClick={handleToggleReminder}
           className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
             hasReminder
-              ? 'bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/30'
+              ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30'
               : 'bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700'
           }`}
         >
@@ -273,7 +273,7 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
 
         <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
           <div className="flex items-center gap-2 mb-2">
-            <TrendingUp className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+            <TrendingUp className="w-5 h-5 text-red-600 dark:text-red-400" />
             <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
               Aylık Toplam
             </span>

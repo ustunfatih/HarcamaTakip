@@ -9,9 +9,10 @@ interface ListSelectorProps {
     options: { id: string; label: string; sublabel?: string }[];
     onChange: (id: string) => void;
     icon?: React.ReactNode;
+    disabled?: boolean;
 }
 
-export const ListSelector: React.FC<ListSelectorProps> = ({ label, value, displayValue, options, onChange, icon }) => {
+export const ListSelector: React.FC<ListSelectorProps> = ({ label, value, displayValue, options, onChange, icon, disabled = false }) => {
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -21,8 +22,11 @@ export const ListSelector: React.FC<ListSelectorProps> = ({ label, value, displa
             </div>
 
             <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="w-full flex items-center justify-between p-4 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 rounded-2xl group active:scale-[0.98] transition-all"
+                onClick={() => !disabled && setIsOpen(!isOpen)}
+                disabled={disabled}
+                className={`w-full flex items-center justify-between p-4 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 rounded-2xl group transition-all ${
+                    disabled ? 'opacity-60 cursor-not-allowed' : 'active:scale-[0.98]'
+                }`}
             >
                 <div className="flex flex-col items-start">
                     <span className="text-[17px] font-black text-[#191919] dark:text-white tracking-tight leading-tight">{displayValue}</span>

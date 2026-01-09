@@ -115,7 +115,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const getFlagColor = (flag: string | null) => {
     const colors: Record<string, string> = {
       orange: 'bg-orange-500',
-      purple: 'bg-purple-500',
+      purple: 'bg-teal-500',
       blue: 'bg-blue-500',
       green: 'bg-green-500',
       red: 'bg-red-500',

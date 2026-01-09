@@ -51,7 +51,6 @@ export const generateStandaloneHtml = (data: ReportData): string => {
     const colorHex = {
         'bg-green-500': '#22c55e',
         'bg-pink-500': '#ec4899',
-        'bg-purple-400': '#c084fc',
         'bg-orange-400': '#fb923c',
         'bg-teal-400': '#2dd4bf'
     }[colorClass] || '#22c55e';

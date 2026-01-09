@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Loader2, AlertCircle, Wallet, ListChecks, ArrowLeft, Users } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { ListSelector } from './ListSelector';
@@ -25,6 +25,8 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
     selectedFlag, onFlagChange, flags,
     onGenerate, isLoading, error
 }) => {
+    const [isBudgetChanging, setIsBudgetChanging] = useState(false);
+
     const budgetOptions = budgets.map(b => ({ id: b.id, label: b.name }));
     const accountOptions = [
         { id: 'all', label: 'TÜM HESAPLAR' },
@@ -41,6 +43,17 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
     const currentFlag = flags.find(f => f.value === selectedFlag);
     const currentFlagDisplay = currentFlag ? `${currentFlag.icon} ${currentFlag.label}` : 'Tümü';
 
+    const handleBudgetChange = async (budgetId: string) => {
+        setIsBudgetChanging(true);
+        try {
+            await onBudgetChange(budgetId);
+        } catch (err) {
+            console.error('Budget change error:', err);
+        } finally {
+            setIsBudgetChanging(false);
+        }
+    };
+
     return (
         <div className="min-h-screen flex flex-col p-6 max-w-md mx-auto animate-spring-in bg-[#F5F5F7] dark:bg-black">
             <div className="flex-1 pt-12 space-y-12">
@@ -54,19 +67,21 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                     <ListSelector
                         label="BÜTÇE"
                         value={selectedBudget}
-                        displayValue={currentBudget}
+                        displayValue={isBudgetChanging ? 'Yükleniyor...' : currentBudget}
                         options={budgetOptions}
-                        onChange={onBudgetChange}
+                        onChange={handleBudgetChange}
                         icon={<Wallet size={14} />}
+                        disabled={isBudgetChanging}
                     />
 
                     <ListSelector
                         label="HESAP"
                         value={selectedAccount}
-                        displayValue={currentAccount}
+                        displayValue={isBudgetChanging ? 'Yükleniyor...' : currentAccount}
                         options={accountOptions}
                         onChange={onAccountChange}
                         icon={<ListChecks size={14} />}
+                        disabled={isBudgetChanging}
                     />
 
                     <ListSelector

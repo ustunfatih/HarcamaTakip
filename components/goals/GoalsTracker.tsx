@@ -129,7 +129,7 @@ export const GoalsTracker: React.FC = () => {
               )}
 
               {goal.monthlyTarget && !goal.completed && (
-                <div className="flex items-center gap-1 text-purple-600 dark:text-purple-400">
+                <div className="flex items-center gap-1 text-orange-600 dark:text-orange-400">
                   <span className="font-bold">Aylık: {formatCurrency(goal.monthlyTarget)}</span>
                 </div>
               )}

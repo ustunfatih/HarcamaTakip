@@ -352,10 +352,10 @@ export const getInsightColorClasses = (color: string) => {
       text: 'text-yellow-600 dark:text-yellow-400',
       border: 'border-yellow-200 dark:border-yellow-800'
     },
-    purple: {
-      bg: 'bg-purple-50 dark:bg-purple-900/20',
-      text: 'text-purple-600 dark:text-purple-400',
-      border: 'border-purple-200 dark:border-purple-800'
+    teal: {
+      bg: 'bg-teal-50 dark:bg-teal-900/20',
+      text: 'text-teal-600 dark:text-teal-400',
+      border: 'border-teal-200 dark:border-teal-800'
     }
   };
 

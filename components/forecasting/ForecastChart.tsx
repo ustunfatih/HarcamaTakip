@@ -74,7 +74,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
         )}
         {data.projected !== null && (
           <div className="flex items-center gap-2 mb-1">
-            <div className="w-3 h-3 rounded-full bg-purple-500 border-2 border-white dark:border-gray-900" />
+            <div className="w-3 h-3 rounded-full bg-teal-500 border-2 border-white dark:border-gray-900" />
             <span className="text-xs text-gray-600 dark:text-gray-400">Tahmini:</span>
             <span className="text-xs font-bold text-gray-900 dark:text-white">
               {formatCurrency(data.projected)}
@@ -100,7 +100,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
       <div className="flex items-center justify-between mb-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+            <TrendingUp className="w-5 h-5 text-teal-600 dark:text-teal-400" />
             <h3 className="text-base font-black text-gray-900 dark:text-white uppercase tracking-tight">
               Harcama Tahmini
             </h3>
@@ -111,7 +111,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
         </div>
         <div className="text-right">
           <div className="text-[10px] font-bold text-gray-400 mb-1">BUGÜN</div>
-          <div className="flex items-center gap-1 text-sm font-black text-purple-600 dark:text-purple-400">
+          <div className="flex items-center gap-1 text-sm font-black text-teal-600 dark:text-teal-400">
             <Calendar className="w-4 h-4" />
             Gün {daysElapsed}
           </div>
@@ -204,7 +204,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
           <span className="text-[10px] font-bold text-gray-600 dark:text-gray-400">Gerçekleşen</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-6 h-0.5 bg-purple-500 border-t-2 border-dashed" />
+          <div className="w-6 h-0.5 bg-teal-500 border-t-2 border-dashed" />
           <span className="text-[10px] font-bold text-gray-600 dark:text-gray-400">Tahmini</span>
         </div>
         {monthlyBudget && (

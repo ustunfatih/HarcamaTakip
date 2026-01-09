@@ -58,7 +58,7 @@ export const getRandomColorClass = (index: number) => {
   const colors = [
     'bg-green-500',
     'bg-pink-500',
-    'bg-purple-400',
+    'bg-teal-400',
     'bg-orange-400',
     'bg-teal-400'
   ];
