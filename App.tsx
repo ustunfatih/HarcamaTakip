@@ -32,6 +32,9 @@ const LOADING_TIMEOUT_MS = 15000;
 const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tekrar deneyin.';
 
 const App: React.FC = () => {
+  // Track if initial data load has been completed to prevent re-initialization
+  const hasInitializedRef = useRef(false);
+
   // Initialize service worker for offline support
   useServiceWorker();
 
@@ -237,18 +240,25 @@ const App: React.FC = () => {
   }, [endDate, generateReport, selectedFlag, startDate, resetView]);
 
   useEffect(() => {
+    // Prevent re-initialization when dependencies change (e.g., when selecting a different budget)
+    if (hasInitializedRef.current) {
+      return;
+    }
+
     const shared = new URLSearchParams(window.location.search).get('data') || window.location.hash.split('data=')[1];
     if (shared) {
       const data = decompressData(shared);
       if (data) { setReportData(data); setIsSharedView(true); setStep(3); }
       else setError('Link hatalı.');
       setIsBootstrapping(false);
+      hasInitializedRef.current = true;
     } else {
       const initialize = async () => {
         setIsLoading(true);
         await loadInitialData();
         setIsBootstrapping(false);
         setIsLoading(false);
+        hasInitializedRef.current = true;
       };
       initialize();
     }
