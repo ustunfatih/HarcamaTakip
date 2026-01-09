@@ -42,11 +42,8 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
     setError(null);
     try {
       const service = new YNABService();
-      console.log('[GelecekTab] Fetching with:', { budgetId, accountId, selectedFlag: selectedFlag || null, monthsAhead });
       const scheduled = await service.getScheduledTransactions(budgetId, accountId, selectedFlag || null);
-      console.log('[GelecekTab] Received scheduled transactions:', scheduled.length);
       const expandedTxs = service.expandScheduledTransactions(scheduled, monthsAhead);
-      console.log('[GelecekTab] Expanded to transactions:', expandedTxs.length);
       setExpanded(expandedTxs);
       cacheKeyRef.current = cacheKey;
       hasInitializedRef.current = true;
@@ -64,15 +61,6 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
       fetchData();
     }
   }, [budgetId, selectedFlag, accountId, monthsAhead]);
-
-  // Debug logging to help diagnose issues
-  useEffect(() => {
-    if (expanded.length > 0) {
-      console.log('[GelecekTab] Expanded transactions:', expanded.length);
-      console.log('[GelecekTab] Expense transactions:', expanded.filter(t => t.amount < 0).length);
-      console.log('[GelecekTab] Sample transaction:', expanded[0]);
-    }
-  }, [expanded]);
 
   const monthlyData = useMemo(() => {
     const map: Record<string, any> = {};
