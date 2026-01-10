@@ -66,7 +66,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     ];
 
     return (
-        <div className="relative min-h-screen pb-32 bg-[#F5F5F7] dark:bg-black transition-colors duration-700">
+        <div className="min-h-screen pb-32 bg-[#F5F5F7] dark:bg-black transition-colors duration-700">
             {/* Custom Date Modal */}
             {showCustomDateInput && (
                 <div className="fixed inset-0 z-[100] flex items-end justify-center">
@@ -138,7 +138,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Header Layer (Sticky with selectors) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-[60] px-4 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]
+                style={{ willChange: 'transform, background-color' }}
+                className={`fixed top-0 left-0 right-0 z-[9999] px-4 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]
                 ${isScrolled
                         ? 'bg-white/95 dark:bg-black/95 backdrop-blur-2xl border-b border-black/5 dark:border-white/5 shadow-lg pt-safe pb-3'
                         : 'bg-transparent pt-safe'}`}
@@ -194,7 +195,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 </div>
             </header>
 
-            <main className="relative max-w-xl mx-auto px-4 pt-20 space-y-6">
+            <main className="max-w-xl mx-auto px-4 pt-20 space-y-6">
                 {/* Hero Section (Visible when not scrolled) - Smooth transition */}
                 <div className={`pt-10 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] origin-top ${isScrolled ? 'opacity-0 scale-95 max-h-0 overflow-hidden p-0' : 'pb-4 opacity-100 scale-100 max-h-[400px]'}`}>
                     {/* Total Amount - Large */}
