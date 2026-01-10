@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Loader2, AlertCircle, Wallet, ListChecks, ArrowLeft, Users } from 'lucide-react';
+import { AlertCircle, Wallet, ListChecks, ArrowLeft, Users } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { ListSelector } from './ListSelector';
 import { YNABBudgetSummary, YNABAccount } from '../types';
 import { formatCurrency } from '../utils';
+import { Loader } from './ui';
 
 interface FlagOption {
     value: string;
@@ -108,7 +109,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                     disabled={isLoading}
                     className="w-full h-16 bg-blue-600 text-white rounded-full font-black text-lg transition-all flex justify-center items-center shadow-2xl shadow-blue-500/30 active:scale-95 group"
                 >
-                    {isLoading ? <Loader2 className="animate-spin" /> : 'ANALİZİ BAŞLAT'}
+                    {isLoading ? <Loader size={24} /> : 'ANALİZİ BAŞLAT'}
                 </HapticButton>
                 <p className="text-center text-[10px] text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-40">YNAB CLOUD SYNC ACTIVE</p>
             </div>

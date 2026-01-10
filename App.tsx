@@ -19,6 +19,7 @@ import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
 import { useIOSInstallPrompt } from './hooks/useIOSInstallPrompt';
 import { IOSInstallPrompt } from './components/IOSInstallPrompt';
+import { Loader } from './components/ui';
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -353,7 +354,7 @@ const App: React.FC = () => {
     isBootstrapping ? (
       <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
         <div className="text-center space-y-3">
-          <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto" />
+          <Loader />
           <p className="text-sm font-bold text-gray-500">Veriler hazırlanıyor...</p>
         </div>
       </div>
