@@ -66,7 +66,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     ];
 
     return (
-        <div className="min-h-screen pb-32 bg-[#F5F5F7] dark:bg-black transition-colors duration-700">
+        <div className="relative min-h-screen pb-32 bg-[#F5F5F7] dark:bg-black transition-colors duration-700">
             {/* Custom Date Modal */}
             {showCustomDateInput && (
                 <div className="fixed inset-0 z-[100] flex items-end justify-center">
@@ -138,10 +138,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Header Layer (Sticky with selectors) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-50 px-4 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]
+                className={`fixed top-0 left-0 right-0 z-[60] px-4 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]
                 ${isScrolled
-                        ? 'bg-white/80 dark:bg-black/80 backdrop-blur-2xl border-b border-black/5 dark:border-white/5 shadow-sm pt-safe pb-2'
-                        : 'pt-safe'}`}
+                        ? 'bg-white/95 dark:bg-black/95 backdrop-blur-2xl border-b border-black/5 dark:border-white/5 shadow-lg pt-safe pb-3'
+                        : 'bg-transparent pt-safe'}`}
             >
                 <div className="max-w-xl mx-auto">
                     {/* Navigation Row */}
@@ -164,14 +164,14 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     </div>
 
                     {/* Compact Selectors Row (Visible when scrolled) - Smooth transition */}
-                    <div className={`flex items-center justify-between overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${isScrolled && !isSharedView ? 'max-h-16 opacity-100 mt-1 pb-1' : 'max-h-0 opacity-0'}`}>
+                    <div className={`flex items-center justify-between gap-2 overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] ${isScrolled && !isSharedView ? 'max-h-12 opacity-100 mt-1 mb-1' : 'max-h-0 opacity-0'}`}>
                         {/* Person Selector - Compact (emoji only) */}
-                        <div className="flex items-center p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-1">
+                        <div className="flex items-center p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-0.5">
                             {FLAGS.map(f => (
                                 <button
                                     key={f.value}
                                     onClick={() => handleFlagChange(f.value)}
-                                    className={`w-8 h-8 flex items-center justify-center rounded-full text-base transition-all duration-300 active:scale-90 ${selectedFlag === f.value ? 'bg-blue-500 shadow-md shadow-blue-500/30 scale-105' : 'opacity-40 grayscale'}`}
+                                    className={`w-7 h-7 flex items-center justify-center rounded-full text-sm transition-all duration-300 active:scale-90 ${selectedFlag === f.value ? 'bg-blue-500 shadow-md shadow-blue-500/30 scale-105' : 'opacity-40 grayscale'}`}
                                 >
                                     {f.icon}
                                 </button>
@@ -184,7 +184,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 <button
                                     key={opt.id}
                                     onClick={() => handleDatePreset(opt.id)}
-                                    className={`px-2.5 py-1.5 h-8 flex items-center justify-center rounded-full text-[10px] font-black uppercase transition-all duration-300 active:scale-95 ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400'}`}
+                                    className={`px-2 py-1 h-7 flex items-center justify-center rounded-full text-[9px] font-black uppercase transition-all duration-300 active:scale-95 ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400'}`}
                                 >
                                     {opt.compact}
                                 </button>
@@ -194,7 +194,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 </div>
             </header>
 
-            <main className="max-w-xl mx-auto px-4 pt-20 space-y-6">
+            <main className="relative max-w-xl mx-auto px-4 pt-20 space-y-6">
                 {/* Hero Section (Visible when not scrolled) - Smooth transition */}
                 <div className={`pt-10 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)] origin-top ${isScrolled ? 'opacity-0 scale-95 max-h-0 overflow-hidden p-0' : 'pb-4 opacity-100 scale-100 max-h-[400px]'}`}>
                     {/* Total Amount - Large */}
@@ -315,12 +315,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         </div>
 
                         {/* Gelecek Tab - Keep mounted, toggle visibility */}
-                        <div className={`transition-opacity duration-200 ${activeTab === 'gelecek' ? 'block' : 'hidden'} ${isScrolled ? 'pt-16' : ''}`}>
+                        <div className={`transition-opacity duration-200 ${activeTab === 'gelecek' ? 'block' : 'hidden'} ${isScrolled ? 'pt-24' : ''}`}>
                             <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
                         </div>
 
                         {/* Deneysel Tab - Keep mounted, toggle visibility */}
-                        <div className={`transition-opacity duration-200 ${activeTab === 'deneysel' ? 'block' : 'hidden'} ${isScrolled ? 'pt-16' : ''}`}>
+                        <div className={`transition-opacity duration-200 ${activeTab === 'deneysel' ? 'block' : 'hidden'} ${isScrolled ? 'pt-24' : ''}`}>
                             <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} />
                         </div>
                     </>
