@@ -81,9 +81,9 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
 
   const getBarColor = (val: number, max: number) => {
     const perc = (val / max) * 100;
-    if (perc < 30) return '#DBEAFE'; // Light Blue
-    if (perc < 60) return '#93C5FD'; // Medium Blue
-    return '#2563EB'; // Deep Blue
+    if (perc < 30) return '#FFEDD5'; // Light Orange
+    if (perc < 60) return '#FDB577'; // Medium Orange
+    return '#EA580C'; // Deep Orange
   };
 
   const maxTotal = useMemo(() => Math.max(...normalizedMonths.map(m => m.total), 1), [normalizedMonths]);
@@ -153,7 +153,7 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
 export const MonthDetail: React.FC<{ month: FuturePaymentMonth; categoryColorMap: any; onClose: () => void }> = ({ month, onClose }) => {
   return (
     <div className="fintech-card overflow-hidden animate-spring-in bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-2xl">
-      <div className="p-6 bg-blue-600 text-white flex justify-between items-center">
+      <div className="p-6 bg-orange-600 text-white flex justify-between items-center">
         <div>
           <div className="text-[10px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">AY DETAYLARI</div>
           <div className="text-xl font-black uppercase tracking-tight">{month.label}</div>
