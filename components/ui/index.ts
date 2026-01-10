@@ -43,3 +43,6 @@ export type {
   IconWithTextProps,
   StatusIconProps,
 } from './AccessibleIcon';
+
+// Loader Component
+export { default as Loader } from './Loader';

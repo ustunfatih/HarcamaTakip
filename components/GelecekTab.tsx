@@ -3,10 +3,11 @@ import { YNABService } from '../services/ynabService';
 import { FuturePaymentMonth, FutureCategoryBreakdown, ExpandedScheduledTransaction } from '../types';
 import { FuturePaymentsChart, MonthDetail } from './FuturePaymentsChart';
 import { formatCurrency } from '../utils';
-import { Loader2, Calendar, RefreshCw, Clock } from 'lucide-react';
+import { Calendar, RefreshCw, Clock } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
 import HapticButton from './HapticButton';
 import { SegmentedControl } from './SegmentedControl';
+import { Loader } from './ui';
 
 interface GelecekTabProps { budgetId: string; selectedFlag: string; accountId: string; }
 
@@ -110,7 +111,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
     next30DaysTransactions.reduce((s, t) => s + Math.abs(t.amount) / 1000, 0),
     [next30DaysTransactions]);
 
-  if (loading) return <div className="py-20 flex flex-col items-center justify-center"><Loader2 className="w-10 h-10 animate-spin text-blue-500 mb-4" /><span className="text-xs font-black text-gray-400 uppercase tracking-widest">YÜKLENİYOR...</span></div>;
+  if (loading) return <div className="py-20 flex flex-col items-center justify-center"><Loader size={40} className="mb-4" /><span className="text-xs font-black text-gray-400 uppercase tracking-widest">YÜKLENİYOR...</span></div>;
   if (error) return <div className="p-8 text-center text-red-500 font-bold fintech-card">{error}<HapticButton onClick={fetchData} className="mt-4 px-6 py-2 bg-blue-500 text-white rounded-full mx-auto">TEKRAR DENE</HapticButton></div>;
 
   // Handle empty state - only check for expense transactions (amount < 0)
