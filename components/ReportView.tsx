@@ -136,57 +136,60 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 </div>
             )}
 
-            {/* Header Layer (Sticky with selectors) */}
+            {/* Header Layer (Floating above content - Liquid Glass) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-[9999] px-4 transition-all duration-300
+                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring px-4
                 ${isScrolled
-                        ? 'py-2 bg-white/95 dark:bg-black/95 backdrop-blur-2xl border-b border-black/5 dark:border-white/5 shadow-lg pt-safe'
+                        ? 'py-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm pt-safe'
                         : 'pt-safe'}`}
             >
                 <div className="max-w-xl mx-auto">
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-12">
                         {!isSharedView ? (
-                            <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95"><ArrowLeft size={18} /></HapticButton>
+                            <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
 
-                        {/* Total Amount - Only render when scrolled */}
                         {isScrolled && (
-                            <div className="flex-1 flex items-center justify-center px-4 animate-fade-in">
+                            <div className="flex-1 flex items-center justify-center px-4 animate-spring-in">
                                 <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white">
                                     <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                                 </div>
                             </div>
                         )}
 
-                        <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95">
+                        <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all">
                             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                         </HapticButton>
                     </div>
 
-                    {/* Compact Selectors (Only render when scrolled) */}
+                    {/* Compact Selectors (Sticky Version) */}
                     {isScrolled && !isSharedView && (
-                        <div className="flex items-center justify-between pb-2 animate-fade-in">
-                            {/* Person Selector - Compact (emoji only) */}
-                            <div className="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
+                        <div className="flex items-center justify-between pb-2 animate-spring-in">
+                            {/* Compact Flags */}
+                            <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
                                 {FLAGS.map(f => (
                                     <button
                                         key={f.value}
                                         onClick={() => handleFlagChange(f.value)}
-                                        className={`w-8 h-8 flex items-center justify-center rounded-full text-base transition-all duration-200 active:scale-90 ${selectedFlag === f.value ? 'bg-blue-500 shadow-md shadow-blue-500/30 scale-105' : 'opacity-40 grayscale hover:opacity-60'}`}
+                                        className={`w-7 h-7 flex items-center justify-center rounded-full text-sm transition-all
+                                        ${selectedFlag === f.value ? 'bg-blue-600 scale-110 shadow-lg shadow-blue-500/30' : 'opacity-40 grayscale'}
+                                        `}
                                     >
                                         {f.icon}
                                     </button>
                                 ))}
                             </div>
 
-                            {/* Date Selector - Compact (abbreviations only) */}
-                            <div className="flex items-center p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-0.5">
+                            {/* Compact Dates */}
+                            <div className="flex p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
                                 {dateOptions.map(opt => (
                                     <button
                                         key={opt.id}
                                         onClick={() => handleDatePreset(opt.id)}
-                                        className={`px-3 py-1 rounded-full text-[10px] font-black uppercase transition-all duration-200 active:scale-95 ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
+                                        className={`px-3 py-1 rounded-full text-[9px] font-black transition-all
+                                        ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}
+                                        `}
                                     >
                                         {opt.compact}
                                     </button>
@@ -197,49 +200,45 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 </div>
             </header>
 
-            <main className="max-w-xl mx-auto px-4 pt-24 space-y-6">
+            {/* Content Layer (Standard backgrounds) */}
+            <main className="max-w-xl mx-auto px-4 pt-24 space-y-10">
                 {/* Hero Section (Only visible when at top) */}
                 {!isScrolled && (
-                    <div className="pt-10 pb-4 animate-fade-in">
-                        {/* Total Amount - Large */}
-                        <div className="flex flex-col items-center mb-8">
-                            <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">TOPLAM HARCAMA</span>
-                            <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
-                                <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
-                            </div>
+                    <div className="py-12 flex flex-col items-center animate-spring-in">
+                        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
+                        <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
+                            <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                        </div>
+                    </div>
+                )}
+
+                {!isSharedView && (activeTab === 'ana') && (
+                    <div className="space-y-6">
+                        {/* Flag Selector (Main) */}
+                        <div className={`flex justify-center gap-5 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'p-1'}`}>
+                            {FLAGS.map((f) => (
+                                <button
+                                    key={f.value}
+                                    onClick={() => handleFlagChange(f.value)}
+                                    className="flex flex-col items-center gap-2 group outline-none"
+                                >
+                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-500
+                                    ${selectedFlag === f.value
+                                            ? 'bg-blue-600 shadow-xl shadow-blue-500/40 scale-110 border-2 border-white dark:border-black'
+                                            : 'bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5 opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0'}`}>
+                                        {f.icon}
+                                    </div>
+                                    <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
+                                        {f.label}
+                                    </span>
+                                </button>
+                            ))}
                         </div>
 
-                        {/* Full-size Selectors (Visible when not scrolled) */}
-                        {!isSharedView && (
-                            <div className="flex flex-col items-center gap-4">
-                            {/* Person Selector - Full Size with Names */}
-                            <div className="flex items-center p-1.5 bg-white/60 dark:bg-zinc-800/60 backdrop-blur-xl rounded-2xl border border-black/5 dark:border-white/10 shadow-sm gap-1">
-                                {FLAGS.map(f => (
-                                    <button
-                                        key={f.value}
-                                        onClick={() => handleFlagChange(f.value)}
-                                        className={`flex items-center gap-2 px-3 py-2.5 rounded-xl transition-all duration-300 active:scale-95 ${selectedFlag === f.value ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'text-gray-600 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/5'}`}
-                                    >
-                                        <span className="text-lg">{f.icon}</span>
-                                        <span className="text-[11px] font-black uppercase tracking-wide">{f.label}</span>
-                                    </button>
-                                ))}
-                            </div>
-
-                            {/* Date Selector - Full Size with Labels */}
-                            <div className="flex items-center p-1 bg-white/60 dark:bg-zinc-800/60 backdrop-blur-xl rounded-2xl border border-black/5 dark:border-white/10 shadow-sm gap-1 flex-wrap justify-center">
-                                {dateOptions.map(opt => (
-                                    <button
-                                        key={opt.id}
-                                        onClick={() => handleDatePreset(opt.id)}
-                                        className={`px-4 py-2.5 flex items-center justify-center rounded-xl text-[11px] font-black uppercase transition-all duration-300 active:scale-95 ${selectedDatePreset === opt.id ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'text-gray-500 hover:bg-black/5 dark:hover:bg-white/5'}`}
-                                    >
-                                        {opt.label}
-                                    </button>
-                                ))}
-                            </div>
+                        {/* Date Preset Selector (Main) */}
+                        <div className={`transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
+                            <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} />
                         </div>
-                    )}
                     </div>
                 )}
 
