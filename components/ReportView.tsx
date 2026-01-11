@@ -86,6 +86,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             <h3 className="text-xl font-black text-[#191919] dark:text-white">Özel Tarih Aralığı</h3>
                             <button
                                 onClick={() => handleDatePreset('custom')}
+                                aria-label="Özel tarih aralığını kapat"
                                 className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 transition-all active:scale-90"
                             >
                                 <X size={18} />
@@ -147,7 +148,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-12">
                         {!isSharedView ? (
-                            <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
+                            <HapticButton onClick={() => setStep(2)} aria-label="Geri" className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
 
                         {isScrolled && (
@@ -158,7 +159,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             </div>
                         )}
 
-                        <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all">
+                        <HapticButton onClick={toggleTheme} aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'} aria-pressed={theme === 'dark'} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all">
                             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                         </HapticButton>
                     </div>
@@ -172,6 +173,9 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     <button
                                         key={f.value}
                                         onClick={() => handleFlagChange(f.value)}
+                                        type="button"
+                                        aria-pressed={selectedFlag === f.value}
+                                        aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
                                         className={`w-7 h-7 flex items-center justify-center rounded-full text-sm transition-all
                                         ${selectedFlag === f.value ? 'bg-blue-600 scale-110 shadow-lg shadow-blue-500/30' : 'opacity-40 grayscale'}
                                         `}
@@ -187,6 +191,9 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     <button
                                         key={opt.id}
                                         onClick={() => handleDatePreset(opt.id)}
+                                        type="button"
+                                        aria-pressed={selectedDatePreset === opt.id}
+                                        aria-label={`Tarih aralığı: ${opt.label}`}
                                         className={`px-3 py-1 rounded-full text-[9px] font-black transition-all
                                         ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}
                                         `}
@@ -220,6 +227,9 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 <button
                                     key={f.value}
                                     onClick={() => handleFlagChange(f.value)}
+                                    type="button"
+                                    aria-pressed={selectedFlag === f.value}
+                                    aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
                                     className="flex flex-col items-center gap-2 group outline-none"
                                 >
                                     <div className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-500
@@ -237,7 +247,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                         {/* Date Preset Selector (Main) */}
                         <div className={`transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
-                            <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} />
+                            <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} ariaLabel="Tarih aralığı" />
                         </div>
                     </div>
                 )}

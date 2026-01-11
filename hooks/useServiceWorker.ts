@@ -22,6 +22,8 @@ export const useServiceWorker = () => {
   useEffect(() => {
     if (!state.isSupported) return;
 
+    let updateIntervalId: number | null = null;
+
     const registerSW = async () => {
       try {
         const registration = await navigator.serviceWorker.register('/sw.js', {
@@ -51,7 +53,7 @@ export const useServiceWorker = () => {
         });
 
         // Check for updates periodically (every 30 minutes)
-        setInterval(() => {
+        updateIntervalId = window.setInterval(() => {
           registration.update();
         }, 30 * 60 * 1000);
 
@@ -66,8 +68,14 @@ export const useServiceWorker = () => {
       registerSW();
     } else {
       window.addEventListener('load', registerSW);
-      return () => window.removeEventListener('load', registerSW);
     }
+
+    return () => {
+      if (updateIntervalId !== null) {
+        window.clearInterval(updateIntervalId);
+      }
+      window.removeEventListener('load', registerSW);
+    };
   }, [state.isSupported]);
 
   // Apply update by reloading

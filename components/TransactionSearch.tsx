@@ -112,6 +112,8 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
           {/* Filter toggle */}
           <button
             onClick={() => setShowFilters(!showFilters)}
+            aria-label={showFilters ? 'Filtreleri gizle' : 'Filtreleri göster'}
+            type="button"
             className={`p-2 rounded-xl transition-all ${
               activeFilters.length > 0
                 ? 'bg-blue-500 text-white'
@@ -130,6 +132,8 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
           {hasActiveSearch && (
             <button
               onClick={handleClear}
+              aria-label="Aramayı temizle"
+              type="button"
               className="p-2 rounded-xl bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition-all"
             >
               <X size={16} />
@@ -175,6 +179,8 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
             </span>
             <button
               onClick={() => setIsExpanded(false)}
+              aria-label="Sonuçları kapat"
+              type="button"
               className="p-1 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg"
             >
               <ChevronUp size={16} className="text-gray-400" />

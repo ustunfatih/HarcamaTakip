@@ -165,6 +165,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
             { id: '6', label: '6 AY' },
             { id: '12', label: '12 AY' }
           ]}
+          ariaLabel="Gelecek ay aralığı"
           selectedId={monthsAhead.toString()}
           onChange={(id) => setMonthsAhead(Number(id))}
         />

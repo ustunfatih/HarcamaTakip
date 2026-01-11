@@ -9,30 +9,35 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
   const [sel, setSel] = useState<number | null>(null);
 
   const data = useMemo(() => {
-    const s = Array(7).fill(0);
-    const c = Array(7).fill(0);
+    const stats = reportData?.dayOfWeekStats?.length === 7 ? [...reportData.dayOfWeekStats] : Array(7).fill(0);
+    const counts = reportData?.dayOfWeekCounts?.length === 7 ? [...reportData.dayOfWeekCounts] : Array(7).fill(0);
+    const needsStats = !reportData?.dayOfWeekStats || reportData.dayOfWeekStats.length !== 7;
+    const needsCounts = !reportData?.dayOfWeekCounts || reportData.dayOfWeekCounts.length !== 7;
 
-    reportData?.categories?.forEach(cat => {
-      cat.transactions?.forEach(t => {
-        if (!t.date) return;
-        const p = t.date.split('-').map(Number);
-        if (p.length === 3 && !isNaN(p[0]) && !isNaN(p[1]) && !isNaN(p[2])) {
-          const d = new Date(p[0], p[1] - 1, p[2]);
-          if (!isNaN(d.getTime())) {
-            s[d.getDay()] += (-t.amount / 1000);
-            c[d.getDay()]++;
+    if (needsStats || needsCounts) {
+      reportData?.categories?.forEach(cat => {
+        cat.transactions?.forEach(t => {
+          if (!t.date) return;
+          const p = t.date.split('-').map(Number);
+          if (p.length === 3 && !isNaN(p[0]) && !isNaN(p[1]) && !isNaN(p[2])) {
+            const d = new Date(p[0], p[1] - 1, p[2]);
+            if (!isNaN(d.getTime())) {
+              const dayIndex = d.getDay();
+              if (needsStats) stats[dayIndex] += (-t.amount / 1000);
+              if (needsCounts) counts[dayIndex] += 1;
+            }
           }
-        }
+        });
       });
-    });
+    }
 
-    const max = Math.max(...s, 1);
+    const max = Math.max(...stats, 1);
     return DAYS.map((n, i) => ({
       n,
       full: FULL[i],
-      amt: s[i],
-      count: c[i],
-      perc: (s[i] / max) * 100
+      amt: stats[i],
+      count: counts[i],
+      perc: (stats[i] / max) * 100
     }));
   }, [reportData]);
 
@@ -64,6 +69,9 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
           <button
             key={i}
             onClick={() => setSel(sel === i ? null : i)}
+            type="button"
+            aria-pressed={sel === i}
+            aria-label={`${d.full} harcaması: ${formatCurrency(d.amt)}`}
             className={`flex-1 flex flex-col items-center group relative transition-all duration-300`}
           >
             {/* Value Label on Top (Visible on hover or selection) */}

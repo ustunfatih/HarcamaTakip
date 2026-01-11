@@ -1,6 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { getCurrencySymbol } from '../utils';
 
+const currencyDecimalFormatter = new Intl.NumberFormat('tr-TR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+const integerFormatter = new Intl.NumberFormat('tr-TR');
+
 const usePrefersReducedMotion = () => {
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
@@ -175,10 +181,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 
     switch (format) {
       case 'currency': {
-        const formatted = new Intl.NumberFormat('tr-TR', {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2
-        }).format(absValue);
+        const formatted = currencyDecimalFormatter.format(absValue);
         const parts = formatted.split(',');
         return {
           integerPart: sign + parts[0],
@@ -205,7 +208,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
         };
       }
       default: {
-        const formatted = new Intl.NumberFormat('tr-TR').format(Math.round(absValue));
+        const formatted = integerFormatter.format(Math.round(absValue));
         return {
           integerPart: sign + formatted,
           decimalPart: '',
