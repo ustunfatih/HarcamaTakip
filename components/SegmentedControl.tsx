@@ -10,9 +10,10 @@ interface SegmentedControlProps {
     selectedId: string;
     onChange: (id: string) => void;
     className?: string;
+    ariaLabel?: string;
 }
 
-export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, selectedId, onChange, className = "" }) => {
+export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, selectedId, onChange, className = "", ariaLabel = "Sekme seçici" }) => {
     const [indicatorStyle, setIndicatorStyle] = useState({});
     const containerRef = useRef<HTMLDivElement>(null);
 
@@ -34,6 +35,8 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, sel
     return (
         <div
             ref={containerRef}
+            role="tablist"
+            aria-label={ariaLabel}
             className={`relative flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-2xl overflow-hidden no-scrollbar ${className}`}
             style={{ WebkitOverflowScrolling: 'touch' }}
         >
@@ -46,6 +49,10 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, sel
                     key={opt.id}
                     data-id={opt.id}
                     onClick={() => onChange(opt.id)}
+                    type="button"
+                    role="tab"
+                    aria-selected={selectedId === opt.id}
+                    tabIndex={selectedId === opt.id ? 0 : -1}
                     className={`relative z-10 flex-1 flex items-center justify-center px-4 py-2.5 text-[11px] font-black uppercase transition-colors duration-200 whitespace-nowrap
             ${selectedId === opt.id ? 'text-blue-600' : 'text-gray-400'}
           `}

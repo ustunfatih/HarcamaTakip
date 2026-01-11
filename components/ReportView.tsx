@@ -10,7 +10,6 @@ import { QuickStatsCards } from './QuickStatsCards';
 import { DayOfWeekChart } from './DayOfWeekChart';
 import { GelecekTab } from './GelecekTab';
 import { DeneyselTab } from './DeneyselTab';
-import { SegmentedControl } from './SegmentedControl';
 import { TransactionSearch } from './TransactionSearch';
 import { useTransactionSearch } from '../hooks/useTransactionSearch';
 import { ReportData } from '../types';
@@ -86,6 +85,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             <h3 className="text-xl font-black text-[#191919] dark:text-white">Özel Tarih Aralığı</h3>
                             <button
                                 onClick={() => handleDatePreset('custom')}
+                                aria-label="Özel tarih aralığını kapat"
                                 className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 transition-all active:scale-90"
                             >
                                 <X size={18} />
@@ -147,7 +147,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-14">
                         {!isSharedView ? (
-                            <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95"><ArrowLeft size={18} /></HapticButton>
+                            <HapticButton onClick={() => setStep(2)} aria-label="Geri" className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
 
                         {/* Total Amount - Smooth transition */}
@@ -158,7 +158,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             </div>
                         </div>
 
-                        <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95">
+                        <HapticButton onClick={toggleTheme} aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'} aria-pressed={theme === 'dark'} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95">
                             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                         </HapticButton>
                     </div>
@@ -171,6 +171,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 <button
                                     key={f.value}
                                     onClick={() => handleFlagChange(f.value)}
+                                    aria-pressed={selectedFlag === f.value}
+                                    aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
                                     className={`w-8 h-8 flex items-center justify-center rounded-full text-base transition-all duration-300 active:scale-90 ${selectedFlag === f.value ? 'bg-blue-500 shadow-md shadow-blue-500/30 scale-105' : 'opacity-40 grayscale'}`}
                                 >
                                     {f.icon}
@@ -184,6 +186,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 <button
                                     key={opt.id}
                                     onClick={() => handleDatePreset(opt.id)}
+                                    aria-pressed={selectedDatePreset === opt.id}
+                                    aria-label={`Tarih aralığı: ${opt.label}`}
                                     className={`px-2.5 py-1.5 h-8 flex items-center justify-center rounded-full text-[10px] font-black uppercase transition-all duration-300 active:scale-95 ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400'}`}
                                 >
                                     {opt.compact}
@@ -214,6 +218,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     <button
                                         key={f.value}
                                         onClick={() => handleFlagChange(f.value)}
+                                        aria-pressed={selectedFlag === f.value}
+                                        aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
                                         className={`flex items-center gap-2 px-3 py-2.5 rounded-xl transition-all duration-300 active:scale-95 ${selectedFlag === f.value ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'text-gray-600 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/5'}`}
                                     >
                                         <span className="text-lg">{f.icon}</span>
@@ -228,6 +234,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     <button
                                         key={opt.id}
                                         onClick={() => handleDatePreset(opt.id)}
+                                        aria-pressed={selectedDatePreset === opt.id}
+                                        aria-label={`Tarih aralığı: ${opt.label}`}
                                         className={`px-4 py-2.5 flex items-center justify-center rounded-xl text-[11px] font-black uppercase transition-all duration-300 active:scale-95 ${selectedDatePreset === opt.id ? 'bg-blue-500 text-white shadow-lg shadow-blue-500/30' : 'text-gray-500 hover:bg-black/5 dark:hover:bg-white/5'}`}
                                     >
                                         {opt.label}

@@ -9,7 +9,7 @@ import {
   ComparisonDataPoint,
   ComparisonConfig
 } from './types';
-import { decompressData, compressData, downloadHtmlFile, setCurrency, CURRENCY_SYMBOLS } from './utils';
+import { decompressData, compressData, downloadHtmlFile, setCurrency, CURRENCY_SYMBOLS, getCurrencySymbol, getCurrencyCode } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { ReportConfig } from './components/ReportConfig';
 import { ReportView } from './components/ReportView';
@@ -34,6 +34,7 @@ const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tekrar deneyin.
 const App: React.FC = () => {
   // Track if initial data load has been completed to prevent re-initialization
   const hasInitializedRef = useRef(false);
+  const reportRequestIdRef = useRef(0);
 
   // Initialize service worker for offline support
   useServiceWorker();
@@ -82,6 +83,7 @@ const App: React.FC = () => {
   const [selectedDatePreset, setSelectedDatePreset] = useState<string>('thisMonth');
 
   const resetView = useCallback((message?: string) => {
+    reportRequestIdRef.current += 1;
     setBudgets([]);
     setAccounts([]);
     setSelectedBudget('');
@@ -109,6 +111,7 @@ const App: React.FC = () => {
     overrideStart?: string, overrideEnd?: string, overrideFlag?: string,
     overrideBudget?: string, overrideAccount?: string, overridePreset?: string
   ) => {
+    const requestId = ++reportRequestIdRef.current;
     setIsLoading(true); setError(null);
     const useStart = overrideStart || startDate;
     const useEnd = overrideEnd || endDate;
@@ -117,50 +120,72 @@ const App: React.FC = () => {
     const useAccount = overrideAccount || selectedAccount;
     const usePreset = overridePreset || selectedDatePreset;
 
-    if (!useBudget) { setError('Bütçe seçimi yapılamadı.'); setIsLoading(false); return; }
+    if (!useBudget) {
+      if (requestId === reportRequestIdRef.current) {
+        setError('Bütçe seçimi yapılamadı.');
+        setIsLoading(false);
+      }
+      return;
+    }
 
     try {
       const service = new YNABService();
-      const transactions = await service.getTransactions(useBudget, useAccount, useStart, useEnd, useFlag || null);
-      let comparisonData: ComparisonDataPoint[] = [];
+      const transactionsPromise = service.getTransactions(useBudget, useAccount, useStart, useEnd, useFlag || null);
+      let prevTxPromise: Promise<YNABTransaction[]> | null = null;
       let comparisonConfig: ComparisonConfig | undefined;
-      let prevTransactionsTrend: YNABTransaction[] = [];
+      let comparisonType: ComparisonConfig['type'] | undefined;
 
       if (usePreset === 'thisMonth' || usePreset === 'prevMonth') {
         const isPrev = usePreset === 'prevMonth';
         const currStart = new Date(useStart);
         const prevStart = new Date(currStart.getFullYear(), currStart.getMonth() - 1, 1);
         const prevEnd = new Date(currStart.getFullYear(), currStart.getMonth(), 0);
+        comparisonType = 'daily';
         comparisonConfig = {
           type: 'daily', title: 'Aylık Kümülatif', subtitle: isPrev ? 'Geçen Ay vs Önceki' : 'Bu Ay vs Geçen Ay',
           currentLabel: isPrev ? 'Geçen Ay' : 'Bu Ay', previousLabel: isPrev ? 'Önceki Ay' : 'Geçen Ay'
         };
-        const prevTx = await service.getTransactions(useBudget, useAccount, toLocalDateString(prevStart), toLocalDateString(prevEnd), useFlag || null);
-        prevTransactionsTrend = prevTx;
-        const daily: Record<number, number> = {}; const prevD: Record<number, number> = {};
-        transactions.forEach(t => { if (t.category_name !== 'Split') daily[new Date(t.date).getDate()] = (daily[new Date(t.date).getDate()] || 0) + (-t.amount / 1000); });
-        prevTx.forEach(t => { if (t.category_name !== 'Split') prevD[new Date(t.date).getDate()] = (prevD[new Date(t.date).getDate()] || 0) + (-t.amount / 1000); });
-        let rC = 0; let rP = 0;
-        for (let i = 1; i <= 31; i++) { rC += (daily[i] || 0); rP += (prevD[i] || 0); comparisonData.push({ index: i, label: `${i}`, current: rC, previous: rP }); }
+        prevTxPromise = service.getTransactions(useBudget, useAccount, toLocalDateString(prevStart), toLocalDateString(prevEnd), useFlag || null);
       } else if (usePreset === 'thisYear') {
         const curr = new Date(useStart);
         const pS = new Date(curr.getFullYear() - 1, 0, 1); const pE = new Date(curr.getFullYear() - 1, 11, 31);
+        comparisonType = 'monthly';
         comparisonConfig = { type: 'monthly', title: 'Yıllık Kümülatif', subtitle: 'Bu Yıl vs Geçen Yıl', currentLabel: 'Bu Yıl', previousLabel: 'Geçen Yıl' };
-        const prevTx = await service.getTransactions(useBudget, useAccount, toLocalDateString(pS), toLocalDateString(pE), useFlag || null);
-        prevTransactionsTrend = prevTx;
+        prevTxPromise = service.getTransactions(useBudget, useAccount, toLocalDateString(pS), toLocalDateString(pE), useFlag || null);
+      }
+
+      const historyStart = new Date(useStart);
+      historyStart.setMonth(historyStart.getMonth() - 3);
+      const historyEnd = new Date(useStart);
+      historyEnd.setDate(historyEnd.getDate() - 1);
+      const historyPromise = service.getTransactions(useBudget, useAccount, toLocalDateString(historyStart), toLocalDateString(historyEnd), useFlag || null);
+
+      const transactions = await transactionsPromise;
+      if (requestId !== reportRequestIdRef.current) return;
+
+      const prevTransactionsTrend = prevTxPromise ? await prevTxPromise : [];
+      if (requestId !== reportRequestIdRef.current) return;
+
+      let comparisonData: ComparisonDataPoint[] = [];
+      if (comparisonType === 'daily') {
+        const daily: Record<number, number> = {}; const prevD: Record<number, number> = {};
+        transactions.forEach(t => { if (t.category_name !== 'Split') daily[new Date(t.date).getDate()] = (daily[new Date(t.date).getDate()] || 0) + (-t.amount / 1000); });
+        prevTransactionsTrend.forEach(t => { if (t.category_name !== 'Split') prevD[new Date(t.date).getDate()] = (prevD[new Date(t.date).getDate()] || 0) + (-t.amount / 1000); });
+        let rC = 0; let rP = 0;
+        for (let i = 1; i <= 31; i++) { rC += (daily[i] || 0); rP += (prevD[i] || 0); comparisonData.push({ index: i, label: `${i}`, current: rC, previous: rP }); }
+      } else if (comparisonType === 'monthly') {
         const monthly: Record<number, number> = {}; const prevM: Record<number, number> = {};
         transactions.forEach(t => { if (t.category_name !== 'Split') monthly[new Date(t.date).getMonth()] = (monthly[new Date(t.date).getMonth()] || 0) + (-t.amount / 1000); });
-        prevTx.forEach(t => { if (t.category_name !== 'Split') prevM[new Date(t.date).getMonth()] = (prevM[new Date(t.date).getMonth()] || 0) + (-t.amount / 1000); });
+        prevTransactionsTrend.forEach(t => { if (t.category_name !== 'Split') prevM[new Date(t.date).getMonth()] = (prevM[new Date(t.date).getMonth()] || 0) + (-t.amount / 1000); });
         let rC = 0; let rP = 0;
         for (let i = 0; i < 12; i++) { rC += (monthly[i] || 0); rP += (prevM[i] || 0); comparisonData.push({ index: i, label: MONTH_NAMES[i], current: rC, previous: rP }); }
       }
 
       let totalIncome = 0; let totalExpense = 0; let historicalMonthlyAverage = 0;
       let recurringItems: any[] = []; let potentialDuplicates: any[] = [];
+      let histTx: YNABTransaction[] = [];
       try {
-        const aS = new Date(useStart); aS.setMonth(aS.getMonth() - 3);
-        const aE = new Date(useStart); aE.setDate(aE.getDate() - 1);
-        const histTx = await service.getTransactions(useBudget, useAccount, toLocalDateString(aS), toLocalDateString(aE), useFlag || null);
+        histTx = await historyPromise;
         let histExp = 0;
         histTx.forEach(t => { if (t.amount < 0 && !t.transfer_account_id) histExp += (-t.amount / 1000); });
         historicalMonthlyAverage = histExp / 3;
@@ -179,11 +204,25 @@ const App: React.FC = () => {
       const seen: Record<string, number> = {};
       transactions.forEach(t => { if (t.amount >= 0 || t.category_name === 'Split') return; const k = `${t.payee_name}|${t.amount}|${t.date}`; if (seen[k]) potentialDuplicates.push({ payee: t.payee_name || 'Bilinmeyen', amount: Math.abs(t.amount / 1000), date: t.date }); seen[k] = (seen[k] || 0) + 1; });
 
+      const dayOfWeekStats = Array(7).fill(0);
+      const dayOfWeekCounts = Array(7).fill(0);
+      const trackDayOfWeek = (dateString: string | undefined, amount: number) => {
+        if (!dateString) return;
+        const parts = dateString.split('-').map(Number);
+        if (parts.length !== 3 || parts.some((p) => Number.isNaN(p))) return;
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        if (Number.isNaN(d.getTime())) return;
+        const dayIndex = d.getDay();
+        dayOfWeekStats[dayIndex] += amount;
+        dayOfWeekCounts[dayIndex] += 1;
+      };
+
       const categoryMap: Record<string, CategorySpending> = {};
       const process = (t: YNABTransaction, amt: number, cId: string, cName: string) => {
         if (amt > 0) totalExpense += amt; else totalIncome += Math.abs(amt);
         if (!categoryMap[cId]) categoryMap[cId] = { categoryId: cId, categoryName: cName, totalAmount: 0, transactions: [], color: '' };
         categoryMap[cId].totalAmount += amt; categoryMap[cId].transactions.push(t);
+        trackDayOfWeek(t.date, amt);
       };
       transactions.forEach(t => {
         if (t.category_name === 'Split' && t.subtransactions) {
@@ -196,22 +235,35 @@ const App: React.FC = () => {
       const trends: Record<string, any> = {};
       Object.values(categoryMap).forEach(c => { const p = prevMap[c.categoryName] || 0; trends[c.categoryName] = { previousAmount: p, changePercentage: p > 0 ? ((c.totalAmount - p) / p) * 100 : (c.totalAmount > 0 ? 100 : 0) }; });
 
+      if (requestId !== reportRequestIdRef.current) return;
+
       setReportData({
         totalSpent: Object.values(categoryMap).reduce((s, c) => s + c.totalAmount, 0),
         startDate: useStart, endDate: useEnd, categories: Object.values(categoryMap).sort((a, b) => b.totalAmount - a.totalAmount),
         comparisonData: comparisonData.length > 0 ? comparisonData : undefined, comparisonConfig, comparisonType: comparisonConfig?.type || 'daily',
+        dayOfWeekStats, dayOfWeekCounts,
         totalIncome, totalExpense, historicalMonthlyAverage, categoryTrends: trends, recurringItems, potentialDuplicates,
-        cashFlowStats: { income: totalIncome, expense: totalExpense, net: totalIncome - totalExpense, savingsRate: totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0 }
+        cashFlowStats: { income: totalIncome, expense: totalExpense, net: totalIncome - totalExpense, savingsRate: totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0 },
+        currencySymbol: getCurrencySymbol(),
+        currencyCode: getCurrencyCode()
       });
-      setStep(3); setShowCustomDateInput(false);
+      if (requestId === reportRequestIdRef.current) {
+        setStep(3); setShowCustomDateInput(false);
+      }
     } catch (err: any) {
+      if (requestId !== reportRequestIdRef.current) return;
       setError(err.message || 'Hata oluştu.');
       setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
-    } finally { setIsLoading(false); }
+    } finally {
+      if (requestId === reportRequestIdRef.current) {
+        setIsLoading(false);
+      }
+    }
   }, [startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset]);
 
   const loadInitialData = useCallback(async () => {
     setIsLoading(true);
+    let shouldClearLoading = true;
     try {
       const service = new YNABService();
       const bds = await service.getBudgets();
@@ -230,13 +282,18 @@ const App: React.FC = () => {
         const target = accs.find(a => a.name.toLowerCase().includes('bonus'))?.id || accs[0]?.id || 'all';
         setSelectedAccount(target);
         setStep(2);
-        generateReport(startDate, endDate, selectedFlag, tr.id, target);
+        shouldClearLoading = false;
+        await generateReport(startDate, endDate, selectedFlag, tr.id, target);
       } else { resetView('Bütçe bulunamadı.'); }
     } catch (err: any) {
       setError(err.message || 'Bağlantı hatası.');
       setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
       setStep(2);
-    } finally { setIsLoading(false); }
+    } finally {
+      if (shouldClearLoading) {
+        setIsLoading(false);
+      }
+    }
   }, [endDate, generateReport, selectedFlag, startDate, resetView]);
 
   useEffect(() => {
@@ -248,16 +305,21 @@ const App: React.FC = () => {
     const shared = new URLSearchParams(window.location.search).get('data') || window.location.hash.split('data=')[1];
     if (shared) {
       const data = decompressData(shared);
-      if (data) { setReportData(data); setIsSharedView(true); setStep(3); }
+      if (data) {
+        if (data.currencySymbol || data.currencyCode) {
+          const code = data.currencyCode || 'TRY';
+          const symbol = data.currencySymbol || CURRENCY_SYMBOLS[code] || code;
+          setCurrency(symbol, code);
+        }
+        setReportData(data); setIsSharedView(true); setStep(3);
+      }
       else setError('Link hatalı.');
       setIsBootstrapping(false);
       hasInitializedRef.current = true;
     } else {
       const initialize = async () => {
-        setIsLoading(true);
         await loadInitialData();
         setIsBootstrapping(false);
-        setIsLoading(false);
         hasInitializedRef.current = true;
       };
       initialize();

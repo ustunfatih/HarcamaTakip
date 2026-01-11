@@ -21,19 +21,23 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
 let currentCurrencySymbol = '₺';
 let currentCurrencyCode = 'TRY';
 
+const currencyFormatter = new Intl.NumberFormat('tr-TR', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+const dateRangeFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
+
 export const setCurrency = (symbol: string, code: string) => {
   currentCurrencySymbol = symbol || CURRENCY_SYMBOLS[code] || code;
   currentCurrencyCode = code;
 };
 
 export const getCurrencySymbol = () => currentCurrencySymbol;
+export const getCurrencyCode = () => currentCurrencyCode;
 
 export const formatCurrency = (amount: number, customSymbol?: string): string => {
   const symbol = customSymbol || currentCurrencySymbol;
-  const formatted = new Intl.NumberFormat('tr-TR', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
+  const formatted = currencyFormatter.format(amount);
   return `${symbol}${formatted}`;
 };
 
@@ -47,9 +51,8 @@ export const formatDateRange = (start: string, end: string): string => {
   const s = parseDate(start);
   const e = parseDate(end);
 
-  const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
-  const sStr = s.toLocaleDateString('tr-TR', options);
-  const eStr = e.toLocaleDateString('tr-TR', options);
+  const sStr = dateRangeFormatter.format(s);
+  const eStr = dateRangeFormatter.format(e);
 
   return `${sStr} - ${eStr}`;
 };
@@ -82,9 +85,13 @@ export const downloadHtmlFile = (filename: string, content: string) => {
 // Minified types for URL compression
 type MinifiedTransaction = [string, number]; // [payee, amount]
 type MinifiedCategory = [string, number, MinifiedTransaction[]]; // [name, total, top_payees]
-type MinifiedData = [number, string, string, MinifiedCategory[], number[]]; // [total, start, end, categories, dayOfWeekStats]
+type MinifiedDataV1 = [number, string, string, MinifiedCategory[], number[]]; // [total, start, end, categories, dayOfWeekStats]
+type MinifiedDataV2 = [number, string, string, MinifiedCategory[], number[], string, string]; // + currencySymbol, currencyCode
+type MinifiedData = MinifiedDataV1 | MinifiedDataV2;
 
 export const compressData = (data: ReportData): string => {
+  const currencySymbol = data.currencySymbol || getCurrencySymbol();
+  const currencyCode = data.currencyCode || getCurrencyCode();
   const minified: MinifiedData = [
     data.totalSpent,
     data.startDate,
@@ -116,19 +123,25 @@ export const compressData = (data: ReportData): string => {
       ] as MinifiedCategory;
     }),
     (() => {
-      // Aggregate day of week spending for the shared chart
+      if (data.dayOfWeekStats && data.dayOfWeekStats.length === 7) {
+        return data.dayOfWeekStats;
+      }
       const dayStats = Array(7).fill(0);
       data.categories.forEach(c => {
         c.transactions.forEach(t => {
           const dateParts = t.date.split('-').map(Number);
           if (dateParts.length === 3) {
             const d = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
-            dayStats[d.getDay()] += (-t.amount / 1000);
+            if (!isNaN(d.getTime())) {
+              dayStats[d.getDay()] += (-t.amount / 1000);
+            }
           }
         });
       });
       return dayStats;
-    })()
+    })(),
+    currencySymbol,
+    currencyCode
   ];
 
   const json = JSON.stringify(minified);
@@ -141,7 +154,7 @@ export const decompressData = (compressed: string): ReportData | null => {
     if (!json) return null;
     const minified: MinifiedData = JSON.parse(json);
 
-    const [totalSpent, startDate, endDate, minCategories, dayOfWeekStats] = minified;
+    const [totalSpent, startDate, endDate, minCategories, dayOfWeekStats, currencySymbol, currencyCode] = minified;
 
     const categories: CategorySpending[] = minCategories.map((mc) => {
       const [name, total, minTrans] = mc;
@@ -172,7 +185,9 @@ export const decompressData = (compressed: string): ReportData | null => {
       startDate,
       endDate,
       categories,
-      dayOfWeekStats
+      dayOfWeekStats,
+      currencySymbol,
+      currencyCode
     };
   } catch (e) {
     console.error("Decompression failed", e);

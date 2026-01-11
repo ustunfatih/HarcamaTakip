@@ -85,6 +85,34 @@ export const useTransactionSearch = ({
 
   const hasActiveSearch = query.trim().length > 0 || activeFilters.length > 0;
 
+  const searchableTransactions = useMemo(() => {
+    if (!reportData) return [];
+    const flattened: Array<{
+      transaction: YNABTransaction;
+      categoryName: string;
+      categoryId: string;
+      payeeLower: string;
+      memoLower: string;
+      categoryLower: string;
+    }> = [];
+
+    reportData.categories.forEach((category: CategorySpending) => {
+      const categoryLower = category.categoryName.toLowerCase();
+      category.transactions.forEach((transaction: YNABTransaction) => {
+        flattened.push({
+          transaction,
+          categoryName: category.categoryName,
+          categoryId: category.categoryId,
+          payeeLower: (transaction.payee_name || '').toLowerCase(),
+          memoLower: (transaction.memo || '').toLowerCase(),
+          categoryLower,
+        });
+      });
+    });
+
+    return flattened;
+  }, [reportData]);
+
   // Perform search with memoization
   const results = useMemo(() => {
     if (!reportData || !hasActiveSearch) return [];
@@ -92,8 +120,8 @@ export const useTransactionSearch = ({
     const searchResults: SearchResult[] = [];
     const normalizedQuery = query.toLowerCase().trim();
 
-    reportData.categories.forEach((category: CategorySpending) => {
-      category.transactions.forEach((transaction: YNABTransaction) => {
+    searchableTransactions.forEach((entry) => {
+      const transaction = entry.transaction;
         // Apply quick filters first
         if (activeFilters.length > 0) {
           const passesFilters = activeFilters.every((filterId) => {
@@ -108,8 +136,8 @@ export const useTransactionSearch = ({
         if (!normalizedQuery) {
           searchResults.push({
             transaction,
-            categoryName: category.categoryName,
-            categoryId: category.categoryId,
+            categoryName: entry.categoryName,
+            categoryId: entry.categoryId,
             matchType: 'payee',
             matchedText: transaction.payee_name || '',
           });
@@ -117,12 +145,11 @@ export const useTransactionSearch = ({
         }
 
         // Search in payee name
-        const payeeName = (transaction.payee_name || '').toLowerCase();
-        if (payeeName.includes(normalizedQuery)) {
+        if (entry.payeeLower.includes(normalizedQuery)) {
           searchResults.push({
             transaction,
-            categoryName: category.categoryName,
-            categoryId: category.categoryId,
+            categoryName: entry.categoryName,
+            categoryId: entry.categoryId,
             matchType: 'payee',
             matchedText: transaction.payee_name || '',
           });
@@ -130,12 +157,11 @@ export const useTransactionSearch = ({
         }
 
         // Search in memo
-        const memo = (transaction.memo || '').toLowerCase();
-        if (memo.includes(normalizedQuery)) {
+        if (entry.memoLower.includes(normalizedQuery)) {
           searchResults.push({
             transaction,
-            categoryName: category.categoryName,
-            categoryId: category.categoryId,
+            categoryName: entry.categoryName,
+            categoryId: entry.categoryId,
             matchType: 'memo',
             matchedText: transaction.memo || '',
           });
@@ -143,24 +169,22 @@ export const useTransactionSearch = ({
         }
 
         // Search in category name
-        const catName = category.categoryName.toLowerCase();
-        if (catName.includes(normalizedQuery)) {
+        if (entry.categoryLower.includes(normalizedQuery)) {
           searchResults.push({
             transaction,
-            categoryName: category.categoryName,
-            categoryId: category.categoryId,
+            categoryName: entry.categoryName,
+            categoryId: entry.categoryId,
             matchType: 'category',
-            matchedText: category.categoryName,
+            matchedText: entry.categoryName,
           });
         }
-      });
     });
 
     // Sort by amount (highest first)
     return searchResults.sort(
       (a, b) => Math.abs(b.transaction.amount) - Math.abs(a.transaction.amount)
     );
-  }, [reportData, query, activeFilters, hasActiveSearch]);
+  }, [reportData, query, activeFilters, hasActiveSearch, searchableTransactions]);
 
   // Count unique categories in results
   const categoryCount = useMemo(() => {
