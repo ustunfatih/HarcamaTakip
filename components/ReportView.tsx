@@ -138,10 +138,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Header Layer (Floating above content - Liquid Glass) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring px-4
+                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring px-4 pt-safe
                 ${isScrolled
-                        ? 'py-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm pt-safe'
-                        : 'pt-safe'}`}
+                        ? 'pb-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
+                        : ''}`}
             >
                 <div className="max-w-xl mx-auto">
                     {/* Navigation Row */}
