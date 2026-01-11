@@ -7,9 +7,16 @@ import {
   CategorySpending,
   YNABTransaction,
   ComparisonDataPoint,
-  ComparisonConfig
+  ComparisonConfig,
+  YNABBudgetCategory,
+  ExpandedScheduledTransaction,
+  BudgetOverview,
+  BudgetCategorySummary,
+  CashFlowForecast,
+  NetWorthSnapshot
 } from './types';
 import { decompressData, compressData, downloadHtmlFile, setCurrency, CURRENCY_SYMBOLS, getCurrencySymbol, getCurrencyCode } from './utils';
+import { applyMerchantRules, loadMerchantRules } from './utils/merchantRules';
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { ReportConfig } from './components/ReportConfig';
 import { ReportView } from './components/ReportView';
@@ -31,6 +38,76 @@ const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', '
 
 const LOADING_TIMEOUT_MS = 15000;
 const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tekrar deneyin.';
+const SAFE_TO_SPEND_DAYS = 30;
+
+const toLocalDateString = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const toBudgetMonth = (dateString: string): string => {
+  const [year, month] = dateString.split('-');
+  return `${year}-${month}-01`;
+};
+
+const buildCashFlowForecast = (
+  startingBalance: number,
+  scheduled: ExpandedScheduledTransaction[],
+  horizonDays: number
+) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const horizonDate = new Date(today);
+  horizonDate.setDate(horizonDate.getDate() + horizonDays);
+
+  const dailyMap: Record<string, { inflow: number; outflow: number }> = {};
+  let upcomingInflows = 0;
+  let upcomingOutflows = 0;
+
+  scheduled.forEach((t) => {
+    const date = new Date(t.date);
+    if (Number.isNaN(date.getTime())) return;
+    if (date < today || date > horizonDate) return;
+    const amount = t.amount / 1000;
+    if (amount >= 0) upcomingInflows += amount;
+    else upcomingOutflows += Math.abs(amount);
+    const key = toLocalDateString(date);
+    if (!dailyMap[key]) dailyMap[key] = { inflow: 0, outflow: 0 };
+    if (amount >= 0) dailyMap[key].inflow += amount;
+    else dailyMap[key].outflow += Math.abs(amount);
+  });
+
+  let balance = startingBalance;
+  let minimumBalance = startingBalance;
+  const points = [];
+
+  for (let i = 0; i <= horizonDays; i++) {
+    const date = new Date(today);
+    date.setDate(date.getDate() + i);
+    const key = toLocalDateString(date);
+    const day = dailyMap[key] || { inflow: 0, outflow: 0 };
+    balance += day.inflow - day.outflow;
+    minimumBalance = Math.min(minimumBalance, balance);
+    points.push({ date: key, balance, inflow: day.inflow, outflow: day.outflow });
+  }
+
+  const safeToSpend = startingBalance + upcomingInflows - upcomingOutflows;
+  const safeToSpendPerDay = horizonDays > 0 ? safeToSpend / horizonDays : safeToSpend;
+
+  return {
+    horizonDays,
+    startingBalance,
+    endingBalance: balance,
+    minimumBalance,
+    upcomingInflows,
+    upcomingOutflows,
+    safeToSpend,
+    safeToSpendPerDay,
+    points,
+  };
+};
 
 const App: React.FC = () => {
   // Track if initial data load has been completed to prevent re-initialization
@@ -97,13 +174,6 @@ const App: React.FC = () => {
     setStep(2);
   }, []);
 
-  const toLocalDateString = (date: Date): string => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
   const today = new Date();
   const [startDate, setStartDate] = useState<string>(toLocalDateString(new Date(today.getFullYear(), today.getMonth(), 1)));
   const [endDate, setEndDate] = useState<string>(toLocalDateString(new Date(today.getFullYear(), today.getMonth() + 1, 0)));
@@ -131,6 +201,10 @@ const App: React.FC = () => {
 
     try {
       const service = new YNABService();
+      const budgetMonth = toBudgetMonth(useEnd);
+      const merchantRules = loadMerchantRules();
+      const scheduledPromise = service.getScheduledTransactions(useBudget, useAccount, useFlag || null);
+      const budgetCategoriesPromise = service.getBudgetCategories(useBudget, budgetMonth);
       const transactionsPromise = service.getTransactions(useBudget, useAccount, useStart, useEnd, useFlag || null);
       let prevTxPromise: Promise<YNABTransaction[]> | null = null;
       let comparisonConfig: ComparisonConfig | undefined;
@@ -161,10 +235,12 @@ const App: React.FC = () => {
       historyEnd.setDate(historyEnd.getDate() - 1);
       const historyPromise = service.getTransactions(useBudget, useAccount, toLocalDateString(historyStart), toLocalDateString(historyEnd), useFlag || null);
 
-      const transactions = await transactionsPromise;
+      const rawTransactions = await transactionsPromise;
+      const transactions = applyMerchantRules(rawTransactions, merchantRules);
       if (requestId !== reportRequestIdRef.current) return;
 
-      const prevTransactionsTrend = prevTxPromise ? await prevTxPromise : [];
+      const prevTransactionsRaw = prevTxPromise ? await prevTxPromise : [];
+      const prevTransactionsTrend = applyMerchantRules(prevTransactionsRaw, merchantRules);
       if (requestId !== reportRequestIdRef.current) return;
 
       let comparisonData: ComparisonDataPoint[] = [];
@@ -186,7 +262,8 @@ const App: React.FC = () => {
       let recurringItems: any[] = []; let potentialDuplicates: any[] = [];
       let histTx: YNABTransaction[] = [];
       try {
-        histTx = await historyPromise;
+        const histRaw = await historyPromise;
+        histTx = applyMerchantRules(histRaw, merchantRules);
         let histExp = 0;
         histTx.forEach(t => { if (t.amount < 0 && !t.transfer_account_id) histExp += (-t.amount / 1000); });
         historicalMonthlyAverage = histExp / 3;
@@ -236,6 +313,77 @@ const App: React.FC = () => {
       const trends: Record<string, any> = {};
       Object.values(categoryMap).forEach(c => { const p = prevMap[c.categoryName] || 0; trends[c.categoryName] = { previousAmount: p, changePercentage: p > 0 ? ((c.totalAmount - p) / p) * 100 : (c.totalAmount > 0 ? 100 : 0) }; });
 
+      const selectedAccounts = useAccount === 'all'
+        ? accounts
+        : accounts.filter(account => account.id === useAccount);
+      const accountSnapshots = selectedAccounts.map(account => ({
+        id: account.id,
+        name: account.name,
+        type: account.type,
+        balance: account.balance / 1000,
+        clearedBalance: account.cleared_balance / 1000,
+        unclearedBalance: account.uncleared_balance / 1000,
+        onBudget: account.on_budget
+      }));
+      const netWorthTotal = accountSnapshots.reduce((sum, account) => sum + account.balance, 0);
+      const netWorthCash = accountSnapshots.filter(account => account.balance > 0)
+        .reduce((sum, account) => sum + account.balance, 0);
+      const netWorthDebt = Math.abs(accountSnapshots.filter(account => account.balance < 0)
+        .reduce((sum, account) => sum + account.balance, 0));
+      const netWorth: NetWorthSnapshot | undefined = accountSnapshots.length > 0
+        ? { total: netWorthTotal, cash: netWorthCash, debt: netWorthDebt, accounts: accountSnapshots }
+        : undefined;
+
+      let budgetOverview: BudgetOverview | undefined;
+      try {
+        const budgetCategories: YNABBudgetCategory[] = await budgetCategoriesPromise;
+        if (requestId !== reportRequestIdRef.current) return;
+        const filtered = budgetCategories.filter(c => !c.hidden && !c.deleted)
+          .filter(c => !['Internal Master Category', 'Credit Card Payments'].includes(c.category_group_name));
+        const budgetCategoriesSummary: BudgetCategorySummary[] = filtered.map(c => ({
+          id: c.id,
+          name: c.name,
+          groupName: c.category_group_name,
+          budgeted: c.budgeted / 1000,
+          activity: c.activity / 1000,
+          balance: c.balance / 1000
+        }));
+        budgetOverview = {
+          month: budgetMonth,
+          totalBudgeted: budgetCategoriesSummary.reduce((sum, c) => sum + c.budgeted, 0),
+          totalActivity: budgetCategoriesSummary.reduce((sum, c) => sum + c.activity, 0),
+          totalBalance: budgetCategoriesSummary.reduce((sum, c) => sum + c.balance, 0),
+          categories: budgetCategoriesSummary
+        };
+      } catch (err) {
+        console.warn('[Budget] Unable to load budget categories', err);
+      }
+
+      let cashFlowForecast: CashFlowForecast | undefined;
+      let upcomingScheduled: ExpandedScheduledTransaction[] | undefined;
+      try {
+        const scheduled = await scheduledPromise;
+        if (requestId !== reportRequestIdRef.current) return;
+        const monthsAhead = Math.max(2, Math.ceil(SAFE_TO_SPEND_DAYS / 30) + 1);
+        const expanded = service.expandScheduledTransactions(scheduled, monthsAhead);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const horizon = new Date(today);
+        horizon.setDate(horizon.getDate() + SAFE_TO_SPEND_DAYS);
+        upcomingScheduled = expanded
+          .filter(tx => {
+            const date = new Date(tx.date);
+            if (Number.isNaN(date.getTime())) return false;
+            return date >= today && date <= horizon;
+          })
+          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+          .slice(0, 20);
+        const startingBalance = accountSnapshots.reduce((sum, account) => sum + account.balance, 0);
+        cashFlowForecast = buildCashFlowForecast(startingBalance, expanded, SAFE_TO_SPEND_DAYS);
+      } catch (err) {
+        console.warn('[CashFlow] Unable to load scheduled transactions', err);
+      }
+
       if (requestId !== reportRequestIdRef.current) return;
 
       setReportData({
@@ -245,6 +393,10 @@ const App: React.FC = () => {
         dayOfWeekStats, dayOfWeekCounts,
         totalIncome, totalExpense, historicalMonthlyAverage, categoryTrends: trends, recurringItems, potentialDuplicates,
         cashFlowStats: { income: totalIncome, expense: totalExpense, net: totalIncome - totalExpense, savingsRate: totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0 },
+        cashFlowForecast,
+        budgetOverview,
+        netWorth,
+        upcomingScheduled,
         currencySymbol: getCurrencySymbol(),
         currencyCode: getCurrencyCode()
       });
@@ -260,7 +412,7 @@ const App: React.FC = () => {
         setIsLoading(false);
       }
     }
-  }, [startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset]);
+  }, [accounts, startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset]);
 
   const loadInitialData = useCallback(async () => {
     setIsLoading(true);
@@ -502,6 +654,7 @@ const App: React.FC = () => {
         showCustomDateInput={showCustomDateInput} startDate={startDate} endDate={endDate} setStartDate={setStartDate} setEndDate={setEndDate}
         onGenerateReport={() => generateReport()} toggleTheme={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} theme={theme}
         selectedBudget={selectedBudget} selectedAccount={selectedAccount} FLAGS={FLAGS}
+        onRulesChanged={() => generateReport()}
       />}
     </div>
   );

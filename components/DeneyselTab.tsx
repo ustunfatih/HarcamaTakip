@@ -1,24 +1,27 @@
 import React, { useMemo, useState, useRef, memo } from 'react';
-import { ReportData, CategorySpending } from '../types';
+import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
 import { CollapsibleSection } from './CollapsibleSection';
-import { SpendingAlerts } from './SpendingAlerts';
 import { SpendingVelocityMeter } from './SpendingVelocityMeter';
 import { InsightsDashboard } from './insights/InsightsDashboard';
 import { ForecastChart } from './forecasting/ForecastChart';
 import { BudgetProjection } from './forecasting/BudgetProjection';
-import { AnomaliesDashboard } from './anomalies/AnomaliesDashboard';
-import { SubscriptionsDashboard } from './subscriptions/SubscriptionsDashboard';
+import { CashFlowTimeline } from './cashflow/CashFlowTimeline';
+import { NetWorthPanel } from './networth/NetWorthPanel';
+import { BudgetVsActual } from './budgets/BudgetVsActual';
+import { BillsAndSubscriptionsCenter } from './subscriptions/BillsAndSubscriptionsCenter';
+import { AlertsCenter } from './alerts/AlertsCenter';
+import { MerchantIntelligence } from './merchant/MerchantIntelligence';
 import { RecommendationsDashboard } from './recommendations/RecommendationsDashboard';
 import { GoalsTracker } from './goals/GoalsTracker';
 import {
-  Bell, TrendingUp, Activity, ShoppingBag,
+  Bell, TrendingUp, Activity,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
   ChevronLeft, ChevronRight, Zap, AlertCircle, TrendingDown, Award,
   Coffee, Smartphone, CreditCard, Plane, ChefHat, Car, PiggyBank
 } from 'lucide-react';
 
-interface DeneyselTabProps { reportData: ReportData; personName?: string; }
+interface DeneyselTabProps { reportData: ReportData; personName?: string; onRulesChanged?: () => void; }
 
 /* =========================
    AI INSIGHT HERO CARD
@@ -388,57 +391,9 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
 };
 
 /* =========================
-   CASH FLOW SECTION
-========================= */
-const CashFlowSection: React.FC<{ stats: any }> = ({ stats }) => {
-  const max = Math.max(stats.income, stats.expense);
-  return (
-    <div className="fintech-card p-5 space-y-5">
-      <div className="flex justify-between items-end">
-        <div><div className="text-[10px] font-black uppercase text-gray-400 mb-1">NET DURUM</div><div className={`text-2xl font-black tracking-tighter ${stats.net >= 0 ? 'text-green-600' : 'text-red-500'}`}>{stats.net >= 0 ? '+' : ''}{formatCurrency(stats.net)}</div></div>
-        <div className="text-right"><div className="text-[10px] font-black uppercase text-gray-400 mb-1">TASARRUF ORANI</div><div className="text-lg font-black text-blue-600">%{stats.savingsRate.toFixed(1)}</div></div>
-      </div>
-      <div className="space-y-3 pt-3 border-t border-black/5 dark:border-white/5">
-        <div><div className="flex justify-between text-xs font-bold mb-1"><span>GELİR</span><span className="text-green-600">{formatCurrency(stats.income)}</span></div><div className="h-1.5 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden"><div className="h-full bg-green-500 rounded-full" style={{ width: `${(stats.income / max) * 100}%` }} /></div></div>
-        <div><div className="flex justify-between text-xs font-bold mb-1"><span>GİDER</span><span className="text-red-500">{formatCurrency(stats.expense)}</span></div><div className="h-1.5 bg-gray-100 dark:bg-zinc-800 rounded-full overflow-hidden"><div className="h-full bg-red-500 rounded-full" style={{ width: `${(stats.expense / max) * 100}%` }} /></div></div>
-      </div>
-    </div>
-  );
-};
-
-/* =========================
-   TOP MERCHANTS
-========================= */
-const TopMerchantsSection: React.FC<{ categories: CategorySpending[] }> = ({ categories }) => {
-  const merchantData = useMemo(() => {
-    const map: Record<string, any> = {};
-    categories.forEach(cat => cat.transactions.forEach(tx => {
-      const p = tx.payee_name || 'Bilinmeyen';
-      if (!map[p]) map[p] = { total: 0, count: 0 };
-      map[p].total += Math.abs(-tx.amount / 1000); map[p].count++;
-    }));
-    return Object.entries(map).map(([n, d]) => ({ name: n, ...d as any })).sort((a, b) => b.total - a.total).slice(0, 6);
-  }, [categories]);
-
-  return (
-    <div className="space-y-1">
-      {merchantData.map((m, i) => (
-        <div key={m.name} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition-colors">
-          <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-[11px] font-black">{i + 1}</div>
-          <div className="flex-1 min-w-0">
-            <div className="flex justify-between items-start"><span className="text-[13px] font-bold truncate text-[#191919] dark:text-white uppercase tracking-tight">{m.name}</span><span className="text-[13px] font-black">{formatCurrency(m.total)}</span></div>
-            <div className="text-[10px] text-gray-400 font-bold">{m.count} İŞLEM</div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-/* =========================
    MAIN COMPONENT
 ========================= */
-const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personName }) => {
+const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personName, onRulesChanged }) => {
   if (!reportData) return null;
 
   return (
@@ -462,7 +417,29 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
       <MonthlyHeatmap reportData={reportData} />
 
       {/* Cash Flow */}
-      <CashFlowSection stats={reportData.cashFlowStats} />
+      <CollapsibleSection title="Nakit Akisi & Guvenli Harcama" subtitle="Gunluk bakiye projeksiyonu" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="cashflow">
+        <CashFlowTimeline forecast={reportData.cashFlowForecast} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Net Deger & Hesap Sagligi" subtitle="Hesap ozeti ve durum" icon={<Activity size={14} />} defaultExpanded={false} storageKey="networth">
+        <NetWorthPanel netWorth={reportData.netWorth} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Butce vs Gerceklesen" subtitle="Aylik butce gorunumu" icon={<AlertCircle size={14} />} defaultExpanded={false} storageKey="budget">
+        <BudgetVsActual budgetOverview={reportData.budgetOverview} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Abonelik & Fatura Merkezi" subtitle="Duzenli odeme ve planlama" icon={<TrendingDown size={14} />} defaultExpanded={false} storageKey="subscriptions-center">
+        <BillsAndSubscriptionsCenter reportData={reportData} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Uyari & Anomali Merkezi" subtitle="Akilli risk kontrolu" icon={<Bell size={14} />} defaultExpanded={false} storageKey="alerts-center">
+        <AlertsCenter reportData={reportData} />
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Merchant Zeka & Kurallar" subtitle="Kategorilendirme ve analiz" icon={<Coins size={14} />} defaultExpanded={false} storageKey="merchant-intel">
+        <MerchantIntelligence reportData={reportData} onRulesChanged={onRulesChanged} />
+      </CollapsibleSection>
 
       {/* Spending Forecast */}
       <CollapsibleSection title="Harcama Tahmini" subtitle="Dönem sonu projeksiyon" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="forecast">
@@ -472,25 +449,8 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
         </div>
       </CollapsibleSection>
 
-      {/* Collapsible Sections */}
-      <CollapsibleSection title="Harcama Mekanları" subtitle="En çok harcanan yerler" icon={<ShoppingBag size={14} />} defaultExpanded={true} storageKey="merch">
-        <TopMerchantsSection categories={reportData.categories} />
-      </CollapsibleSection>
-
       <CollapsibleSection title="Harcama Hızı" icon={<TrendingUp size={14} />} defaultExpanded={false} storageKey="velo">
         <SpendingVelocityMeter reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage || 50000} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Uyarılar" icon={<Bell size={14} />} defaultExpanded={false} storageKey="alerts">
-        <SpendingAlerts reportData={reportData} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Anomali Tespiti" subtitle="Olağandışı harcamalar" icon={<AlertCircle size={14} />} defaultExpanded={true} storageKey="anomalies">
-        <AnomaliesDashboard reportData={reportData} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Abonelikler" subtitle="Düzenli ödemeler" icon={<TrendingDown size={14} />} defaultExpanded={false} storageKey="subscriptions">
-        <SubscriptionsDashboard reportData={reportData} />
       </CollapsibleSection>
 
       <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations">
