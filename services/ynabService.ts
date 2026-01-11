@@ -1,5 +1,5 @@
 
-import { YNABBudgetSummary, YNABAccount, YNABTransaction, YNABScheduledTransaction, ExpandedScheduledTransaction } from '../types';
+import { YNABBudgetSummary, YNABAccount, YNABTransaction, YNABScheduledTransaction, ExpandedScheduledTransaction, YNABBudgetCategory } from '../types';
 
 const BASE_URL = '/api/ynab';
 
@@ -186,6 +186,14 @@ export class YNABService {
     });
     const data = await this.handleResponse(response);
     return data.data.accounts.filter((acc: YNABAccount) => !acc.closed && acc.on_budget);
+  }
+
+  async getBudgetCategories(budgetId: string, month: string): Promise<YNABBudgetCategory[]> {
+    const response = await this.fetchWithRetry(`${BASE_URL}/budgets/${budgetId}/months/${month}/categories`, {
+      headers: this.getHeaders(),
+    });
+    const data = await this.handleResponse(response);
+    return data.data.categories || [];
   }
 
   async getTransactions(budgetId: string, accountId: string, startDate: string, endDate: string, flagFilter: string | null = null): Promise<YNABTransaction[]> {

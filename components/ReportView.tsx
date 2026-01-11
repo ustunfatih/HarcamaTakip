@@ -28,6 +28,7 @@ interface ReportViewProps {
     onGenerateReport: () => void; toggleTheme: () => void; theme: 'light' | 'dark';
     selectedBudget: string; selectedAccount: string;
     FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
+    onRulesChanged?: () => void;
 }
 
 export const ReportView: React.FC<ReportViewProps> = (props) => {
@@ -36,7 +37,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         selectedFlag, handleFlagChange, activeTab, setActiveTab,
         selectedDatePreset, handleDatePreset, showCustomDateInput,
         startDate, endDate, setStartDate, setEndDate, onGenerateReport,
-        toggleTheme, theme, FLAGS, selectedBudget, selectedAccount
+        toggleTheme, theme, FLAGS, selectedBudget, selectedAccount, onRulesChanged
     } = props;
 
     // Transaction search functionality
@@ -335,7 +336,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                         {/* Deneysel Tab - Keep mounted, toggle visibility */}
                         <div className={`transition-opacity duration-200 ${activeTab === 'deneysel' ? 'block' : 'hidden'}`}>
-                            <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} />
+                            <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} onRulesChanged={onRulesChanged} />
                         </div>
                     </>
                 )}

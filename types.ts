@@ -24,6 +24,18 @@ export interface YNABAccount {
   uncleared_balance: number;
 }
 
+export interface YNABBudgetCategory {
+  id: string;
+  name: string;
+  category_group_id: string;
+  category_group_name: string;
+  hidden: boolean;
+  deleted: boolean;
+  budgeted: number;
+  activity: number;
+  balance: number;
+}
+
 export interface YNABTransaction {
   id: string;
   date: string;
@@ -103,6 +115,7 @@ export interface ReportData {
     net: number;
     savingsRate: number;
   };
+  cashFlowForecast?: CashFlowForecast;
   categoryTrends?: Record<string, {
     previousAmount: number;
     changePercentage: number;
@@ -118,6 +131,62 @@ export interface ReportData {
     amount: number;
     date: string;
   }>;
+  budgetOverview?: BudgetOverview;
+  netWorth?: NetWorthSnapshot;
+  upcomingScheduled?: ExpandedScheduledTransaction[];
+}
+
+export interface BudgetCategorySummary {
+  id: string;
+  name: string;
+  groupName: string;
+  budgeted: number;
+  activity: number;
+  balance: number;
+}
+
+export interface BudgetOverview {
+  month: string;
+  totalBudgeted: number;
+  totalActivity: number;
+  totalBalance: number;
+  categories: BudgetCategorySummary[];
+}
+
+export interface AccountSnapshot {
+  id: string;
+  name: string;
+  type: string;
+  balance: number;
+  clearedBalance: number;
+  unclearedBalance: number;
+  onBudget: boolean;
+}
+
+export interface NetWorthSnapshot {
+  total: number;
+  cash: number;
+  debt: number;
+  accounts: AccountSnapshot[];
+}
+
+export interface CashFlowPoint {
+  date: string;
+  balance: number;
+  inflow: number;
+  outflow: number;
+}
+
+export interface CashFlowForecast {
+  horizonDays: number;
+  startingBalance: number;
+  endingBalance: number;
+  minimumBalance: number;
+  upcomingInflows: number;
+  upcomingOutflows: number;
+  safeToSpend: number;
+  safeToSpendPerDay: number;
+  points: CashFlowPoint[];
 }
 
 // Scheduled Transactions for Future Payments (Gelecek Tab)
