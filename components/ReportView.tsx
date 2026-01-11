@@ -138,76 +138,80 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Header Layer (Sticky with selectors) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-[9999] px-4 transition-all duration-300 ease-out
+                className={`fixed top-0 left-0 right-0 z-[9999] px-4 transition-all duration-300
                 ${isScrolled
-                        ? 'bg-white/95 dark:bg-black/95 backdrop-blur-2xl border-b border-black/5 dark:border-white/5 shadow-lg pt-safe pb-2'
-                        : 'bg-transparent pt-safe pb-1'}`}
+                        ? 'py-2 bg-white/95 dark:bg-black/95 backdrop-blur-2xl border-b border-black/5 dark:border-white/5 shadow-lg pt-safe'
+                        : 'pt-safe'}`}
             >
                 <div className="max-w-xl mx-auto">
                     {/* Navigation Row */}
-                    <div className="flex justify-between items-center h-12">
+                    <div className="flex justify-between items-center py-2 h-12">
                         {!isSharedView ? (
                             <HapticButton onClick={() => setStep(2)} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
 
-                        {/* Total Amount - Visible when scrolled */}
-                        <div className={`flex-1 flex flex-col items-center justify-center transition-all duration-300 ${isScrolled ? 'opacity-100 scale-100' : 'opacity-0 scale-90 pointer-events-none'}`}>
-                            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-tight mb-0.5">TOPLAM</span>
-                            <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white leading-tight">
-                                <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                        {/* Total Amount - Only render when scrolled */}
+                        {isScrolled && (
+                            <div className="flex-1 flex items-center justify-center px-4 animate-fade-in">
+                                <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white">
+                                    <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                                </div>
                             </div>
-                        </div>
+                        )}
 
                         <HapticButton onClick={toggleTheme} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all duration-300 hover:scale-105 active:scale-95">
                             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
                         </HapticButton>
                     </div>
 
-                    {/* Compact Selectors Row (Visible when scrolled) */}
-                    <div className={`flex items-center justify-between gap-2 transition-all duration-300 ${isScrolled && !isSharedView ? 'max-h-10 opacity-100 mt-2' : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'}`}>
-                        {/* Person Selector - Compact (emoji only) */}
-                        <div className="flex items-center p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-0.5">
-                            {FLAGS.map(f => (
-                                <button
-                                    key={f.value}
-                                    onClick={() => handleFlagChange(f.value)}
-                                    className={`w-8 h-8 flex items-center justify-center rounded-full text-base transition-all duration-200 active:scale-90 ${selectedFlag === f.value ? 'bg-blue-500 shadow-md shadow-blue-500/30 scale-105' : 'opacity-40 grayscale hover:opacity-60'}`}
-                                >
-                                    {f.icon}
-                                </button>
-                            ))}
-                        </div>
+                    {/* Compact Selectors (Only render when scrolled) */}
+                    {isScrolled && !isSharedView && (
+                        <div className="flex items-center justify-between pb-2 animate-fade-in">
+                            {/* Person Selector - Compact (emoji only) */}
+                            <div className="flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
+                                {FLAGS.map(f => (
+                                    <button
+                                        key={f.value}
+                                        onClick={() => handleFlagChange(f.value)}
+                                        className={`w-8 h-8 flex items-center justify-center rounded-full text-base transition-all duration-200 active:scale-90 ${selectedFlag === f.value ? 'bg-blue-500 shadow-md shadow-blue-500/30 scale-105' : 'opacity-40 grayscale hover:opacity-60'}`}
+                                    >
+                                        {f.icon}
+                                    </button>
+                                ))}
+                            </div>
 
-                        {/* Date Selector - Compact (abbreviations only) */}
-                        <div className="flex items-center p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-0.5">
-                            {dateOptions.map(opt => (
-                                <button
-                                    key={opt.id}
-                                    onClick={() => handleDatePreset(opt.id)}
-                                    className={`px-2.5 py-1.5 h-8 flex items-center justify-center rounded-full text-[10px] font-black uppercase transition-all duration-200 active:scale-95 ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
-                                >
-                                    {opt.compact}
-                                </button>
-                            ))}
+                            {/* Date Selector - Compact (abbreviations only) */}
+                            <div className="flex items-center p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0 gap-0.5">
+                                {dateOptions.map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        onClick={() => handleDatePreset(opt.id)}
+                                        className={`px-3 py-1 rounded-full text-[10px] font-black uppercase transition-all duration-200 active:scale-95 ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
+                                    >
+                                        {opt.compact}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </div>
             </header>
 
-            <main className={`max-w-xl mx-auto px-4 transition-all duration-300 space-y-6 ${isScrolled ? 'pt-32' : 'pt-20'}`}>
-                {/* Hero Section (Visible when not scrolled) - Smooth transition */}
-                <div className={`transition-all duration-300 origin-top ${isScrolled ? 'opacity-0 scale-95 h-0 overflow-hidden' : 'pt-10 pb-4 opacity-100 scale-100'}`}>
-                    {/* Total Amount - Large */}
-                    <div className="flex flex-col items-center mb-8">
-                        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">TOPLAM HARCAMA</span>
-                        <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
-                            <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+            <main className="max-w-xl mx-auto px-4 pt-24 space-y-6">
+                {/* Hero Section (Only visible when at top) */}
+                {!isScrolled && (
+                    <div className="pt-10 pb-4 animate-fade-in">
+                        {/* Total Amount - Large */}
+                        <div className="flex flex-col items-center mb-8">
+                            <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">TOPLAM HARCAMA</span>
+                            <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
+                                <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                            </div>
                         </div>
-                    </div>
 
-                    {/* Full-size Selectors (Visible when not scrolled) */}
-                    {!isSharedView && (
-                        <div className="flex flex-col items-center gap-4">
+                        {/* Full-size Selectors (Visible when not scrolled) */}
+                        {!isSharedView && (
+                            <div className="flex flex-col items-center gap-4">
                             {/* Person Selector - Full Size with Names */}
                             <div className="flex items-center p-1.5 bg-white/60 dark:bg-zinc-800/60 backdrop-blur-xl rounded-2xl border border-black/5 dark:border-white/10 shadow-sm gap-1">
                                 {FLAGS.map(f => (
@@ -236,7 +240,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             </div>
                         </div>
                     )}
-                </div>
+                    </div>
+                )}
 
                 {!isSharedView && (
                     <>
@@ -315,12 +320,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         </div>
 
                         {/* Gelecek Tab - Keep mounted, toggle visibility */}
-                        <div className={`transition-all duration-300 ${activeTab === 'gelecek' ? 'block' : 'hidden'} ${isScrolled ? 'pt-12' : ''}`}>
+                        <div className={`transition-opacity duration-200 ${activeTab === 'gelecek' ? 'block' : 'hidden'}`}>
                             <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
                         </div>
 
                         {/* Deneysel Tab - Keep mounted, toggle visibility */}
-                        <div className={`transition-all duration-300 ${activeTab === 'deneysel' ? 'block' : 'hidden'} ${isScrolled ? 'pt-12' : ''}`}>
+                        <div className={`transition-opacity duration-200 ${activeTab === 'deneysel' ? 'block' : 'hidden'}`}>
                             <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} />
                         </div>
                     </>
