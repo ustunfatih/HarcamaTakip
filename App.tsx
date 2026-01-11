@@ -263,11 +263,14 @@ const App: React.FC = () => {
       };
       initialize();
     }
+  }, [loadInitialData]);
 
+  // Scroll detection - separate useEffect to ensure it always runs
+  useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 20);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [loadInitialData]);
+  }, []);
 
   useEffect(() => {
     const root = window.document.documentElement;
