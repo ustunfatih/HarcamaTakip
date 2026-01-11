@@ -39,6 +39,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         toggleTheme, theme, FLAGS, selectedBudget, selectedAccount
     } = props;
 
+    console.log('[REPORTVIEW DEBUG] isScrolled:', isScrolled, 'isSharedView:', isSharedView);
+
     // Transaction search functionality
     const search = useTransactionSearch({ reportData });
 
@@ -142,6 +144,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 ${isScrolled
                         ? 'py-2 bg-white/95 dark:bg-black/95 backdrop-blur-2xl border-b border-black/5 dark:border-white/5 shadow-lg pt-safe'
                         : 'pt-safe'}`}
+                data-scrolled={isScrolled ? 'true' : 'false'}
             >
                 <div className="max-w-xl mx-auto">
                     {/* Navigation Row */}
