@@ -256,9 +256,9 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 {!isSharedView && (
                     <>
                         {/* Ana Tab - Keep mounted, toggle visibility */}
-                        <div className={`space-y-4 transition-opacity duration-200 ${activeTab === 'ana' ? 'block' : 'hidden'}`}>
+                        <div className={`space-y-3 transition-opacity duration-200 ${activeTab === 'ana' ? 'block' : 'hidden'}`}>
                             {/* Date Range Info */}
-                            <section className="pt-2 space-y-6 animate-fade-in">
+                            <section className="pt-2 space-y-2 animate-fade-in">
                                 <div className="text-center">
                                     <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
                                 </div>
@@ -277,7 +277,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     onTransactionClick={handleSearchResultClick}
                                 />
 
-                                <div className="space-y-8">
+                                <div className="space-y-2">
                                     {/* 1. Quick Stats */}
                                     <QuickStatsCards reportData={reportData} />
 
