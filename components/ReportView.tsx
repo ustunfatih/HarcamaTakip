@@ -209,7 +209,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="max-w-xl mx-auto px-4 pt-20 space-y-6">
+            <main className="max-w-xl mx-auto px-4 pt-20 space-y-5">
                 {/* Hero Section (Only visible when at top) */}
                 {!isScrolled && (
                     <div className="py-8 flex flex-col items-center animate-spring-in">
@@ -256,9 +256,9 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 {!isSharedView && (
                     <>
                         {/* Ana Tab - Keep mounted, toggle visibility */}
-                        <div className={`space-y-4 transition-opacity duration-200 ${activeTab === 'ana' ? 'block' : 'hidden'}`}>
+                        <div className={`space-y-3 transition-opacity duration-200 ${activeTab === 'ana' ? 'block' : 'hidden'}`}>
                             {/* Date Range Info */}
-                            <section className="pt-2 space-y-3 animate-fade-in">
+                            <section className="pt-2 space-y-2 animate-fade-in">
                                 <div className="text-center">
                                     <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
                                 </div>
@@ -277,7 +277,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     onTransactionClick={handleSearchResultClick}
                                 />
 
-                                <div className="space-y-4">
+                                <div className="space-y-2">
                                     {/* 1. Quick Stats */}
                                     <QuickStatsCards reportData={reportData} />
 
