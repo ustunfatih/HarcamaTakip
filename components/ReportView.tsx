@@ -209,10 +209,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="max-w-xl mx-auto px-4 pt-24 space-y-10">
+            <main className="max-w-xl mx-auto px-4 pt-20 space-y-6">
                 {/* Hero Section (Only visible when at top) */}
                 {!isScrolled && (
-                    <div className="py-12 flex flex-col items-center animate-spring-in">
+                    <div className="py-8 flex flex-col items-center animate-spring-in">
                         <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
                         <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
                             <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
@@ -258,7 +258,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         {/* Ana Tab - Keep mounted, toggle visibility */}
                         <div className={`space-y-4 transition-opacity duration-200 ${activeTab === 'ana' ? 'block' : 'hidden'}`}>
                             {/* Date Range Info */}
-                            <section className="pt-2 space-y-6 animate-fade-in">
+                            <section className="pt-2 space-y-3 animate-fade-in">
                                 <div className="text-center">
                                     <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
                                 </div>
@@ -277,7 +277,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     onTransactionClick={handleSearchResultClick}
                                 />
 
-                                <div className="space-y-8">
+                                <div className="space-y-4">
                                     {/* 1. Quick Stats */}
                                     <QuickStatsCards reportData={reportData} />
 
