@@ -209,7 +209,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="max-w-xl mx-auto px-4 pt-20 space-y-5">
+            <main className="max-w-xl mx-auto px-4 pt-20 space-y-10">
                 {/* Hero Section (Only visible when at top) */}
                 {!isScrolled && (
                     <div className="py-8 flex flex-col items-center animate-spring-in">

@@ -111,7 +111,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
     next30DaysTransactions.reduce((s, t) => s + Math.abs(t.amount) / 1000, 0),
     [next30DaysTransactions]);
 
-  if (loading) return <div className="py-20 flex flex-col items-center justify-center"><Loader size={40} className="mb-8" /><span className="text-xs font-black text-gray-400 uppercase tracking-widest">YÜKLENİYOR...</span></div>;
+  if (loading) return <div className="py-20 flex flex-col items-center justify-center"><Loader size={40} className="mb-6" /><span className="text-xs font-black text-gray-400 uppercase tracking-widest">YÜKLENİYOR...</span></div>;
   if (error) return <div className="p-8 text-center text-red-500 font-bold fintech-card">{error}<HapticButton onClick={fetchData} className="mt-4 px-6 py-2 bg-orange-500 text-white rounded-full mx-auto">TEKRAR DENE</HapticButton></div>;
 
   // Handle empty state - only check for expense transactions (amount < 0)
