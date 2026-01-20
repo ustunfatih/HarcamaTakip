@@ -18,7 +18,7 @@ import {
   Bell, TrendingUp, Activity,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
   ChevronLeft, ChevronRight, Zap, AlertCircle, TrendingDown, Award,
-  Coffee, Smartphone, CreditCard, Plane, ChefHat, Car, PiggyBank
+  Coffee, Smartphone, CreditCard, Plane, ChefHat, Car, PiggyBank, ShoppingBag
 } from 'lucide-react';
 
 interface DeneyselTabProps { reportData: ReportData; personName?: string; onRulesChanged?: () => void; }
