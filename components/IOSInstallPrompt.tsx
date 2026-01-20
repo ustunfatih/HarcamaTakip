@@ -1,8 +1,5 @@
-import React from 'react';
-import { Share2, Plus, X, Smartphone } from 'lucide-react';
-import { GlassEffect } from './ui/GlassEffect';
-import { GlassButton } from './ui/GlassButton';
-import { Heading, Text } from './ui/Typography';
+import React, { useState } from 'react';
+import { Share2, Plus, X, ChevronDown } from 'lucide-react';
 
 interface IOSInstallPromptProps {
   onDismiss: () => void;
@@ -13,127 +10,164 @@ export const IOSInstallPrompt: React.FC<IOSInstallPromptProps> = ({
   onDismiss,
   onPermanentDismiss,
 }) => {
-  return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/40 z-50 animate-fade-in"
-        onClick={onDismiss}
-        aria-hidden="true"
-      />
+  const [showInstructions, setShowInstructions] = useState(false);
 
-      {/* Bottom Sheet */}
-      <div
-        className="fixed bottom-0 left-0 right-0 z-50 animate-slide-up"
-        role="dialog"
-        aria-labelledby="install-prompt-title"
-        aria-describedby="install-prompt-description"
-      >
-        <GlassEffect className="rounded-t-3xl p-6 max-w-2xl mx-auto">
-          {/* Close Button */}
-          <button
-            onClick={onDismiss}
-            className="absolute top-4 right-4 p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-            aria-label="Kapat"
-          >
-            <X className="w-5 h-5 text-gray-600 dark:text-gray-400" />
-          </button>
+  if (showInstructions) {
+    return (
+      <>
+        {/* Backdrop */}
+        <div
+          className="fixed inset-0 bg-black/50 z-50 animate-fade-in"
+          onClick={() => setShowInstructions(false)}
+          aria-hidden="true"
+        />
 
-          {/* Icon */}
-          <div className="flex justify-center mb-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
-              <Smartphone className="w-8 h-8 text-white" />
-            </div>
-          </div>
+        {/* Instructions Modal - Grandma Friendly */}
+        <div
+          className="fixed inset-x-4 top-1/2 -translate-y-1/2 z-50 animate-fade-in"
+          role="dialog"
+          aria-labelledby="install-instructions-title"
+        >
+          <div className="bg-white dark:bg-gray-800 rounded-3xl p-6 max-w-sm mx-auto shadow-2xl">
+            {/* Close Button */}
+            <button
+              onClick={() => setShowInstructions(false)}
+              className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+              aria-label="Kapat"
+            >
+              <X className="w-6 h-6 text-gray-600 dark:text-gray-300" />
+            </button>
 
-          {/* Title */}
-          <div className="text-center mb-4">
-            <Heading level={3} id="install-prompt-title" className="text-lg font-bold">
-              HarcamaTakip'i Ana Ekrana Ekle
-            </Heading>
-          </div>
+            {/* Title */}
+            <h2 id="install-instructions-title" className="text-xl font-bold text-center mb-6 text-gray-900 dark:text-white pr-8">
+              Ana Ekrana Nasıl Eklenir?
+            </h2>
 
-          {/* Description */}
-          <div className="mb-6">
-            <Text id="install-prompt-description" className="text-center text-gray-600 dark:text-gray-400 mb-6 block text-sm">
-              Hızlı erişim için uygulamayı ana ekranınıza ekleyin ve tam ekran deneyiminin keyfini çıkarın.
-            </Text>
-
-            {/* Instructions */}
-            <div className="space-y-4">
-              <div className="flex items-start gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                  <Text className="font-semibold text-blue-600 dark:text-blue-400 text-xs">1</Text>
+            {/* Step by Step - Large and Clear */}
+            <div className="space-y-6">
+              {/* Step 1 */}
+              <div className="flex items-center gap-4">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center">
+                  <span className="text-white font-bold text-xl">1</span>
                 </div>
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Share2 className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                    <Text className="font-medium">Paylaş düğmesine dokun</Text>
+                  <div className="flex items-center gap-2">
+                    <Share2 className="w-7 h-7 text-blue-500" />
+                    <span className="text-lg font-semibold text-gray-900 dark:text-white">
+                      Paylaş'a bas
+                    </span>
                   </div>
-                  <Text className="text-gray-600 dark:text-gray-400">
-                    Safari'nin alt kısmındaki paylaş ikonuna dokun
-                  </Text>
+                  <p className="text-gray-500 dark:text-gray-400 mt-1">
+                    Ekranın en altındaki kare ok işareti
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                  <Text className="font-semibold text-blue-600 dark:text-blue-400 text-xs">2</Text>
+              {/* Arrow */}
+              <div className="flex justify-center">
+                <ChevronDown className="w-6 h-6 text-gray-300 dark:text-gray-600" />
+              </div>
+
+              {/* Step 2 */}
+              <div className="flex items-center gap-4">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-blue-500 flex items-center justify-center">
+                  <span className="text-white font-bold text-xl">2</span>
                 </div>
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Plus className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                    <Text className="font-medium">"Ana Ekrana Ekle" seç</Text>
+                  <div className="flex items-center gap-2">
+                    <Plus className="w-7 h-7 text-blue-500" />
+                    <span className="text-lg font-semibold text-gray-900 dark:text-white">
+                      "Ana Ekrana Ekle"
+                    </span>
                   </div>
-                  <Text className="text-gray-600 dark:text-gray-400">
-                    Menüden "Ana Ekrana Ekle" seçeneğini bul
-                  </Text>
+                  <p className="text-gray-500 dark:text-gray-400 mt-1">
+                    Listede aşağı kaydır ve bul
+                  </p>
                 </div>
               </div>
 
-              <div className="flex items-start gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
-                  <Text className="font-semibold text-blue-600 dark:text-blue-400 text-xs">3</Text>
+              {/* Arrow */}
+              <div className="flex justify-center">
+                <ChevronDown className="w-6 h-6 text-gray-300 dark:text-gray-600" />
+              </div>
+
+              {/* Step 3 */}
+              <div className="flex items-center gap-4">
+                <div className="flex-shrink-0 w-12 h-12 rounded-full bg-green-500 flex items-center justify-center">
+                  <span className="text-white font-bold text-xl">3</span>
                 </div>
                 <div className="flex-1">
-                  <Text className="font-medium mb-1">Sağ üstten "Ekle"ye dokun</Text>
-                  <Text className="text-gray-600 dark:text-gray-400">
-                    Onaylamak için sağ üst köşedeki Ekle'ye dokun
-                  </Text>
+                  <span className="text-lg font-semibold text-gray-900 dark:text-white">
+                    "Ekle"ye bas
+                  </span>
+                  <p className="text-gray-500 dark:text-gray-400 mt-1">
+                    Sağ üst köşedeki mavi yazı
+                  </p>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Benefits */}
-          <GlassEffect className="p-4 mb-6 bg-blue-50/50 dark:bg-blue-900/20">
-            <Text className="font-semibold text-blue-900 dark:text-blue-100 mb-2">
-              Avantajlar:
-            </Text>
-            <ul className="space-y-1">
-              <Text className="text-blue-800 dark:text-blue-200">• Daha hızlı erişim</Text>
-              <Text className="text-blue-800 dark:text-blue-200">• Tam ekran deneyim</Text>
-              <Text className="text-blue-800 dark:text-blue-200">• Çevrimdışı kullanım</Text>
-            </ul>
-          </GlassEffect>
+            {/* Done Button */}
+            <button
+              onClick={() => setShowInstructions(false)}
+              className="w-full mt-8 py-4 bg-blue-500 hover:bg-blue-600 text-white font-semibold text-lg rounded-2xl transition-colors"
+            >
+              Anladım
+            </button>
 
-          {/* Actions */}
-          <div className="flex flex-col gap-3">
-            <GlassButton onClick={onDismiss} variant="primary" fullWidth>
-              Daha Sonra
-            </GlassButton>
+            {/* Don't show again */}
             <button
               onClick={onPermanentDismiss}
-              className="text-center py-2 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors"
+              className="w-full mt-3 py-2 text-gray-400 dark:text-gray-500 text-sm hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
             >
-              Bir Daha Gösterme
+              Bir daha gösterme
             </button>
           </div>
-        </GlassEffect>
+        </div>
+      </>
+    );
+  }
+
+  // Small Bottom Banner
+  return (
+    <div
+      className="fixed bottom-0 left-0 right-0 z-50 animate-slide-up"
+      role="banner"
+      aria-label="Ana ekrana ekle bildirimi"
+    >
+      <div className="bg-white dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 shadow-lg">
+        <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
+          {/* App Icon */}
+          <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+            <span className="text-white font-bold text-lg">₺</span>
+          </div>
+
+          {/* Text */}
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+              Ana ekrana ekle
+            </p>
+            <button
+              onClick={() => setShowInstructions(true)}
+              className="text-sm text-blue-500 hover:text-blue-600 font-medium"
+            >
+              Nasıl yapılır?
+            </button>
+          </div>
+
+          {/* Close Button - Very Visible */}
+          <button
+            onClick={onDismiss}
+            className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+            aria-label="Kapat"
+          >
+            <X className="w-5 h-5 text-gray-500 dark:text-gray-400" />
+          </button>
+        </div>
 
         {/* Safe area padding for iOS */}
-        <div className="h-[env(safe-area-inset-bottom)] bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl" />
+        <div className="h-[env(safe-area-inset-bottom)] bg-white dark:bg-gray-800" />
       </div>
-    </>
+    </div>
   );
 };
