@@ -42,6 +42,11 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     // Transaction search functionality
     const search = useTransactionSearch({ reportData });
 
+    // Debug: Log isScrolled changes
+    React.useEffect(() => {
+        console.log('[HEADER DEBUG] isScrolled changed to:', isScrolled);
+    }, [isScrolled]);
+
     // Handle clicking on a search result
     const handleSearchResultClick = (categoryId: string, transactionId: string) => {
         const categoryElement = document.getElementById(`category-${categoryId}`);
@@ -138,8 +143,25 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Header Layer (Sticky with selectors) */}
             <header
-                style={{ willChange: 'transform, background-color' }}
-                className={`fixed top-0 left-0 right-0 z-[9999] px-4 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]
+                ref={(el) => {
+                    if (el) {
+                        console.log('[HEADER DEBUG] Header element:', {
+                            position: window.getComputedStyle(el).position,
+                            top: window.getComputedStyle(el).top,
+                            zIndex: window.getComputedStyle(el).zIndex,
+                            isScrolled
+                        });
+                    }
+                }}
+                style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    zIndex: 9999,
+                    willChange: 'transform, background-color'
+                }}
+                className={`px-4 transition-all duration-700 ease-[cubic-bezier(0.4,0,0.2,1)]
                 ${isScrolled
                         ? 'bg-white/95 dark:bg-black/95 backdrop-blur-2xl border-b border-black/5 dark:border-white/5 shadow-lg pt-safe pb-3'
                         : 'bg-transparent pt-safe'}`}

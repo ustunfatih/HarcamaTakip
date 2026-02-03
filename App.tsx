@@ -254,7 +254,11 @@ const App: React.FC = () => {
       initialize();
     }
 
-    const onScroll = () => setIsScrolled(window.scrollY > 20);
+    const onScroll = () => {
+      const scrolled = window.scrollY > 20;
+      console.log('[SCROLL DEBUG] scrollY:', window.scrollY, 'isScrolled:', scrolled);
+      setIsScrolled(scrolled);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [loadInitialData]);
