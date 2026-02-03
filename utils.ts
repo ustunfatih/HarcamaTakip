@@ -87,11 +87,14 @@ type MinifiedTransaction = [string, number]; // [payee, amount]
 type MinifiedCategory = [string, number, MinifiedTransaction[]]; // [name, total, top_payees]
 type MinifiedDataV1 = [number, string, string, MinifiedCategory[], number[]]; // [total, start, end, categories, dayOfWeekStats]
 type MinifiedDataV2 = [number, string, string, MinifiedCategory[], number[], string, string]; // + currencySymbol, currencyCode
-type MinifiedData = MinifiedDataV1 | MinifiedDataV2;
+type MinifiedDataV3 = [number, string, string, MinifiedCategory[], number[], string, string, 'full' | 'summary']; // + shareMode
+type MinifiedData = MinifiedDataV1 | MinifiedDataV2 | MinifiedDataV3;
 
-export const compressData = (data: ReportData): string => {
+export const compressData = (data: ReportData, options?: { summaryOnly?: boolean }): string => {
   const currencySymbol = data.currencySymbol || getCurrencySymbol();
   const currencyCode = data.currencyCode || getCurrencyCode();
+  const summaryOnly = options?.summaryOnly === true;
+  const shareMode: 'full' | 'summary' = summaryOnly ? 'summary' : 'full';
   const minified: MinifiedData = [
     data.totalSpent,
     data.startDate,
@@ -111,10 +114,12 @@ export const compressData = (data: ReportData): string => {
         .sort((a, b) => b.total - a.total);
 
       // 3. LIMIT TO TOP 10 Payees to save URL space
-      const topPayees = sortedPayees.slice(0, 10).map(p => [
-        p.name,
-        p.total
-      ] as MinifiedTransaction);
+      const topPayees = summaryOnly
+        ? []
+        : sortedPayees.slice(0, 10).map(p => [
+          p.name,
+          p.total
+        ] as MinifiedTransaction);
 
       return [
         c.categoryName,
@@ -141,7 +146,8 @@ export const compressData = (data: ReportData): string => {
       return dayStats;
     })(),
     currencySymbol,
-    currencyCode
+    currencyCode,
+    shareMode
   ];
 
   const json = JSON.stringify(minified);
@@ -154,7 +160,7 @@ export const decompressData = (compressed: string): ReportData | null => {
     if (!json) return null;
     const minified: MinifiedData = JSON.parse(json);
 
-    const [totalSpent, startDate, endDate, minCategories, dayOfWeekStats, currencySymbol, currencyCode] = minified;
+    const [totalSpent, startDate, endDate, minCategories, dayOfWeekStats, currencySymbol, currencyCode, shareMode] = minified;
 
     const categories: CategorySpending[] = minCategories.map((mc) => {
       const [name, total, minTrans] = mc;
@@ -187,7 +193,8 @@ export const decompressData = (compressed: string): ReportData | null => {
       categories,
       dayOfWeekStats,
       currencySymbol,
-      currencyCode
+      currencyCode,
+      sharedMode: shareMode || 'full'
     };
   } catch (e) {
     console.error("Decompression failed", e);

@@ -44,6 +44,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const search = useTransactionSearch({ reportData });
     const prefersReducedMotion = typeof window !== 'undefined'
         && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
 
     // Handle clicking on a search result
     const handleSearchResultClick = (categoryId: string, transactionId: string) => {
@@ -271,19 +272,26 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
                                 </div>
 
-                                {/* Transaction Search */}
-                                <TransactionSearch
-                                    query={search.query}
-                                    onQueryChange={search.setQuery}
-                                    activeFilters={search.activeFilters}
-                                    onToggleFilter={search.toggleFilter}
-                                    onClearFilters={search.clearFilters}
-                                    results={search.results}
-                                    resultCount={search.resultCount}
-                                    categoryCount={search.categoryCount}
-                                    hasActiveSearch={search.hasActiveSearch}
-                                    onTransactionClick={handleSearchResultClick}
-                                />
+                                {isSummaryShare && (
+                                    <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-zinc-900/60 px-4 py-3 text-[11px] text-gray-500 dark:text-gray-400 font-semibold">
+                                        Bu paylaşım özet modundadır. Mağaza ve işlem detayları gizlenmiştir.
+                                    </div>
+                                )}
+
+                                {!isSummaryShare && (
+                                    <TransactionSearch
+                                        query={search.query}
+                                        onQueryChange={search.setQuery}
+                                        activeFilters={search.activeFilters}
+                                        onToggleFilter={search.toggleFilter}
+                                        onClearFilters={search.clearFilters}
+                                        results={search.results}
+                                        resultCount={search.resultCount}
+                                        categoryCount={search.categoryCount}
+                                        hasActiveSearch={search.hasActiveSearch}
+                                        onTransactionClick={handleSearchResultClick}
+                                    />
+                                )}
 
                                 <div className="space-y-2">
                                     {/* 1. Quick Stats */}
