@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
-import { PieChartSection } from './PieChartSection';
+import { PieChartSection, PIE_COLORS } from './PieChartSection';
 import { MonthComparisonChart } from './MonthComparisonChart';
 import { CollapsibleSection } from './CollapsibleSection';
 import { AnimatedCounter } from './AnimatedCounter';
 import { QuickStatsCards } from './QuickStatsCards';
 import { DayOfWeekChart } from './DayOfWeekChart';
+import { GroupBreakdownCard } from './GroupBreakdownCard';
+import { SpendingTrendCard } from './SpendingTrendCard';
+import { CashFlowSummaryCard } from './CashFlowSummaryCard';
 import { GelecekTab } from './GelecekTab';
 import { DeneyselTab } from './DeneyselTab';
 import { SegmentedControl } from './SegmentedControl';
@@ -45,6 +48,39 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const prefersReducedMotion = typeof window !== 'undefined'
         && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
+    const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
+
+    const groupBreakdown = useMemo(() => {
+        const budgetCategories = reportData?.budgetOverview?.categories || [];
+        if (budgetCategories.length === 0) return [];
+
+        const grouped = new Map<string, number>();
+        budgetCategories.forEach((category) => {
+            const spent = Math.abs(category.activity || 0);
+            if (spent <= 0) return;
+            grouped.set(category.groupName, (grouped.get(category.groupName) || 0) + spent);
+        });
+
+        const total = Array.from(grouped.values()).reduce((sum, value) => sum + value, 0) || 1;
+        return Array.from(grouped.entries())
+            .map(([name, amount]) => ({
+                name,
+                amount,
+                percentage: (amount / total) * 100,
+            }))
+            .sort((a, b) => b.amount - a.amount);
+    }, [reportData?.budgetOverview]);
+
+    const breakdownModeSafe = groupBreakdown.length > 0 ? breakdownMode : 'category';
+    const groupAsCategories = useMemo(() => (
+        groupBreakdown.map((group, index) => ({
+            categoryId: `group-${index}`,
+            categoryName: group.name,
+            totalAmount: group.amount,
+            transactions: [],
+            color: PIE_COLORS[index % PIE_COLORS.length],
+        }))
+    ), [groupBreakdown]);
 
     // Handle clicking on a search result
     const handleSearchResultClick = (categoryId: string, transactionId: string) => {
@@ -70,7 +106,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     ];
 
     return (
-        <div className="min-h-screen pb-32 bg-[#F5F5F7] dark:bg-black transition-colors duration-700">
+        <div className="min-h-screen pb-32 bg-transparent transition-colors duration-700">
             {/* Custom Date Modal */}
             {showCustomDateInput && (
                 <div className="fixed inset-0 z-[100] flex items-end justify-center">
@@ -157,7 +193,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                         {isScrolled && (
                             <div className="flex-1 flex items-center justify-center px-4 animate-spring-in">
-                                <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white">
+                                <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
                                     <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                                 </div>
                             </div>
@@ -217,7 +253,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 {!isScrolled && activeTab === 'ana' && (
                     <div className="py-8 flex flex-col items-center animate-spring-in">
                         <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
-                        <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
+                        <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
                             <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                         </div>
                     </div>
@@ -293,14 +329,17 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     />
                                 )}
 
-                                <div className="space-y-2">
+                                <div className="space-y-3">
                                     {/* 1. Quick Stats */}
                                     <QuickStatsCards reportData={reportData} />
 
-                                    {/* 2. Weekly Distribution */}
-                                    <DayOfWeekChart reportData={reportData} />
+                                    {/* 2. Cash Flow Snapshot */}
+                                    <CashFlowSummaryCard reportData={reportData} />
 
-                                    {/* 3. Cumulative Comparison Chart */}
+                                    {/* 3. Spending Trend */}
+                                    <SpendingTrendCard reportData={reportData} />
+
+                                    {/* 4. Cumulative Comparison Chart */}
                                     {reportData.comparisonData && reportData.comparisonData.length > 0 && (
                                         <MonthComparisonChart
                                             data={reportData.comparisonData}
@@ -308,37 +347,75 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         />
                                     )}
 
-                                    {/* 4. Pie Chart */}
+                                    {/* 5. Weekly Distribution */}
+                                    <DayOfWeekChart reportData={reportData} />
+
+                                    {/* 6. Breakdown Toggle */}
+                                    {groupBreakdown.length > 0 && (
+                                        <div className="flex items-center justify-between gap-3 px-1">
+                                            <div className="flex items-center gap-2 text-gray-400">
+                                                <PieChart size={14} />
+                                                <span className="text-[10px] font-black uppercase tracking-widest">DAĞILIM MODU</span>
+                                            </div>
+                                            <SegmentedControl
+                                                options={[
+                                                    { id: 'category', label: 'Kategoriler' },
+                                                    { id: 'group', label: 'Gruplar' }
+                                                ]}
+                                                selectedId={breakdownModeSafe}
+                                                onChange={(id) => setBreakdownMode(id as 'category' | 'group')}
+                                                ariaLabel="Harcama dağılımı görüntüsü"
+                                            />
+                                        </div>
+                                    )}
+
+                                    {/* 7. Pie Chart */}
                                     <PieChartSection
-                                        categories={reportData.categories}
-                                        onCategoryClick={(categoryName, categoryId) => {
-                                            // Scroll to categories section and find the category card
-                                            const categoryElement = document.getElementById(`category-${categoryId}`);
-                                            if (categoryElement) {
-                                        categoryElement.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
-                                        // Trigger a visual highlight
-                                        categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
-                                        setTimeout(() => {
-                                            categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
-                                                    // Click to expand
-                                                    categoryElement.click();
-                                                }, 500);
+                                        categories={breakdownModeSafe === 'group' ? groupAsCategories : reportData.categories}
+                                        onCategoryClick={breakdownModeSafe === 'category'
+                                            ? (categoryName, categoryId) => {
+                                                // Scroll to categories section and find the category card
+                                                const categoryElement = document.getElementById(`category-${categoryId}`);
+                                                if (categoryElement) {
+                                                    categoryElement.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+                                                    // Trigger a visual highlight
+                                                    categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                    setTimeout(() => {
+                                                        categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                        // Click to expand
+                                                        categoryElement.click();
+                                                    }, 500);
+                                                }
                                             }
-                                        }}
+                                            : undefined}
                                     />
 
-                                    {/* 5. Categories */}
+                                    {/* 8. Categories / Groups */}
                                     <section className="space-y-4" id="categories-section">
                                         <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
                                             <LayoutGrid size={14} />
-                                            <span className="text-[10px] font-black uppercase tracking-widest">KATEGORİLER ({reportData.categories.length})</span>
+                                            <span className="text-[10px] font-black uppercase tracking-widest">
+                                                {breakdownModeSafe === 'group'
+                                                    ? `GRUPLAR (${groupBreakdown.length})`
+                                                    : `KATEGORİLER (${reportData.categories.length})`}
+                                            </span>
                                         </div>
                                         <div className="space-y-2">
-                                            {reportData.categories.map((c: any, i: number) => (
-                                                <div key={c.categoryId} id={`category-${c.categoryId}`} className="transition-all duration-300">
-                                                    <CategoryCard category={c} colorIndex={i} />
-                                                </div>
-                                            ))}
+                                            {breakdownModeSafe === 'group'
+                                                ? groupBreakdown.map((group, index) => (
+                                                    <GroupBreakdownCard
+                                                        key={group.name}
+                                                        name={group.name}
+                                                        amount={group.amount}
+                                                        percentage={group.percentage}
+                                                        accentColor={PIE_COLORS[index % PIE_COLORS.length]}
+                                                    />
+                                                ))
+                                                : reportData.categories.map((c: any, i: number) => (
+                                                    <div key={c.categoryId} id={`category-${c.categoryId}`} className="transition-all duration-300">
+                                                        <CategoryCard category={c} colorIndex={i} />
+                                                    </div>
+                                                ))}
                                         </div>
                                     </section>
                                 </div>

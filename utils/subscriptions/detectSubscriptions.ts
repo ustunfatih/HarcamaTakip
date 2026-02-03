@@ -102,20 +102,20 @@ export const getSubscriptionFrequencyLabel = (frequency: SubscriptionFrequency):
 export const getSubscriptionFrequencyColor = (frequency: SubscriptionFrequency) => {
   const colors = {
     weekly: {
-      bg: 'bg-red-50 dark:bg-red-900/20',
-      text: 'text-red-600 dark:text-red-400'
+      bg: 'bg-[color:var(--neo-coral)]/15 dark:bg-[color:var(--neo-coral)]/20',
+      text: 'text-[color:var(--neo-coral)]'
     },
     monthly: {
-      bg: 'bg-blue-50 dark:bg-blue-900/20',
-      text: 'text-blue-600 dark:text-blue-400'
+      bg: 'bg-[color:var(--neo-blue)]/15 dark:bg-[color:var(--neo-blue)]/20',
+      text: 'text-[color:var(--neo-blue)]'
     },
     quarterly: {
-      bg: 'bg-orange-50 dark:bg-orange-900/20',
-      text: 'text-orange-600 dark:text-orange-400'
+      bg: 'bg-[color:var(--neo-amber)]/15 dark:bg-[color:var(--neo-amber)]/20',
+      text: 'text-[color:var(--neo-amber)]'
     },
     annual: {
-      bg: 'bg-green-50 dark:bg-green-900/20',
-      text: 'text-green-600 dark:text-green-400'
+      bg: 'bg-[color:var(--neo-lime)]/15 dark:bg-[color:var(--neo-lime)]/20',
+      text: 'text-[color:var(--neo-lime)]'
     }
   };
 

@@ -14,6 +14,7 @@ import { AlertsCenter } from './alerts/AlertsCenter';
 import { MerchantIntelligence } from './merchant/MerchantIntelligence';
 import { RecommendationsDashboard } from './recommendations/RecommendationsDashboard';
 import { GoalsTracker } from './goals/GoalsTracker';
+import { WeeklyRecapCard } from './WeeklyRecapCard';
 import {
   Bell, TrendingUp, Activity,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
@@ -480,12 +481,15 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
     <div className="space-y-5 pb-20 animate-spring-in">
       {/* Header */}
       <div className="px-1 pt-4">
-        <h1 className="text-2xl font-black tracking-tight mb-1">Finansal Lab</h1>
+        <h1 className="text-2xl font-black tracking-tight mb-1 font-display">Finansal Lab</h1>
         <p className="text-gray-400 font-bold text-[10px] uppercase tracking-widest">{personName && personName !== 'Tümü' ? `${personName} ANALİZİ` : 'AKILLI ANALİZLER'}</p>
       </div>
 
       {/* AI Insight Hero */}
       <AIInsightHero reportData={reportData} personName={personName} />
+
+      {/* Weekly Recap */}
+      <WeeklyRecapCard reportData={reportData} />
 
       {/* Insight Highlights */}
       <InsightHighlights reportData={reportData} />

@@ -14,6 +14,7 @@ import {
 } from '../../utils/subscriptions/subscriptionStorage';
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
+import { SegmentedControl } from '../SegmentedControl';
 import { CreditCard, Calendar, TrendingUp, AlertCircle, CheckCircle, Repeat, XCircle, RotateCcw, Bell, BellOff } from 'lucide-react';
 
 interface SubscriptionsDashboardProps {
@@ -63,7 +64,7 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index
 
   return (
     <GlassEffect
-      className={`p-4 border ${!subscription.isActive ? 'border-gray-200 dark:border-gray-800 opacity-60' : 'border-black/5 dark:border-white/10'} animate-spring-in`}
+      className={`p-4 border ${!subscription.isActive ? 'border-gray-200 dark:border-gray-800 opacity-60' : 'border-black/5 dark:border-white/10'} animate-spring-in neo-glass`}
       style={{ animationDelay: `${index * 50}ms` }}
     >
       <div className="flex items-start justify-between mb-3">
@@ -216,6 +217,7 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index
 
 export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ reportData }) => {
   const [refreshKey, setRefreshKey] = useState(0);
+  const [view, setView] = useState<'list' | 'calendar'>('list');
 
   const subscriptions = useMemo(() => {
     return detectSubscriptions(reportData);
@@ -235,6 +237,46 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
         return sum + (sub.amount * multipliers[sub.frequency]);
       }, 0);
   }, [subscriptions]);
+
+  const calendarView = useMemo(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const monthLabel = now.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const startDay = new Date(year, month, 1).getDay();
+
+    const paymentsByDate = new Map<string, Subscription[]>();
+    activeSubscriptions.forEach((subscription) => {
+      if (!subscription.nextPaymentDate) return;
+      const dateKey = subscription.nextPaymentDate;
+      if (!paymentsByDate.has(dateKey)) paymentsByDate.set(dateKey, []);
+      paymentsByDate.get(dateKey)?.push(subscription);
+    });
+
+    const cells = [];
+    for (let i = 0; i < startDay; i += 1) {
+      cells.push({ day: null, dateKey: null, payments: [] as Subscription[] });
+    }
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      cells.push({
+        day,
+        dateKey,
+        payments: paymentsByDate.get(dateKey) || [],
+      });
+    }
+
+    const upcomingWithin30 = activeSubscriptions.filter((subscription) => subscription.daysUntilNext <= 30);
+    const upcomingTotal = upcomingWithin30.reduce((sum, sub) => sum + sub.amount, 0);
+
+    return {
+      monthLabel,
+      cells,
+      upcomingWithin30,
+      upcomingTotal,
+    };
+  }, [activeSubscriptions]);
 
   if (subscriptions.length === 0) {
     return (
@@ -256,9 +298,9 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
     <div className="space-y-4">
       {/* Summary Cards */}
       <div className="grid grid-cols-2 gap-3">
-        <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
+        <GlassEffect className="p-4 border border-black/5 dark:border-white/10 neo-glass">
           <div className="flex items-center gap-2 mb-2">
-            <CheckCircle className="w-5 h-5 text-green-600 dark:text-green-400" />
+            <CheckCircle className="w-5 h-5 text-[color:var(--neo-lime)]" />
             <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
               Aktif Abonelik
             </span>
@@ -271,9 +313,9 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
           </div>
         </GlassEffect>
 
-        <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
+        <GlassEffect className="p-4 border border-black/5 dark:border-white/10 neo-glass">
           <div className="flex items-center gap-2 mb-2">
-            <TrendingUp className="w-5 h-5 text-red-600 dark:text-red-400" />
+            <TrendingUp className="w-5 h-5 text-[color:var(--neo-coral)]" />
             <span className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
               Aylık Toplam
             </span>
@@ -289,14 +331,14 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
 
       {/* Upcoming Payments Alert */}
       {upcomingPayments > 0 && (
-        <GlassEffect className="p-4 border border-orange-200 dark:border-orange-800 bg-orange-50 dark:bg-orange-900/20">
+        <GlassEffect className="p-4 border border-[color:var(--neo-amber)]/40 bg-[color:var(--neo-amber)]/15 dark:border-[color:var(--neo-amber)]/40">
           <div className="flex items-center gap-3">
-            <AlertCircle className="w-6 h-6 text-orange-600 dark:text-orange-400" />
+            <AlertCircle className="w-6 h-6 text-[color:var(--neo-amber)]" />
             <div>
-              <div className="text-sm font-bold text-orange-900 dark:text-orange-100">
+              <div className="text-sm font-bold text-[#191919] dark:text-white">
                 {upcomingPayments} Yaklaşan Ödeme
               </div>
-              <div className="text-xs text-orange-700 dark:text-orange-300">
+              <div className="text-xs text-gray-500 dark:text-gray-400">
                 Bu hafta içinde ödenecek abonelikler var
               </div>
             </div>
@@ -304,17 +346,91 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
         </GlassEffect>
       )}
 
-      {/* Subscriptions List */}
-      <div className="space-y-3">
-        {subscriptions.map((subscription, index) => (
-          <SubscriptionCard
-            key={`${subscription.id}-${refreshKey}`}
-            subscription={subscription}
-            index={index}
-            onStateChange={handleStateChange}
-          />
-        ))}
+      {/* View Toggle */}
+      <div className="flex items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-2 text-gray-400">
+          <Calendar className="w-4 h-4" />
+          <span className="text-[10px] font-black uppercase tracking-widest">GÖRÜNÜM</span>
+        </div>
+        <SegmentedControl
+          options={[
+            { id: 'list', label: 'Liste' },
+            { id: 'calendar', label: 'Takvim' },
+          ]}
+          selectedId={view}
+          onChange={(id) => setView(id as 'list' | 'calendar')}
+          ariaLabel="Abonelik görünümü"
+        />
       </div>
+
+      {view === 'list' ? (
+        <div className="space-y-3">
+          {subscriptions.map((subscription, index) => (
+            <SubscriptionCard
+              key={`${subscription.id}-${refreshKey}`}
+              subscription={subscription}
+              index={index}
+              onStateChange={handleStateChange}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
+            <div className="flex items-center justify-between mb-3">
+              <div className="text-[12px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                {calendarView.monthLabel}
+              </div>
+              <div className="text-[10px] text-gray-400">
+                {calendarView.upcomingWithin30.length} ödeme · {formatCurrency(calendarView.upcomingTotal)}
+              </div>
+            </div>
+            <div className="grid grid-cols-7 gap-1 text-[9px] text-gray-400 uppercase tracking-widest mb-2">
+              {['P', 'S', 'Ç', 'P', 'C', 'C', 'P'].map((label) => (
+                <div key={label} className="text-center">{label}</div>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {calendarView.cells.map((cell, index) => {
+                const hasPayments = cell.payments.length > 0;
+                const total = cell.payments.reduce((sum, sub) => sum + sub.amount, 0);
+                return (
+                  <div
+                    key={`${cell.dateKey || 'empty'}-${index}`}
+                    className={`h-12 rounded-xl flex flex-col items-center justify-center text-[11px] font-bold ${cell.day ? 'text-gray-900 dark:text-white' : 'text-transparent'} ${hasPayments ? 'bg-[color:var(--neo-blue)]/15 border border-[color:var(--neo-blue)]/40' : 'bg-black/5 dark:bg-white/5'}`}
+                  >
+                    <span>{cell.day || ''}</span>
+                    {hasPayments && (
+                      <span className="text-[9px] text-[color:var(--neo-blue)]">{formatCurrency(total).split(',')[0]}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </GlassEffect>
+
+          <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
+            <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Yaklaşan Ödemeler</div>
+            {calendarView.upcomingWithin30.length === 0 ? (
+              <div className="text-xs text-gray-400">Önümüzdeki 30 gün içinde ödeme yok.</div>
+            ) : (
+              <div className="space-y-2">
+                {calendarView.upcomingWithin30.slice(0, 6).map((subscription) => (
+                  <div key={subscription.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5">
+                    <div className="min-w-0">
+                      <div className="text-[12px] font-black text-[#191919] dark:text-white truncate">{subscription.merchant}</div>
+                      <div className="text-[10px] text-gray-400">{subscription.nextPaymentDate}</div>
+                    </div>
+                    <div className="text-[12px] font-black text-[#191919] dark:text-white">
+                      {formatCurrency(subscription.amount)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </GlassEffect>
+        </div>
+      )}
     </div>
   );
 };

@@ -7,12 +7,12 @@ import { Text, Currency } from './ui/Typography';
 import { AccessibleIcon } from './ui/AccessibleIcon';
 
 const ACCENT_COLORS = [
-  { surface: 'var(--accent-surface-blue, rgba(0, 122, 255, 0.12))', ink: 'var(--accent-ink-blue, #007AFF)' }, // Blue
-  { surface: 'var(--accent-surface-green, rgba(52, 199, 89, 0.12))', ink: 'var(--accent-ink-green, #34C759)' }, // Green
-  { surface: 'var(--accent-surface-red, rgba(255, 59, 48, 0.12))', ink: 'var(--accent-ink-red, #FF3B30)' }, // Red
-  { surface: 'var(--accent-surface-orange, rgba(255, 149, 0, 0.12))', ink: 'var(--accent-ink-orange, #FF9500)' }, // Orange
-  { surface: 'var(--accent-surface-purple, rgba(175, 82, 222, 0.12))', ink: 'var(--accent-ink-purple, #AF52DE)' }, // Purple
-  { surface: 'var(--accent-surface-pink, rgba(255, 45, 85, 0.12))', ink: 'var(--accent-ink-pink, #FF2D55)' }  // Pink
+  { surface: 'rgba(47, 107, 255, 0.16)', ink: 'var(--neo-blue, #2F6BFF)' },
+  { surface: 'rgba(32, 217, 255, 0.18)', ink: 'var(--neo-cyan, #20D9FF)' },
+  { surface: 'rgba(124, 255, 107, 0.18)', ink: 'var(--neo-lime, #7CFF6B)' },
+  { surface: 'rgba(255, 181, 71, 0.2)', ink: 'var(--neo-amber, #FFB547)' },
+  { surface: 'rgba(255, 107, 107, 0.18)', ink: 'var(--neo-coral, #FF6B6B)' },
+  { surface: 'rgba(255, 90, 182, 0.18)', ink: 'var(--neo-magenta, #FF5AB6)' }
 ];
 
 const getIcon = (n: string) => {
@@ -76,7 +76,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
       as="article"
       variant="regular"
       interactive
-      className="overflow-hidden cursor-pointer"
+      className="overflow-hidden cursor-pointer neo-glass"
       onClick={handleToggle}
       onKeyDown={handleKeyDown}
       role="button"
@@ -100,7 +100,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
           <Text
             as="span"
             variant="headline"
-            className="block uppercase truncate"
+            className="block uppercase truncate font-display"
           >
             {category.categoryName}
           </Text>
