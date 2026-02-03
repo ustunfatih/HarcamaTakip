@@ -42,12 +42,14 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
     // Transaction search functionality
     const search = useTransactionSearch({ reportData });
+    const prefersReducedMotion = typeof window !== 'undefined'
+        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     // Handle clicking on a search result
     const handleSearchResultClick = (categoryId: string, transactionId: string) => {
         const categoryElement = document.getElementById(`category-${categoryId}`);
         if (categoryElement) {
-            categoryElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            categoryElement.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
             categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
             setTimeout(() => {
                 categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
@@ -140,12 +142,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Header Layer (Floating above content - Liquid Glass) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring px-4 pt-safe
+                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring pt-safe
                 ${isScrolled
                         ? 'pb-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
                         : ''}`}
             >
-                <div className="max-w-xl mx-auto">
+                <div className="content-wrap">
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-12">
                         {!isSharedView ? (
@@ -209,9 +211,9 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="max-w-xl mx-auto px-4 pt-20 space-y-10">
+            <main className="content-wrap pt-20 section-stack">
                 {/* Hero Section (Only visible when at top) */}
-                {!isScrolled && (
+                {!isScrolled && activeTab === 'ana' && (
                     <div className="py-8 flex flex-col items-center animate-spring-in">
                         <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
                         <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
@@ -256,7 +258,13 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 {!isSharedView && (
                     <>
                         {/* Ana Tab - Keep mounted, toggle visibility */}
-                        <div className={`space-y-3 transition-opacity duration-200 ${activeTab === 'ana' ? 'block' : 'hidden'}`}>
+                        <div
+                            id="panel-ana"
+                            role="tabpanel"
+                            aria-labelledby="tab-ana"
+                            aria-hidden={activeTab !== 'ana'}
+                            className={`space-y-3 transition-opacity duration-200 ${activeTab === 'ana' ? 'block' : 'hidden'}`}
+                        >
                             {/* Date Range Info */}
                             <section className="pt-2 space-y-2 animate-fade-in">
                                 <div className="text-center">
@@ -299,11 +307,11 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                             // Scroll to categories section and find the category card
                                             const categoryElement = document.getElementById(`category-${categoryId}`);
                                             if (categoryElement) {
-                                                categoryElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                                // Trigger a visual highlight
-                                                categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
-                                                setTimeout(() => {
-                                                    categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                        categoryElement.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+                                        // Trigger a visual highlight
+                                        categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                        setTimeout(() => {
+                                            categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
                                                     // Click to expand
                                                     categoryElement.click();
                                                 }, 500);
@@ -330,12 +338,24 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         </div>
 
                         {/* Gelecek Tab - Keep mounted, toggle visibility */}
-                        <div className={`transition-opacity duration-200 ${activeTab === 'gelecek' ? 'block' : 'hidden'}`}>
+                        <div
+                            id="panel-gelecek"
+                            role="tabpanel"
+                            aria-labelledby="tab-gelecek"
+                            aria-hidden={activeTab !== 'gelecek'}
+                            className={`transition-opacity duration-200 ${activeTab === 'gelecek' ? 'block' : 'hidden'}`}
+                        >
                             <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
                         </div>
 
                         {/* Deneysel Tab - Keep mounted, toggle visibility */}
-                        <div className={`transition-opacity duration-200 ${activeTab === 'deneysel' ? 'block' : 'hidden'}`}>
+                        <div
+                            id="panel-deneysel"
+                            role="tabpanel"
+                            aria-labelledby="tab-deneysel"
+                            aria-hidden={activeTab !== 'deneysel'}
+                            className={`transition-opacity duration-200 ${activeTab === 'deneysel' ? 'block' : 'hidden'}`}
+                        >
                             <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} onRulesChanged={onRulesChanged} />
                         </div>
                     </>
@@ -345,7 +365,11 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             {/* Footer Tab Bar - Liquid Glass with Morphing Indicator */}
             {!isSharedView && (
                 <div className="fixed bottom-6 left-0 right-0 z-50 px-6">
-                    <nav className="relative max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10">
+                    <nav
+                        className="relative max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10"
+                        role="tablist"
+                        aria-label="Ana sekmeler"
+                    >
                         {/* Morphing Background Indicator */}
                         <div
                             className={`absolute top-1.5 bottom-1.5 w-[calc(33.333%-4px)] rounded-[26px] transition-all duration-300 ease-smooth ${
@@ -363,7 +387,15 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         ].map(t => (
                             <button
                                 key={t.id}
-                                onClick={() => { setActiveTab(t.id as any); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                                onClick={() => {
+                                    setActiveTab(t.id as any);
+                                    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+                                }}
+                                id={`tab-${t.id}`}
+                                type="button"
+                                role="tab"
+                                aria-selected={activeTab === t.id}
+                                aria-controls={`panel-${t.id}`}
                                 className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 ${
                                     activeTab === t.id
                                         ? 'text-white scale-105'

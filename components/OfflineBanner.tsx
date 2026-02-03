@@ -75,9 +75,9 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   if (isOnline || isDismissed) return null;
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-[200] animate-slide-down">
-      <div className="bg-amber-500 dark:bg-amber-600 text-white px-4 py-3 shadow-lg">
-        <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
+    <div className="fixed top-0 left-0 right-0 z-[200] animate-slide-down" role="status" aria-live="polite">
+      <div className="bg-amber-500 dark:bg-amber-600 text-white py-3 shadow-lg">
+        <div className="content-wrap flex items-center justify-between gap-3">
           {/* Status Icon and Message */}
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center shrink-0">
