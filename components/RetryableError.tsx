@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AlertCircle, RefreshCw, WifiOff, Clock, Key, ServerCrash } from 'lucide-react';
 
 interface RetryableErrorProps {
@@ -19,6 +19,7 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
   onAuthReset,
 }) => {
   const [countdown, setCountdown] = useState<number | null>(null);
+  const hasAutoRetriedRef = useRef(false);
   const errorMessage = typeof error === 'string' ? error : error.message;
   const errorName = typeof error === 'string' ? 'Error' : error.name;
 
@@ -30,6 +31,10 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
 
   // Extract retry after time for rate limit errors
   useEffect(() => {
+    hasAutoRetriedRef.current = false;
+  }, [errorMessage, errorName]);
+
+  useEffect(() => {
     if (isRateLimitError && typeof error !== 'string' && 'retryAfter' in error) {
       const retryAfter = (error as any).retryAfter || 60;
       setCountdown(retryAfter);
@@ -38,7 +43,7 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
         setCountdown((prev) => {
           if (prev === null || prev <= 1) {
             clearInterval(interval);
-            return null;
+            return 0;
           }
           return prev - 1;
         });
@@ -47,6 +52,15 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
       return () => clearInterval(interval);
     }
   }, [error, isRateLimitError]);
+
+  useEffect(() => {
+    if (!isRateLimitError) return;
+    if (countdown === 0 && !isRetrying && !hasAutoRetriedRef.current) {
+      hasAutoRetriedRef.current = true;
+      onRetry();
+      setCountdown(null);
+    }
+  }, [countdown, isRateLimitError, isRetrying, onRetry]);
 
   // Get error icon based on type
   const getErrorIcon = () => {
@@ -89,7 +103,7 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
   const canRetry = !isAuthError && countdown === null;
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 text-center">
+    <div className="flex flex-col items-center justify-center p-8 text-center" role="alert" aria-live="assertive" aria-busy={isRetrying}>
       {/* Icon with background */}
       <div className="w-20 h-20 rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center mb-4">
         {getErrorIcon()}
