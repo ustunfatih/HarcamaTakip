@@ -43,6 +43,11 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     // Transaction search functionality
     const search = useTransactionSearch({ reportData });
 
+    // Debug: Log isScrolled changes
+    React.useEffect(() => {
+        console.log('[HEADER DEBUG] isScrolled changed to:', isScrolled);
+    }, [isScrolled]);
+
     // Handle clicking on a search result
     const handleSearchResultClick = (categoryId: string, transactionId: string) => {
         const categoryElement = document.getElementById(`category-${categoryId}`);
