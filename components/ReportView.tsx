@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
@@ -50,6 +50,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const prefersReducedMotion = useReducedMotion();
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
     const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
+    const { scrollYProgress, scrollY } = useScroll();
+    const heroY = useTransform(scrollY, [0, 180], [0, -18]);
+    const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
+    const progressScale = prefersReducedMotion ? 0 : scrollYProgress;
 
     const groupBreakdown = useMemo(() => {
         const budgetCategories = reportData?.budgetOverview?.categories || [];
@@ -224,6 +228,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         ? 'pb-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
                         : ''}`}
             >
+                <motion.div
+                    className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[color:var(--neo-blue)] via-[color:var(--neo-cyan)] to-[color:var(--neo-magenta)] origin-left"
+                    style={{ scaleX: progressScale }}
+                />
                 <div className="content-wrap">
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-12">
@@ -296,6 +304,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
+                        style={prefersReducedMotion ? undefined : { y: heroY, opacity: heroOpacity }}
                     >
                         <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
                         <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
@@ -533,15 +542,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         role="tablist"
                         aria-label="Ana sekmeler"
                     >
-                        {/* Morphing Background Indicator */}
-                        <div
-                            className={`absolute top-1.5 bottom-1.5 w-[calc(33.333%-4px)] rounded-[26px] transition-all duration-300 ease-smooth ${
-                                activeTab === 'ana' ? 'left-1.5 bg-gradient-to-br from-blue-500 to-blue-600 shadow-glow-ocean' :
-                                activeTab === 'gelecek' ? 'left-[calc(33.333%+0.5px)] bg-gradient-to-br from-orange-500 to-orange-600 shadow-glow-coral' :
-                                'left-[calc(66.666%+2px)] bg-gradient-to-br from-teal-500 to-teal-600 shadow-glow-sky'
-                            }`}
-                            style={{ boxShadow: '0 4px 16px rgba(0,0,0,0.15)' }}
-                        />
 
                         {[
                             { id: 'ana', i: PieChart, l: 'Özet', color: 'text-blue-600 dark:text-blue-400' },
@@ -565,12 +565,25 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
                                 }`}
                             >
+                                {activeTab === t.id && (
+                                    <motion.span
+                                        layoutId="tab-indicator"
+                                        className={`absolute inset-1 rounded-[26px] z-0 ${
+                                            t.id === 'ana'
+                                                ? 'bg-gradient-to-br from-blue-500 to-blue-600 shadow-glow-ocean'
+                                                : t.id === 'gelecek'
+                                                ? 'bg-gradient-to-br from-orange-500 to-orange-600 shadow-glow-coral'
+                                                : 'bg-gradient-to-br from-teal-500 to-teal-600 shadow-glow-sky'
+                                        }`}
+                                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 26 }}
+                                    />
+                                )}
                                 <t.i
                                     size={20}
-                                    className={`transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
+                                    className={`relative z-10 transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
                                     strokeWidth={activeTab === t.id ? 2.5 : 2}
                                 />
-                                <span className={`text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
+                                <span className={`relative z-10 text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
                                     {t.l}
                                 </span>
                             </button>
