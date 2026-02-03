@@ -5,6 +5,22 @@
 /* Import iOS 26 Glass Effect System */
 @import './styles/glass.css';
 
+@font-face {
+  font-family: 'Clash Display';
+  src: url('/fonts/ClashDisplay-Variable.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Variable.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+  font-style: normal;
+}
+
 /* ============================================
    Performance Layer - GPU Acceleration Hints
    ============================================ */
@@ -102,6 +118,19 @@
   --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
   --card-shadow-elevated: 0 10px 30px rgba(0, 0, 0, 0.08);
   --card-radius: 24px;
+
+  --neo-ink: #0B0D12;
+  --neo-surface: #F4F7FF;
+  --neo-blue: #2F6BFF;
+  --neo-cyan: #20D9FF;
+  --neo-lime: #7CFF6B;
+  --neo-coral: #FF6B6B;
+  --neo-amber: #FFB547;
+  --neo-magenta: #FF5AB6;
+  --neo-glass: rgba(255, 255, 255, 0.65);
+  --neo-glow: radial-gradient(circle at 20% 20%, rgba(47, 107, 255, 0.18), transparent 45%),
+    radial-gradient(circle at 80% 0%, rgba(32, 217, 255, 0.18), transparent 40%),
+    radial-gradient(circle at 90% 80%, rgba(255, 107, 107, 0.15), transparent 45%);
 }
 
 @media (min-width: 640px) {
@@ -143,8 +172,8 @@
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background-color: var(--hig-systemBackground);
-  color: var(--hig-label);
+  background-color: var(--neo-surface);
+  color: var(--neo-ink);
   -webkit-tap-highlight-color: transparent;
   min-height: 100vh;
   overscroll-behavior-y: none;
@@ -154,7 +183,22 @@ body {
 }
 
 html {
-  background-color: var(--hig-systemBackground);
+  background-color: var(--neo-surface);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--neo-glow);
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.font-display {
+  font-family: 'Clash Display', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  letter-spacing: -0.02em;
 }
 
 .content-wrap {
