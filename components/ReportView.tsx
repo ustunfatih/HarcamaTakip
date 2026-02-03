@@ -53,6 +53,9 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const { scrollYProgress, scrollY } = useScroll();
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
+    const backgroundY = useTransform(scrollY, [0, 600], [0, -40]);
+    const backgroundOpacity = useTransform(scrollY, [0, 600], [1, 0.7]);
+    const headerGlowOpacity = useTransform(scrollY, [0, 240], [0, 0.35]);
     const progressScale = prefersReducedMotion ? 0 : scrollYProgress;
 
     const groupBreakdown = useMemo(() => {
@@ -133,7 +136,15 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     };
 
     return (
-        <div className="min-h-screen pb-32 bg-transparent transition-colors duration-700">
+        <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700">
+            {!prefersReducedMotion && (
+                <motion.div
+                    className="pointer-events-none fixed inset-0 z-0"
+                    style={{ y: backgroundY, opacity: backgroundOpacity }}
+                >
+                    <div className="absolute inset-0" style={{ background: 'var(--neo-glow)' }} />
+                </motion.div>
+            )}
             {/* Custom Date Modal */}
             <AnimatePresence>
                 {showCustomDateInput && (
@@ -223,11 +234,24 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Header Layer (Floating above content - Liquid Glass) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring pt-safe
+                className={`fixed top-0 left-0 right-0 z-50 relative transition-all duration-500 ease-spring pt-safe
                 ${isScrolled
                         ? 'pb-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
                         : ''}`}
             >
+                {!prefersReducedMotion && (
+                    <motion.div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{ opacity: headerGlowOpacity }}
+                    >
+                        <div
+                            className="absolute inset-0"
+                            style={{
+                                background: 'radial-gradient(circle at 50% -40%, rgba(47, 107, 255, 0.55), transparent 65%)'
+                            }}
+                        />
+                    </motion.div>
+                )}
                 <motion.div
                     className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[color:var(--neo-blue)] via-[color:var(--neo-cyan)] to-[color:var(--neo-magenta)] origin-left"
                     style={{ scaleX: progressScale }}
