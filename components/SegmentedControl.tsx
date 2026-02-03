@@ -32,6 +32,33 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, sel
         }
     }, [selectedId, options]);
 
+    const focusById = (id: string) => {
+        const container = containerRef.current;
+        if (!container) return;
+        const target = container.querySelector(`[data-id="${id}"]`) as HTMLElement | null;
+        target?.focus();
+    };
+
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+        if (options.length === 0) return;
+        const currentIndex = options.findIndex((opt) => opt.id === selectedId);
+        if (currentIndex === -1) return;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+            event.preventDefault();
+            const nextIndex = (currentIndex + 1) % options.length;
+            const nextId = options[nextIndex].id;
+            onChange(nextId);
+            focusById(nextId);
+        }
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const prevIndex = (currentIndex - 1 + options.length) % options.length;
+            const prevId = options[prevIndex].id;
+            onChange(prevId);
+            focusById(prevId);
+        }
+    };
+
     return (
         <div
             ref={containerRef}
@@ -53,6 +80,7 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, sel
                     role="tab"
                     aria-selected={selectedId === opt.id}
                     tabIndex={selectedId === opt.id ? 0 : -1}
+                    onKeyDown={handleKeyDown}
                     className={`relative z-10 flex-1 flex items-center justify-center px-4 py-2.5 text-[11px] font-black uppercase transition-colors duration-200 whitespace-nowrap
             ${selectedId === opt.id ? 'text-blue-600' : 'text-gray-400'}
           `}
