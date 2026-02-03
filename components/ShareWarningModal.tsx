@@ -5,11 +5,15 @@ import { GlassButton } from './ui/GlassButton';
 import { Heading, Text } from './ui/Typography';
 import { AccessibleIcon } from './ui/AccessibleIcon';
 import { useReducedMotion } from '../hooks/useAccessibility';
+import { ReportData } from '../types';
+import { formatCurrency, formatDateRange } from '../utils';
 
 interface ShareWarningModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: (mode: 'full' | 'summary') => void;
+  reportData?: ReportData | null;
+  defaultMode?: 'full' | 'summary';
 }
 
 /**
@@ -20,14 +24,18 @@ export const ShareWarningModal: React.FC<ShareWarningModalProps> = ({
   isOpen,
   onClose,
   onConfirm,
+  reportData,
+  defaultMode = 'full',
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const previousActiveElement = useRef<HTMLElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
+  const [shareMode, setShareMode] = React.useState<'full' | 'summary'>(defaultMode);
 
   // Focus trap and keyboard handling
   useEffect(() => {
     if (isOpen) {
+      setShareMode(defaultMode);
       // Store currently focused element
       previousActiveElement.current = document.activeElement as HTMLElement;
 
@@ -72,9 +80,9 @@ export const ShareWarningModal: React.FC<ShareWarningModalProps> = ({
   );
 
   const handleConfirm = useCallback(() => {
-    onConfirm();
+    onConfirm(shareMode);
     onClose();
-  }, [onConfirm, onClose]);
+  }, [onConfirm, onClose, shareMode]);
 
   if (!isOpen) return null;
 
@@ -183,6 +191,46 @@ export const ShareWarningModal: React.FC<ShareWarningModalProps> = ({
           >
             Bu link'e erişen herkes bu verileri görebilir.
           </Text>
+        </div>
+
+        {reportData && (
+          <div className="mb-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-zinc-900/60 p-4 space-y-2">
+            <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">Paylaşım Özeti</div>
+            <div className="text-lg font-black text-[#191919] dark:text-white">
+              {formatCurrency(reportData.totalSpent)}
+            </div>
+            <div className="text-xs text-gray-500 dark:text-gray-400">
+              {formatDateRange(reportData.startDate, reportData.endDate)} • {reportData.categories.length} kategori
+            </div>
+            <div className="text-[11px] text-gray-400">
+              {shareMode === 'summary'
+                ? 'Özet modunda mağaza ve işlem detayları gizlenir.'
+                : 'Tam paylaşımda mağaza detayları görünür.'}
+            </div>
+          </div>
+        )}
+
+        <div className="mb-6 rounded-2xl border border-black/5 dark:border-white/10 bg-gray-50 dark:bg-zinc-800/60 p-4 flex items-center justify-between gap-3">
+          <div>
+            <Text variant="caption1" className="font-semibold">
+              Özet paylaşım
+            </Text>
+            <Text variant="caption2" color="secondary">
+              Mağaza/işlem detaylarını gizler, link daha kısa olur.
+            </Text>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShareMode(shareMode === 'summary' ? 'full' : 'summary')}
+            aria-pressed={shareMode === 'summary'}
+            className={`px-3 py-2 rounded-full text-xs font-bold transition-colors ${
+              shareMode === 'summary'
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-200 dark:bg-zinc-700 text-gray-600 dark:text-gray-200'
+            }`}
+          >
+            {shareMode === 'summary' ? 'Açık' : 'Kapalı'}
+          </button>
         </div>
 
         {/* Buttons */}

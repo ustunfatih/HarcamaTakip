@@ -102,11 +102,11 @@ const App: React.FC = () => {
     }
   }, [theme]);
 
-  const performShare = async () => {
+  const performShare = async (mode: 'full' | 'summary') => {
     if (!reportData) return;
     try {
       await navigator.clipboard.writeText(
-        `${window.location.origin}${window.location.pathname}?data=${compressData(reportData)}`
+        `${window.location.origin}${window.location.pathname}?data=${compressData(reportData, { summaryOnly: mode === 'summary' })}`
       );
       setCopySuccess(true);
       setTimeout(() => setCopySuccess(false), 2000);
@@ -138,6 +138,7 @@ const App: React.FC = () => {
         isOpen={showShareWarning}
         onClose={() => setShowShareWarning(false)}
         onConfirm={performShare}
+        reportData={reportData}
       />
 
       {/* iOS Install Prompt */}

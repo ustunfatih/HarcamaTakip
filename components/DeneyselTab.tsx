@@ -268,6 +268,86 @@ const BehavioralBadges: React.FC<{ reportData: ReportData }> = ({ reportData }) 
 };
 
 /* =========================
+   INSIGHT HIGHLIGHTS
+========================= */
+const InsightHighlights: React.FC<{ reportData: ReportData }> = ({ reportData }) => {
+  const highlights = useMemo(() => {
+    const trends = reportData.categoryTrends || {};
+    if (!reportData.categories?.length) return [];
+
+    const enriched = reportData.categories.map((category) => {
+      const trend = trends[category.categoryName];
+      const previous = trend?.previousAmount || 0;
+      const current = category.totalAmount;
+      const delta = current - previous;
+      const change = trend?.changePercentage ?? (previous > 0 ? (delta / previous) * 100 : 0);
+      return {
+        category: category.categoryName,
+        current,
+        previous,
+        delta,
+        change,
+      };
+    });
+
+    const increased = enriched
+      .filter((item) => item.change > 5)
+      .sort((a, b) => b.change - a.change)[0];
+    const decreased = enriched
+      .filter((item) => item.change < -5)
+      .sort((a, b) => a.change - b.change)[0];
+
+    return [
+      increased
+        ? {
+          title: 'En Büyük Artış',
+          category: increased.category,
+          change: increased.change,
+          delta: increased.delta,
+          tone: 'from-rose-500/10 to-rose-600/5 border-rose-200 dark:border-rose-900/30',
+        }
+        : null,
+      decreased
+        ? {
+          title: 'En Büyük Azalış',
+          category: decreased.category,
+          change: decreased.change,
+          delta: decreased.delta,
+          tone: 'from-emerald-500/10 to-emerald-600/5 border-emerald-200 dark:border-emerald-900/30',
+        }
+        : null,
+    ].filter(Boolean) as Array<{
+      title: string;
+      category: string;
+      change: number;
+      delta: number;
+      tone: string;
+    }>;
+  }, [reportData]);
+
+  if (highlights.length === 0) return null;
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {highlights.map((item) => (
+        <div key={item.title} className={`fintech-card p-5 bg-gradient-to-br ${item.tone} border`}>
+          <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">{item.title}</div>
+          <div className="text-lg font-black text-[#191919] dark:text-white">{item.category}</div>
+          <div className="text-[12px] text-gray-500 dark:text-gray-400 mt-1">
+            {item.change > 0 ? '+' : ''}{item.change.toFixed(0)}% • {formatCurrency(item.delta)} değişim
+          </div>
+          <div className="text-[11px] text-gray-400 mt-2">
+            {item.change > 0
+              ? 'Bu kategorideki artış, bütçe dengesini etkileyebilir.'
+              : 'Bu düşüş, tasarruf ivmesini artırmış olabilir.'}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/* =========================
    MONTHLY SPENDING HEATMAP
 ========================= */
 const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) => {
@@ -407,8 +487,16 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
       {/* AI Insight Hero */}
       <AIInsightHero reportData={reportData} personName={personName} />
 
+      {/* Insight Highlights */}
+      <InsightHighlights reportData={reportData} />
+
       {/* Smart Insights Dashboard */}
       <InsightsDashboard reportData={reportData} />
+
+      {/* Recommendations */}
+      <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations">
+        <RecommendationsDashboard reportData={reportData} />
+      </CollapsibleSection>
 
       {/* Behavioral Badges */}
       <BehavioralBadges reportData={reportData} />
@@ -451,10 +539,6 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
 
       <CollapsibleSection title="Harcama Hızı" icon={<TrendingUp size={14} />} defaultExpanded={false} storageKey="velo">
         <SpendingVelocityMeter reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage || 50000} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations">
-        <RecommendationsDashboard reportData={reportData} />
       </CollapsibleSection>
 
       <CollapsibleSection title="Tasarruf Hedefleri" subtitle="Aktif hedefleriniz" icon={<Trophy size={14} />} defaultExpanded={false} storageKey="goals">

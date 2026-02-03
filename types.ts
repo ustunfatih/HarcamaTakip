@@ -109,6 +109,7 @@ export interface ReportData {
   endDate: string;
   categories: CategorySpending[];
   searchIndex?: SearchIndexEntry[];
+  sharedMode?: 'full' | 'summary';
   comparisonData?: ComparisonDataPoint[];
   comparisonConfig?: ComparisonConfig; // Replaces simple comparisonType
   comparisonType?: 'daily' | 'monthly'; // Kept for backward compatibility but deprecated
