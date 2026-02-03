@@ -79,6 +79,15 @@ export interface CategorySpending {
   color: string; // Hex color for UI
 }
 
+export interface SearchIndexEntry {
+  transaction: YNABTransaction;
+  categoryName: string;
+  categoryId: string;
+  payeeLower: string;
+  memoLower: string;
+  categoryLower: string;
+}
+
 export interface ComparisonDataPoint {
   index: number; // Day (1-31) or Month (0-11)
   label: string; // "1. Gün" or "Ocak"
@@ -99,6 +108,7 @@ export interface ReportData {
   startDate: string;
   endDate: string;
   categories: CategorySpending[];
+  searchIndex?: SearchIndexEntry[];
   comparisonData?: ComparisonDataPoint[];
   comparisonConfig?: ComparisonConfig; // Replaces simple comparisonType
   comparisonType?: 'daily' | 'monthly'; // Kept for backward compatibility but deprecated
