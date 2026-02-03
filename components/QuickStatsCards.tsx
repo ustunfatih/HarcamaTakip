@@ -10,7 +10,7 @@ interface QuickStatsCardsProps {
   reportData: ReportData;
 }
 
-type AccentColor = 'blue' | 'purple' | 'orange' | 'green';
+type AccentColor = 'blue' | 'cyan' | 'amber' | 'lime';
 
 interface StatConfig {
   id: string;
@@ -25,20 +25,20 @@ interface StatConfig {
 
 const accentStyles: Record<AccentColor, { surface: string; ink: string }> = {
   blue: {
-    surface: 'var(--accent-surface-blue, rgba(0, 122, 255, 0.12))',
-    ink: 'var(--accent-ink-blue, #007AFF)',
+    surface: 'rgba(47, 107, 255, 0.16)',
+    ink: 'var(--neo-blue, #2F6BFF)',
   },
-  purple: {
-    surface: 'var(--accent-surface-purple, rgba(175, 82, 222, 0.12))',
-    ink: 'var(--accent-ink-purple, #AF52DE)',
+  cyan: {
+    surface: 'rgba(32, 217, 255, 0.18)',
+    ink: 'var(--neo-cyan, #20D9FF)',
   },
-  orange: {
-    surface: 'var(--accent-surface-orange, rgba(255, 149, 0, 0.12))',
-    ink: 'var(--accent-ink-orange, #FF9500)',
+  amber: {
+    surface: 'rgba(255, 181, 71, 0.2)',
+    ink: 'var(--neo-amber, #FFB547)',
   },
-  green: {
-    surface: 'var(--accent-surface-green, rgba(52, 199, 89, 0.12))',
-    ink: 'var(--accent-ink-green, #34C759)',
+  lime: {
+    surface: 'rgba(124, 255, 107, 0.18)',
+    ink: 'var(--neo-lime, #7CFF6B)',
   },
 };
 
@@ -80,7 +80,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
       value: transactionCount,
       format: 'integer',
       icon: Activity,
-      accent: 'purple',
+      accent: 'cyan',
       ariaLabel: `Toplam işlem sayısı: ${transactionCount}`,
     },
     {
@@ -89,7 +89,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
       value: avgPerTransaction,
       format: 'currency',
       icon: Wallet,
-      accent: 'orange',
+      accent: 'amber',
       ariaLabel: `İşlem başına ortalama: ${avgPerTransaction.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' })}`,
     },
     {
@@ -98,7 +98,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
       value: topCategoryPercentage,
       format: 'percentage',
       icon: Target,
-      accent: 'green',
+      accent: 'lime',
       prefix: '%',
       ariaLabel: `En yüksek kategori ${topCategory?.categoryName || 'yok'}: yüzde ${topCategoryPercentage.toFixed(1)}`,
     },
@@ -116,7 +116,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
           as="article"
           variant="regular"
           interactive
-          className="p-3 group"
+          className="p-3 group neo-glass"
           aria-label={stat.ariaLabel}
         >
           {/* Icon */}
@@ -145,7 +145,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
               format={stat.format}
               prefix={stat.prefix || ''}
               delay={index * 100}
-              className="text-[18px] font-black tracking-tighter text-gray-900 dark:text-white leading-none"
+              className="text-[18px] font-black tracking-tighter text-gray-900 dark:text-white leading-none font-display"
             />
           </div>
         </GlassEffect>
