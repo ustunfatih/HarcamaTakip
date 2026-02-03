@@ -97,7 +97,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                 </div>
 
                 {error && (
-                    <div className="flex items-center gap-3 text-red-500 text-xs font-black bg-red-50 dark:bg-red-500/10 p-5 rounded-2xl border border-red-100 dark:border-red-500/20">
+                    <div role="alert" className="flex items-center gap-3 text-red-500 text-xs font-black bg-red-50 dark:bg-red-500/10 p-5 rounded-2xl border border-red-100 dark:border-red-500/20">
                         <AlertCircle size={18} /> <span>{error.toUpperCase()}</span>
                     </div>
                 )}
