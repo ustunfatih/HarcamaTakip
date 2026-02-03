@@ -11,6 +11,7 @@ import { useIOSInstallPrompt } from './hooks/useIOSInstallPrompt';
 import { IOSInstallPrompt } from './components/IOSInstallPrompt';
 import { Loader } from './components/ui';
 import { useReportData } from './hooks/useReportData';
+import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -51,6 +52,7 @@ const App: React.FC = () => {
     retry,
     resetView,
   } = useReportData();
+  const { lastCachedAt, refresh: refreshCacheStatus } = useApiCacheStatus();
 
   const [copySuccess, setCopySuccess] = useState(false);
   const [showShareWarning, setShowShareWarning] = useState(false);
@@ -123,7 +125,13 @@ const App: React.FC = () => {
       </div>
     ) : <div className="min-h-screen font-sans">
       {/* Offline Status Banner */}
-      <OfflineBanner onRetry={() => generateReport()} />
+      <OfflineBanner
+        lastCachedAt={lastCachedAt}
+        onRetry={async () => {
+          await generateReport();
+          refreshCacheStatus();
+        }}
+      />
 
       {/* Share Warning Modal */}
       <ShareWarningModal

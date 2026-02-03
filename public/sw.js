@@ -81,20 +81,23 @@ self.addEventListener('fetch', (event) => {
   if (isApiRequest(url)) {
     event.respondWith(
       fetch(request)
-        .then((response) => {
+        .then(async (response) => {
           // Clone response before caching
           const responseClone = response.clone();
 
           // Only cache successful responses
           if (response.ok) {
-            caches.open(API_CACHE_NAME)
-              .then((cache) => {
-                // Add timestamp to cached response
-                const headers = new Headers(responseClone.headers);
-                headers.append('sw-cached-at', new Date().toISOString());
+            const headers = new Headers(responseClone.headers);
+            headers.set('sw-cached-at', new Date().toISOString());
+            const body = await responseClone.blob();
+            const cachedResponse = new Response(body, {
+              status: responseClone.status,
+              statusText: responseClone.statusText,
+              headers,
+            });
 
-                cache.put(request, responseClone);
-              });
+            caches.open(API_CACHE_NAME)
+              .then((cache) => cache.put(request, cachedResponse));
           }
 
           return response;
