@@ -140,12 +140,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Header Layer (Floating above content - Liquid Glass) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring px-4 pt-safe
+                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring pt-safe
                 ${isScrolled
                         ? 'pb-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
                         : ''}`}
             >
-                <div className="max-w-xl mx-auto">
+                <div className="content-wrap">
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-12">
                         {!isSharedView ? (
@@ -209,7 +209,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="max-w-xl mx-auto px-4 pt-20 space-y-10">
+            <main className="content-wrap pt-20 section-stack">
                 {/* Hero Section (Only visible when at top) */}
                 {!isScrolled && (
                     <div className="py-8 flex flex-col items-center animate-spring-in">
