@@ -6,9 +6,9 @@
 @import './styles/glass.css';
 
 @font-face {
-  font-family: 'Clash Display';
-  src: url('/fonts/ClashDisplay-Variable.ttf') format('truetype');
-  font-weight: 400 800;
+  font-family: 'Sora';
+  src: url('/fonts/Sora-VariableFont_wght.ttf') format('truetype');
+  font-weight: 200 800;
   font-display: swap;
   font-style: normal;
 }
@@ -206,7 +206,7 @@ body::before {
 }
 
 .font-display {
-  font-family: 'Clash Display', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+  font-family: 'Sora', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
   letter-spacing: -0.02em;
 }
 
