@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useRef, memo } from 'react';
+import { motion } from 'framer-motion';
 import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
 import { CollapsibleSection } from './CollapsibleSection';
@@ -15,6 +16,7 @@ import { MerchantIntelligence } from './merchant/MerchantIntelligence';
 import { RecommendationsDashboard } from './recommendations/RecommendationsDashboard';
 import { GoalsTracker } from './goals/GoalsTracker';
 import { WeeklyRecapCard } from './WeeklyRecapCard';
+import { useReducedMotion } from '../hooks/useAccessibility';
 import {
   Bell, TrendingUp, Activity,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
@@ -476,9 +478,15 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
 ========================= */
 const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personName, onRulesChanged }) => {
   if (!reportData) return null;
+  const prefersReducedMotion = useReducedMotion();
 
   return (
-    <div className="space-y-5 pb-20 animate-spring-in">
+    <motion.div
+      className="space-y-5 pb-20"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 240, damping: 24 }}
+    >
       {/* Header */}
       <div className="px-1 pt-4">
         <h1 className="text-2xl font-black tracking-tight mb-1 font-display">Finansal Lab</h1>
@@ -548,7 +556,7 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
       <CollapsibleSection title="Tasarruf Hedefleri" subtitle="Aktif hedefleriniz" icon={<Trophy size={14} />} defaultExpanded={false} storageKey="goals">
         <GoalsTracker />
       </CollapsibleSection>
-    </div>
+    </motion.div>
   );
 };
 

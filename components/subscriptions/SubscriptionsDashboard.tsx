@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { ReportData } from '../../types';
 import {
   detectSubscriptions,
@@ -363,74 +364,90 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
         />
       </div>
 
-      {view === 'list' ? (
-        <div className="space-y-3">
-          {subscriptions.map((subscription, index) => (
-            <SubscriptionCard
-              key={`${subscription.id}-${refreshKey}`}
-              subscription={subscription}
-              index={index}
-              onStateChange={handleStateChange}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
-            <div className="flex items-center justify-between mb-3">
-              <div className="text-[12px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
-                {calendarView.monthLabel}
+      <AnimatePresence mode="wait">
+        {view === 'list' ? (
+          <motion.div
+            key="list-view"
+            className="space-y-3"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+          >
+            {subscriptions.map((subscription, index) => (
+              <SubscriptionCard
+                key={`${subscription.id}-${refreshKey}`}
+                subscription={subscription}
+                index={index}
+                onStateChange={handleStateChange}
+              />
+            ))}
+          </motion.div>
+        ) : (
+          <motion.div
+            key="calendar-view"
+            className="space-y-3"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+          >
+            <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-[12px] font-black uppercase tracking-widest text-gray-500 dark:text-gray-400">
+                  {calendarView.monthLabel}
+                </div>
+                <div className="text-[10px] text-gray-400">
+                  {calendarView.upcomingWithin30.length} ödeme · {formatCurrency(calendarView.upcomingTotal)}
+                </div>
               </div>
-              <div className="text-[10px] text-gray-400">
-                {calendarView.upcomingWithin30.length} ödeme · {formatCurrency(calendarView.upcomingTotal)}
-              </div>
-            </div>
-            <div className="grid grid-cols-7 gap-1 text-[9px] text-gray-400 uppercase tracking-widest mb-2">
-              {['P', 'S', 'Ç', 'P', 'C', 'C', 'P'].map((label) => (
-                <div key={label} className="text-center">{label}</div>
-              ))}
-            </div>
-            <div className="grid grid-cols-7 gap-1">
-              {calendarView.cells.map((cell, index) => {
-                const hasPayments = cell.payments.length > 0;
-                const total = cell.payments.reduce((sum, sub) => sum + sub.amount, 0);
-                return (
-                  <div
-                    key={`${cell.dateKey || 'empty'}-${index}`}
-                    className={`h-12 rounded-xl flex flex-col items-center justify-center text-[11px] font-bold ${cell.day ? 'text-gray-900 dark:text-white' : 'text-transparent'} ${hasPayments ? 'bg-[color:var(--neo-blue)]/15 border border-[color:var(--neo-blue)]/40' : 'bg-black/5 dark:bg-white/5'}`}
-                  >
-                    <span>{cell.day || ''}</span>
-                    {hasPayments && (
-                      <span className="text-[9px] text-[color:var(--neo-blue)]">{formatCurrency(total).split(',')[0]}</span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </GlassEffect>
-
-          <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
-            <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Yaklaşan Ödemeler</div>
-            {calendarView.upcomingWithin30.length === 0 ? (
-              <div className="text-xs text-gray-400">Önümüzdeki 30 gün içinde ödeme yok.</div>
-            ) : (
-              <div className="space-y-2">
-                {calendarView.upcomingWithin30.slice(0, 6).map((subscription) => (
-                  <div key={subscription.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5">
-                    <div className="min-w-0">
-                      <div className="text-[12px] font-black text-[#191919] dark:text-white truncate">{subscription.merchant}</div>
-                      <div className="text-[10px] text-gray-400">{subscription.nextPaymentDate}</div>
-                    </div>
-                    <div className="text-[12px] font-black text-[#191919] dark:text-white">
-                      {formatCurrency(subscription.amount)}
-                    </div>
-                  </div>
+              <div className="grid grid-cols-7 gap-1 text-[9px] text-gray-400 uppercase tracking-widest mb-2">
+                {['P', 'S', 'Ç', 'P', 'C', 'C', 'P'].map((label) => (
+                  <div key={label} className="text-center">{label}</div>
                 ))}
               </div>
-            )}
-          </GlassEffect>
-        </div>
-      )}
+              <div className="grid grid-cols-7 gap-1">
+                {calendarView.cells.map((cell, index) => {
+                  const hasPayments = cell.payments.length > 0;
+                  const total = cell.payments.reduce((sum, sub) => sum + sub.amount, 0);
+                  return (
+                    <div
+                      key={`${cell.dateKey || 'empty'}-${index}`}
+                      className={`h-12 rounded-xl flex flex-col items-center justify-center text-[11px] font-bold ${cell.day ? 'text-gray-900 dark:text-white' : 'text-transparent'} ${hasPayments ? 'bg-[color:var(--neo-blue)]/15 border border-[color:var(--neo-blue)]/40' : 'bg-black/5 dark:bg-white/5'}`}
+                    >
+                      <span>{cell.day || ''}</span>
+                      {hasPayments && (
+                        <span className="text-[9px] text-[color:var(--neo-blue)]">{formatCurrency(total).split(',')[0]}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </GlassEffect>
+
+            <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
+              <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3">Yaklaşan Ödemeler</div>
+              {calendarView.upcomingWithin30.length === 0 ? (
+                <div className="text-xs text-gray-400">Önümüzdeki 30 gün içinde ödeme yok.</div>
+              ) : (
+                <div className="space-y-2">
+                  {calendarView.upcomingWithin30.slice(0, 6).map((subscription) => (
+                    <div key={subscription.id} className="flex items-center justify-between px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5">
+                      <div className="min-w-0">
+                        <div className="text-[12px] font-black text-[#191919] dark:text-white truncate">{subscription.merchant}</div>
+                        <div className="text-[10px] text-gray-400">{subscription.nextPaymentDate}</div>
+                      </div>
+                      <div className="text-[12px] font-black text-[#191919] dark:text-white">
+                        {formatCurrency(subscription.amount)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </GlassEffect>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

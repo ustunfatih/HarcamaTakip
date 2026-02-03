@@ -888,30 +888,37 @@ select {
 
 /* Skeleton Shimmer */
 .shimmer {
-  background: var(--hig-tertiarySystemBackground);
   position: relative;
   overflow: hidden;
+  background: linear-gradient(
+      110deg,
+      rgba(255, 255, 255, 0.08) 8%,
+      rgba(47, 107, 255, 0.18) 18%,
+      rgba(32, 217, 255, 0.22) 33%,
+      rgba(255, 255, 255, 0.08) 46%
+    );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
 }
 
-.shimmer::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(90deg,
-      transparent 0,
-      rgba(255, 255, 255, 0.2) 20%,
-      rgba(255, 255, 255, 0.4) 60%,
-      transparent 100%);
-  animation: shimmer 1.5s infinite;
+.dark .shimmer {
+  background: linear-gradient(
+      110deg,
+      rgba(10, 11, 16, 0.7) 8%,
+      rgba(47, 107, 255, 0.2) 20%,
+      rgba(255, 90, 182, 0.22) 36%,
+      rgba(10, 11, 16, 0.7) 50%
+    );
+  background-size: 200% 100%;
 }
 
 @keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+
   100% {
-    transform: translateX(100%);
+    background-position: 200% 0;
   }
 }
 
@@ -2210,16 +2217,9 @@ textarea::placeholder {
 }
 
 /* Optimize shimmer animation for GPU */
-@keyframes shimmer {
-  0% {
-    background-position: -200% 0;
-    transform: translateZ(0);
-  }
-
-  100% {
-    background-position: 200% 0;
-    transform: translateZ(0);
-  }
+.shimmer {
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 /* ============================================
