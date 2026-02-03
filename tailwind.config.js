@@ -8,6 +8,17 @@ export default {
   theme: {
     extend: {
       colors: {
+        neo: {
+          ink: '#0B0D12',
+          surface: '#F4F7FF',
+          glass: 'rgba(255,255,255,0.65)',
+          blue: '#2F6BFF',
+          cyan: '#20D9FF',
+          lime: '#7CFF6B',
+          coral: '#FF6B6B',
+          amber: '#FFB547',
+          magenta: '#FF5AB6',
+        },
         // NEW PRIMARY COLORS - Vibrant yet minimalistic (NO PURPLE)
         primary: {
           coral: '#FF6B6B',      // Warm, energetic - replaces purple
@@ -57,7 +68,7 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
-        display: ['DM Sans', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Helvetica Neue', 'sans-serif'],
+        display: ['\"Clash Display\"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Helvetica Neue', 'sans-serif'],
       },
       fontSize: {
         // HIG Typography Scale (Dynamic Type - Large/Default)
@@ -88,6 +99,11 @@ export default {
         'glow-ocean': '0 4px 20px rgba(74, 144, 226, 0.3)',
         'glow-mint': '0 4px 20px rgba(81, 207, 102, 0.3)',
         'glow-sky': '0 4px 20px rgba(59, 201, 219, 0.3)',
+        'glow-magenta': '0 6px 24px rgba(255, 90, 182, 0.35)',
+        'glow-lime': '0 6px 24px rgba(124, 255, 107, 0.35)',
+      },
+      backgroundImage: {
+        'neo-radial': 'radial-gradient(circle at 20% 20%, rgba(47, 107, 255, 0.18), transparent 45%), radial-gradient(circle at 80% 0%, rgba(32, 217, 255, 0.18), transparent 40%), radial-gradient(circle at 90% 80%, rgba(255, 107, 107, 0.15), transparent 45%)',
       },
       backdropBlur: {
         'glass': '20px',
