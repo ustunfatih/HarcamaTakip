@@ -24,6 +24,7 @@ import {
   setCurrency,
 } from '../utils';
 import { applyMerchantRules, loadMerchantRules } from '../utils/merchantRules';
+import { logPerf, isPerfEnabled } from '../utils/perf';
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const LOADING_TIMEOUT_MS = 15000;
@@ -188,6 +189,7 @@ export const useReportData = (): UseReportDataReturn => {
     overridePreset?: string
   ) => {
     const requestId = ++reportRequestIdRef.current;
+    const perfStart = isPerfEnabled() ? performance.now() : null;
     setIsLoading(true);
     setError(null);
 
@@ -548,6 +550,14 @@ export const useReportData = (): UseReportDataReturn => {
         currencyCode: getCurrencyCode(),
         searchIndex,
       });
+      if (perfStart !== null) {
+        logPerf('report:generate', {
+          ms: Math.round(performance.now() - perfStart),
+          transactions: transactions.length,
+          categories: Object.keys(categoryMap).length,
+          scheduled: upcomingScheduled?.length || 0,
+        });
+      }
       if (requestId === reportRequestIdRef.current) {
         setStep(3);
         setShowCustomDateInput(false);
