@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import { ReportData, CategorySpending, YNABTransaction } from '../types';
+import { ReportData, CategorySpending, SearchIndexEntry, YNABTransaction } from '../types';
 
 export interface SearchResult {
   transaction: YNABTransaction;
@@ -85,16 +85,12 @@ export const useTransactionSearch = ({
 
   const hasActiveSearch = query.trim().length > 0 || activeFilters.length > 0;
 
-  const searchableTransactions = useMemo(() => {
+  const searchableTransactions = useMemo<SearchIndexEntry[]>(() => {
     if (!reportData) return [];
-    const flattened: Array<{
-      transaction: YNABTransaction;
-      categoryName: string;
-      categoryId: string;
-      payeeLower: string;
-      memoLower: string;
-      categoryLower: string;
-    }> = [];
+    if (reportData.searchIndex && reportData.searchIndex.length > 0) {
+      return reportData.searchIndex;
+    }
+    const flattened: SearchIndexEntry[] = [];
 
     reportData.categories.forEach((category: CategorySpending) => {
       const categoryLower = category.categoryName.toLowerCase();
