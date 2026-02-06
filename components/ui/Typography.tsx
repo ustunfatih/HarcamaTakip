@@ -217,7 +217,7 @@ export const Heading = forwardRef<HTMLHeadingElement, HeadingProps>(
       className,
     });
 
-    const HeadingTag = `h${level}` as keyof JSX.IntrinsicElements;
+    const HeadingTag = `h${level}` as keyof React.JSX.IntrinsicElements;
 
     return React.createElement(
       HeadingTag,
