@@ -128,7 +128,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
             <Tooltip
               contentStyle={tooltipStyle}
               itemStyle={{ color: 'var(--chart-text, #1c1c1e)', fontSize: '12px', padding: 0 }}
-              formatter={(value: number) => value !== null ? formatCurrency(value) : ''}
+              formatter={(value: number | undefined) => (typeof value === 'number' ? formatCurrency(value) : '')}
               labelStyle={tooltipLabelStyle}
               cursor={{ stroke: 'var(--glass-tooltip-border, rgba(0,0,0,0.08))', strokeWidth: 1, strokeDasharray: '4 4', opacity: 0.35 }}
             />
