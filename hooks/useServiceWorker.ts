@@ -11,6 +11,8 @@ interface ServiceWorkerState {
  * Hook to manage service worker registration and updates
  */
 export const useServiceWorker = () => {
+  const isProduction = import.meta.env.PROD;
+
   const [state, setState] = useState<ServiceWorkerState>({
     isSupported: 'serviceWorker' in navigator,
     isRegistered: false,
@@ -21,6 +23,16 @@ export const useServiceWorker = () => {
   // Register service worker on mount
   useEffect(() => {
     if (!state.isSupported) return;
+
+    // Only enable SW in production to avoid stale cache issues during development.
+    if (!isProduction) {
+      navigator.serviceWorker.getRegistrations()
+        .then((registrations) => {
+          registrations.forEach((registration) => registration.unregister());
+        })
+        .catch(() => {});
+      return;
+    }
 
     let updateIntervalId: number | null = null;
 
@@ -76,7 +88,7 @@ export const useServiceWorker = () => {
       }
       window.removeEventListener('load', registerSW);
     };
-  }, [state.isSupported]);
+  }, [isProduction, state.isSupported]);
 
   // Apply update by reloading
   const applyUpdate = useCallback(() => {
