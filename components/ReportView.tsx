@@ -423,17 +423,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         <QuickStatsCards reportData={reportData} />
                                     </motion.div>
 
-                                    {/* 2. Cash Flow Snapshot */}
-                                    <motion.div variants={itemVariants}>
-                                        <CashFlowSummaryCard reportData={reportData} />
-                                    </motion.div>
-
-                                    {/* 3. Spending Trend */}
-                                    <motion.div variants={itemVariants}>
-                                        <SpendingTrendCard reportData={reportData} />
-                                    </motion.div>
-
-                                    {/* 4. Cumulative Comparison Chart */}
+                                    {/* 2. Cumulative Comparison Chart */}
                                     {reportData.comparisonData && reportData.comparisonData.length > 0 && (
                                         <motion.div variants={itemVariants}>
                                             <MonthComparisonChart
@@ -443,12 +433,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         </motion.div>
                                     )}
 
-                                    {/* 5. Weekly Distribution */}
+                                    {/* 3. Weekly Distribution */}
                                     <motion.div variants={itemVariants}>
                                         <DayOfWeekChart reportData={reportData} />
                                     </motion.div>
 
-                                    {/* 6. Breakdown Toggle */}
+                                    {/* 4. Breakdown Toggle */}
                                     {groupBreakdown.length > 0 && (
                                         <motion.div variants={itemVariants} className="flex items-center justify-between gap-3 px-1">
                                             <div className="flex items-center gap-2 text-gray-400">
@@ -467,7 +457,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         </motion.div>
                                     )}
 
-                                    {/* 7. Pie Chart */}
+                                    {/* 5. Pie Chart */}
                                     <motion.div variants={itemVariants}>
                                         <PieChartSection
                                             categories={breakdownModeSafe === 'group' ? groupAsCategories : reportData.categories}
@@ -490,7 +480,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         />
                                     </motion.div>
 
-                                    {/* 8. Categories / Groups */}
+                                    {/* 6. Categories / Groups */}
                                     <motion.section variants={itemVariants} className="space-y-4" id="categories-section">
                                         <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
                                             <LayoutGrid size={14} />
@@ -552,6 +542,19 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
                             style={{ display: activeTab === 'deneysel' ? 'block' : 'none' }}
                         >
+                            <motion.div
+                                className="space-y-3 mb-3"
+                                variants={stackVariants}
+                                initial="hidden"
+                                animate="show"
+                            >
+                                <motion.div variants={itemVariants}>
+                                    <CashFlowSummaryCard reportData={reportData} />
+                                </motion.div>
+                                <motion.div variants={itemVariants}>
+                                    <SpendingTrendCard reportData={reportData} />
+                                </motion.div>
+                            </motion.div>
                             <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} onRulesChanged={onRulesChanged} />
                         </motion.div>
                     </>
