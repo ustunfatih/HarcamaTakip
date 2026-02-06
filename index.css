@@ -2378,3 +2378,33 @@ textarea::placeholder {
   will-change: auto;
   contain: strict;
 }
+
+/* Reactix-inspired shimmer */
+.reacticx-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.76), rgba(240, 246, 255, 0.92));
+}
+
+.reacticx-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 10%, rgba(255, 255, 255, 0.65) 40%, transparent 70%);
+  transform: translateX(-130%);
+  animation: reacticx-shimmer-slide 1.6s infinite;
+}
+
+.dark .reacticx-shimmer {
+  background: linear-gradient(135deg, rgba(29, 32, 39, 0.8), rgba(46, 52, 62, 0.95));
+}
+
+.dark .reacticx-shimmer::after {
+  background: linear-gradient(100deg, transparent 10%, rgba(141, 165, 194, 0.28) 45%, transparent 70%);
+}
+
+@keyframes reacticx-shimmer-slide {
+  to {
+    transform: translateX(130%);
+  }
+}

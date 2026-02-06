@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
+import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection, PIE_COLORS } from './PieChartSection';
@@ -21,6 +21,11 @@ import { useReducedMotion } from '../hooks/useAccessibility';
 import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
 import { SkeletonReport } from './Skeleton';
+import { Aurora } from './ui/Aurora';
+import { AnimatedText } from './ui/AnimatedText';
+import { ThemeSwitch } from './ui/ThemeSwitch';
+import { StackAwareTabs } from './ui/StackAwareTabs';
+import { Hamburger } from './ui/Hamburger';
 
 interface ReportViewProps {
     reportData: ReportData | null; isLoading: boolean; error: string | null; isSharedView: boolean; copySuccess: boolean;
@@ -50,6 +55,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const prefersReducedMotion = useReducedMotion();
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
     const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
+    const [isCompactMenuOpen, setIsCompactMenuOpen] = useState(true);
     const { scrollYProgress, scrollY } = useScroll();
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
@@ -138,11 +144,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     return (
         <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700">
             {!prefersReducedMotion && (
-                <motion.div
-                    className="pointer-events-none fixed inset-0 z-0"
-                    style={{ y: backgroundY, opacity: backgroundOpacity }}
-                >
-                    <div className="absolute inset-0" style={{ background: 'var(--neo-glow)' }} />
+                <motion.div className="fixed inset-0 z-0" style={{ y: backgroundY, opacity: backgroundOpacity }}>
+                    <Aurora />
                 </motion.div>
             )}
             {/* Custom Date Modal */}
@@ -258,7 +261,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 />
                 <div className="content-wrap">
                     {/* Navigation Row */}
-                    <div className="flex justify-between items-center py-2 h-12">
+                    <div className="flex justify-between items-center py-2 h-12 gap-2">
                         {!isSharedView ? (
                             <HapticButton onClick={() => setStep(2)} aria-label="Geri" className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
@@ -271,14 +274,21 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             </div>
                         )}
 
-                        <HapticButton onClick={toggleTheme} aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'} aria-pressed={theme === 'dark'} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all">
-                            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-                        </HapticButton>
+                        <div className="flex items-center gap-2">
+                            <ThemeSwitch theme={theme} onToggle={toggleTheme} />
+                            {!isSharedView && isScrolled && (
+                                <Hamburger
+                                    open={isCompactMenuOpen}
+                                    onToggle={() => setIsCompactMenuOpen((prev) => !prev)}
+                                    label="Hızlı filtre menüsünü aç/kapat"
+                                />
+                            )}
+                        </div>
                     </div>
 
                     {/* Compact Selectors (Sticky Version) */}
-                    {isScrolled && !isSharedView && (
-                        <div className="flex items-center justify-between pb-2 animate-spring-in">
+                    {isScrolled && !isSharedView && isCompactMenuOpen && (
+                        <div className="flex items-center justify-between pb-2 animate-spring-in gap-3">
                             {/* Compact Flags */}
                             <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
                                 {FLAGS.map(f => (
@@ -330,7 +340,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
                         style={prefersReducedMotion ? undefined : { y: heroY, opacity: heroOpacity }}
                     >
-                        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
+                        <AnimatedText
+                            text="HARCAMA ANALİZİ"
+                            className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60"
+                        />
                         <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
                             <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                         </div>
@@ -564,58 +577,18 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             {/* Footer Tab Bar - Liquid Glass with Morphing Indicator */}
             {!isSharedView && (
                 <div className="fixed bottom-6 left-0 right-0 z-50 px-6">
-                    <nav
-                        className="relative max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10"
-                        role="tablist"
-                        aria-label="Ana sekmeler"
-                    >
-
-                        {[
-                            { id: 'ana', i: PieChart, l: 'Özet', color: 'text-blue-600 dark:text-blue-400' },
-                            { id: 'gelecek', i: Clock, l: 'Gelecek', color: 'text-orange-600 dark:text-orange-400' },
-                            { id: 'deneysel', i: Beaker, l: 'Analiz', color: 'text-teal-600 dark:text-teal-400' }
-                        ].map(t => (
-                            <button
-                                key={t.id}
-                                onClick={() => {
-                                    setActiveTab(t.id as any);
-                                    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-                                }}
-                                id={`tab-${t.id}`}
-                                type="button"
-                                role="tab"
-                                aria-selected={activeTab === t.id}
-                                aria-controls={`panel-${t.id}`}
-                                className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 ${
-                                    activeTab === t.id
-                                        ? 'text-white scale-105'
-                                        : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
-                                }`}
-                            >
-                                {activeTab === t.id && (
-                                    <motion.span
-                                        layoutId="tab-indicator"
-                                        className={`absolute inset-1 rounded-[26px] z-0 ${
-                                            t.id === 'ana'
-                                                ? 'bg-gradient-to-br from-blue-500 to-blue-600 shadow-glow-ocean'
-                                                : t.id === 'gelecek'
-                                                ? 'bg-gradient-to-br from-orange-500 to-orange-600 shadow-glow-coral'
-                                                : 'bg-gradient-to-br from-teal-500 to-teal-600 shadow-glow-sky'
-                                        }`}
-                                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 26 }}
-                                    />
-                                )}
-                                <t.i
-                                    size={20}
-                                    className={`relative z-10 transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
-                                    strokeWidth={activeTab === t.id ? 2.5 : 2}
-                                />
-                                <span className={`relative z-10 text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
-                                    {t.l}
-                                </span>
-                            </button>
-                        ))}
-                    </nav>
+                    <StackAwareTabs
+                        activeTab={activeTab}
+                        onChange={(tab) => {
+                            setActiveTab(tab);
+                            window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+                        }}
+                        items={[
+                            { id: 'ana', icon: PieChart, label: 'Özet', activeClassName: 'text-blue-600 dark:text-blue-400' },
+                            { id: 'gelecek', icon: Clock, label: 'Gelecek', activeClassName: 'text-orange-600 dark:text-orange-400' },
+                            { id: 'deneysel', icon: Beaker, label: 'Analiz', activeClassName: 'text-teal-600 dark:text-teal-400' },
+                        ]}
+                    />
                 </div>
             )}
         </div>
