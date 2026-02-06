@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Search, X, Filter, ChevronDown, ChevronUp } from 'lucide-react';
 import { SearchResult, QUICK_FILTERS } from '../hooks/useTransactionSearch';
 import { formatCurrency } from '../utils';
+import { getAdaptiveSurfaceClasses } from '../utils/ui/adaptiveSurface';
 
 interface TransactionSearchProps {
   query: string;
@@ -116,7 +117,7 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
             type="button"
             className={`p-2 rounded-xl transition-all ${
               activeFilters.length > 0
-                ? 'bg-blue-500 text-white'
+                ? getAdaptiveSurfaceClasses('blue', 'soft')
                 : 'bg-gray-100 dark:bg-zinc-800 text-gray-500'
             }`}
           >
@@ -155,7 +156,7 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
                 onClick={() => onToggleFilter(filter.id)}
                 className={`px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
                   activeFilters.includes(filter.id)
-                    ? 'bg-blue-500 text-white'
+                    ? getAdaptiveSurfaceClasses('blue', 'soft')
                     : 'bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-zinc-700'
                 }`}
               >

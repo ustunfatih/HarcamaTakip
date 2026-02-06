@@ -20,6 +20,7 @@ import { useTransactionSearch } from '../hooks/useTransactionSearch';
 import { useReducedMotion } from '../hooks/useAccessibility';
 import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
+import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adaptiveSurface';
 import { SkeletonReport } from './Skeleton';
 import { Aurora } from './ui/Aurora';
 import { AnimatedText } from './ui/AnimatedText';
@@ -577,18 +578,60 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             {/* Footer Tab Bar - Liquid Glass with Morphing Indicator */}
             {!isSharedView && (
                 <div className="fixed bottom-6 left-0 right-0 z-50 px-6">
-                    <StackAwareTabs
-                        activeTab={activeTab}
-                        onChange={(tab) => {
-                            setActiveTab(tab);
-                            window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
-                        }}
-                        items={[
-                            { id: 'ana', icon: PieChart, label: 'Özet', activeClassName: 'text-blue-600 dark:text-blue-400' },
-                            { id: 'gelecek', icon: Clock, label: 'Gelecek', activeClassName: 'text-orange-600 dark:text-orange-400' },
-                            { id: 'deneysel', icon: Beaker, label: 'Analiz', activeClassName: 'text-teal-600 dark:text-teal-400' },
-                        ]}
-                    />
+                    <nav
+                        className="relative max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10"
+                        role="tablist"
+                        aria-label="Ana sekmeler"
+                    >
+
+                        {[
+                            {
+                                id: 'ana',
+                                i: PieChart,
+                                l: 'Özet',
+                                tone: 'blue' as AdaptiveTone,
+                            },
+                            {
+                                id: 'gelecek',
+                                i: Clock,
+                                l: 'Gelecek',
+                                tone: 'orange' as AdaptiveTone,
+                            },
+                            {
+                                id: 'deneysel',
+                                i: Beaker,
+                                l: 'Analiz',
+                                tone: 'purple' as AdaptiveTone,
+                            }
+                        ].map(t => (
+                            <button
+                                key={t.id}
+                                onClick={() => {
+                                    setActiveTab(t.id as any);
+                                    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+                                }}
+                                id={`tab-${t.id}`}
+                                type="button"
+                                role="tab"
+                                aria-selected={activeTab === t.id}
+                                aria-controls={`panel-${t.id}`}
+                                className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 border ${
+                                    activeTab === t.id
+                                        ? `scale-105 ${getAdaptiveSurfaceClasses(t.tone, 'soft')} shadow-lg`
+                                        : 'text-gray-400 dark:text-gray-500 border-transparent hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
+                                }`}
+                            >
+                                <t.i
+                                    size={20}
+                                    className={`relative z-10 transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
+                                    strokeWidth={activeTab === t.id ? 2.5 : 2}
+                                />
+                                <span className={`relative z-10 text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
+                                    {t.l}
+                                </span>
+                            </button>
+                        ))}
+                    </nav>
                 </div>
             )}
         </div>

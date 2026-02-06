@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import { Text } from './ui/Typography';
 import { AccessibleIcon } from './ui/AccessibleIcon';
 import { useReducedMotion } from '../hooks/useAccessibility';
+import { getAdaptiveSurfaceClasses, type AdaptiveSurfaceStrength, type AdaptiveTone } from '../utils/ui/adaptiveSurface';
 
 interface CollapsibleSectionProps {
   /** Section title */
@@ -17,8 +18,14 @@ interface CollapsibleSectionProps {
   children: React.ReactNode;
   /** Optional badge text */
   badge?: string;
-  /** Badge background color class */
+  /** Custom badge class override (legacy support) */
   badgeColor?: string;
+  /** Text class used with custom badgeColor */
+  badgeTextColor?: string;
+  /** Semantic badge tone when badgeColor is not provided */
+  badgeTone?: AdaptiveTone;
+  /** Surface strength for semantic badges */
+  badgeVariant?: AdaptiveSurfaceStrength;
   /** Key for persisting state to localStorage */
   storageKey?: string;
 }
@@ -30,7 +37,10 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   defaultExpanded = true,
   children,
   badge,
-  badgeColor = 'bg-blue-600',
+  badgeColor,
+  badgeTextColor,
+  badgeTone = 'blue',
+  badgeVariant = 'soft',
   storageKey,
 }) => {
   const uniqueId = useId();
@@ -95,6 +105,10 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
     }
   }, [handleToggle]);
 
+  const badgeClasses = badgeColor
+    ? `${badgeColor} ${badgeTextColor ?? 'text-gray-900'}`
+    : getAdaptiveSurfaceClasses(badgeTone, badgeVariant);
+
   return (
     <div className="mb-6" role="region" aria-labelledby={buttonId}>
       <button
@@ -124,7 +138,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
               </Text>
               {badge && (
                 <span
-                  className={`px-2 py-0.5 text-[10px] font-bold text-white rounded-full ${badgeColor}`}
+                  className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${badgeClasses}`}
                   aria-label={`${badge} yeni`}
                 >
                   {badge}
