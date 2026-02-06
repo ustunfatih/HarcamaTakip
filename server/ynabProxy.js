@@ -2,6 +2,7 @@ const YNAB_BASE_URL = 'https://api.ynab.com/v1';
 const CACHE_TTL_MS = 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX = 60;
+const ENABLE_LOCAL_RATE_LIMIT = process.env.YNAB_PROXY_RATE_LIMIT === 'true';
 
 const cacheStore = new Map();
 const inflightStore = new Map();
@@ -72,12 +73,14 @@ async function proxyRequest({ method, url, headers, clientId }) {
     };
   }
 
-  // Apply rate limit only for cache misses to avoid penalizing repeated reads.
-  const rate = checkRateLimit(clientId || 'unknown');
-  if (!rate.allowed) {
-    return buildError(429, 'RateLimitError', `Too many requests. Retry after ${rate.retryAfter} seconds.`, {
-      'Retry-After': rate.retryAfter.toString(),
-    });
+  // Optional local guardrail; disabled by default to avoid false positives on shared/serverless IP paths.
+  if (ENABLE_LOCAL_RATE_LIMIT) {
+    const rate = checkRateLimit(clientId || 'unknown');
+    if (!rate.allowed) {
+      return buildError(429, 'RateLimitError', `Too many requests. Retry after ${rate.retryAfter} seconds.`, {
+        'Retry-After': rate.retryAfter.toString(),
+      });
+    }
   }
   const existingInflight = inflightStore.get(cacheKey);
   if (existingInflight) {
