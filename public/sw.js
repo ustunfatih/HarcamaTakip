@@ -1,11 +1,17 @@
 /**
  * Service Worker for Harcama Takip PWA
- * Provides offline support with cache-first strategy for static assets
- * and network-first with cache fallback for API requests
+ * Strategy:
+ * - API: network-first with cache fallback (existing behavior)
+ * - Navigation + JS/CSS/HTML: network-first to avoid stale deploy lock-in
+ * - Other static assets: cache-first with background refresh
  */
 
-const CACHE_NAME = 'harcama-takip-v2';
-const API_CACHE_NAME = 'harcama-takip-api-v2';
+// Bump this when cache behavior/format changes.
+const CACHE_VERSION = 'v3';
+const STATIC_CACHE_NAME = `harcama-takip-static-${CACHE_VERSION}`;
+const API_CACHE_NAME = `harcama-takip-api-${CACHE_VERSION}`;
+const CACHE_PREFIXES = ['harcama-takip-static-', 'harcama-takip-api-'];
+const ACTIVE_CACHES = new Set([STATIC_CACHE_NAME, API_CACHE_NAME]);
 
 // Static assets to cache on install
 const STATIC_ASSETS = [
@@ -22,7 +28,7 @@ const API_PATTERNS = [
 // Install event - cache static assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
+    caches.open(STATIC_CACHE_NAME)
       .then((cache) => {
         console.log('[SW] Caching static assets');
         return cache.addAll(STATIC_ASSETS);
@@ -38,7 +44,9 @@ self.addEventListener('activate', (event) => {
       .then((cacheNames) => {
         return Promise.all(
           cacheNames
-            .filter((name) => name !== CACHE_NAME && name !== API_CACHE_NAME)
+            // Delete only our old cache versions. Leave unrelated caches untouched.
+            .filter((name) => CACHE_PREFIXES.some((prefix) => name.startsWith(prefix)))
+            .filter((name) => !ACTIVE_CACHES.has(name))
             .map((name) => {
               console.log('[SW] Deleting old cache:', name);
               return caches.delete(name);
@@ -51,20 +59,20 @@ self.addEventListener('activate', (event) => {
 
 // Helper: Check if request is for API
 const isApiRequest = (url) => {
-  return API_PATTERNS.some((pattern) => url.includes(pattern));
+  return API_PATTERNS.some((pattern) => url.pathname.includes(pattern));
 };
 
 // Helper: Check if request is for static asset
 const isStaticAsset = (url) => {
-  return url.endsWith('.js') ||
-         url.endsWith('.css') ||
-         url.endsWith('.html') ||
-         url.endsWith('.json') ||
-         url.endsWith('.png') ||
-         url.endsWith('.svg') ||
-         url.endsWith('.ico') ||
-         url.endsWith('.woff') ||
-         url.endsWith('.woff2');
+  return url.pathname.endsWith('.js') ||
+         url.pathname.endsWith('.css') ||
+         url.pathname.endsWith('.html') ||
+         url.pathname.endsWith('.json') ||
+         url.pathname.endsWith('.png') ||
+         url.pathname.endsWith('.svg') ||
+         url.pathname.endsWith('.ico') ||
+         url.pathname.endsWith('.woff') ||
+         url.pathname.endsWith('.woff2');
 };
 
 const isNavigationRequest = (request) => {
@@ -73,13 +81,26 @@ const isNavigationRequest = (request) => {
   return accept.includes('text/html');
 };
 
+const isNetworkFirstStaticAsset = (request, url) => {
+  return request.destination === 'script' ||
+         request.destination === 'style' ||
+         url.pathname.endsWith('.js') ||
+         url.pathname.endsWith('.css') ||
+         url.pathname.endsWith('.html');
+};
+
 // Fetch event - implement caching strategies
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = request.url;
+  const url = new URL(request.url);
 
   // Skip non-GET requests
   if (request.method !== 'GET') {
+    return;
+  }
+
+  // Only cache same-origin requests.
+  if (url.origin !== self.location.origin) {
     return;
   }
 
@@ -110,10 +131,11 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(async () => {
           // Network failed, try cache
-          const cachedResponse = await caches.match(request);
+          const cache = await caches.open(API_CACHE_NAME);
+          const cachedResponse = await cache.match(request);
 
           if (cachedResponse) {
-            console.log('[SW] Serving API from cache:', url);
+            console.log('[SW] Serving API from cache:', url.pathname);
             return cachedResponse;
           }
 
@@ -142,31 +164,52 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const responseClone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
+            caches.open(STATIC_CACHE_NAME).then((cache) => cache.put(request, responseClone));
           }
           return response;
         })
         .catch(async () => {
-          const cachedResponse = await caches.match(request);
+          const cache = await caches.open(STATIC_CACHE_NAME);
+          const cachedResponse = await cache.match(request);
           if (cachedResponse) return cachedResponse;
-          return caches.match('/index.html');
+          return (await cache.match('/index.html')) || Response.error();
         })
     );
     return;
   }
 
-  // Static assets: Cache first, network fallback
-  if (isStaticAsset(url) || url.endsWith('/')) {
+  // JS/CSS/HTML: network first to avoid stale startup bundles after deploys.
+  if (isStaticAsset(url) && isNetworkFirstStaticAsset(request, url)) {
     event.respondWith(
-      caches.match(request)
-        .then((cachedResponse) => {
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const responseClone = response.clone();
+            caches.open(STATIC_CACHE_NAME)
+              .then((cache) => cache.put(request, responseClone));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cache = await caches.open(STATIC_CACHE_NAME);
+          return (await cache.match(request)) || Response.error();
+        })
+    );
+    return;
+  }
+
+  // Other static assets: cache first + background refresh.
+  if (isStaticAsset(url)) {
+    event.respondWith(
+      caches.open(STATIC_CACHE_NAME)
+        .then(async (cache) => {
+          const cachedResponse = await cache.match(request);
+
           if (cachedResponse) {
-            // Return cached version, but update cache in background
             fetch(request)
               .then((response) => {
                 if (response.ok) {
-                  caches.open(CACHE_NAME)
-                    .then((cache) => cache.put(request, response));
+                  cache.put(request, response);
                 }
               })
               .catch(() => {});
@@ -174,13 +217,10 @@ self.addEventListener('fetch', (event) => {
             return cachedResponse;
           }
 
-          // Not in cache, fetch from network
           return fetch(request)
             .then((response) => {
               if (response.ok) {
-                const responseClone = response.clone();
-                caches.open(CACHE_NAME)
-                  .then((cache) => cache.put(request, responseClone));
+                cache.put(request, response.clone());
               }
               return response;
             });
