@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
+import { LazyRender } from './ui';
 
 const DAYS = ['PAZ', 'PZT', 'SAL', 'ÇAR', 'PER', 'CUM', 'CMT'];
 const FULL = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -64,33 +65,35 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
         </div>
       </div>
 
-      <div className="flex items-end gap-2.5 h-32 mb-6 px-1">
-        {data.map((d, i) => (
-          <button
-            key={i}
-            onClick={() => setSel(sel === i ? null : i)}
-            type="button"
-            aria-pressed={sel === i}
-            aria-label={`${d.full} harcaması: ${formatCurrency(d.amt)}`}
-            className={`flex-1 flex flex-col items-center group relative transition-all duration-300`}
-          >
-            {/* Value Label on Top (Visible on hover or selection) */}
-            <div className={`absolute -top-6 left-1/2 -translate-x-1/2 transition-opacity duration-300 ${sel === i ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
-              <span className="text-[9px] font-black text-[#2F6BFF] whitespace-nowrap">{formatCurrency(d.amt).split(',')[0]}</span>
-            </div>
+      <LazyRender minHeight={168}>
+        <div className="flex items-end gap-2.5 h-32 mb-6 px-1">
+          {data.map((d, i) => (
+            <button
+              key={i}
+              onClick={() => setSel(sel === i ? null : i)}
+              type="button"
+              aria-pressed={sel === i}
+              aria-label={`${d.full} harcaması: ${formatCurrency(d.amt)}`}
+              className={`flex-1 flex flex-col items-center group relative transition-all duration-300`}
+            >
+              {/* Value Label on Top (Visible on hover or selection) */}
+              <div className={`absolute -top-6 left-1/2 -translate-x-1/2 transition-opacity duration-300 ${sel === i ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+                <span className="text-[9px] font-black text-[#2F6BFF] whitespace-nowrap">{formatCurrency(d.amt).split(',')[0]}</span>
+              </div>
 
-            <div className="w-full flex items-end justify-center h-24">
-              <div
-                className={`w-full max-w-[24px] rounded-full transition-all duration-500 shadow-sm ${sel === i ? 'ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-zinc-900 scale-x-110' : ''}`}
-                style={{ height: `${Math.max(d.perc, 8)}%`, backgroundColor: getBarColor(d.perc) }}
-              />
-            </div>
-            <span className={`text-[10px] font-black mt-3 transition-colors ${sel === i ? 'text-[#2F6BFF]' : 'text-gray-400'}`}>
-              {d.n}
-            </span>
-          </button>
-        ))}
-      </div>
+              <div className="w-full flex items-end justify-center h-24">
+                <div
+                  className={`w-full max-w-[24px] rounded-full transition-all duration-500 shadow-sm ${sel === i ? 'ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-zinc-900 scale-x-110' : ''}`}
+                  style={{ height: `${Math.max(d.perc, 8)}%`, backgroundColor: getBarColor(d.perc) }}
+                />
+              </div>
+              <span className={`text-[10px] font-black mt-3 transition-colors ${sel === i ? 'text-[#2F6BFF]' : 'text-gray-400'}`}>
+                {d.n}
+              </span>
+            </button>
+          ))}
+        </div>
+      </LazyRender>
 
       {sel !== null && (
         <div className="p-4 bg-black/5 dark:bg-white/5 rounded-2xl animate-spring-in border border-black/5 dark:border-white/5">

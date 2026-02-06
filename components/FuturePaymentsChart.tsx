@@ -1,9 +1,11 @@
 import React, { useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, TooltipContentProps, MouseHandlerDataParam } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from 'recharts';
 import { FuturePaymentMonth, FutureCategoryBreakdown } from '../types';
 import { formatCurrency } from '../utils';
 import { ChevronDown, ChevronUp, RefreshCw, Calendar } from 'lucide-react';
 import { getAdaptiveTextColorForBackground } from '../utils/ui/adaptiveSurface';
+import { useReducedMotion } from '../hooks/useAccessibility';
+import { LazyRender } from './ui';
 
 interface FuturePaymentsChartProps { monthlyData: FuturePaymentMonth[]; onMonthSelect?: (month: FuturePaymentMonth | null) => void; selectedMonth?: FuturePaymentMonth | null; }
 
@@ -14,6 +16,7 @@ type NormalizedFutureCategory = FutureCategoryBreakdown & { amount: number };
 type NormalizedFuturePaymentMonth = FuturePaymentMonth & { categories: NormalizedFutureCategory[] };
 
 export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthlyData, onMonthSelect, selectedMonth }) => {
+  const prefersReducedMotion = useReducedMotion();
   const normalizedMonths = useMemo<NormalizedFuturePaymentMonth[]>(
     () => monthlyData.map(m => ({
       ...m,
@@ -45,7 +48,7 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
     [normalizedMonths]
   );
 
-  const CustomTooltip = ({ active, payload }: Partial<TooltipContentProps<number, string>>) => {
+  const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: Array<{ payload: { _original: NormalizedFuturePaymentMonth } }> }) => {
     if (!active || !payload?.length) return null;
     const m = payload[0].payload._original as NormalizedFuturePaymentMonth;
     return (
@@ -89,7 +92,7 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
 
   const maxTotal = useMemo(() => Math.max(...normalizedMonths.map(m => m.total), 1), [normalizedMonths]);
 
-  const handleChartClick = (state: MouseHandlerDataParam) => {
+  const handleChartClick = (state: any) => {
     const activeIndex = state?.activeTooltipIndex;
     if (typeof activeIndex !== 'number') {
       onMonthSelect?.(null);
@@ -134,27 +137,31 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
   return (
     <div className="p-4 space-y-6">
       <div className="h-52">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} onClick={handleChartClick} margin={{ left: 10, right: 10, top: 10, bottom: 0 }}>
-            <XAxis dataKey="label" tick={<CustomXAxisTick />} height={50} axisLine={false} tickLine={false} interval={0} />
+        <LazyRender minHeight={208}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={chartData} onClick={handleChartClick} margin={{ left: 10, right: 10, top: 10, bottom: 0 }}>
+              <XAxis dataKey="label" tick={<CustomXAxisTick />} height={50} axisLine={false} tickLine={false} interval={0} />
 
-            <YAxis hide />
+              <YAxis hide />
 
-            <Tooltip
-              content={<CustomTooltip />}
-              cursor={{ fill: 'var(--glass-border-subtle-light, rgba(0,0,0,0.04))' }}
-            />
-            <Bar
-              dataKey="total"
-              radius={[20, 20, 20, 20]}
-              barSize={24}
-            >
-              {chartData.map((entry, index) => (
-                <Cell key={`cell-${index}`} fill={getBarColor(entry.total, maxTotal)} />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
+              <Tooltip
+                content={<CustomTooltip />}
+                cursor={{ fill: 'var(--glass-border-subtle-light, rgba(0,0,0,0.04))' }}
+              />
+              <Bar
+                dataKey="total"
+                radius={[20, 20, 20, 20]}
+                barSize={24}
+                isAnimationActive={!prefersReducedMotion}
+                animationDuration={600}
+              >
+                {chartData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={getBarColor(entry.total, maxTotal)} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </LazyRender>
       </div>
     </div>
   );

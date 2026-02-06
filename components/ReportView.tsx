@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
@@ -12,8 +12,6 @@ import { DayOfWeekChart } from './DayOfWeekChart';
 import { GroupBreakdownCard } from './GroupBreakdownCard';
 import { SpendingTrendCard } from './SpendingTrendCard';
 import { CashFlowSummaryCard } from './CashFlowSummaryCard';
-import { GelecekTab } from './GelecekTab';
-import { DeneyselTab } from './DeneyselTab';
 import { SegmentedControl } from './SegmentedControl';
 import { TransactionSearch } from './TransactionSearch';
 import { useTransactionSearch } from '../hooks/useTransactionSearch';
@@ -27,6 +25,7 @@ import { AnimatedText } from './ui/AnimatedText';
 import { ThemeSwitch } from './ui/ThemeSwitch';
 import { StackAwareTabs } from './ui/StackAwareTabs';
 import { Hamburger } from './ui/Hamburger';
+import { Loader } from './ui';
 
 interface ReportViewProps {
     reportData: ReportData | null; isLoading: boolean; error: string | null; isSharedView: boolean; copySuccess: boolean;
@@ -41,6 +40,9 @@ interface ReportViewProps {
     FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
     onRulesChanged?: () => void;
 }
+
+const GelecekTab = lazy(() => import('./GelecekTab'));
+const DeneyselTab = lazy(() => import('./DeneyselTab'));
 
 export const ReportView: React.FC<ReportViewProps> = (props) => {
     const {
@@ -57,6 +59,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
     const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
     const [isCompactMenuOpen, setIsCompactMenuOpen] = useState(true);
+    const [visitedTabs, setVisitedTabs] = useState({ gelecek: false, deneysel: false });
     const { scrollYProgress, scrollY } = useScroll();
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
@@ -64,6 +67,33 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const backgroundOpacity = useTransform(scrollY, [0, 600], [1, 0.7]);
     const headerGlowOpacity = useTransform(scrollY, [0, 240], [0, 0.35]);
     const progressScale = prefersReducedMotion ? 0 : scrollYProgress;
+
+    useEffect(() => {
+        if (activeTab === 'gelecek' && !visitedTabs.gelecek) {
+            setVisitedTabs(prev => ({ ...prev, gelecek: true }));
+        }
+        if (activeTab === 'deneysel' && !visitedTabs.deneysel) {
+            setVisitedTabs(prev => ({ ...prev, deneysel: true }));
+        }
+    }, [activeTab, visitedTabs.deneysel, visitedTabs.gelecek]);
+
+    useEffect(() => {
+        if (isSharedView) return;
+        const preloadTabs = () => {
+            void import('./GelecekTab');
+            void import('./DeneyselTab');
+        };
+        const win = window as Window & {
+            requestIdleCallback?: (cb: () => void, options?: { timeout?: number }) => number;
+            cancelIdleCallback?: (id: number) => void;
+        };
+        if (win.requestIdleCallback) {
+            const idleId = win.requestIdleCallback(preloadTabs, { timeout: 1800 });
+            return () => win.cancelIdleCallback?.(idleId);
+        }
+        const timeoutId = window.setTimeout(preloadTabs, 900);
+        return () => window.clearTimeout(timeoutId);
+    }, [isSharedView]);
 
     const groupBreakdown = useMemo(() => {
         const budgetCategories = reportData?.budgetOverview?.categories || [];
@@ -134,7 +164,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         hidden: { opacity: 0, y: 12 },
         show: prefersReducedMotion
             ? { opacity: 1, y: 0, transition: { duration: 0 } }
-            : { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 260, damping: 22 } }
+            : { opacity: 1, y: 0, transition: { duration: 0.2, ease: 'easeOut' } }
     };
 
     const tabVariants = {
@@ -429,8 +459,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 <motion.div
                                     className="space-y-3"
                                     variants={stackVariants}
-                                    initial="hidden"
-                                    animate="show"
+                                    initial={false}
+                                    animate={activeTab === 'ana' ? 'show' : 'hidden'}
                                 >
                                     {/* 1. Quick Stats */}
                                     <motion.div variants={itemVariants}>
@@ -527,50 +557,56 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             </section>
                         </motion.div>
 
-                        {/* Gelecek Tab - Keep mounted, toggle visibility */}
-                        <motion.div
-                            id="panel-gelecek"
-                            role="tabpanel"
-                            aria-labelledby="tab-gelecek"
-                            aria-hidden={activeTab !== 'gelecek'}
-                            className="transition-opacity duration-200"
-                            variants={tabVariants}
-                            initial={false}
-                            animate={activeTab === 'gelecek' ? 'active' : 'inactive'}
-                            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
-                            style={{ display: activeTab === 'gelecek' ? 'block' : 'none' }}
-                        >
-                            <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
-                        </motion.div>
-
-                        {/* Deneysel Tab - Keep mounted, toggle visibility */}
-                        <motion.div
-                            id="panel-deneysel"
-                            role="tabpanel"
-                            aria-labelledby="tab-deneysel"
-                            aria-hidden={activeTab !== 'deneysel'}
-                            className="transition-opacity duration-200"
-                            variants={tabVariants}
-                            initial={false}
-                            animate={activeTab === 'deneysel' ? 'active' : 'inactive'}
-                            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
-                            style={{ display: activeTab === 'deneysel' ? 'block' : 'none' }}
-                        >
+                        {(activeTab === 'gelecek' || visitedTabs.gelecek) && (
                             <motion.div
-                                className="space-y-3 mb-3"
-                                variants={stackVariants}
-                                initial="hidden"
-                                animate="show"
+                                id="panel-gelecek"
+                                role="tabpanel"
+                                aria-labelledby="tab-gelecek"
+                                aria-hidden={activeTab !== 'gelecek'}
+                                className="transition-opacity duration-200"
+                                variants={tabVariants}
+                                initial={false}
+                                animate={activeTab === 'gelecek' ? 'active' : 'inactive'}
+                                transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.22 }}
+                                style={{ display: activeTab === 'gelecek' ? 'block' : 'none' }}
                             >
-                                <motion.div variants={itemVariants}>
-                                    <CashFlowSummaryCard reportData={reportData} />
-                                </motion.div>
-                                <motion.div variants={itemVariants}>
-                                    <SpendingTrendCard reportData={reportData} />
-                                </motion.div>
+                                <Suspense fallback={<div className="py-14 flex justify-center"><Loader /></div>}>
+                                    <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
+                                </Suspense>
                             </motion.div>
-                            <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} onRulesChanged={onRulesChanged} />
-                        </motion.div>
+                        )}
+
+                        {(activeTab === 'deneysel' || visitedTabs.deneysel) && (
+                            <motion.div
+                                id="panel-deneysel"
+                                role="tabpanel"
+                                aria-labelledby="tab-deneysel"
+                                aria-hidden={activeTab !== 'deneysel'}
+                                className="transition-opacity duration-200"
+                                variants={tabVariants}
+                                initial={false}
+                                animate={activeTab === 'deneysel' ? 'active' : 'inactive'}
+                                transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.22 }}
+                                style={{ display: activeTab === 'deneysel' ? 'block' : 'none' }}
+                            >
+                                <motion.div
+                                    className="space-y-3 mb-3"
+                                    variants={stackVariants}
+                                    initial="hidden"
+                                    animate="show"
+                                >
+                                    <motion.div variants={itemVariants}>
+                                        <CashFlowSummaryCard reportData={reportData} />
+                                    </motion.div>
+                                    <motion.div variants={itemVariants}>
+                                        <SpendingTrendCard reportData={reportData} />
+                                    </motion.div>
+                                </motion.div>
+                                <Suspense fallback={<div className="py-14 flex justify-center"><Loader /></div>}>
+                                    <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} onRulesChanged={onRulesChanged} />
+                                </Suspense>
+                            </motion.div>
+                        )}
                     </>
                 )}
             </main>
