@@ -157,6 +157,7 @@ const App: React.FC = () => {
             onRetry={retry}
             onAuthReset={resetView}
             isRetrying={isLoading}
+            autoRetryOnRateLimit={false}
           />
         </div>
       )}

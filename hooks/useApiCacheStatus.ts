@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-const API_CACHE_NAME = 'harcama-takip-api-v1';
+const API_CACHE_NAME = 'harcama-takip-api-v2';
 
 export const useApiCacheStatus = () => {
   const [lastCachedAt, setLastCachedAt] = useState<Date | null>(null);
