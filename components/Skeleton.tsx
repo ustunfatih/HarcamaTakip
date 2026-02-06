@@ -1,4 +1,5 @@
 import React from 'react';
+import { Shimmer } from './ui/Shimmer';
 
 interface SkeletonProps {
     className?: string;
@@ -18,7 +19,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({ className = '', variant = 'r
     if (width) style.width = typeof width === 'number' ? `${width}px` : width;
     if (height) style.height = typeof height === 'number' ? `${height}px` : height;
 
-    return <div className={`shimmer ${variantClasses[variant]} ${className}`} style={style} />;
+    return <Shimmer className={`${variantClasses[variant]} ${className}`} style={style as React.CSSProperties} />;
 };
 
 export const SkeletonStatCard = () => (
