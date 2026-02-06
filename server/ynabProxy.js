@@ -4,6 +4,7 @@ const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX = 60;
 
 const cacheStore = new Map();
+const inflightStore = new Map();
 const rateLimitStore = new Map();
 
 const buildCacheKey = (path, search) => `${path}${search}`;
@@ -55,13 +56,6 @@ async function proxyRequest({ method, url, headers, clientId }) {
     return buildError(500, 'ConfigurationError', 'Server token is missing. Please configure YNAB_ACCESS_TOKEN.');
   }
 
-  const rate = checkRateLimit(clientId || 'unknown');
-  if (!rate.allowed) {
-    return buildError(429, 'RateLimitError', `Too many requests. Retry after ${rate.retryAfter} seconds.`, {
-      'Retry-After': rate.retryAfter.toString(),
-    });
-  }
-
   const { targetUrl, path, search } = resolveTargetUrl(url, headers?.host);
   const cacheKey = buildCacheKey(path, search);
   const cached = cacheStore.get(cacheKey);
@@ -78,32 +72,57 @@ async function proxyRequest({ method, url, headers, clientId }) {
     };
   }
 
-  try {
-    const response = await fetch(targetUrl, {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
+  // Apply rate limit only for cache misses to avoid penalizing repeated reads.
+  const rate = checkRateLimit(clientId || 'unknown');
+  if (!rate.allowed) {
+    return buildError(429, 'RateLimitError', `Too many requests. Retry after ${rate.retryAfter} seconds.`, {
+      'Retry-After': rate.retryAfter.toString(),
     });
-    const payload = await response.json();
+  }
+  const existingInflight = inflightStore.get(cacheKey);
+  if (existingInflight) {
+    return existingInflight;
+  }
 
-    if (response.ok) {
-      cacheStore.set(cacheKey, { timestamp: now, payload });
-    }
+  const requestPromise = (async () => {
+    try {
+      const response = await fetch(targetUrl, {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+      const payload = await response.json();
 
-    return {
-      status: response.status,
-      headers: {
+      if (response.ok) {
+        cacheStore.set(cacheKey, { timestamp: Date.now(), payload });
+      }
+
+      const responseHeaders = {
         'Content-Type': 'application/json',
         'Cache-Control': `public, max-age=${Math.floor(CACHE_TTL_MS / 1000)}`,
         'X-Cache': response.ok ? 'MISS' : 'BYPASS',
-      },
-      body: JSON.stringify(payload),
-    };
-  } catch (error) {
-    console.error('[ynabProxy] Failed to fetch', error);
-    return buildError(502, 'UpstreamError', 'YNAB API is unreachable right now. Please try again later.');
-  }
+      };
+      const retryAfter = response.headers.get('Retry-After');
+      if (retryAfter) {
+        responseHeaders['Retry-After'] = retryAfter;
+      }
+
+      return {
+        status: response.status,
+        headers: responseHeaders,
+        body: JSON.stringify(payload),
+      };
+    } catch (error) {
+      console.error('[ynabProxy] Failed to fetch', error);
+      return buildError(502, 'UpstreamError', 'YNAB API is unreachable right now. Please try again later.');
+    } finally {
+      inflightStore.delete(cacheKey);
+    }
+  })();
+
+  inflightStore.set(cacheKey, requestPromise);
+  return requestPromise;
 }
 
 function writeNodeResponse(res, response) {
