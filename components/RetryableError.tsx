@@ -6,6 +6,7 @@ interface RetryableErrorProps {
   onRetry: () => void;
   isRetrying?: boolean;
   onAuthReset?: () => void;
+  autoRetryOnRateLimit?: boolean;
 }
 
 /**
@@ -17,6 +18,7 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
   onRetry,
   isRetrying = false,
   onAuthReset,
+  autoRetryOnRateLimit = false,
 }) => {
   const [countdown, setCountdown] = useState<number | null>(null);
   const hasAutoRetriedRef = useRef(false);
@@ -54,13 +56,13 @@ export const RetryableError: React.FC<RetryableErrorProps> = ({
   }, [error, isRateLimitError]);
 
   useEffect(() => {
-    if (!isRateLimitError) return;
+    if (!isRateLimitError || !autoRetryOnRateLimit) return;
     if (countdown === 0 && !isRetrying && !hasAutoRetriedRef.current) {
       hasAutoRetriedRef.current = true;
       onRetry();
       setCountdown(null);
     }
-  }, [countdown, isRateLimitError, isRetrying, onRetry]);
+  }, [autoRetryOnRateLimit, countdown, isRateLimitError, isRetrying, onRetry]);
 
   // Get error icon based on type
   const getErrorIcon = () => {

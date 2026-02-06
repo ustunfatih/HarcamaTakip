@@ -103,7 +103,9 @@ async function proxyRequest({ method, url, headers, clientId }) {
 
       const responseHeaders = {
         'Content-Type': 'application/json',
-        'Cache-Control': `public, max-age=${Math.floor(CACHE_TTL_MS / 1000)}`,
+        'Cache-Control': response.ok
+          ? `public, max-age=0, s-maxage=${Math.floor(CACHE_TTL_MS / 1000)}, stale-while-revalidate=${Math.floor(CACHE_TTL_MS / 1000)}`
+          : 'no-store',
         'X-Cache': response.ok ? 'MISS' : 'BYPASS',
       };
       const retryAfter = response.headers.get('Retry-After');

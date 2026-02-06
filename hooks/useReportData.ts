@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TimeoutError, YNABService } from '../services/ynabService';
+import { RateLimitError, TimeoutError, YNABService } from '../services/ynabService';
 import {
   BudgetCategorySummary,
   BudgetOverview,
@@ -156,6 +156,7 @@ export const useReportData = (): UseReportDataReturn => {
   const queuedGenerateArgsRef = useRef<GenerateReportArgs | null>(null);
   const lastGenerateSignatureRef = useRef<string>('');
   const lastGenerateStartedAtRef = useRef(0);
+  const rateLimitUntilRef = useRef<number>(0);
 
   const [step, setStep] = useState<number>(2);
   const [isLoading, setIsLoading] = useState(false);
@@ -202,6 +203,14 @@ export const useReportData = (): UseReportDataReturn => {
     overrideAccount?: string,
     overridePreset?: string
   ) => {
+    if (Date.now() < rateLimitUntilRef.current) {
+      const secondsLeft = Math.max(1, Math.ceil((rateLimitUntilRef.current - Date.now()) / 1000));
+      const rateLimitError = new RateLimitError(secondsLeft);
+      setError(rateLimitError.message);
+      setLastError(rateLimitError);
+      return;
+    }
+
     const queuedArgs: GenerateReportArgs = [
       overrideStart,
       overrideEnd,
@@ -616,6 +625,9 @@ export const useReportData = (): UseReportDataReturn => {
     const runPromise = run()
       .catch((err: any) => {
         if (requestId !== reportRequestIdRef.current) return;
+        if (err instanceof RateLimitError) {
+          rateLimitUntilRef.current = Date.now() + err.retryAfter * 1000;
+        }
         setError(err.message || 'Hata oluştu.');
         setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
       })
@@ -636,6 +648,15 @@ export const useReportData = (): UseReportDataReturn => {
   }, [accounts, endDate, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
 
   const loadInitialData = useCallback(async () => {
+    if (Date.now() < rateLimitUntilRef.current) {
+      const secondsLeft = Math.max(1, Math.ceil((rateLimitUntilRef.current - Date.now()) / 1000));
+      const rateLimitError = new RateLimitError(secondsLeft);
+      setError(rateLimitError.message);
+      setLastError(rateLimitError);
+      setStep(2);
+      return;
+    }
+
     setIsLoading(true);
     let shouldClearLoading = true;
     try {
