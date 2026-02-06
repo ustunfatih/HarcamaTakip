@@ -46,3 +46,6 @@ export type {
 
 // Loader Component
 export { default as Loader } from './Loader';
+
+// Performance helpers
+export { LazyRender } from './LazyRender';

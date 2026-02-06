@@ -2,6 +2,8 @@ import React from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
+import { useReducedMotion } from '../hooks/useAccessibility';
+import { LazyRender } from './ui';
 
 // Neo-Glass Bold Palette
 export const PIE_COLORS = [
@@ -21,6 +23,7 @@ interface PieChartSectionProps {
 }
 
 export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories, onCategoryClick }) => {
+  const prefersReducedMotion = useReducedMotion();
   const total = categories?.reduce((s, c) => s + c.totalAmount, 0) || 0;
   const sorted = [...(categories || [])].sort((a, b) => b.totalAmount - a.totalAmount);
 
@@ -57,33 +60,37 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories, on
       <div className="flex flex-col items-center">
         {/* Donut Chart Container */}
         <div className="relative w-full h-64 -mt-4">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={chartData}
-                cx="50%"
-                cy="50%"
-                innerRadius={70}
-                outerRadius={95}
-                paddingAngle={4}
-                dataKey="value"
-                stroke="none"
-                cornerRadius={10}
-                startAngle={90}
-                endAngle={450}
-                onClick={(data) => handleCategoryClick(data.name, data.categoryId)}
-                style={{ cursor: onCategoryClick ? 'pointer' : 'default' }}
-              >
-                {chartData.map((_, i) => (
-                  <Cell
-                    key={`cell-${i}`}
-                    fill={PIE_COLORS[i % PIE_COLORS.length]}
-                    className="hover:opacity-80 transition-opacity outline-none"
-                  />
-                ))}
-              </Pie>
-            </PieChart>
-          </ResponsiveContainer>
+          <LazyRender minHeight={256}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={chartData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius={70}
+                  outerRadius={95}
+                  paddingAngle={4}
+                  dataKey="value"
+                  stroke="none"
+                  cornerRadius={10}
+                  startAngle={90}
+                  endAngle={450}
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={600}
+                  onClick={(data) => handleCategoryClick(data.name, data.categoryId)}
+                  style={{ cursor: onCategoryClick ? 'pointer' : 'default' }}
+                >
+                  {chartData.map((_, i) => (
+                    <Cell
+                      key={`cell-${i}`}
+                      fill={PIE_COLORS[i % PIE_COLORS.length]}
+                      className="hover:opacity-80 transition-opacity outline-none"
+                    />
+                  ))}
+                </Pie>
+              </PieChart>
+            </ResponsiveContainer>
+          </LazyRender>
 
           {/* Center Text (Revolut Style) */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">

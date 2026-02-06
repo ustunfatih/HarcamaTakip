@@ -12,13 +12,16 @@ import {
 import { CashFlowForecast } from '../../types';
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
+import { LazyRender } from '../ui';
 import { TrendingUp, Shield, Wallet } from 'lucide-react';
+import { useReducedMotion } from '../../hooks/useAccessibility';
 
 interface CashFlowTimelineProps {
   forecast?: CashFlowForecast;
 }
 
 export const CashFlowTimeline: React.FC<CashFlowTimelineProps> = ({ forecast }) => {
+  const prefersReducedMotion = useReducedMotion();
   const chartData = useMemo(() => {
     if (!forecast) return [];
     return forecast.points.map((point, index) => ({
@@ -125,22 +128,40 @@ export const CashFlowTimeline: React.FC<CashFlowTimelineProps> = ({ forecast }) 
         </div>
 
         <div className="h-40">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData}>
-              <defs>
-                <linearGradient id="cashFlowGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#38bdf8" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-              <YAxis hide />
-              <Tooltip content={<CustomTooltip />} />
-              {isBelowZero && <ReferenceLine y={0} stroke="#f43f5e" strokeDasharray="4 4" />}
-              <Area type="monotone" dataKey="balance" stroke="#0ea5e9" strokeWidth={2} fill="url(#cashFlowGradient)" />
-              <Line type="monotone" dataKey="balance" stroke="#0ea5e9" strokeWidth={2} dot={false} />
-            </AreaChart>
-          </ResponsiveContainer>
+          <LazyRender minHeight={160}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartData}>
+                <defs>
+                  <linearGradient id="cashFlowGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#38bdf8" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#38bdf8" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis hide />
+                <Tooltip content={<CustomTooltip />} />
+                {isBelowZero && <ReferenceLine y={0} stroke="#f43f5e" strokeDasharray="4 4" />}
+                <Area
+                  type="monotone"
+                  dataKey="balance"
+                  stroke="#0ea5e9"
+                  strokeWidth={2}
+                  fill="url(#cashFlowGradient)"
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={600}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="balance"
+                  stroke="#0ea5e9"
+                  strokeWidth={2}
+                  dot={false}
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={600}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </LazyRender>
         </div>
       </GlassEffect>
     </div>

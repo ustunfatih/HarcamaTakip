@@ -14,7 +14,9 @@ import { ReportData } from '../../types';
 import { generateDailyProjection } from '../../utils/forecasting/spendingForecast';
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
+import { LazyRender } from '../ui';
 import { TrendingUp, Calendar } from 'lucide-react';
+import { useReducedMotion } from '../../hooks/useAccessibility';
 
 interface ForecastChartProps {
   reportData: ReportData;
@@ -22,6 +24,7 @@ interface ForecastChartProps {
 }
 
 export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthlyBudget }) => {
+  const prefersReducedMotion = useReducedMotion();
   const chartData = useMemo(() => {
     const { actual, projected } = generateDailyProjection(reportData);
 
@@ -120,27 +123,28 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
 
       {/* Chart */}
       <div className="h-64 -mx-2">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
-            <XAxis
-              dataKey="day"
-              tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.6 }}
-              tickLine={false}
-              axisLine={false}
-              label={{ value: 'Gün', position: 'insideBottom', offset: -5, fontSize: 10, opacity: 0.6 }}
-            />
-            <YAxis
-              tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.6 }}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(value) => `₺${(value / 1000).toFixed(0)}k`}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            <Legend
-              wrapperStyle={{ fontSize: 11, paddingTop: 10 }}
-              iconType="line"
-            />
+        <LazyRender minHeight={256}>
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
+              <XAxis
+                dataKey="day"
+                tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.6 }}
+                tickLine={false}
+                axisLine={false}
+                label={{ value: 'Gün', position: 'insideBottom', offset: -5, fontSize: 10, opacity: 0.6 }}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.6 }}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(value) => `₺${(value / 1000).toFixed(0)}k`}
+              />
+              <Tooltip content={<CustomTooltip />} />
+              <Legend
+                wrapperStyle={{ fontSize: 11, paddingTop: 10 }}
+                iconType="line"
+              />
 
             {/* Budget line */}
             {monthlyBudget && (
@@ -172,29 +176,34 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
               }}
             />
 
-            {/* Actual spending line */}
-            <Line
-              type="monotone"
-              dataKey="actual"
-              stroke="#3B82F6"
-              strokeWidth={3}
-              dot={false}
-              name="Gerçekleşen"
-              connectNulls={false}
-            />
+              {/* Actual spending line */}
+              <Line
+                type="monotone"
+                dataKey="actual"
+                stroke="#3B82F6"
+                strokeWidth={3}
+                dot={false}
+                name="Gerçekleşen"
+                connectNulls={false}
+                isAnimationActive={!prefersReducedMotion}
+                animationDuration={600}
+              />
 
-            {/* Projected spending line */}
-            <Line
-              type="monotone"
-              dataKey="projected"
-              stroke="#9333EA"
-              strokeWidth={2}
-              strokeDasharray="5 5"
-              dot={false}
-              name="Tahmini"
-            />
-          </LineChart>
-        </ResponsiveContainer>
+              {/* Projected spending line */}
+              <Line
+                type="monotone"
+                dataKey="projected"
+                stroke="#9333EA"
+                strokeWidth={2}
+                strokeDasharray="5 5"
+                dot={false}
+                name="Tahmini"
+                isAnimationActive={!prefersReducedMotion}
+                animationDuration={600}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        </LazyRender>
       </div>
 
       {/* Legend */}

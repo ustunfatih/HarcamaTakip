@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { ComparisonDataPoint, ComparisonConfig } from '../types';
 import { formatCurrency } from '../utils';
+import { useReducedMotion } from '../hooks/useAccessibility';
+import { LazyRender } from './ui';
 
 interface MonthComparisonChartProps {
   data: ComparisonDataPoint[];
@@ -10,6 +12,7 @@ interface MonthComparisonChartProps {
 }
 
 export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data, config, type }) => {
+  const prefersReducedMotion = useReducedMotion();
   const chartType = config?.type || type || 'daily';
   const title = config?.title || (chartType === 'daily' ? 'Aylık Kümülatif Karşılaştırma' : 'Yıllık Kümülatif Karşılaştırma');
   const subtitle = config?.subtitle || (chartType === 'daily' ? 'Bu Ay vs Geçen Ay' : 'Bu Yıl vs Geçen Yıl');
@@ -73,6 +76,13 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
     const { cx, cy, payload } = props;
     const today = new Date().getDate();
     if (chartType === 'daily' && currentLabel === 'Bu Ay' && payload.index === today) {
+      if (prefersReducedMotion) {
+        return (
+          <g key="today-marker">
+            <circle cx={cx} cy={cy} r={4} fill="var(--glass-tooltip-bg, #ffffff)" stroke="var(--chart-current, #34C759)" strokeWidth={2} />
+          </g>
+        );
+      }
       return (
         <g key="today-marker">
           <circle cx={cx} cy={cy} r={8} fill="var(--chart-current, #34C759)" fillOpacity="0.3">
@@ -105,8 +115,9 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
       </div>
 
       <div className="h-48 w-full relative z-10">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
+        <LazyRender minHeight={192}>
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={chartData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="colorCurrent" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="var(--chart-current, #34C759)" stopOpacity={0.4} />
@@ -128,24 +139,25 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
             <Tooltip
               contentStyle={tooltipStyle}
               itemStyle={{ color: 'var(--chart-text, #1c1c1e)', fontSize: '12px', padding: 0 }}
-              formatter={(value: number | undefined) => (typeof value === 'number' ? formatCurrency(value) : '')}
+              formatter={(value: any) => (typeof value === 'number' ? formatCurrency(value) : '')}
               labelStyle={tooltipLabelStyle}
               cursor={{ stroke: 'var(--glass-tooltip-border, rgba(0,0,0,0.08))', strokeWidth: 1, strokeDasharray: '4 4', opacity: 0.35 }}
             />
 
-            <Area
-              type="monotone" dataKey="previous" name={previousLabel}
-              stroke="var(--chart-previous, #8E8E93)" strokeWidth={2} strokeDasharray="4 4"
-              fill="none" activeDot={false} animationDuration={1500}
-            />
-            <Area
-              type="monotone" dataKey="current" name={currentLabel}
-              stroke="var(--chart-current, #34C759)" strokeWidth={3} fillOpacity={1}
-              fill="url(#colorCurrent)" activeDot={{ r: 6, strokeWidth: 0, fill: 'var(--glass-tooltip-bg, #ffffff)' }}
-              dot={renderTodayMarker} animationDuration={1500} connectNulls={false}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
+              <Area
+                type="monotone" dataKey="previous" name={previousLabel}
+                stroke="var(--chart-previous, #8E8E93)" strokeWidth={2} strokeDasharray="4 4"
+                fill="none" activeDot={false} isAnimationActive={!prefersReducedMotion} animationDuration={600}
+              />
+              <Area
+                type="monotone" dataKey="current" name={currentLabel}
+                stroke="var(--chart-current, #34C759)" strokeWidth={3} fillOpacity={1}
+                fill="url(#colorCurrent)" activeDot={{ r: 6, strokeWidth: 0, fill: 'var(--glass-tooltip-bg, #ffffff)' }}
+                dot={renderTodayMarker} isAnimationActive={!prefersReducedMotion} animationDuration={600} connectNulls={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </LazyRender>
       </div>
     </div>
   );
