@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronRight, Check } from 'lucide-react';
-import HapticButton from './HapticButton';
+import { getAdaptiveMutedTextClasses, getAdaptiveSurfaceClasses } from '../utils/ui/adaptiveSurface';
 
 interface ListSelectorProps {
     label: string;
@@ -41,12 +41,12 @@ export const ListSelector: React.FC<ListSelectorProps> = ({ label, value, displa
                             key={opt.id}
                             onClick={() => { onChange(opt.id); setIsOpen(false); }}
                             className={`w-full flex items-center justify-between p-4 rounded-2xl transition-all
-                ${value === opt.id ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-black/5 dark:bg-white/5 text-gray-400 hover:opacity-100'}
+                ${value === opt.id ? `${getAdaptiveSurfaceClasses('blue', 'soft')} shadow-lg shadow-blue-500/15` : 'bg-black/5 dark:bg-white/5 text-gray-400 hover:opacity-100 border border-transparent'}
               `}
                         >
                             <div className="flex flex-col items-start">
-                                <span className={`text-sm font-black uppercase tracking-tight ${value === opt.id ? 'text-white' : 'text-[#191919] dark:text-white'}`}>{opt.label}</span>
-                                {opt.sublabel && <span className={`text-[10px] font-bold ${value === opt.id ? 'text-white/60' : 'text-gray-400'}`}>{opt.sublabel}</span>}
+                                <span className={`text-sm font-black uppercase tracking-tight ${value === opt.id ? '' : 'text-[#191919] dark:text-white'}`}>{opt.label}</span>
+                                {opt.sublabel && <span className={`text-[10px] font-bold ${value === opt.id ? getAdaptiveMutedTextClasses('blue', 'soft') : 'text-gray-400'}`}>{opt.sublabel}</span>}
                             </div>
                             {value === opt.id && <Check size={18} />}
                         </button>

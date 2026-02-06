@@ -20,6 +20,7 @@ import { useTransactionSearch } from '../hooks/useTransactionSearch';
 import { useReducedMotion } from '../hooks/useAccessibility';
 import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
+import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adaptiveSurface';
 import { SkeletonReport } from './Skeleton';
 
 interface ReportViewProps {
@@ -568,9 +569,24 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     >
 
                         {[
-                            { id: 'ana', i: PieChart, l: 'Özet', color: 'text-blue-600 dark:text-blue-400' },
-                            { id: 'gelecek', i: Clock, l: 'Gelecek', color: 'text-orange-600 dark:text-orange-400' },
-                            { id: 'deneysel', i: Beaker, l: 'Analiz', color: 'text-teal-600 dark:text-teal-400' }
+                            {
+                                id: 'ana',
+                                i: PieChart,
+                                l: 'Özet',
+                                tone: 'blue' as AdaptiveTone,
+                            },
+                            {
+                                id: 'gelecek',
+                                i: Clock,
+                                l: 'Gelecek',
+                                tone: 'orange' as AdaptiveTone,
+                            },
+                            {
+                                id: 'deneysel',
+                                i: Beaker,
+                                l: 'Analiz',
+                                tone: 'purple' as AdaptiveTone,
+                            }
                         ].map(t => (
                             <button
                                 key={t.id}
@@ -583,25 +599,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 role="tab"
                                 aria-selected={activeTab === t.id}
                                 aria-controls={`panel-${t.id}`}
-                                className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 ${
+                                className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 border ${
                                     activeTab === t.id
-                                        ? 'text-white scale-105'
-                                        : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
+                                        ? `scale-105 ${getAdaptiveSurfaceClasses(t.tone, 'soft')} shadow-lg`
+                                        : 'text-gray-400 dark:text-gray-500 border-transparent hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
                                 }`}
                             >
-                                {activeTab === t.id && (
-                                    <motion.span
-                                        layoutId="tab-indicator"
-                                        className={`absolute inset-1 rounded-[26px] z-0 ${
-                                            t.id === 'ana'
-                                                ? 'bg-gradient-to-br from-blue-500 to-blue-600 shadow-glow-ocean'
-                                                : t.id === 'gelecek'
-                                                ? 'bg-gradient-to-br from-orange-500 to-orange-600 shadow-glow-coral'
-                                                : 'bg-gradient-to-br from-teal-500 to-teal-600 shadow-glow-sky'
-                                        }`}
-                                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 26 }}
-                                    />
-                                )}
                                 <t.i
                                     size={20}
                                     className={`relative z-10 transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}

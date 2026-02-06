@@ -6,6 +6,7 @@ import {
   getImpactColor,
   Recommendation
 } from '../../utils/recommendations/generateRecommendations';
+import { getAdaptiveSurfaceClasses } from '../../utils/ui/adaptiveSurface';
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
 import { Lightbulb, TrendingDown, CheckSquare, Target, Zap } from 'lucide-react';
@@ -90,7 +91,7 @@ const RecommendationCard: React.FC<{
       {/* Action Button */}
       <button
         onClick={onCreateGoal}
-        className="w-full mt-4 py-3 px-4 rounded-xl bg-gradient-to-r from-green-500 to-green-600 text-white font-semibold text-sm hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2"
+        className={`w-full mt-4 py-3 px-4 rounded-xl font-semibold text-sm hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm shadow-emerald-500/20 ${getAdaptiveSurfaceClasses('green', 'soft')}`}
       >
         <Target className="w-4 h-4" />
         <span>Bu Tasarrufu Hedefle</span>

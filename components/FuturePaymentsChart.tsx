@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, Toolti
 import { FuturePaymentMonth, FutureCategoryBreakdown } from '../types';
 import { formatCurrency } from '../utils';
 import { ChevronDown, ChevronUp, RefreshCw, Calendar } from 'lucide-react';
+import { getAdaptiveTextColorForBackground } from '../utils/ui/adaptiveSurface';
 
 interface FuturePaymentsChartProps { monthlyData: FuturePaymentMonth[]; onMonthSelect?: (month: FuturePaymentMonth | null) => void; selectedMonth?: FuturePaymentMonth | null; }
 
@@ -168,7 +169,13 @@ export const MonthDetail: React.FC<{ month: FuturePaymentMonth; categoryColorMap
         {month.categories.map((c, i) => (
           <div key={c.categoryId} className="p-4 rounded-2xl bg-black/5 dark:bg-white/5 flex justify-between items-center transition-all">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full flex items-center justify-center text-white" style={{ backgroundColor: COLORS[i % COLORS.length] }}>
+              <div
+                className="w-8 h-8 rounded-full flex items-center justify-center"
+                style={{
+                  backgroundColor: COLORS[i % COLORS.length],
+                  color: getAdaptiveTextColorForBackground(COLORS[i % COLORS.length]),
+                }}
+              >
                 <span className="text-[10px] font-black">{c.categoryName.charAt(0)}</span>
               </div>
               <div className="text-[13px] font-black text-[#191919] dark:text-white uppercase truncate max-w-[150px] tracking-tight">{c.categoryName}</div>
