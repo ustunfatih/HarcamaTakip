@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
 import { ChevronRight, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag, Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed, CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank } from 'lucide-react';
@@ -7,12 +8,12 @@ import { Text, Currency } from './ui/Typography';
 import { AccessibleIcon } from './ui/AccessibleIcon';
 
 const ACCENT_COLORS = [
-  { surface: 'var(--accent-surface-blue, rgba(0, 122, 255, 0.12))', ink: 'var(--accent-ink-blue, #007AFF)' }, // Blue
-  { surface: 'var(--accent-surface-green, rgba(52, 199, 89, 0.12))', ink: 'var(--accent-ink-green, #34C759)' }, // Green
-  { surface: 'var(--accent-surface-red, rgba(255, 59, 48, 0.12))', ink: 'var(--accent-ink-red, #FF3B30)' }, // Red
-  { surface: 'var(--accent-surface-orange, rgba(255, 149, 0, 0.12))', ink: 'var(--accent-ink-orange, #FF9500)' }, // Orange
-  { surface: 'var(--accent-surface-purple, rgba(175, 82, 222, 0.12))', ink: 'var(--accent-ink-purple, #AF52DE)' }, // Purple
-  { surface: 'var(--accent-surface-pink, rgba(255, 45, 85, 0.12))', ink: 'var(--accent-ink-pink, #FF2D55)' }  // Pink
+  { surface: 'rgba(47, 107, 255, 0.16)', ink: 'var(--neo-blue, #2F6BFF)' },
+  { surface: 'rgba(32, 217, 255, 0.18)', ink: 'var(--neo-cyan, #20D9FF)' },
+  { surface: 'rgba(124, 255, 107, 0.18)', ink: 'var(--neo-lime, #7CFF6B)' },
+  { surface: 'rgba(255, 181, 71, 0.2)', ink: 'var(--neo-amber, #FFB547)' },
+  { surface: 'rgba(255, 107, 107, 0.18)', ink: 'var(--neo-coral, #FF6B6B)' },
+  { surface: 'rgba(255, 90, 182, 0.18)', ink: 'var(--neo-magenta, #FF5AB6)' }
 ];
 
 const getIcon = (n: string) => {
@@ -72,19 +73,20 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
   };
 
   return (
-    <GlassEffect
-      as="article"
-      variant="regular"
-      interactive
-      className="overflow-hidden cursor-pointer"
-      onClick={handleToggle}
-      onKeyDown={handleKeyDown}
-      role="button"
-      tabIndex={0}
-      aria-expanded={isExpanded}
-      aria-label={`${category.categoryName}: ${formatCurrency(category.totalAmount)}, ${category.transactions.length} işlem`}
-    >
-      <div className="flex items-center p-4 gap-4">
+    <motion.div layout transition={{ type: 'spring', stiffness: 250, damping: 24 }}>
+      <GlassEffect
+        as="article"
+        variant="regular"
+        interactive
+        className="overflow-hidden cursor-pointer neo-glass"
+        onClick={handleToggle}
+        onKeyDown={handleKeyDown}
+        role="button"
+        tabIndex={0}
+        aria-expanded={isExpanded}
+        aria-label={`${category.categoryName}: ${formatCurrency(category.totalAmount)}, ${category.transactions.length} işlem`}
+      >
+        <div className="flex items-center p-4 gap-4">
         {/* Category Icon */}
         <div
           className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 touch-target"
@@ -100,7 +102,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
           <Text
             as="span"
             variant="headline"
-            className="block uppercase truncate"
+            className="block uppercase truncate font-display"
           >
             {category.categoryName}
           </Text>
@@ -126,39 +128,50 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
             aria-hidden="true"
           />
         </div>
-      </div>
-
-      {/* Expanded Payee List */}
-      {isExpanded && (
-        <div
-          className="px-4 pb-4 animate-glass-slide-up space-y-1"
-          role="list"
-          aria-label={`${category.categoryName} işlem detayları`}
-        >
-          <div className="h-px bg-black/5 dark:bg-white/10 mb-3" aria-hidden="true" />
-          {payeeStats.map((stat, index) => (
-            <div
-              key={index}
-              className="flex justify-between items-center py-2 px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-              role="listitem"
-            >
-              <Text
-                variant="footnote"
-                color="secondary"
-                className="uppercase truncate max-w-[200px] font-semibold"
-              >
-                {stat.name}
-              </Text>
-              <Currency
-                value={stat.total}
-                variant="footnote"
-                className="font-bold"
-              />
-            </div>
-          ))}
         </div>
-      )}
-    </GlassEffect>
+
+        {/* Expanded Payee List */}
+        <AnimatePresence initial={false}>
+          {isExpanded && (
+            <motion.div
+              className="px-4 pb-4 space-y-1"
+              role="list"
+              aria-label={`${category.categoryName} işlem detayları`}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.25 }}
+            >
+              <div className="h-px bg-black/5 dark:bg-white/10 mb-3" aria-hidden="true" />
+              {payeeStats.map((stat, index) => (
+                <motion.div
+                  key={index}
+                  className="flex justify-between items-center py-2 px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                  role="listitem"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, delay: index * 0.02 }}
+                >
+                  <Text
+                    variant="footnote"
+                    color="secondary"
+                    className="uppercase truncate max-w-[200px] font-semibold"
+                  >
+                    {stat.name}
+                  </Text>
+                  <Currency
+                    value={stat.total}
+                    variant="footnote"
+                    className="font-bold"
+                  />
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </GlassEffect>
+    </motion.div>
   );
 };
 

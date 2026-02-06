@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useCallback } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, X, Share2, Shield } from 'lucide-react';
 import { GlassEffect } from './ui/GlassEffect';
 import { GlassButton } from './ui/GlassButton';
@@ -84,34 +85,46 @@ export const ShareWarningModal: React.FC<ShareWarningModalProps> = ({
     onClose();
   }, [onConfirm, onClose, shareMode]);
 
-  if (!isOpen) return null;
-
   const animationClass = prefersReducedMotion ? '' : 'animate-glass-morph';
-  const backdropAnimationClass = prefersReducedMotion ? '' : 'animate-fade-in';
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="share-warning-title"
-      aria-describedby="share-warning-description"
-      onKeyDown={handleKeyDown}
-    >
-      {/* Backdrop */}
-      <div
-        className={`absolute inset-0 bg-black/50 backdrop-blur-sm ${backdropAnimationClass}`}
-        onClick={onClose}
-        aria-hidden="true"
-      />
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="share-warning-title"
+          aria-describedby="share-warning-description"
+          onKeyDown={handleKeyDown}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          {/* Backdrop */}
+          <motion.div
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={onClose}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+          />
 
-      {/* Modal */}
-      <GlassEffect
-        ref={modalRef as React.RefObject<HTMLDivElement>}
-        variant="prominent"
-        className={`relative w-full max-w-sm p-6 shadow-2xl ${animationClass}`}
-        tabIndex={-1}
-      >
+          {/* Modal */}
+          <motion.div
+            initial={{ y: 20, opacity: 0, scale: 0.98 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 20, opacity: 0, scale: 0.98 }}
+            transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 22 }}
+          >
+            <GlassEffect
+              ref={modalRef as React.RefObject<HTMLDivElement>}
+              variant="prominent"
+              className={`relative w-full max-w-sm p-6 shadow-2xl ${animationClass}`}
+              tabIndex={-1}
+            >
         {/* Close button */}
         <GlassButton
           variant="secondary"
@@ -251,8 +264,11 @@ export const ShareWarningModal: React.FC<ShareWarningModalProps> = ({
             Paylaş
           </GlassButton>
         </div>
-      </GlassEffect>
-    </div>
+            </GlassEffect>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

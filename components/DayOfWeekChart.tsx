@@ -45,17 +45,17 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
 
   // Function to get color based on percentage (Lighter to Darker)
   const getBarColor = (perc: number) => {
-    if (perc < 25) return 'bg-blue-100 dark:bg-blue-900/30';
-    if (perc < 50) return 'bg-blue-300 dark:bg-blue-700/50';
-    if (perc < 75) return 'bg-blue-500';
-    return 'bg-blue-700 dark:bg-blue-600';
+    if (perc < 25) return 'rgba(47, 107, 255, 0.2)';
+    if (perc < 50) return 'rgba(47, 107, 255, 0.4)';
+    if (perc < 75) return 'rgba(47, 107, 255, 0.7)';
+    return 'rgba(47, 107, 255, 0.95)';
   };
 
   return (
-    <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5">
+    <div className="fintech-card p-6 border border-black/5 dark:border-white/10">
       <div className="flex justify-between items-center mb-8 px-1">
         <div className="flex flex-col">
-          <h3 className="text-[17px] font-black tracking-tight text-[#191919] dark:text-white uppercase">HAFTALIK DAĞILIM</h3>
+          <h3 className="text-[17px] font-black tracking-tight text-[#191919] dark:text-white uppercase font-display">HAFTALIK DAĞILIM</h3>
           <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase mt-0.5">Günlük Gidişat</span>
         </div>
         <div className="text-right">
@@ -76,16 +76,16 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
           >
             {/* Value Label on Top (Visible on hover or selection) */}
             <div className={`absolute -top-6 left-1/2 -translate-x-1/2 transition-opacity duration-300 ${sel === i ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
-              <span className="text-[9px] font-black text-blue-600 whitespace-nowrap">{formatCurrency(d.amt).split(',')[0]}</span>
+              <span className="text-[9px] font-black text-[#2F6BFF] whitespace-nowrap">{formatCurrency(d.amt).split(',')[0]}</span>
             </div>
 
             <div className="w-full flex items-end justify-center h-24">
               <div
-                className={`w-full max-w-[24px] rounded-full transition-all duration-500 shadow-sm ${getBarColor(d.perc)} ${sel === i ? 'ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-zinc-900 scale-x-110' : ''}`}
-                style={{ height: `${Math.max(d.perc, 8)}%` }}
+                className={`w-full max-w-[24px] rounded-full transition-all duration-500 shadow-sm ${sel === i ? 'ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-zinc-900 scale-x-110' : ''}`}
+                style={{ height: `${Math.max(d.perc, 8)}%`, backgroundColor: getBarColor(d.perc) }}
               />
             </div>
-            <span className={`text-[10px] font-black mt-3 transition-colors ${sel === i ? 'text-blue-600' : 'text-gray-400'}`}>
+            <span className={`text-[10px] font-black mt-3 transition-colors ${sel === i ? 'text-[#2F6BFF]' : 'text-gray-400'}`}>
               {d.n}
             </span>
           </button>
