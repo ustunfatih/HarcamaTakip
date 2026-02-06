@@ -64,11 +64,11 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, sel
             ref={containerRef}
             role="tablist"
             aria-label={ariaLabel}
-            className={`relative flex items-center p-1 bg-black/5 dark:bg-white/5 rounded-2xl overflow-hidden no-scrollbar ${className}`}
+            className={`relative flex items-center p-1 bg-white/70 dark:bg-zinc-900/50 border border-white/60 dark:border-white/10 rounded-2xl overflow-hidden no-scrollbar ${className}`}
             style={{ WebkitOverflowScrolling: 'touch' }}
         >
             <div
-                className="absolute bg-white dark:bg-zinc-800 rounded-xl shadow-sm transition-all duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)]"
+                className="absolute bg-white/90 dark:bg-zinc-800/80 rounded-xl shadow-sm transition-all duration-300 ease-[cubic-bezier(0.175,0.885,0.32,1.275)]"
                 style={indicatorStyle}
             />
             {options.map((opt) => (
@@ -81,8 +81,8 @@ export const SegmentedControl: React.FC<SegmentedControlProps> = ({ options, sel
                     aria-selected={selectedId === opt.id}
                     tabIndex={selectedId === opt.id ? 0 : -1}
                     onKeyDown={handleKeyDown}
-                    className={`relative z-10 flex-1 flex items-center justify-center px-4 py-2.5 text-[11px] font-black uppercase transition-colors duration-200 whitespace-nowrap
-            ${selectedId === opt.id ? 'text-blue-600' : 'text-gray-400'}
+                    className={`relative z-10 flex-1 flex items-center justify-center px-4 py-2.5 text-[11px] font-black uppercase transition-colors duration-200 whitespace-nowrap font-display
+            ${selectedId === opt.id ? 'text-[#2F6BFF]' : 'text-gray-400'}
           `}
                 >
                     {opt.label}

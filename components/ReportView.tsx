@@ -1,18 +1,23 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
-import { PieChartSection } from './PieChartSection';
+import { PieChartSection, PIE_COLORS } from './PieChartSection';
 import { MonthComparisonChart } from './MonthComparisonChart';
 import { CollapsibleSection } from './CollapsibleSection';
 import { AnimatedCounter } from './AnimatedCounter';
 import { QuickStatsCards } from './QuickStatsCards';
 import { DayOfWeekChart } from './DayOfWeekChart';
+import { GroupBreakdownCard } from './GroupBreakdownCard';
+import { SpendingTrendCard } from './SpendingTrendCard';
+import { CashFlowSummaryCard } from './CashFlowSummaryCard';
 import { GelecekTab } from './GelecekTab';
 import { DeneyselTab } from './DeneyselTab';
 import { SegmentedControl } from './SegmentedControl';
 import { TransactionSearch } from './TransactionSearch';
 import { useTransactionSearch } from '../hooks/useTransactionSearch';
+import { useReducedMotion } from '../hooks/useAccessibility';
 import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
 import { SkeletonReport } from './Skeleton';
@@ -42,9 +47,48 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
     // Transaction search functionality
     const search = useTransactionSearch({ reportData });
-    const prefersReducedMotion = typeof window !== 'undefined'
-        && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersReducedMotion = useReducedMotion();
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
+    const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
+    const { scrollYProgress, scrollY } = useScroll();
+    const heroY = useTransform(scrollY, [0, 180], [0, -18]);
+    const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
+    const backgroundY = useTransform(scrollY, [0, 600], [0, -40]);
+    const backgroundOpacity = useTransform(scrollY, [0, 600], [1, 0.7]);
+    const headerGlowOpacity = useTransform(scrollY, [0, 240], [0, 0.35]);
+    const progressScale = prefersReducedMotion ? 0 : scrollYProgress;
+
+    const groupBreakdown = useMemo(() => {
+        const budgetCategories = reportData?.budgetOverview?.categories || [];
+        if (budgetCategories.length === 0) return [];
+
+        const grouped = new Map<string, number>();
+        budgetCategories.forEach((category) => {
+            const spent = Math.abs(category.activity || 0);
+            if (spent <= 0) return;
+            grouped.set(category.groupName, (grouped.get(category.groupName) || 0) + spent);
+        });
+
+        const total = Array.from(grouped.values()).reduce((sum, value) => sum + value, 0) || 1;
+        return Array.from(grouped.entries())
+            .map(([name, amount]) => ({
+                name,
+                amount,
+                percentage: (amount / total) * 100,
+            }))
+            .sort((a, b) => b.amount - a.amount);
+    }, [reportData?.budgetOverview]);
+
+    const breakdownModeSafe = groupBreakdown.length > 0 ? breakdownMode : 'category';
+    const groupAsCategories = useMemo(() => (
+        groupBreakdown.map((group, index) => ({
+            categoryId: `group-${index}`,
+            categoryName: group.name,
+            totalAmount: group.amount,
+            transactions: [],
+            color: PIE_COLORS[index % PIE_COLORS.length],
+        }))
+    ), [groupBreakdown]);
 
     // Handle clicking on a search result
     const handleSearchResultClick = (categoryId: string, transactionId: string) => {
@@ -69,19 +113,65 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         { id: 'custom', label: 'Özel', compact: 'ÖZ' }
     ];
 
-    return (
-        <div className="min-h-screen pb-32 bg-[#F5F5F7] dark:bg-black transition-colors duration-700">
-            {/* Custom Date Modal */}
-            {showCustomDateInput && (
-                <div className="fixed inset-0 z-[100] flex items-end justify-center">
-                    {/* Backdrop */}
-                    <div
-                        className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in"
-                        onClick={() => handleDatePreset('custom')}
-                    />
+    const stackVariants = {
+        hidden: { opacity: 0 },
+        show: {
+            opacity: 1,
+            transition: prefersReducedMotion
+                ? { duration: 0 }
+                : { staggerChildren: 0.08, delayChildren: 0.05 }
+        }
+    };
 
-                    {/* Modal Sheet */}
-                    <div className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-t-[32px] p-6 pb-10 animate-slide-up shadow-2xl">
+    const itemVariants = {
+        hidden: { opacity: 0, y: 12 },
+        show: prefersReducedMotion
+            ? { opacity: 1, y: 0, transition: { duration: 0 } }
+            : { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 260, damping: 22 } }
+    };
+
+    const tabVariants = {
+        active: { opacity: 1, y: 0 },
+        inactive: { opacity: 0, y: 10 }
+    };
+
+    return (
+        <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700">
+            {!prefersReducedMotion && (
+                <motion.div
+                    className="pointer-events-none fixed inset-0 z-0"
+                    style={{ y: backgroundY, opacity: backgroundOpacity }}
+                >
+                    <div className="absolute inset-0" style={{ background: 'var(--neo-glow)' }} />
+                </motion.div>
+            )}
+            {/* Custom Date Modal */}
+            <AnimatePresence>
+                {showCustomDateInput && (
+                    <motion.div
+                        className="fixed inset-0 z-[100] flex items-end justify-center"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                    >
+                        {/* Backdrop */}
+                        <motion.div
+                            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                            onClick={() => handleDatePreset('custom')}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+                        />
+
+                        {/* Modal Sheet */}
+                        <motion.div
+                            className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-t-[32px] p-6 pb-10 shadow-2xl"
+                            initial={{ y: 30, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={{ y: 40, opacity: 0 }}
+                            transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
+                        >
                         {/* Handle */}
                         <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-6" />
 
@@ -137,17 +227,35 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             <Check size={18} />
                             Uygula
                         </button>
-                    </div>
-                </div>
-            )}
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
             {/* Header Layer (Floating above content - Liquid Glass) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring pt-safe
+                className={`fixed top-0 left-0 right-0 z-50 relative transition-all duration-500 ease-spring pt-safe
                 ${isScrolled
                         ? 'pb-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
                         : ''}`}
             >
+                {!prefersReducedMotion && (
+                    <motion.div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{ opacity: headerGlowOpacity }}
+                    >
+                        <div
+                            className="absolute inset-0"
+                            style={{
+                                background: 'radial-gradient(circle at 50% -40%, rgba(47, 107, 255, 0.55), transparent 65%)'
+                            }}
+                        />
+                    </motion.div>
+                )}
+                <motion.div
+                    className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[color:var(--neo-blue)] via-[color:var(--neo-cyan)] to-[color:var(--neo-magenta)] origin-left"
+                    style={{ scaleX: progressScale }}
+                />
                 <div className="content-wrap">
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-12">
@@ -157,7 +265,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                         {isScrolled && (
                             <div className="flex-1 flex items-center justify-center px-4 animate-spring-in">
-                                <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white">
+                                <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
                                     <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                                 </div>
                             </div>
@@ -215,12 +323,18 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             <main className="content-wrap pt-20 section-stack">
                 {/* Hero Section (Only visible when at top) */}
                 {!isScrolled && activeTab === 'ana' && (
-                    <div className="py-8 flex flex-col items-center animate-spring-in">
+                    <motion.div
+                        className="py-8 flex flex-col items-center"
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
+                        style={prefersReducedMotion ? undefined : { y: heroY, opacity: heroOpacity }}
+                    >
                         <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
-                        <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white">
+                        <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
                             <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                         </div>
-                    </div>
+                    </motion.div>
                 )}
 
                 {!isSharedView && (activeTab === 'ana') && (
@@ -259,12 +373,17 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 {!isSharedView && (
                     <>
                         {/* Ana Tab - Keep mounted, toggle visibility */}
-                        <div
+                        <motion.div
                             id="panel-ana"
                             role="tabpanel"
                             aria-labelledby="tab-ana"
                             aria-hidden={activeTab !== 'ana'}
-                            className={`space-y-3 transition-opacity duration-200 ${activeTab === 'ana' ? 'block' : 'hidden'}`}
+                            className="space-y-3"
+                            variants={tabVariants}
+                            initial={false}
+                            animate={activeTab === 'ana' ? 'active' : 'inactive'}
+                            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
+                            style={{ display: activeTab === 'ana' ? 'block' : 'none' }}
                         >
                             {/* Date Range Info */}
                             <section className="pt-2 space-y-2 animate-fade-in">
@@ -293,79 +412,148 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     />
                                 )}
 
-                                <div className="space-y-2">
+                                <motion.div
+                                    className="space-y-3"
+                                    variants={stackVariants}
+                                    initial="hidden"
+                                    animate="show"
+                                >
                                     {/* 1. Quick Stats */}
-                                    <QuickStatsCards reportData={reportData} />
+                                    <motion.div variants={itemVariants}>
+                                        <QuickStatsCards reportData={reportData} />
+                                    </motion.div>
 
-                                    {/* 2. Weekly Distribution */}
-                                    <DayOfWeekChart reportData={reportData} />
+                                    {/* 2. Cash Flow Snapshot */}
+                                    <motion.div variants={itemVariants}>
+                                        <CashFlowSummaryCard reportData={reportData} />
+                                    </motion.div>
 
-                                    {/* 3. Cumulative Comparison Chart */}
+                                    {/* 3. Spending Trend */}
+                                    <motion.div variants={itemVariants}>
+                                        <SpendingTrendCard reportData={reportData} />
+                                    </motion.div>
+
+                                    {/* 4. Cumulative Comparison Chart */}
                                     {reportData.comparisonData && reportData.comparisonData.length > 0 && (
-                                        <MonthComparisonChart
-                                            data={reportData.comparisonData}
-                                            config={reportData.comparisonConfig}
-                                        />
+                                        <motion.div variants={itemVariants}>
+                                            <MonthComparisonChart
+                                                data={reportData.comparisonData}
+                                                config={reportData.comparisonConfig}
+                                            />
+                                        </motion.div>
                                     )}
 
-                                    {/* 4. Pie Chart */}
-                                    <PieChartSection
-                                        categories={reportData.categories}
-                                        onCategoryClick={(categoryName, categoryId) => {
-                                            // Scroll to categories section and find the category card
-                                            const categoryElement = document.getElementById(`category-${categoryId}`);
-                                            if (categoryElement) {
-                                        categoryElement.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
-                                        // Trigger a visual highlight
-                                        categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
-                                        setTimeout(() => {
-                                            categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
-                                                    // Click to expand
-                                                    categoryElement.click();
-                                                }, 500);
-                                            }
-                                        }}
-                                    />
+                                    {/* 5. Weekly Distribution */}
+                                    <motion.div variants={itemVariants}>
+                                        <DayOfWeekChart reportData={reportData} />
+                                    </motion.div>
 
-                                    {/* 5. Categories */}
-                                    <section className="space-y-4" id="categories-section">
+                                    {/* 6. Breakdown Toggle */}
+                                    {groupBreakdown.length > 0 && (
+                                        <motion.div variants={itemVariants} className="flex items-center justify-between gap-3 px-1">
+                                            <div className="flex items-center gap-2 text-gray-400">
+                                                <PieChart size={14} />
+                                                <span className="text-[10px] font-black uppercase tracking-widest">DAĞILIM MODU</span>
+                                            </div>
+                                            <SegmentedControl
+                                                options={[
+                                                    { id: 'category', label: 'Kategoriler' },
+                                                    { id: 'group', label: 'Gruplar' }
+                                                ]}
+                                                selectedId={breakdownModeSafe}
+                                                onChange={(id) => setBreakdownMode(id as 'category' | 'group')}
+                                                ariaLabel="Harcama dağılımı görüntüsü"
+                                            />
+                                        </motion.div>
+                                    )}
+
+                                    {/* 7. Pie Chart */}
+                                    <motion.div variants={itemVariants}>
+                                        <PieChartSection
+                                            categories={breakdownModeSafe === 'group' ? groupAsCategories : reportData.categories}
+                                            onCategoryClick={breakdownModeSafe === 'category'
+                                                ? (categoryName, categoryId) => {
+                                                    // Scroll to categories section and find the category card
+                                                    const categoryElement = document.getElementById(`category-${categoryId}`);
+                                                    if (categoryElement) {
+                                                        categoryElement.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+                                                        // Trigger a visual highlight
+                                                        categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                        setTimeout(() => {
+                                                            categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                            // Click to expand
+                                                            categoryElement.click();
+                                                        }, 500);
+                                                    }
+                                                }
+                                                : undefined}
+                                        />
+                                    </motion.div>
+
+                                    {/* 8. Categories / Groups */}
+                                    <motion.section variants={itemVariants} className="space-y-4" id="categories-section">
                                         <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
                                             <LayoutGrid size={14} />
-                                            <span className="text-[10px] font-black uppercase tracking-widest">KATEGORİLER ({reportData.categories.length})</span>
+                                            <span className="text-[10px] font-black uppercase tracking-widest">
+                                                {breakdownModeSafe === 'group'
+                                                    ? `GRUPLAR (${groupBreakdown.length})`
+                                                    : `KATEGORİLER (${reportData.categories.length})`}
+                                            </span>
                                         </div>
                                         <div className="space-y-2">
-                                            {reportData.categories.map((c: any, i: number) => (
-                                                <div key={c.categoryId} id={`category-${c.categoryId}`} className="transition-all duration-300">
-                                                    <CategoryCard category={c} colorIndex={i} />
-                                                </div>
-                                            ))}
+                                            {breakdownModeSafe === 'group'
+                                                ? groupBreakdown.map((group, index) => (
+                                                    <motion.div key={group.name} variants={itemVariants}>
+                                                        <GroupBreakdownCard
+                                                            name={group.name}
+                                                            amount={group.amount}
+                                                            percentage={group.percentage}
+                                                            accentColor={PIE_COLORS[index % PIE_COLORS.length]}
+                                                        />
+                                                    </motion.div>
+                                                ))
+                                                : reportData.categories.map((c: any, i: number) => (
+                                                    <motion.div key={c.categoryId} variants={itemVariants} id={`category-${c.categoryId}`} className="transition-all duration-300">
+                                                        <CategoryCard category={c} colorIndex={i} />
+                                                    </motion.div>
+                                                ))}
                                         </div>
-                                    </section>
-                                </div>
+                                    </motion.section>
+                                </motion.div>
                             </section>
-                        </div>
+                        </motion.div>
 
                         {/* Gelecek Tab - Keep mounted, toggle visibility */}
-                        <div
+                        <motion.div
                             id="panel-gelecek"
                             role="tabpanel"
                             aria-labelledby="tab-gelecek"
                             aria-hidden={activeTab !== 'gelecek'}
-                            className={`transition-opacity duration-200 ${activeTab === 'gelecek' ? 'block' : 'hidden'}`}
+                            className="transition-opacity duration-200"
+                            variants={tabVariants}
+                            initial={false}
+                            animate={activeTab === 'gelecek' ? 'active' : 'inactive'}
+                            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
+                            style={{ display: activeTab === 'gelecek' ? 'block' : 'none' }}
                         >
                             <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
-                        </div>
+                        </motion.div>
 
                         {/* Deneysel Tab - Keep mounted, toggle visibility */}
-                        <div
+                        <motion.div
                             id="panel-deneysel"
                             role="tabpanel"
                             aria-labelledby="tab-deneysel"
                             aria-hidden={activeTab !== 'deneysel'}
-                            className={`transition-opacity duration-200 ${activeTab === 'deneysel' ? 'block' : 'hidden'}`}
+                            className="transition-opacity duration-200"
+                            variants={tabVariants}
+                            initial={false}
+                            animate={activeTab === 'deneysel' ? 'active' : 'inactive'}
+                            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
+                            style={{ display: activeTab === 'deneysel' ? 'block' : 'none' }}
                         >
                             <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} onRulesChanged={onRulesChanged} />
-                        </div>
+                        </motion.div>
                     </>
                 )}
             </main>
@@ -378,15 +566,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         role="tablist"
                         aria-label="Ana sekmeler"
                     >
-                        {/* Morphing Background Indicator */}
-                        <div
-                            className={`absolute top-1.5 bottom-1.5 w-[calc(33.333%-4px)] rounded-[26px] transition-all duration-300 ease-smooth ${
-                                activeTab === 'ana' ? 'left-1.5 bg-gradient-to-br from-blue-500 to-blue-600 shadow-glow-ocean' :
-                                activeTab === 'gelecek' ? 'left-[calc(33.333%+0.5px)] bg-gradient-to-br from-orange-500 to-orange-600 shadow-glow-coral' :
-                                'left-[calc(66.666%+2px)] bg-gradient-to-br from-teal-500 to-teal-600 shadow-glow-sky'
-                            }`}
-                            style={{ boxShadow: '0 4px 16px rgba(0,0,0,0.15)' }}
-                        />
 
                         {[
                             { id: 'ana', i: PieChart, l: 'Özet', color: 'text-blue-600 dark:text-blue-400' },
@@ -410,12 +589,25 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
                                 }`}
                             >
+                                {activeTab === t.id && (
+                                    <motion.span
+                                        layoutId="tab-indicator"
+                                        className={`absolute inset-1 rounded-[26px] z-0 ${
+                                            t.id === 'ana'
+                                                ? 'bg-gradient-to-br from-blue-500 to-blue-600 shadow-glow-ocean'
+                                                : t.id === 'gelecek'
+                                                ? 'bg-gradient-to-br from-orange-500 to-orange-600 shadow-glow-coral'
+                                                : 'bg-gradient-to-br from-teal-500 to-teal-600 shadow-glow-sky'
+                                        }`}
+                                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 26 }}
+                                    />
+                                )}
                                 <t.i
                                     size={20}
-                                    className={`transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
+                                    className={`relative z-10 transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
                                     strokeWidth={activeTab === t.id ? 2.5 : 2}
                                 />
-                                <span className={`text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
+                                <span className={`relative z-10 text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
                                     {t.l}
                                 </span>
                             </button>
