@@ -20,7 +20,7 @@ export interface GlassEffectProps extends React.HTMLAttributes<HTMLElement> {
   /** Enable interactive hover/active states */
   interactive?: boolean;
   /** The HTML element to render as */
-  as?: keyof JSX.IntrinsicElements;
+  as?: React.ElementType;
   /** Additional CSS classes */
   className?: string;
   /** Child content */
@@ -142,7 +142,7 @@ export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(
     },
     ref
   ) => {
-    const HeadingTag = `h${headingLevel}` as keyof JSX.IntrinsicElements;
+    const HeadingTag = `h${headingLevel}` as keyof React.JSX.IntrinsicElements;
 
     return (
       <GlassEffect

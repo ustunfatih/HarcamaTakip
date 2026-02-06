@@ -4,6 +4,7 @@
 
 /* Import iOS 26 Glass Effect System */
 @import './styles/glass.css';
+@import 'tailwindcss';
 
 @font-face {
   font-family: 'Clash Display';
