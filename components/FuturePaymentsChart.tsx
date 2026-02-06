@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, TooltipProps } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell, TooltipContentProps, MouseHandlerDataParam } from 'recharts';
 import { FuturePaymentMonth, FutureCategoryBreakdown } from '../types';
 import { formatCurrency } from '../utils';
 import { ChevronDown, ChevronUp, RefreshCw, Calendar } from 'lucide-react';
@@ -45,7 +45,7 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
     [normalizedMonths]
   );
 
-  const CustomTooltip: React.FC<TooltipProps<number, string>> = ({ active, payload }) => {
+  const CustomTooltip = ({ active, payload }: Partial<TooltipContentProps<number, string>>) => {
     if (!active || !payload?.length) return null;
     const m = payload[0].payload._original as NormalizedFuturePaymentMonth;
     return (
@@ -89,6 +89,15 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
 
   const maxTotal = useMemo(() => Math.max(...normalizedMonths.map(m => m.total), 1), [normalizedMonths]);
 
+  const handleChartClick = (state: MouseHandlerDataParam) => {
+    const activeIndex = state?.activeTooltipIndex;
+    if (typeof activeIndex !== 'number') {
+      onMonthSelect?.(null);
+      return;
+    }
+    onMonthSelect?.(normalizedMonths[activeIndex] ?? null);
+  };
+
   if (!monthlyData.length) return (
     <div
       className="p-12 text-center rounded-[24px] border shadow-md"
@@ -126,7 +135,7 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
     <div className="p-4 space-y-6">
       <div className="h-52">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} onClick={e => onMonthSelect?.(e?.activePayload?.[0]?.payload?._original)} margin={{ left: 10, right: 10, top: 10, bottom: 0 }}>
+          <BarChart data={chartData} onClick={handleChartClick} margin={{ left: 10, right: 10, top: 10, bottom: 0 }}>
             <XAxis dataKey="label" tick={<CustomXAxisTick />} height={50} axisLine={false} tickLine={false} interval={0} />
 
             <YAxis hide />

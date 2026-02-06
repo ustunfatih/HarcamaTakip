@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
-import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
+import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection, PIE_COLORS } from './PieChartSection';
@@ -22,6 +22,11 @@ import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
 import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adaptiveSurface';
 import { SkeletonReport } from './Skeleton';
+import { Aurora } from './ui/Aurora';
+import { AnimatedText } from './ui/AnimatedText';
+import { ThemeSwitch } from './ui/ThemeSwitch';
+import { StackAwareTabs } from './ui/StackAwareTabs';
+import { Hamburger } from './ui/Hamburger';
 
 interface ReportViewProps {
     reportData: ReportData | null; isLoading: boolean; error: string | null; isSharedView: boolean; copySuccess: boolean;
@@ -51,6 +56,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const prefersReducedMotion = useReducedMotion();
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
     const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
+    const [isCompactMenuOpen, setIsCompactMenuOpen] = useState(true);
     const { scrollYProgress, scrollY } = useScroll();
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
@@ -139,11 +145,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     return (
         <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700">
             {!prefersReducedMotion && (
-                <motion.div
-                    className="pointer-events-none fixed inset-0 z-0"
-                    style={{ y: backgroundY, opacity: backgroundOpacity }}
-                >
-                    <div className="absolute inset-0" style={{ background: 'var(--neo-glow)' }} />
+                <motion.div className="fixed inset-0 z-0" style={{ y: backgroundY, opacity: backgroundOpacity }}>
+                    <Aurora />
                 </motion.div>
             )}
             {/* Custom Date Modal */}
@@ -235,7 +238,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Header Layer (Floating above content - Liquid Glass) */}
             <header
-                className={`fixed top-0 left-0 right-0 z-50 relative transition-all duration-500 ease-spring pt-safe
+                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring pt-safe
                 ${isScrolled
                         ? 'pb-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
                         : ''}`}
@@ -259,7 +262,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 />
                 <div className="content-wrap">
                     {/* Navigation Row */}
-                    <div className="flex justify-between items-center py-2 h-12">
+                    <div className="flex justify-between items-center py-2 h-12 gap-2">
                         {!isSharedView ? (
                             <HapticButton onClick={() => setStep(2)} aria-label="Geri" className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
@@ -272,14 +275,21 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             </div>
                         )}
 
-                        <HapticButton onClick={toggleTheme} aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'} aria-pressed={theme === 'dark'} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all">
-                            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-                        </HapticButton>
+                        <div className="flex items-center gap-2">
+                            <ThemeSwitch theme={theme} onToggle={toggleTheme} />
+                            {!isSharedView && isScrolled && (
+                                <Hamburger
+                                    open={isCompactMenuOpen}
+                                    onToggle={() => setIsCompactMenuOpen((prev) => !prev)}
+                                    label="Hızlı filtre menüsünü aç/kapat"
+                                />
+                            )}
+                        </div>
                     </div>
 
                     {/* Compact Selectors (Sticky Version) */}
-                    {isScrolled && !isSharedView && (
-                        <div className="flex items-center justify-between pb-2 animate-spring-in">
+                    {isScrolled && !isSharedView && isCompactMenuOpen && (
+                        <div className="flex items-center justify-between pb-2 animate-spring-in gap-3">
                             {/* Compact Flags */}
                             <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
                                 {FLAGS.map(f => (
@@ -331,7 +341,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
                         style={prefersReducedMotion ? undefined : { y: heroY, opacity: heroOpacity }}
                     >
-                        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
+                        <AnimatedText
+                            text="HARCAMA ANALİZİ"
+                            className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60"
+                        />
                         <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
                             <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                         </div>
@@ -424,17 +437,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         <QuickStatsCards reportData={reportData} />
                                     </motion.div>
 
-                                    {/* 2. Cash Flow Snapshot */}
-                                    <motion.div variants={itemVariants}>
-                                        <CashFlowSummaryCard reportData={reportData} />
-                                    </motion.div>
-
-                                    {/* 3. Spending Trend */}
-                                    <motion.div variants={itemVariants}>
-                                        <SpendingTrendCard reportData={reportData} />
-                                    </motion.div>
-
-                                    {/* 4. Cumulative Comparison Chart */}
+                                    {/* 2. Cumulative Comparison Chart */}
                                     {reportData.comparisonData && reportData.comparisonData.length > 0 && (
                                         <motion.div variants={itemVariants}>
                                             <MonthComparisonChart
@@ -444,12 +447,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         </motion.div>
                                     )}
 
-                                    {/* 5. Weekly Distribution */}
+                                    {/* 3. Weekly Distribution */}
                                     <motion.div variants={itemVariants}>
                                         <DayOfWeekChart reportData={reportData} />
                                     </motion.div>
 
-                                    {/* 6. Breakdown Toggle */}
+                                    {/* 4. Breakdown Toggle */}
                                     {groupBreakdown.length > 0 && (
                                         <motion.div variants={itemVariants} className="flex items-center justify-between gap-3 px-1">
                                             <div className="flex items-center gap-2 text-gray-400">
@@ -468,7 +471,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         </motion.div>
                                     )}
 
-                                    {/* 7. Pie Chart */}
+                                    {/* 5. Pie Chart */}
                                     <motion.div variants={itemVariants}>
                                         <PieChartSection
                                             categories={breakdownModeSafe === 'group' ? groupAsCategories : reportData.categories}
@@ -491,7 +494,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         />
                                     </motion.div>
 
-                                    {/* 8. Categories / Groups */}
+                                    {/* 6. Categories / Groups */}
                                     <motion.section variants={itemVariants} className="space-y-4" id="categories-section">
                                         <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
                                             <LayoutGrid size={14} />
@@ -553,6 +556,19 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
                             style={{ display: activeTab === 'deneysel' ? 'block' : 'none' }}
                         >
+                            <motion.div
+                                className="space-y-3 mb-3"
+                                variants={stackVariants}
+                                initial="hidden"
+                                animate="show"
+                            >
+                                <motion.div variants={itemVariants}>
+                                    <CashFlowSummaryCard reportData={reportData} />
+                                </motion.div>
+                                <motion.div variants={itemVariants}>
+                                    <SpendingTrendCard reportData={reportData} />
+                                </motion.div>
+                            </motion.div>
                             <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} onRulesChanged={onRulesChanged} />
                         </motion.div>
                     </>

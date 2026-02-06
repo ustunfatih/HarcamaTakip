@@ -4,8 +4,8 @@
  * and network-first with cache fallback for API requests
  */
 
-const CACHE_NAME = 'harcama-takip-v1';
-const API_CACHE_NAME = 'harcama-takip-api-v1';
+const CACHE_NAME = 'harcama-takip-v2';
+const API_CACHE_NAME = 'harcama-takip-api-v2';
 
 // Static assets to cache on install
 const STATIC_ASSETS = [
@@ -67,6 +67,12 @@ const isStaticAsset = (url) => {
          url.endsWith('.woff2');
 };
 
+const isNavigationRequest = (request) => {
+  if (request.mode === 'navigate') return true;
+  const accept = request.headers.get('accept') || '';
+  return accept.includes('text/html');
+};
+
 // Fetch event - implement caching strategies
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -124,6 +130,26 @@ self.addEventListener('fetch', (event) => {
               headers: { 'Content-Type': 'application/json' }
             }
           );
+        })
+    );
+    return;
+  }
+
+  // Navigations: network first to avoid stale app shell after deploys.
+  if (isNavigationRequest(request)) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const responseClone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cachedResponse = await caches.match(request);
+          if (cachedResponse) return cachedResponse;
+          return caches.match('/index.html');
         })
     );
     return;
