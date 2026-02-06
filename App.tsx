@@ -118,9 +118,9 @@ const App: React.FC = () => {
   return (
     isBootstrapping ? (
       <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
-        <div className="text-center space-y-3">
-          <Loader />
-          <p className="text-sm font-bold text-gray-500">Veriler hazırlanıyor...</p>
+        <div className="text-center flex flex-col items-center">
+          <Loader size={64} />
+          <p className="mt-8 text-sm font-bold text-gray-500">Veriler yükleniyor...</p>
         </div>
       </div>
     ) : <div className="min-h-screen font-sans">
