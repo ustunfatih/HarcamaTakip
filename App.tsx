@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { compressData, downloadHtmlFile } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { ShareWarningModal } from './components/ShareWarningModal';
@@ -11,9 +11,8 @@ import { Loader } from './components/ui';
 import { AppUpdatePrompt, LazyLoadRecoveryCard } from './components/ui/StartupResiliencePrompt';
 import { useReportData } from './hooks/useReportData';
 import { useApiCacheStatus } from './hooks/useApiCacheStatus';
-
-const ReportConfig = lazy(() => import('./components/ReportConfig'));
-const ReportView = lazy(() => import('./components/ReportView'));
+import ReportConfig from './components/ReportConfig';
+import ReportView from './components/ReportView';
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -339,22 +338,20 @@ const App: React.FC = () => {
           onChunkLoadError={handleChunkLoadError}
           fallback={renderLazyLoadFallback}
         >
-          <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader /></div>}>
-            <ReportConfig
-              selectedBudget={selectedBudget}
-              onBudgetChange={onBudgetChange}
-              budgets={budgets}
-              selectedAccount={selectedAccount}
-              onAccountChange={setSelectedAccount}
-              accounts={accounts}
-              selectedFlag={selectedFlag}
-              onFlagChange={setSelectedFlag}
-              flags={FLAGS}
-              onGenerate={() => generateReport()}
-              isLoading={isLoading}
-              error={error}
-            />
-          </Suspense>
+          <ReportConfig
+            selectedBudget={selectedBudget}
+            onBudgetChange={onBudgetChange}
+            budgets={budgets}
+            selectedAccount={selectedAccount}
+            onAccountChange={setSelectedAccount}
+            accounts={accounts}
+            selectedFlag={selectedFlag}
+            onFlagChange={setSelectedFlag}
+            flags={FLAGS}
+            onGenerate={() => generateReport()}
+            isLoading={isLoading}
+            error={error}
+          />
         </LazyImportErrorBoundary>
       )}
       {step === 3 && !lastError && (
@@ -363,77 +360,81 @@ const App: React.FC = () => {
           onChunkLoadError={handleChunkLoadError}
           fallback={renderLazyLoadFallback}
         >
-          <Suspense fallback={<div className="min-h-screen flex items-center justify-center"><Loader /></div>}>
-            <ReportView
-              reportData={reportData}
-              isLoading={isLoading}
-              error={error}
-              isSharedView={isSharedView}
-              copySuccess={copySuccess}
-              handleShare={() => {
-                if (!reportData) return;
-                setShowShareWarning(true);
-              }}
-              handleDownload={() => reportData && downloadHtmlFile(
-                `harcama-${reportData.endDate}.html`,
-                generateStandaloneHtml(reportData)
-              )}
-              handleRefresh={async () => {
-                if (isRefreshing || isLoading || isSharedView) return;
+          <ReportView
+            reportData={reportData}
+            isLoading={isLoading}
+            error={error}
+            isSharedView={isSharedView}
+            copySuccess={copySuccess}
+            handleShare={() => {
+              if (!reportData) return;
+              setShowShareWarning(true);
+            }}
+            handleDownload={() => reportData && downloadHtmlFile(
+              `harcama-${reportData.endDate}.html`,
+              generateStandaloneHtml(reportData)
+            )}
+            handleRefresh={async () => {
+              if (isRefreshing || isLoading || isSharedView) return;
+              setIsRefreshing(true);
+              await generateReport();
+              setIsRefreshing(false);
+            }}
+            isRefreshing={isRefreshing}
+            pullDistance={pullDistance}
+            handleTouchStart={(e) => {
+              if (!isSharedView && window.scrollY <= 5) {
+                setPullStartY(e.touches[0].clientY);
+                setIsPulling(true);
+              }
+            }}
+            handleTouchMove={(e) => {
+              if (isPulling && !isRefreshing && window.scrollY <= 5) {
+                const dy = e.touches[0].clientY - pullStartY;
+                if (dy > 0) setPullDistance(Math.min(Math.pow(dy, 0.8), 100));
+              }
+            }}
+            handleTouchEnd={async () => {
+              if (!isPulling) return;
+              setIsPulling(false);
+              if (pullDistance > 60) {
                 setIsRefreshing(true);
                 await generateReport();
                 setIsRefreshing(false);
-              }}
-              isRefreshing={isRefreshing}
-              pullDistance={pullDistance}
-              handleTouchStart={(e) => {
-                if (!isSharedView && window.scrollY <= 5) {
-                  setPullStartY(e.touches[0].clientY);
-                  setIsPulling(true);
-                }
-              }}
-              handleTouchMove={(e) => {
-                if (isPulling && !isRefreshing && window.scrollY <= 5) {
-                  const dy = e.touches[0].clientY - pullStartY;
-                  if (dy > 0) setPullDistance(Math.min(Math.pow(dy, 0.8), 100));
-                }
-              }}
-              handleTouchEnd={async () => {
-                if (!isPulling) return;
-                setIsPulling(false);
-                if (pullDistance > 60) {
-                  setIsRefreshing(true);
-                  await generateReport();
-                  setIsRefreshing(false);
-                }
-                setPullDistance(0);
-              }}
-              isScrolled={isScrolled}
-              setStep={setStep}
-              selectedFlag={selectedFlag}
-              handleFlagChange={(f) => {
-                setSelectedFlag(f);
-                generateReport(startDate, endDate, f);
-              }}
-              activeTab={activeTab}
-              setActiveTab={setActiveTab}
-              selectedDatePreset={selectedDatePreset}
-              handleDatePreset={handleDatePreset}
-              showCustomDateInput={showCustomDateInput}
-              startDate={startDate}
-              endDate={endDate}
-              setStartDate={setStartDate}
-              setEndDate={setEndDate}
-              onGenerateReport={() => generateReport()}
-              toggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              theme={theme}
-              selectedBudget={selectedBudget}
-              selectedAccount={selectedAccount}
-              FLAGS={FLAGS}
-              onRulesChanged={() => generateReport()}
-            />
-          </Suspense>
+              }
+              setPullDistance(0);
+            }}
+            isScrolled={isScrolled}
+            setStep={setStep}
+            selectedFlag={selectedFlag}
+            handleFlagChange={(f) => {
+              setSelectedFlag(f);
+              generateReport(startDate, endDate, f);
+            }}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            selectedDatePreset={selectedDatePreset}
+            handleDatePreset={handleDatePreset}
+            showCustomDateInput={showCustomDateInput}
+            startDate={startDate}
+            endDate={endDate}
+            setStartDate={setStartDate}
+            setEndDate={setEndDate}
+            onGenerateReport={() => generateReport()}
+            toggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            theme={theme}
+            selectedBudget={selectedBudget}
+            selectedAccount={selectedAccount}
+            FLAGS={FLAGS}
+            onRulesChanged={() => generateReport()}
+          />
         </LazyImportErrorBoundary>
+      )}
+      {step !== 2 && step !== 3 && !lastError && (
+        <LazyLoadRecoveryCard
+          message="Uygulama beklenmeyen bir duruma gecti. Yenileyip tekrar deneyin."
+          onReload={handleReloadApp}
+        />
       )}
 
       <AppUpdatePrompt
