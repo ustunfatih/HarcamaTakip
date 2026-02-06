@@ -30,6 +30,7 @@ const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', '
 const LOADING_TIMEOUT_MS = 15000;
 const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tekrar deneyin.';
 const SAFE_TO_SPEND_DAYS = 30;
+const MIN_GENERATE_INTERVAL_MS = 1200;
 
 const toLocalDateString = (date: Date): string => {
   const year = date.getFullYear();
@@ -137,11 +138,24 @@ interface UseReportDataReturn {
   resetView: (message?: string) => void;
 }
 
+type GenerateReportArgs = [
+  string | undefined,
+  string | undefined,
+  string | undefined,
+  string | undefined,
+  string | undefined,
+  string | undefined
+];
+
 export const useReportData = (): UseReportDataReturn => {
   const hasInitializedRef = useRef(false);
   const reportRequestIdRef = useRef(0);
   const loadingTimeoutRef = useRef<number | null>(null);
   const loadingStartedAtRef = useRef<number | null>(null);
+  const activeGeneratePromiseRef = useRef<Promise<void> | null>(null);
+  const queuedGenerateArgsRef = useRef<GenerateReportArgs | null>(null);
+  const lastGenerateSignatureRef = useRef<string>('');
+  const lastGenerateStartedAtRef = useRef(0);
 
   const [step, setStep] = useState<number>(2);
   const [isLoading, setIsLoading] = useState(false);
@@ -188,10 +202,14 @@ export const useReportData = (): UseReportDataReturn => {
     overrideAccount?: string,
     overridePreset?: string
   ) => {
-    const requestId = ++reportRequestIdRef.current;
-    const perfStart = isPerfEnabled() ? performance.now() : null;
-    setIsLoading(true);
-    setError(null);
+    const queuedArgs: GenerateReportArgs = [
+      overrideStart,
+      overrideEnd,
+      overrideFlag,
+      overrideBudget,
+      overrideAccount,
+      overridePreset
+    ];
 
     const useStart = overrideStart || startDate;
     const useEnd = overrideEnd || endDate;
@@ -199,16 +217,47 @@ export const useReportData = (): UseReportDataReturn => {
     const useBudget = overrideBudget || selectedBudget;
     const useAccount = overrideAccount || selectedAccount;
     const usePreset = overridePreset || selectedDatePreset;
+    const signature = JSON.stringify({
+      useStart,
+      useEnd,
+      useFlag,
+      useBudget,
+      useAccount,
+      usePreset
+    });
 
-    if (!useBudget) {
-      if (requestId === reportRequestIdRef.current) {
-        setError('Bütçe seçimi yapılamadı.');
-        setIsLoading(false);
+    if (activeGeneratePromiseRef.current) {
+      if (signature !== lastGenerateSignatureRef.current) {
+        queuedGenerateArgsRef.current = queuedArgs;
       }
+      return activeGeneratePromiseRef.current;
+    }
+
+    const now = Date.now();
+    if (
+      signature === lastGenerateSignatureRef.current &&
+      now - lastGenerateStartedAtRef.current < MIN_GENERATE_INTERVAL_MS
+    ) {
       return;
     }
 
-    try {
+    lastGenerateSignatureRef.current = signature;
+    lastGenerateStartedAtRef.current = now;
+
+    const requestId = ++reportRequestIdRef.current;
+    const perfStart = isPerfEnabled() ? performance.now() : null;
+    setIsLoading(true);
+    setError(null);
+
+    const run = async () => {
+      if (!useBudget) {
+        if (requestId === reportRequestIdRef.current) {
+          setError('Bütçe seçimi yapılamadı.');
+          setIsLoading(false);
+        }
+        return;
+      }
+
       const service = new YNABService();
       const budgetMonth = toBudgetMonth(useEnd);
       const merchantRules = loadMerchantRules();
@@ -562,15 +611,28 @@ export const useReportData = (): UseReportDataReturn => {
         setStep(3);
         setShowCustomDateInput(false);
       }
-    } catch (err: any) {
-      if (requestId !== reportRequestIdRef.current) return;
-      setError(err.message || 'Hata oluştu.');
-      setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
-    } finally {
-      if (requestId === reportRequestIdRef.current) {
-        setIsLoading(false);
-      }
-    }
+    };
+
+    const runPromise = run()
+      .catch((err: any) => {
+        if (requestId !== reportRequestIdRef.current) return;
+        setError(err.message || 'Hata oluştu.');
+        setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+      })
+      .finally(async () => {
+        if (requestId === reportRequestIdRef.current) {
+          setIsLoading(false);
+        }
+        activeGeneratePromiseRef.current = null;
+        if (queuedGenerateArgsRef.current) {
+          const nextArgs = queuedGenerateArgsRef.current;
+          queuedGenerateArgsRef.current = null;
+          await generateReport(...nextArgs);
+        }
+      });
+
+    activeGeneratePromiseRef.current = runPromise;
+    await runPromise;
   }, [accounts, endDate, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
 
   const loadInitialData = useCallback(async () => {
