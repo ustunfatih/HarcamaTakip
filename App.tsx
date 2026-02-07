@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { compressData, downloadHtmlFile } from './utils';
+import { compressData, downloadHtmlFile, persistStartupFatalDiagnostic } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { ShareWarningModal } from './components/ShareWarningModal';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -67,12 +67,24 @@ const logStartupFatal = (source: StartupFatalSource, reason: unknown, startupSta
   if (!isWithinStartupWindow) return;
 
   const path = typeof window === 'undefined' ? 'unknown' : window.location.pathname;
+  const message = toSafeErrorMessage(reason);
+  const timestamp = new Date().toISOString();
+  const chunkLoad = isChunkLoadError(reason);
+  const diagnostic = persistStartupFatalDiagnostic({
+    source,
+    message,
+    isChunkLoadError: chunkLoad,
+    path,
+    timestamp,
+  });
+
   console.error('[startup-fatal]', {
     source,
-    message: toSafeErrorMessage(reason),
-    isChunkLoadError: isChunkLoadError(reason),
+    message,
+    isChunkLoadError: chunkLoad,
     path,
-    timestamp: new Date().toISOString(),
+    timestamp,
+    referenceCode: diagnostic?.referenceCode ?? null,
   });
 };
 

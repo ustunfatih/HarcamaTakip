@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { getStartupFatalDiagnostic, persistStartupFatalDiagnostic } from './utils';
 
 interface RootErrorBoundaryProps {
   children: React.ReactNode;
@@ -8,13 +9,31 @@ interface RootErrorBoundaryProps {
 
 interface RootErrorBoundaryState {
   error: Error | null;
+  referenceCode: string | null;
 }
 
 class RootErrorBoundary extends React.Component<RootErrorBoundaryProps, RootErrorBoundaryState> {
-  state: RootErrorBoundaryState = { error: null };
+  state: RootErrorBoundaryState = {
+    error: null,
+    referenceCode: getStartupFatalDiagnostic()?.referenceCode ?? null,
+  };
 
   static getDerivedStateFromError(error: Error): RootErrorBoundaryState {
-    return { error };
+    return { error, referenceCode: null };
+  }
+
+  componentDidCatch(error: Error): void {
+    const path = typeof window === 'undefined' ? 'unknown' : window.location.pathname;
+    const timestamp = new Date().toISOString();
+    const diagnostic = persistStartupFatalDiagnostic({
+      source: 'root-boundary',
+      message: error.message || 'Unknown error',
+      isChunkLoadError: false,
+      path,
+      timestamp,
+    });
+
+    this.setState({ referenceCode: diagnostic?.referenceCode ?? null });
   }
 
   render(): React.ReactNode {
@@ -26,6 +45,11 @@ class RootErrorBoundary extends React.Component<RootErrorBoundaryProps, RootErro
             <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
               Beklenmeyen bir hata oluştu. Lütfen sayfayı yenileyin.
             </p>
+            {this.state.referenceCode && (
+              <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                Referans kodu: <span className="font-mono">{this.state.referenceCode}</span>
+              </p>
+            )}
             <button
               className="mt-5 inline-flex items-center justify-center rounded-xl bg-black px-4 py-2 text-sm font-semibold text-white dark:bg-white dark:text-black"
               type="button"

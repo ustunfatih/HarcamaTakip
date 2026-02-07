@@ -2,6 +2,78 @@
 import LZString from 'lz-string';
 import { ReportData, CategorySpending, YNABTransaction } from './types';
 
+const STARTUP_FATAL_DIAGNOSTIC_STORAGE_KEY = 'app:startup-fatal-diagnostic';
+
+type StartupFatalDiagnosticInput = {
+  source: string;
+  message: string;
+  path: string;
+  timestamp: string;
+  isChunkLoadError: boolean;
+};
+
+export type StartupFatalDiagnostic = StartupFatalDiagnosticInput & {
+  referenceCode: string;
+};
+
+const normalizeDiagnosticText = (value: string): string => value.replace(/\s+/g, ' ').trim().slice(0, 240);
+
+const createReferenceCode = (input: StartupFatalDiagnosticInput): string => {
+  const base = `${input.timestamp}|${input.source}|${input.path}|${input.message}|${input.isChunkLoadError ? '1' : '0'}`;
+  let hash = 0;
+  for (let i = 0; i < base.length; i += 1) {
+    hash = (hash * 31 + base.charCodeAt(i)) >>> 0;
+  }
+  const hashPart = hash.toString(36).toUpperCase().slice(-4).padStart(4, '0');
+  const timePart = Date.now().toString(36).toUpperCase().slice(-4).padStart(4, '0');
+  return `SF-${timePart}-${hashPart}`;
+};
+
+export const persistStartupFatalDiagnostic = (input: StartupFatalDiagnosticInput): StartupFatalDiagnostic | null => {
+  const diagnostic: StartupFatalDiagnostic = {
+    source: normalizeDiagnosticText(input.source),
+    message: normalizeDiagnosticText(input.message),
+    path: normalizeDiagnosticText(input.path),
+    timestamp: input.timestamp,
+    isChunkLoadError: input.isChunkLoadError,
+    referenceCode: createReferenceCode(input),
+  };
+
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return diagnostic;
+    }
+    window.localStorage.setItem(STARTUP_FATAL_DIAGNOSTIC_STORAGE_KEY, JSON.stringify(diagnostic));
+  } catch {
+    // Best effort only. Startup diagnostics should not throw.
+  }
+  return diagnostic;
+};
+
+export const getStartupFatalDiagnostic = (): StartupFatalDiagnostic | null => {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return null;
+    }
+    const raw = window.localStorage.getItem(STARTUP_FATAL_DIAGNOSTIC_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StartupFatalDiagnostic>;
+    if (
+      typeof parsed.referenceCode !== 'string' ||
+      typeof parsed.source !== 'string' ||
+      typeof parsed.message !== 'string' ||
+      typeof parsed.path !== 'string' ||
+      typeof parsed.timestamp !== 'string' ||
+      typeof parsed.isChunkLoadError !== 'boolean'
+    ) {
+      return null;
+    }
+    return parsed as StartupFatalDiagnostic;
+  } catch {
+    return null;
+  }
+};
+
 // Currency symbols map for common currencies
 export const CURRENCY_SYMBOLS: Record<string, string> = {
   TRY: '₺',
