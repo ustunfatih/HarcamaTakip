@@ -7,7 +7,7 @@
  */
 
 // Bump this when cache behavior/format changes.
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const STATIC_CACHE_NAME = `harcama-takip-static-${CACHE_VERSION}`;
 const API_CACHE_NAME = `harcama-takip-api-${CACHE_VERSION}`;
 const CACHE_PREFIXES = ['harcama-takip-static-', 'harcama-takip-api-'];
@@ -29,9 +29,22 @@ const API_PATTERNS = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(STATIC_CACHE_NAME)
-      .then((cache) => {
+      .then(async (cache) => {
         console.log('[SW] Caching static assets');
-        return cache.addAll(STATIC_ASSETS);
+        await Promise.all(
+          STATIC_ASSETS.map(async (assetPath) => {
+            try {
+              const response = await fetch(assetPath, { cache: 'no-store' });
+              if (!response.ok) {
+                console.warn('[SW] Skipping uncached asset during install:', assetPath, response.status);
+                return;
+              }
+              await cache.put(assetPath, response.clone());
+            } catch (error) {
+              console.warn('[SW] Failed to cache asset during install:', assetPath, error);
+            }
+          })
+        );
       })
       .then(() => self.skipWaiting())
   );
@@ -88,6 +101,40 @@ const isNetworkFirstStaticAsset = (request, url) => {
          url.pathname.endsWith('.css') ||
          url.pathname.endsWith('.html');
 };
+
+const buildReloadResponseForMissingScript = () => {
+  const script = `
+try {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('sw-recover')) {
+    url.searchParams.set('sw-recover', Date.now().toString());
+    window.location.replace(url.toString());
+  } else {
+    window.location.reload();
+  }
+} catch (error) {
+  window.location.reload();
+}
+`;
+
+  return new Response(script, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+};
+
+const buildEmptyStyleResponse = () => (
+  new Response('/* missing style asset */', {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/css; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  })
+);
 
 // Fetch event - implement caching strategies
 self.addEventListener('fetch', (event) => {
@@ -183,6 +230,15 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
+          if (response.status === 404 && request.destination === 'script') {
+            console.warn('[SW] Missing script asset, forcing full reload:', url.pathname);
+            return buildReloadResponseForMissingScript();
+          }
+          if (response.status === 404 && request.destination === 'style') {
+            console.warn('[SW] Missing style asset, returning empty stylesheet:', url.pathname);
+            return buildEmptyStyleResponse();
+          }
+
           if (response.ok) {
             const responseClone = response.clone();
             caches.open(STATIC_CACHE_NAME)
@@ -192,7 +248,15 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(async () => {
           const cache = await caches.open(STATIC_CACHE_NAME);
-          return (await cache.match(request)) || Response.error();
+          const cachedResponse = await cache.match(request);
+          if (cachedResponse) return cachedResponse;
+          if (request.destination === 'script') {
+            return buildReloadResponseForMissingScript();
+          }
+          if (request.destination === 'style') {
+            return buildEmptyStyleResponse();
+          }
+          return Response.error();
         })
     );
     return;
