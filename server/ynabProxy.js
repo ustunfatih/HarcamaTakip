@@ -3,6 +3,7 @@ const CACHE_TTL_MS = 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX = 60;
 const ENABLE_LOCAL_RATE_LIMIT = process.env.YNAB_PROXY_RATE_LIMIT === 'true';
+const UPSTREAM_TIMEOUT_MS = Number.parseInt(process.env.YNAB_PROXY_TIMEOUT_MS || '15000', 10);
 
 const cacheStore = new Map();
 const inflightStore = new Map();
@@ -47,6 +48,20 @@ const resolveTargetUrl = (requestUrl, host) => {
   return { targetUrl: `${YNAB_BASE_URL}${path}${url.search}`, path, search: url.search };
 };
 
+const fetchWithTimeout = async (url, options = {}, timeoutMs = UPSTREAM_TIMEOUT_MS) => {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(url, {
+      ...options,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+};
+
 async function proxyRequest({ method, url, headers, clientId }) {
   if (method !== 'GET') {
     return buildError(405, 'MethodNotAllowed', 'Only GET is supported.', { Allow: 'GET' });
@@ -89,7 +104,7 @@ async function proxyRequest({ method, url, headers, clientId }) {
 
   const requestPromise = (async () => {
     try {
-      const response = await fetch(targetUrl, {
+      const response = await fetchWithTimeout(targetUrl, {
         headers: {
           Authorization: `Bearer ${accessToken}`,
           'Content-Type': 'application/json',
@@ -119,6 +134,9 @@ async function proxyRequest({ method, url, headers, clientId }) {
         body: JSON.stringify(payload),
       };
     } catch (error) {
+      if (error?.name === 'AbortError') {
+        return buildError(504, 'UpstreamTimeout', 'YNAB API timed out. Please try again.');
+      }
       console.error('[ynabProxy] Failed to fetch', error);
       return buildError(502, 'UpstreamError', 'YNAB API is unreachable right now. Please try again later.');
     } finally {

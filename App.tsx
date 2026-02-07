@@ -332,7 +332,7 @@ const App: React.FC = () => {
       )}
 
       {/* Show RetryableError for API errors */}
-      {lastError && !isLoading && (
+      {lastError && (
         <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
           <RetryableError
             error={lastError}
