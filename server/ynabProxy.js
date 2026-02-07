@@ -3,7 +3,11 @@ const CACHE_TTL_MS = 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX = 60;
 const ENABLE_LOCAL_RATE_LIMIT = process.env.YNAB_PROXY_RATE_LIMIT === 'true';
-const UPSTREAM_TIMEOUT_MS = Number.parseInt(process.env.YNAB_PROXY_TIMEOUT_MS || '15000', 10);
+const DEFAULT_UPSTREAM_TIMEOUT_MS = 15_000;
+const parsedUpstreamTimeoutMs = Number.parseInt(process.env.YNAB_PROXY_TIMEOUT_MS || `${DEFAULT_UPSTREAM_TIMEOUT_MS}`, 10);
+const UPSTREAM_TIMEOUT_MS = Number.isFinite(parsedUpstreamTimeoutMs) && parsedUpstreamTimeoutMs > 0
+  ? parsedUpstreamTimeoutMs
+  : DEFAULT_UPSTREAM_TIMEOUT_MS;
 
 const cacheStore = new Map();
 const inflightStore = new Map();
