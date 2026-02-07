@@ -9,10 +9,9 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
-            if (id.includes('react') || id.includes('scheduler')) return 'vendor-react'
-            if (id.includes('framer-motion')) return 'vendor-motion'
-            if (id.includes('recharts') || id.includes('/d3-')) return 'vendor-charts'
-            if (id.includes('@google/generative-ai')) return 'vendor-ai'
+            // Keep all third-party deps in a single vendor chunk.
+            // Splitting React/runtime libs into separate manual chunks can create
+            // circular init order issues across chunks in production builds.
             return 'vendor'
           }
           if (id.includes('/components/DeneyselTab')) return 'tab-deneysel'
