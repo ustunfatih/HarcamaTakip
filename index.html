@@ -20,9 +20,8 @@
   <meta property="og:locale" content="tr_TR" />
 
   <!-- Theme Color for Mobile Browsers -->
-  <meta name="theme-color" content="#007AFF" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#1C1C1E" media="(prefers-color-scheme: dark)" />
-  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" id="theme-color-meta" content="#F7FAFF" />
+  <meta name="color-scheme" id="color-scheme-meta" content="light" />
 
   <!-- Content Security Policy -->
   <!-- Restricts resource loading to trusted sources for defense-in-depth against XSS -->
@@ -49,7 +48,7 @@
 
   <!-- iOS Web App Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Harcama Takip" />
   <meta name="mobile-web-app-capable" content="yes" />
 
@@ -64,12 +63,23 @@
           const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
           const root = document.documentElement;
 
-          if (localTheme === 'dark' || (!localTheme && supportDarkMode)) {
+          const themeColorMeta = document.getElementById('theme-color-meta');
+          const colorSchemeMeta = document.getElementById('color-scheme-meta');
+          const resolvedTheme = (localTheme === 'dark' || (!localTheme && supportDarkMode)) ? 'dark' : 'light';
+
+          if (resolvedTheme === 'dark') {
             root.classList.add('dark');
             root.setAttribute('data-theme', 'dark');
           } else {
             root.classList.remove('dark');
             root.setAttribute('data-theme', 'light');
+          }
+
+          if (themeColorMeta) {
+            themeColorMeta.setAttribute('content', resolvedTheme === 'dark' ? '#1C1C1E' : '#F7FAFF');
+          }
+          if (colorSchemeMeta) {
+            colorSchemeMeta.setAttribute('content', resolvedTheme);
           }
         } catch (e) { }
       })();
@@ -137,15 +147,15 @@
   <!-- Ambient Background Blobs (Liquid Glass) - GPU Optimized -->
   <div class="fixed inset-0 overflow-hidden pointer-events-none z-0" style="contain: strict;" aria-hidden="true">
     <div
-      class="absolute w-96 h-96 rounded-full top-[-10%] left-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-30 dark:opacity-10 blur-[100px] animate-blob gpu-accelerated"
+      class="absolute w-96 h-96 rounded-full top-[-10%] left-[-10%] opacity-20 dark:opacity-10 blur-[100px] animate-blob gpu-accelerated"
       style="background-color: #4A90E2;">
     </div>
     <div
-      class="absolute w-96 h-96 rounded-full top-[-10%] right-[-10%] mix-blend-multiply dark:mix-blend-normal opacity-30 dark:opacity-10 blur-[100px] animate-blob animation-delay-2000 gpu-accelerated"
+      class="absolute w-96 h-96 rounded-full top-[-10%] right-[-10%] opacity-20 dark:opacity-10 blur-[100px] animate-blob animation-delay-2000 gpu-accelerated"
       style="background-color: #FF6B6B;">
     </div>
     <div
-      class="absolute w-96 h-96 rounded-full bottom-[-10%] left-[20%] mix-blend-multiply dark:mix-blend-normal opacity-30 dark:opacity-10 blur-[100px] animate-blob animation-delay-4000 gpu-accelerated"
+      class="absolute w-96 h-96 rounded-full bottom-[-10%] left-[20%] opacity-20 dark:opacity-10 blur-[100px] animate-blob animation-delay-4000 gpu-accelerated"
       style="background-color: #51CF66;">
     </div>
   </div>
