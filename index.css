@@ -77,8 +77,18 @@
 }
 
 
+:root,
+:root[data-theme='light'],
+:root:not([data-theme]) {
+  color-scheme: light;
+}
+
+:root.dark,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 :root {
-  color-scheme: light dark;
   --page-x: 1rem;
   --page-x-lg: 1.5rem;
   --section-gap: 2rem;

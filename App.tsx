@@ -199,6 +199,8 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const root = window.document.documentElement;
+    const themeColorMeta = window.document.querySelector('meta[name="theme-color"]');
+    const colorSchemeMeta = window.document.querySelector('meta[name="color-scheme"]');
     let timer: number | null = null;
     if (theme === 'dark') {
       root.classList.add('dark');
@@ -206,6 +208,13 @@ const App: React.FC = () => {
       root.classList.remove('dark');
     }
     root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute('content', theme === 'dark' ? '#1C1C1E' : '#F7FAFF');
+    }
+    if (colorSchemeMeta) {
+      colorSchemeMeta.setAttribute('content', theme);
+    }
     if (hasMountedThemeRef.current) {
       root.classList.add('theme-transition');
       timer = window.setTimeout(() => root.classList.remove('theme-transition'), 260);
@@ -217,7 +226,10 @@ const App: React.FC = () => {
       console.warn('Unable to save theme preference to localStorage');
     }
     return () => {
-      if (timer !== null) window.clearTimeout(timer);
+      if (timer !== null) {
+        window.clearTimeout(timer);
+        root.classList.remove('theme-transition');
+      }
     };
   }, [theme]);
 
