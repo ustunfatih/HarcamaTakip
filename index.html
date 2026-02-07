@@ -28,21 +28,16 @@
   <!-- Restricts resource loading to trusted sources for defense-in-depth against XSS -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://aistudiocdn.com blob:;
+    script-src 'self' 'unsafe-inline' 'unsafe-eval';
     style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
     font-src 'self' https://fonts.gstatic.com;
     img-src 'self' data: blob: https:;
-    connect-src 'self' https://api.ynab.com https://generativelanguage.googleapis.com https://aistudiocdn.com;
+    connect-src 'self' https://api.ynab.com https://generativelanguage.googleapis.com;
     frame-src 'none';
     object-src 'none';
     base-uri 'self';
     form-action 'self';
   " />
-
-  <!-- Performance: Preconnect to CDN -->
-  <link rel="preconnect" href="https://aistudiocdn.com" crossorigin />
-  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
-  <link rel="dns-prefetch" href="https://aistudiocdn.com" />
 
   <!-- Fonts: Inter + DM Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,49 +52,6 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Harcama Takip" />
   <meta name="mobile-web-app-capable" content="yes" />
-
-  <!-- Tailwind CSS (Standalone) -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            // Design System Palette
-            dssPrimary: '#007AFF', // Primary Blue
-            dssSecondary: '#5856D6', // Deep Purple
-            dssSuccess: '#34C759', // Success Green
-            dssWarning: '#FF9500', // Warning Orange
-            dssError: '#FF3B30', // Error Red
-            dssLabel: '#1D1D1F',
-            dssSecondaryLabel: '#6E6E73',
-            dssTertiaryLabel: '#AEAEB2',
-            dssBackground: '#F5F5F7',
-            dssGlassTint: '#E8F4FD',
-          },
-          fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', 'San Francisco', 'Segoe UI', 'Roboto', 'Helvetica Neue', 'sans-serif'],
-          },
-          boxShadow: {
-            'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
-            'glass-dark': '0 8px 32px 0 rgba(0, 0, 0, 0.5)',
-          },
-          animation: {
-            blob: "blob 10s infinite",
-          },
-          keyframes: {
-            blob: {
-              "0%": { transform: "translate(0px, 0px) scale(1)" },
-              "33%": { transform: "translate(30px, -50px) scale(1.1)" },
-              "66%": { transform: "translate(-20px, 20px) scale(0.9)" },
-              "100%": { transform: "translate(0px, 0px) scale(1)" },
-            },
-          },
-        },
-      },
-    }
-  </script>
 
   <!-- Custom CSS -->
   <link rel="stylesheet" href="./index.css">
@@ -175,21 +127,6 @@
       document.head.appendChild(linkApple);
     })();
   </script>
-  <script type="importmap">
-{
-  "imports": {
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
-    "recharts": "https://aistudiocdn.com/recharts@^3.5.1",
-    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.556.0",
-    "react/": "https://aistudiocdn.com/react@^19.2.1/",
-    "react": "https://aistudiocdn.com/react@^19.2.1",
-    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.2",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.32.0",
-    "vite": "https://aistudiocdn.com/vite@^7.2.7",
-    "lz-string": "https://aistudiocdn.com/lz-string@^1.5.0"
-  }
-}
-</script>
 </head>
 
 <body

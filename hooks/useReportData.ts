@@ -767,7 +767,7 @@ export const useReportData = (): UseReportDataReturn => {
         setIsBootstrapping(false);
         hasInitializedRef.current = true;
       };
-      initialize();
+      initialize().catch(() => { setIsBootstrapping(false); hasInitializedRef.current = true; });
     }
   }, [loadInitialData]);
 
