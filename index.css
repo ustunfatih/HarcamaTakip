@@ -5,6 +5,7 @@
 /* Import iOS 26 Glass Effect System */
 @import './styles/glass.css';
 @import 'tailwindcss';
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, .dark, .dark *));
 
 @font-face {
   font-family: 'Sora';
