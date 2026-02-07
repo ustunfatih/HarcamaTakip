@@ -7,6 +7,7 @@ interface LazyRenderProps {
   rootMargin?: string;
   once?: boolean;
   placeholder?: React.ReactNode;
+  fillParent?: boolean;
 }
 
 /**
@@ -20,6 +21,7 @@ export const LazyRender: React.FC<LazyRenderProps> = ({
   rootMargin = '180px 0px',
   once = true,
   placeholder,
+  fillParent = false,
 }) => {
   const hostRef = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -53,7 +55,9 @@ export const LazyRender: React.FC<LazyRenderProps> = ({
     <div
       ref={hostRef}
       className={className}
-      style={isVisible ? undefined : { minHeight }}
+      style={isVisible
+        ? (fillParent ? { height: '100%' } : undefined)
+        : (fillParent ? { minHeight, height: '100%' } : { minHeight })}
       aria-busy={!isVisible}
     >
       {isVisible

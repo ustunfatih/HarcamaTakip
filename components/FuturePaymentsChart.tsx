@@ -137,7 +137,7 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
   return (
     <div className="p-4 space-y-6">
       <div className="h-52">
-        <LazyRender minHeight={208}>
+        <LazyRender minHeight={208} fillParent>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} onClick={handleChartClick} margin={{ left: 10, right: 10, top: 10, bottom: 0 }}>
               <XAxis dataKey="label" tick={<CustomXAxisTick />} height={50} axisLine={false} tickLine={false} interval={0} />

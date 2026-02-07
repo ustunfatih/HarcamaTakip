@@ -128,7 +128,7 @@ export const CashFlowTimeline: React.FC<CashFlowTimelineProps> = ({ forecast }) 
         </div>
 
         <div className="h-40">
-          <LazyRender minHeight={160}>
+          <LazyRender minHeight={160} fillParent>
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
                 <defs>

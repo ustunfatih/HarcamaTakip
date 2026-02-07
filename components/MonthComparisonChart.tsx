@@ -115,7 +115,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
       </div>
 
       <div className="h-48 w-full relative z-10">
-        <LazyRender minHeight={192}>
+        <LazyRender minHeight={192} fillParent>
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
             <defs>

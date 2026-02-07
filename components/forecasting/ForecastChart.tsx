@@ -123,7 +123,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
 
       {/* Chart */}
       <div className="h-64 -mx-2">
-        <LazyRender minHeight={256}>
+        <LazyRender minHeight={256} fillParent>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />

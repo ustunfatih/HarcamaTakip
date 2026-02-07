@@ -60,7 +60,7 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories, on
       <div className="flex flex-col items-center">
         {/* Donut Chart Container */}
         <div className="relative w-full h-64 -mt-4">
-          <LazyRender minHeight={256}>
+          <LazyRender minHeight={256} fillParent>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
