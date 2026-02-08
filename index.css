@@ -8,17 +8,25 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, .dark, .dark *));
 
 @font-face {
-  font-family: 'Sora';
-  src: url('/fonts/Sora-VariableFont_wght.ttf') format('truetype');
-  font-weight: 200 800;
+  font-family: 'GeistSans';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
   font-display: swap;
   font-style: normal;
 }
 
 @font-face {
-  font-family: 'Inter';
-  src: url('/fonts/Inter-Variable.ttf') format('truetype');
-  font-weight: 400 800;
+  font-family: 'GeistMono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'GeistPixelCircle';
+  src: url('/fonts/GeistPixel-Circle.woff2') format('woff2');
+  font-weight: 500;
   font-display: swap;
   font-style: normal;
 }
@@ -143,6 +151,9 @@
   --neo-glow: radial-gradient(circle at 20% 20%, rgba(47, 107, 255, 0.18), transparent 45%),
     radial-gradient(circle at 80% 0%, rgba(32, 217, 255, 0.18), transparent 40%),
     radial-gradient(circle at 90% 80%, rgba(255, 107, 107, 0.15), transparent 45%);
+  --font-title: 'GeistSans', 'GeistMono', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+  --font-body: 'GeistMono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-financial: 'GeistPixelCircle', 'GeistMono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
 
   --chart-current: var(--neo-blue);
   --chart-previous: rgba(15, 23, 42, 0.35);
@@ -192,7 +203,7 @@
 }
 
 body {
-  font-family: 'Inter', 'Sora', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  font-family: var(--font-body);
   line-height: 1.45;
   background-color: var(--neo-surface);
   color: var(--neo-ink);
@@ -218,9 +229,37 @@ body::before {
   z-index: -1;
 }
 
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.font-display,
+.text-largeTitle,
+.text-title1,
+.text-title2,
+.text-title3,
+.text-headline {
+  font-family: var(--font-title);
+}
+
+.text-body,
+.text-callout,
+.text-subheadline,
+.text-footnote,
+.text-caption1,
+.text-caption2 {
+  font-family: var(--font-body);
+}
+
 .font-display {
-  font-family: 'Sora', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Avenir Next', sans-serif;
   letter-spacing: -0.02em;
+}
+
+.font-financial {
+  font-family: var(--font-financial);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .neo-glass {

@@ -108,8 +108,8 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
         </div>
         <div className={`text-[12px] font-bold px-2 py-1 rounded-[8px] backdrop-blur-md border ${isLess ? 'bg-green-100/50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border-green-200/50 dark:border-green-800' : 'bg-red-100/50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-red-200/50 dark:border-red-800'}`}>
           {isLess
-            ? `▼ ${formatCurrency(diffAmount)} daha az`
-            : `▲ ${formatCurrency(diffAmount)} daha fazla`
+            ? <>▼ <span className="font-financial">{formatCurrency(diffAmount)}</span> daha az</>
+            : <>▲ <span className="font-financial">{formatCurrency(diffAmount)}</span> daha fazla</>
           }
         </div>
       </div>
@@ -139,7 +139,11 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
             <Tooltip
               contentStyle={tooltipStyle}
               itemStyle={{ color: 'var(--chart-text, #1c1c1e)', fontSize: '12px', padding: 0 }}
-              formatter={(value: any) => (typeof value === 'number' ? formatCurrency(value) : '')}
+              formatter={(value: any) => (
+                typeof value === 'number'
+                  ? <span className="font-financial">{formatCurrency(value)}</span>
+                  : ''
+              )}
               labelStyle={tooltipLabelStyle}
               cursor={{ stroke: 'var(--glass-tooltip-border, rgba(0,0,0,0.08))', strokeWidth: 1, strokeDasharray: '4 4', opacity: 0.35 }}
             />

@@ -31,7 +31,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
     const budgetOptions = budgets.map(b => ({ id: b.id, label: b.name }));
     const accountOptions = [
         { id: 'all', label: 'TÜM HESAPLAR' },
-        ...accounts.map(a => ({ id: a.id, label: a.name, sublabel: formatCurrency(a.balance / 1000) }))
+        ...accounts.map(a => ({ id: a.id, label: a.name, sublabel: <span className="font-financial">{formatCurrency(a.balance / 1000)}</span> }))
     ];
     const flagOptions = flags.map(f => ({
         id: f.value,

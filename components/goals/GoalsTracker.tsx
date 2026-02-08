@@ -100,7 +100,7 @@ export const GoalsTracker: React.FC = () => {
             <div className="mb-3">
               <div className="flex items-center justify-between mb-1">
                 <Text className="text-xs text-gray-600 dark:text-gray-400">
-                  {formatCurrency(goal.currentAmount)} / {formatCurrency(goal.targetAmount)}
+                  <span className="font-financial">{formatCurrency(goal.currentAmount)}</span> / <span className="font-financial">{formatCurrency(goal.targetAmount)}</span>
                 </Text>
                 <Text className={`text-xs font-bold ${
                   goal.completed
@@ -127,7 +127,7 @@ export const GoalsTracker: React.FC = () => {
               {!goal.completed && remaining > 0 && (
                 <div className="flex items-center gap-1 text-orange-600 dark:text-orange-400">
                   <TrendingUp className="w-3 h-3" />
-                  <span className="font-bold">{formatCurrency(remaining)} kaldı</span>
+                  <span className="font-bold"><span className="font-financial">{formatCurrency(remaining)}</span> kaldı</span>
                 </div>
               )}
 
@@ -140,7 +140,7 @@ export const GoalsTracker: React.FC = () => {
 
               {goal.monthlyTarget && !goal.completed && (
                 <div className="flex items-center gap-1 text-orange-600 dark:text-orange-400">
-                  <span className="font-bold">Aylık: {formatCurrency(goal.monthlyTarget)}</span>
+                  <span className="font-bold">Aylık: <span className="font-financial">{formatCurrency(goal.monthlyTarget)}</span></span>
                 </div>
               )}
             </div>

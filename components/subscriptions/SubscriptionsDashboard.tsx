@@ -89,7 +89,7 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index
         </div>
 
         <div className="text-right">
-          <div className="text-lg font-black text-gray-900 dark:text-white">
+          <div className="text-lg font-black text-gray-900 dark:text-white font-financial">
             {formatCurrency(subscription.amount)}
           </div>
           <div className="text-[10px] text-gray-500 dark:text-gray-400">
@@ -103,7 +103,7 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index
           <div className="text-[9px] font-bold text-gray-500 dark:text-gray-400 mb-1">
             TOPLAM ÖDENDİ
           </div>
-          <div className="text-xs font-black text-gray-900 dark:text-white">
+          <div className="text-xs font-black text-gray-900 dark:text-white font-financial">
             {formatCurrency(subscription.totalPaid)}
           </div>
         </div>
@@ -321,7 +321,7 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
               Aylık Toplam
             </span>
           </div>
-          <div className="text-2xl font-black text-gray-900 dark:text-white">
+          <div className="text-2xl font-black text-gray-900 dark:text-white font-financial">
             {formatCurrency(totalMonthlySpend)}
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -398,7 +398,7 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
                   {calendarView.monthLabel}
                 </div>
                 <div className="text-[10px] text-gray-400">
-                  {calendarView.upcomingWithin30.length} ödeme · {formatCurrency(calendarView.upcomingTotal)}
+                  {calendarView.upcomingWithin30.length} ödeme · <span className="font-financial">{formatCurrency(calendarView.upcomingTotal)}</span>
                 </div>
               </div>
               <div className="grid grid-cols-7 gap-1 text-[9px] text-gray-400 uppercase tracking-widest mb-2">
@@ -417,7 +417,7 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
                     >
                       <span>{cell.day || ''}</span>
                       {hasPayments && (
-                        <span className="text-[9px] text-[color:var(--neo-blue)]">{formatCurrency(total).split(',')[0]}</span>
+                        <span className="text-[9px] text-[color:var(--neo-blue)] font-financial">{formatCurrency(total).split(',')[0]}</span>
                       )}
                     </div>
                   );
@@ -437,7 +437,7 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
                         <div className="text-[12px] font-black text-[#191919] dark:text-white truncate">{subscription.merchant}</div>
                         <div className="text-[10px] text-gray-400">{subscription.nextPaymentDate}</div>
                       </div>
-                      <div className="text-[12px] font-black text-[#191919] dark:text-white">
+                      <div className="text-[12px] font-black text-[#191919] dark:text-white font-financial">
                         {formatCurrency(subscription.amount)}
                       </div>
                     </div>

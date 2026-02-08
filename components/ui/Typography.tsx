@@ -338,6 +338,7 @@ export const Currency = forwardRef<HTMLSpanElement, CurrencyProps>(
       showSign = false,
       colorBySign = false,
       variant = 'headline',
+      className,
       ...props
     },
     ref
@@ -355,6 +356,7 @@ export const Currency = forwardRef<HTMLSpanElement, CurrencyProps>(
     if (colorBySign) {
       color = value > 0 ? 'success' : value < 0 ? 'danger' : 'primary';
     }
+    const financialClassName = ['font-financial', className].filter(Boolean).join(' ');
 
     return (
       <Text
@@ -362,6 +364,7 @@ export const Currency = forwardRef<HTMLSpanElement, CurrencyProps>(
         variant={variant}
         color={color}
         monospacedDigits
+        className={financialClassName}
         {...props}
       >
         {formattedValue}
@@ -400,6 +403,7 @@ export const Percentage = forwardRef<HTMLSpanElement, PercentageProps>(
       showSign = false,
       colorBySign = false,
       variant = 'subheadline',
+      className,
       ...props
     },
     ref
@@ -412,6 +416,7 @@ export const Percentage = forwardRef<HTMLSpanElement, PercentageProps>(
     if (colorBySign) {
       color = value > 0 ? 'success' : value < 0 ? 'danger' : 'primary';
     }
+    const financialClassName = ['font-financial', className].filter(Boolean).join(' ');
 
     return (
       <Text
@@ -419,6 +424,7 @@ export const Percentage = forwardRef<HTMLSpanElement, PercentageProps>(
         variant={variant}
         color={color}
         monospacedDigits
+        className={financialClassName}
         {...props}
       >
         {formattedValue}

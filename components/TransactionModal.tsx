@@ -160,7 +160,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             )}
           </div>
         </div>
-        <span className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white whitespace-nowrap">
+        <span className="text-[15px] font-semibold text-[#1D1D1F] dark:text-white whitespace-nowrap font-financial">
           {formatCurrency(-tx.amount / 1000)}
         </span>
       </div>
@@ -223,7 +223,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     Toplam Harcama
                   </span>
                 </div>
-                <span className="text-[20px] font-bold" style={{ color: categoryColor }}>
+                <span className="text-[20px] font-bold font-financial" style={{ color: categoryColor }}>
                   {formatCurrency(totalAmount)}
                 </span>
               </div>
@@ -263,7 +263,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           position={contextMenu.position}
           items={getContextMenuItems(contextMenu.transaction)}
           title={contextMenu.transaction.payee_name || 'İşlem'}
-          subtitle={formatCurrency(-contextMenu.transaction.amount / 1000)}
+          subtitle={<span className="font-financial">{formatCurrency(-contextMenu.transaction.amount / 1000)}</span>}
         />
       )}
     </>
@@ -271,4 +271,3 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 };
 
 export default TransactionModal;
-

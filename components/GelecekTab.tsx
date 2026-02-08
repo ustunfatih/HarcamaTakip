@@ -180,7 +180,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
         <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
           <div className="text-[10px] font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">EN YÜKSEK AY</div>
           <div className="text-xl font-black tracking-tight">{stats.max.label}</div>
-          <div className="text-orange-600 font-black text-[10px] mt-1 uppercase tracking-widest">{formatCurrency(stats.max.total)}</div>
+          <div className="text-orange-600 font-black text-[10px] mt-1 uppercase tracking-widest font-financial">{formatCurrency(stats.max.total)}</div>
         </div>
       </section>
 
@@ -231,7 +231,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-[14px] font-black text-[#191919] dark:text-white">
+                <div className="text-[14px] font-black text-[#191919] dark:text-white font-financial">
                   -{formatCurrency(Math.abs(t.amount) / 1000)}
                 </div>
                 {t.isRecurring && (

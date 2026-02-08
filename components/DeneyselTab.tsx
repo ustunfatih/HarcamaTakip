@@ -87,7 +87,7 @@ const AIInsightHero: React.FC<{ reportData: ReportData; personName?: string }> =
       insights.push({
         icon: <Award className="text-green-500" size={20} />,
         title: 'Tutumlu Dönem',
-        message: `Günlük ortalama ${formatCurrency(dailyAvg)} ile oldukça kontrollü harcama yaptın. Tebrikler!`,
+        message: <>Günlük ortalama <span className="font-financial">{formatCurrency(dailyAvg)}</span> ile oldukça kontrollü harcama yaptın. Tebrikler!</>,
         color: 'green'
       });
     }
@@ -96,7 +96,7 @@ const AIInsightHero: React.FC<{ reportData: ReportData; personName?: string }> =
       insights.push({
         icon: <Sparkles className="text-blue-500" size={20} />,
         title: 'Dengeli Bütçe',
-        message: `Bu dönemde ${formatCurrency(totalSpent)} harcadın. Kategoriler arası dağılım dengeli görünüyor.`,
+        message: <>Bu dönemde <span className="font-financial">{formatCurrency(totalSpent)}</span> harcadın. Kategoriler arası dağılım dengeli görünüyor.</>,
         color: 'blue'
       });
     }
@@ -337,7 +337,7 @@ const InsightHighlights: React.FC<{ reportData: ReportData }> = ({ reportData })
           <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">{item.title}</div>
           <div className="text-lg font-black text-[#191919] dark:text-white">{item.category}</div>
           <div className="text-[12px] text-gray-500 dark:text-gray-400 mt-1">
-            {item.change > 0 ? '+' : ''}{item.change.toFixed(0)}% • {formatCurrency(item.delta)} değişim
+            {item.change > 0 ? '+' : ''}{item.change.toFixed(0)}% • <span className="font-financial">{formatCurrency(item.delta)}</span> değişim
           </div>
           <div className="text-[11px] text-gray-400 mt-2">
             {item.change > 0
@@ -452,7 +452,7 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
             <span className="text-[9px] font-bold text-gray-500 dark:text-gray-400 opacity-60 group-hover:opacity-100">{d.day}</span>
             {d.amount > 0 && (
               <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#191919] dark:bg-white text-white dark:text-[#191919] px-2 py-1 rounded-lg text-[10px] font-black opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
-                {formatCurrency(d.amount)}
+                <span className="font-financial">{formatCurrency(d.amount)}</span>
               </div>
             )}
           </div>

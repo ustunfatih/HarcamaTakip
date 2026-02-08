@@ -109,7 +109,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
             <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 mb-1">
               Dönem Sonu Tahmini
             </h3>
-            <div className="text-3xl font-black text-gray-900 dark:text-white">
+            <div className="text-3xl font-black text-gray-900 dark:text-white font-financial">
               {formatCurrency(forecast.projectedTotal)}
             </div>
           </div>
@@ -127,7 +127,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
             <div className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mb-1">
               GÜNLÜK ORT.
             </div>
-            <div className="text-lg font-black text-gray-900 dark:text-white">
+            <div className="text-lg font-black text-gray-900 dark:text-white font-financial">
               {formatCurrency(forecast.dailyAverage)}
             </div>
           </div>
@@ -189,13 +189,13 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
             {/* Budget vs Projected */}
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-gray-600 dark:text-gray-400">Bütçe</span>
-              <span className="text-sm font-black text-gray-900 dark:text-white">
+              <span className="text-sm font-black text-gray-900 dark:text-white font-financial">
                 {formatCurrency(forecast.budgetComparison.budget)}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-gray-600 dark:text-gray-400">Tahmini</span>
-              <span className="text-sm font-black text-gray-900 dark:text-white">
+              <span className="text-sm font-black text-gray-900 dark:text-white font-financial">
                 {formatCurrency(forecast.budgetComparison.projected)}
               </span>
             </div>
@@ -207,7 +207,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
                 <div className="text-right">
                   <span className={`text-lg font-black ${budgetStatusConfig[forecast.budgetComparison.status].color}`}>
                     {forecast.budgetComparison.difference > 0 ? '+' : ''}
-                    {formatCurrency(forecast.budgetComparison.difference)}
+                    <span className="font-financial">{formatCurrency(forecast.budgetComparison.difference)}</span>
                   </span>
                   <div className={`text-xs font-bold ${budgetStatusConfig[forecast.budgetComparison.status].color}`}>
                     {forecast.budgetComparison.percentageDifference > 0 ? '+' : ''}
@@ -250,7 +250,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
                     <span className="text-xs font-bold text-gray-900 dark:text-white truncate">
                       {cat.categoryName}
                     </span>
-                    <span className="text-xs font-black text-gray-900 dark:text-white">
+                    <span className="text-xs font-black text-gray-900 dark:text-white font-financial">
                       {formatCurrency(cat.projectedTotal)}
                     </span>
                   </div>

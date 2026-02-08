@@ -13,11 +13,13 @@
     "test": "node ./scripts/run-tests.cjs",
     "perf:snapshot": "node ./scripts/perf-snapshot.cjs",
     "perf:budget": "node ./scripts/check-bundle-budget.cjs",
-    "a11y:contrast-audit": "node ./scripts/contrast-audit.cjs"
+    "a11y:contrast-audit": "node ./scripts/contrast-audit.cjs",
+    "smoke:deploy": "node ./scripts/smoke-deploy.cjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
     "framer-motion": "^11.18.2",
+    "geist": "^1.7.0",
     "lucide-react": "^0.563.0",
     "lz-string": "^1.5.0",
     "react": "^19.2.4",

@@ -21,7 +21,7 @@ export const SpendingAlerts: React.FC<{ reportData: ReportData }> = ({ reportDat
     if (categories.length && (categories[0].totalAmount / totalSpent) > 0.4) {
       list.push({ type: 'warning', title: 'Yoğunluk', msg: `"${categories[0].categoryName}" %${((categories[0].totalAmount / totalSpent) * 100).toFixed(0)}`, icon: Target, val: formatCurrency(categories[0].totalAmount) });
     }
-    if (avg * 30 > 50000) list.push({ type: 'info', title: 'Hız', msg: `Tahmini ay sonu: ${formatCurrency(avg * 30)}`, icon: Zap });
+    if (avg * 30 > 50000) list.push({ type: 'info', title: 'Hız', msg: 'Tahmini ay sonu:', msgValue: formatCurrency(avg * 30), icon: Zap });
     if (potentialDuplicates?.length) list.push({ type: 'danger', title: 'Mükerrer?', msg: `${potentialDuplicates.length} şüpheli işlem`, icon: AlertCircle, val: formatCurrency(potentialDuplicates.reduce((s, i) => s + i.amount, 0)) });
     if (!list.length) list.push({ type: 'success', title: 'Normal', msg: 'Harcamalar dengeli.', icon: CheckCircle });
     return list;
@@ -35,8 +35,11 @@ export const SpendingAlerts: React.FC<{ reportData: ReportData }> = ({ reportDat
         <div key={i} className={`${styleMap[a.type]} rounded-2xl p-4 flex gap-3`}>
           <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0"><a.icon size={20} /></div>
           <div className="flex-1">
-            <div className="flex justify-between font-bold text-sm"><span>{a.title}</span>{a.val && <span>{a.val}</span>}</div>
-            <p className="text-xs opacity-80">{a.msg}</p>
+            <div className="flex justify-between font-bold text-sm"><span>{a.title}</span>{a.val && <span className="font-financial">{a.val}</span>}</div>
+            <p className="text-xs opacity-80">
+              {a.msg}
+              {a.msgValue && <> <span className="font-financial">{a.msgValue}</span></>}
+            </p>
           </div>
         </div>
       ))}

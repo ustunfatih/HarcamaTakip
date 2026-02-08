@@ -53,7 +53,7 @@ const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, i
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3 text-[10px] text-gray-500 dark:text-gray-400">
               {anomaly.amount && (
-                <span className="font-bold">{formatCurrency(anomaly.amount)}</span>
+                <span className="font-bold font-financial">{formatCurrency(anomaly.amount)}</span>
               )}
               {anomaly.date && (
                 <span>{anomaly.date}</span>

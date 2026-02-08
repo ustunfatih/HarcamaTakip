@@ -70,19 +70,19 @@ export const BudgetVsActual: React.FC<BudgetVsActualProps> = ({ budgetOverview }
         <div className="grid grid-cols-3 gap-3">
           <div>
             <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">BUTCE</div>
-            <div className="text-sm font-black text-gray-900 dark:text-white">
+            <div className="text-sm font-black text-gray-900 dark:text-white font-financial">
               {formatCurrency(summary.totalBudgeted)}
             </div>
           </div>
           <div>
             <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">HARCAMA</div>
-            <div className="text-sm font-black text-gray-900 dark:text-white">
+            <div className="text-sm font-black text-gray-900 dark:text-white font-financial">
               {formatCurrency(summary.totalSpent)}
             </div>
           </div>
           <div>
             <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">KALAN</div>
-            <div className={`text-sm font-black ${summary.totalRemaining >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+            <div className={`text-sm font-black font-financial ${summary.totalRemaining >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
               {formatCurrency(summary.totalRemaining)}
             </div>
           </div>
@@ -111,8 +111,8 @@ export const BudgetVsActual: React.FC<BudgetVsActualProps> = ({ budgetOverview }
             </div>
 
             <div className="flex items-center justify-between text-[11px] font-bold text-gray-500 mb-2">
-              <span>Harcama: {formatCurrency(row.spent)}</span>
-              <span>Butce: {formatCurrency(row.budgeted)}</span>
+              <span>Harcama: <span className="font-financial">{formatCurrency(row.spent)}</span></span>
+              <span>Butce: <span className="font-financial">{formatCurrency(row.budgeted)}</span></span>
             </div>
 
             <div className="h-2 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
@@ -122,7 +122,7 @@ export const BudgetVsActual: React.FC<BudgetVsActualProps> = ({ budgetOverview }
               />
             </div>
             <div className={`mt-2 text-[10px] font-bold ${row.remaining >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
-              Kalan: {formatCurrency(row.remaining)}
+              Kalan: <span className="font-financial">{formatCurrency(row.remaining)}</span>
             </div>
           </GlassEffect>
         ))}

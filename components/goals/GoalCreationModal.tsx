@@ -138,7 +138,7 @@ export const GoalCreationModal: React.FC<GoalCreationModalProps> = ({
               />
               {targetAmount > 0 && (
                 <Text className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Hedef: {formatCurrency(targetAmount)}
+                  Hedef: <span className="font-financial">{formatCurrency(targetAmount)}</span>
                 </Text>
               )}
             </div>
@@ -175,7 +175,7 @@ export const GoalCreationModal: React.FC<GoalCreationModalProps> = ({
                 <div className="mt-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-start gap-2">
                   <TrendingDown className="w-4 h-4 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
                   <Text className="text-xs text-blue-700 dark:text-blue-300">
-                    Aylık {formatCurrency(calculateMonthlyTarget(targetAmount, deadline))} tasarruf etmeniz gerekiyor
+                    Aylık <span className="font-financial">{formatCurrency(calculateMonthlyTarget(targetAmount, deadline))}</span> tasarruf etmeniz gerekiyor
                   </Text>
                 </div>
               )}

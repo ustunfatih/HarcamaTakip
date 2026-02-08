@@ -60,7 +60,7 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
           <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase mt-0.5">Günlük Gidişat</span>
         </div>
         <div className="text-right">
-          <span className="text-lg font-black text-[#191919] dark:text-white">{formatCurrency(avg)}</span>
+          <span className="text-lg font-black text-[#191919] dark:text-white font-financial">{formatCurrency(avg)}</span>
           <div className="text-[9px] font-black text-gray-400 tracking-widest uppercase">ORTALAMA</div>
         </div>
       </div>
@@ -78,7 +78,7 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
             >
               {/* Value Label on Top (Visible on hover or selection) */}
               <div className={`absolute -top-6 left-1/2 -translate-x-1/2 transition-opacity duration-300 ${sel === i ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
-                <span className="text-[9px] font-black text-[#2F6BFF] whitespace-nowrap">{formatCurrency(d.amt).split(',')[0]}</span>
+                <span className="text-[9px] font-black text-[#2F6BFF] whitespace-nowrap font-financial">{formatCurrency(d.amt).split(',')[0]}</span>
               </div>
 
               <div className="w-full flex items-end justify-center h-24">
@@ -103,7 +103,7 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
               <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{data[sel].count} İŞLEM BULUNUYOR</div>
             </div>
             <div className="text-right">
-              <div className="text-xl font-black text-[#191919] dark:text-white tracking-tighter">{formatCurrency(data[sel].amt)}</div>
+              <div className="text-xl font-black text-[#191919] dark:text-white tracking-tighter font-financial">{formatCurrency(data[sel].amt)}</div>
               <div className={`text-[10px] font-black uppercase tracking-widest flex items-center justify-end gap-1 ${data[sel].amt > avg ? 'text-orange-500' : 'text-green-500'}`}>
                 {data[sel].amt > avg ? '▲ ORT. ÜSTÜ' : '▼ ORT. ALTI'}
               </div>
