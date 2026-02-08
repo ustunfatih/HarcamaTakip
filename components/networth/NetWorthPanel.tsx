@@ -38,7 +38,7 @@ export const NetWorthPanel: React.FC<NetWorthPanelProps> = ({ netWorth }) => {
               NET DEGER VE SAGLIK
             </span>
           </div>
-          <div className="text-sm font-black text-gray-900 dark:text-white">
+          <div className="text-sm font-black text-gray-900 dark:text-white font-financial">
             {formatCurrency(netWorth.total)}
           </div>
         </div>
@@ -48,7 +48,7 @@ export const NetWorthPanel: React.FC<NetWorthPanelProps> = ({ netWorth }) => {
             <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-1">
               NAKIT
             </div>
-            <div className="text-sm font-black text-emerald-700 dark:text-emerald-400">
+            <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-financial">
               {formatCurrency(netWorth.cash)}
             </div>
           </div>
@@ -56,7 +56,7 @@ export const NetWorthPanel: React.FC<NetWorthPanelProps> = ({ netWorth }) => {
             <div className="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-1">
               BORC
             </div>
-            <div className="text-sm font-black text-rose-600 dark:text-rose-400">
+            <div className="text-sm font-black text-rose-600 dark:text-rose-400 font-financial">
               {formatCurrency(netWorth.debt)}
             </div>
           </div>
@@ -78,16 +78,16 @@ export const NetWorthPanel: React.FC<NetWorthPanelProps> = ({ netWorth }) => {
                   <div className="text-[10px] text-gray-400 uppercase tracking-widest">{account.type}</div>
                 </div>
               </div>
-              <div className={`text-sm font-black ${account.balance >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+              <div className={`text-sm font-black font-financial ${account.balance >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
                 {formatCurrency(account.balance)}
               </div>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3 text-[10px] text-gray-500 font-bold">
               <div>
-                Temiz: <span className="text-gray-900 dark:text-white">{formatCurrency(account.clearedBalance)}</span>
+                Temiz: <span className="text-gray-900 dark:text-white font-financial">{formatCurrency(account.clearedBalance)}</span>
               </div>
               <div className="text-right">
-                Bekleyen: <span className="text-gray-900 dark:text-white">{formatCurrency(account.unclearedBalance)}</span>
+                Bekleyen: <span className="text-gray-900 dark:text-white font-financial">{formatCurrency(account.unclearedBalance)}</span>
               </div>
             </div>
           </GlassEffect>

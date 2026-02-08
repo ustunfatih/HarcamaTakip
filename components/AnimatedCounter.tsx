@@ -219,11 +219,18 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
   };
 
   const { integerPart, decimalPart, symbol } = formatValue(displayValue);
+  const counterClassName = [
+    className,
+    format === 'currency' ? 'font-financial' : '',
+    'tabular-nums',
+    'inline-flex',
+    'items-baseline',
+  ].filter(Boolean).join(' ');
 
   return (
     <span
       ref={elementRef}
-      className={`${className} tabular-nums inline-flex items-baseline`}
+      className={counterClassName}
     >
       {prefix && <span className="mr-0.5 opacity-70 font-bold shrink-0">{prefix}</span>}
       {symbol && <span className="mr-0.5 opacity-70 font-bold shrink-0">{symbol}</span>}

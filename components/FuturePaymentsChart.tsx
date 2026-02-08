@@ -71,13 +71,13 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
                 <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: cColorMap[c.categoryName] }} />
                 {c.categoryName}
               </div>
-              <span>{formatCurrency(c.amount)}</span>
+              <span className="font-financial">{formatCurrency(c.amount)}</span>
             </div>
           ))}
         </div>
         <div className="mt-2 pt-2 flex justify-between font-bold text-[13px]" style={{ borderTop: '1px solid var(--glass-tooltip-border)' }}>
           <span>Toplam</span>
-          <span>{formatCurrency(m.total)}</span>
+          <span className="font-financial">{formatCurrency(m.total)}</span>
         </div>
       </div>
     );
@@ -177,7 +177,7 @@ export const MonthDetail: React.FC<{ month: FuturePaymentMonth; categoryColorMap
         </div>
         <div className="text-right">
           <div className="text-[10px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">TOPLAM</div>
-          <div className="text-xl font-black tracking-tight">{formatCurrency(month.total)}</div>
+          <div className="text-xl font-black tracking-tight font-financial">{formatCurrency(month.total)}</div>
         </div>
       </div>
 
@@ -196,7 +196,7 @@ export const MonthDetail: React.FC<{ month: FuturePaymentMonth; categoryColorMap
               </div>
               <div className="text-[13px] font-black text-[#191919] dark:text-white uppercase truncate max-w-[150px] tracking-tight">{c.categoryName}</div>
             </div>
-            <div className="text-[14px] font-black">{formatCurrency(c.amount)}</div>
+            <div className="text-[14px] font-black font-financial">{formatCurrency(c.amount)}</div>
           </div>
         ))}
       </div>

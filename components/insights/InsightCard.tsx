@@ -33,9 +33,13 @@ const iconComponents: Record<string, any> = {
   PiggyBank
 };
 
+const currencyTokenPattern = /([₺$€£]\s?-?\d[\d.,]*)/g;
+const singleCurrencyTokenPattern = /^([₺$€£]\s?-?\d[\d.,]*)$/;
+
 export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) => {
   const IconComponent = iconComponents[insight.icon] || AlertCircle;
   const colors = getInsightColorClasses(insight.color);
+  const descriptionParts = insight.description.split(currencyTokenPattern);
 
   const severityBadges: Record<string, { label: string; className: string }> = {
     critical: {
@@ -96,7 +100,7 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) 
 
           {/* Value badge */}
           {insight.value && (
-            <div className={`px-3 py-1.5 rounded-xl ${colors.bg} ${colors.text} text-sm font-bold`}>
+            <div className={`px-3 py-1.5 rounded-xl ${colors.bg} ${colors.text} text-sm font-bold font-financial`}>
               {insight.value}
             </div>
           )}
@@ -104,7 +108,15 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) 
 
         {/* Description */}
         <Text className="text-gray-600 dark:text-gray-400 mb-3 text-sm">
-          {insight.description}
+          {descriptionParts.map((part, idx) => (
+            singleCurrencyTokenPattern.test(part) ? (
+              <span key={`amount-${idx}`} className="font-financial">
+                {part}
+              </span>
+            ) : (
+              <React.Fragment key={`text-${idx}`}>{part}</React.Fragment>
+            )
+          ))}
         </Text>
 
         {/* Percentage bar (if applicable) */}

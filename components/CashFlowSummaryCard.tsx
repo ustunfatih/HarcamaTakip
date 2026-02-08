@@ -26,7 +26,7 @@ export const CashFlowSummaryCard: React.FC<CashFlowSummaryCardProps> = ({ report
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-400">NAKİT AKIŞI</div>
-          <div className="mt-2 text-2xl font-black font-display text-[#191919] dark:text-white">
+          <div className="mt-2 text-2xl font-black font-display text-[#191919] dark:text-white font-financial">
             {formatCurrency(net)}
           </div>
           <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-1">
@@ -36,7 +36,7 @@ export const CashFlowSummaryCard: React.FC<CashFlowSummaryCardProps> = ({ report
         {forecast && (
           <div className="flex items-center gap-2 px-3 py-2 rounded-full border border-emerald-200/60 bg-emerald-100/70 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/50 text-[11px] font-black">
             <ShieldCheck size={14} />
-            Güvenli: {formatCurrency(forecast.safeToSpend)}
+            Güvenli: <span className="font-financial">{formatCurrency(forecast.safeToSpend)}</span>
           </div>
         )}
       </div>
@@ -46,7 +46,7 @@ export const CashFlowSummaryCard: React.FC<CashFlowSummaryCardProps> = ({ report
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-400">
             <ArrowUpRight size={12} className="text-emerald-500" /> GELİR
           </div>
-          <div className="text-[16px] font-black text-[#191919] dark:text-white mt-1">
+          <div className="text-[16px] font-black text-[#191919] dark:text-white mt-1 font-financial">
             {formatCurrency(income)}
           </div>
         </div>
@@ -54,7 +54,7 @@ export const CashFlowSummaryCard: React.FC<CashFlowSummaryCardProps> = ({ report
           <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-400">
             <ArrowDownLeft size={12} className="text-rose-500" /> GİDER
           </div>
-          <div className="text-[16px] font-black text-[#191919] dark:text-white mt-1">
+          <div className="text-[16px] font-black text-[#191919] dark:text-white mt-1 font-financial">
             {formatCurrency(expense)}
           </div>
         </div>
@@ -62,7 +62,7 @@ export const CashFlowSummaryCard: React.FC<CashFlowSummaryCardProps> = ({ report
 
       {forecast && (
         <div className="mt-4 rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-zinc-900/60 px-4 py-3 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
-          Önümüzdeki {forecast.horizonDays} gün için güvenli günlük harcama: {formatCurrency(forecast.safeToSpendPerDay)} · Minimum bakiye {formatCurrency(forecast.minimumBalance)}
+          Önümüzdeki {forecast.horizonDays} gün için güvenli günlük harcama: <span className="font-financial">{formatCurrency(forecast.safeToSpendPerDay)}</span> · Minimum bakiye <span className="font-financial">{formatCurrency(forecast.minimumBalance)}</span>
         </div>
       )}
     </div>

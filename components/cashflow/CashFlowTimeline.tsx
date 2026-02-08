@@ -56,16 +56,16 @@ export const CashFlowTimeline: React.FC<CashFlowTimelineProps> = ({ forecast }) 
           {data.date}
         </div>
         <div className="text-xs text-gray-500 dark:text-gray-400">
-          Bakiye: <span className="font-bold text-gray-900 dark:text-white">{formatCurrency(data.balance)}</span>
+          Bakiye: <span className="font-bold text-gray-900 dark:text-white font-financial">{formatCurrency(data.balance)}</span>
         </div>
         {data.inflow > 0 && (
           <div className="text-xs text-emerald-600">
-            Giris: {formatCurrency(data.inflow)}
+            Giris: <span className="font-financial">{formatCurrency(data.inflow)}</span>
           </div>
         )}
         {data.outflow > 0 && (
           <div className="text-xs text-rose-600">
-            Cikis: {formatCurrency(data.outflow)}
+            Cikis: <span className="font-financial">{formatCurrency(data.outflow)}</span>
           </div>
         )}
       </GlassEffect>
@@ -82,11 +82,11 @@ export const CashFlowTimeline: React.FC<CashFlowTimelineProps> = ({ forecast }) 
               GUVENLI HARCAMA
             </span>
           </div>
-          <div className={`text-xl font-black tracking-tight ${forecast.safeToSpend >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+          <div className={`text-xl font-black tracking-tight font-financial ${forecast.safeToSpend >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
             {formatCurrency(forecast.safeToSpend)}
           </div>
           <div className="text-[10px] text-gray-400 font-bold mt-1">
-            Gunluk: {formatCurrency(forecast.safeToSpendPerDay)}
+            Gunluk: <span className="font-financial">{formatCurrency(forecast.safeToSpendPerDay)}</span>
           </div>
         </GlassEffect>
 
@@ -97,11 +97,11 @@ export const CashFlowTimeline: React.FC<CashFlowTimelineProps> = ({ forecast }) 
               ONUMUZDEKI {forecast.horizonDays} GUN
             </span>
           </div>
-          <div className="text-xl font-black tracking-tight text-gray-900 dark:text-white">
+          <div className="text-xl font-black tracking-tight text-gray-900 dark:text-white font-financial">
             {formatCurrency(forecast.endingBalance)}
           </div>
           <div className="text-[10px] text-gray-400 font-bold mt-1">
-            Min: {formatCurrency(forecast.minimumBalance)}
+            Min: <span className="font-financial">{formatCurrency(forecast.minimumBalance)}</span>
           </div>
         </GlassEffect>
       </div>
@@ -113,16 +113,16 @@ export const CashFlowTimeline: React.FC<CashFlowTimelineProps> = ({ forecast }) 
               NAKIT AKISI CIZGISI
             </div>
             <div className="text-sm font-bold text-gray-900 dark:text-white">
-              Baslangic: {formatCurrency(forecast.startingBalance)}
+              Baslangic: <span className="font-financial">{formatCurrency(forecast.startingBalance)}</span>
             </div>
           </div>
           <div className="text-right">
             <div className="text-[10px] text-gray-400 font-bold">Beklenen</div>
             <div className="text-xs font-black text-emerald-600">
-              +{formatCurrency(forecast.upcomingInflows)}
+              +<span className="font-financial">{formatCurrency(forecast.upcomingInflows)}</span>
             </div>
             <div className="text-xs font-black text-rose-500">
-              -{formatCurrency(forecast.upcomingOutflows)}
+              -<span className="font-financial">{formatCurrency(forecast.upcomingOutflows)}</span>
             </div>
           </div>
         </div>

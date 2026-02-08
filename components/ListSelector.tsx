@@ -6,7 +6,7 @@ interface ListSelectorProps {
     label: string;
     value: string;
     displayValue: string;
-    options: { id: string; label: string; sublabel?: string }[];
+    options: { id: string; label: string; sublabel?: React.ReactNode }[];
     onChange: (id: string) => void;
     icon?: React.ReactNode;
     disabled?: boolean;

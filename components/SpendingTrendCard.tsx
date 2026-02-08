@@ -75,11 +75,11 @@ export const SpendingTrendCard: React.FC<SpendingTrendCardProps> = ({ reportData
       <div className="flex items-start justify-between gap-4 relative">
         <div>
           <div className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-400">HARCAMA TRENDİ</div>
-          <div className="mt-2 text-2xl font-black font-display text-[#191919] dark:text-white">
+          <div className="mt-2 text-2xl font-black font-display text-[#191919] dark:text-white font-financial">
             {formatCurrency(trend.current)}
           </div>
           <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-1">
-            Önceki dönem: {formatCurrency(trend.previous)}
+            Önceki dönem: <span className="font-financial">{formatCurrency(trend.previous)}</span>
           </div>
         </div>
         <div className={`flex items-center gap-2 px-3 py-2 rounded-full border text-[12px] font-black ${badgeClasses}`}>

@@ -15,7 +15,7 @@ export interface ContextMenuProps {
     position: { x: number; y: number };
     items: ContextMenuItem[];
     title?: string;
-    subtitle?: string;
+    subtitle?: React.ReactNode;
 }
 
 /**
@@ -328,7 +328,7 @@ export const TransactionContextMenu: React.FC<TransactionContextMenuProps> = ({
             position={position}
             items={items}
             title={transaction.payee}
-            subtitle={formatCurrency(transaction.amount)}
+            subtitle={<span className="font-financial">{formatCurrency(transaction.amount)}</span>}
         />
     );
 };

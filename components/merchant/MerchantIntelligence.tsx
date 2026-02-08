@@ -56,7 +56,7 @@ export const MerchantIntelligence: React.FC<MerchantIntelligenceProps> = ({ repo
           <div className="text-right">
             <div className="text-lg font-black text-blue-600">{topShare.toFixed(0)}%</div>
             <div className="text-[10px] text-gray-400 uppercase tracking-widest">
-              {merchantStats.top ? formatCurrency(merchantStats.top.total) : '-'}
+              {merchantStats.top ? <span className="font-financial">{formatCurrency(merchantStats.top.total)}</span> : '-'}
             </div>
           </div>
         </div>
@@ -78,7 +78,7 @@ export const MerchantIntelligence: React.FC<MerchantIntelligenceProps> = ({ repo
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between text-[12px] font-bold text-gray-900 dark:text-white">
                   <span className="truncate">{merchant.name.toUpperCase()}</span>
-                  <span>{formatCurrency(merchant.total)}</span>
+                  <span className="font-financial">{formatCurrency(merchant.total)}</span>
                 </div>
                 <div className="text-[10px] text-gray-400 font-bold">
                   {merchant.count} islem

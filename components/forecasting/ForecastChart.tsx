@@ -70,7 +70,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
           <div className="flex items-center gap-2 mb-1">
             <div className="w-3 h-3 rounded-full bg-blue-500" />
             <span className="text-xs text-gray-600 dark:text-gray-400">Gerçekleşen:</span>
-            <span className="text-xs font-bold text-gray-900 dark:text-white">
+            <span className="text-xs font-bold text-gray-900 dark:text-white font-financial">
               {formatCurrency(data.actual)}
             </span>
           </div>
@@ -79,7 +79,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
           <div className="flex items-center gap-2 mb-1">
             <div className="w-3 h-3 rounded-full bg-teal-500 border-2 border-white dark:border-gray-900" />
             <span className="text-xs text-gray-600 dark:text-gray-400">Tahmini:</span>
-            <span className="text-xs font-bold text-gray-900 dark:text-white">
+            <span className="text-xs font-bold text-gray-900 dark:text-white font-financial">
               {formatCurrency(data.projected)}
             </span>
           </div>
@@ -88,7 +88,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
           <div className="flex items-center gap-2">
             <div className="w-3 h-1 bg-red-500" />
             <span className="text-xs text-gray-600 dark:text-gray-400">Bütçe:</span>
-            <span className="text-xs font-bold text-gray-900 dark:text-white">
+            <span className="text-xs font-bold text-gray-900 dark:text-white font-financial">
               {formatCurrency(data.budget)}
             </span>
           </div>

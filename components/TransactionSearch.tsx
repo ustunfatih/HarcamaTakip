@@ -246,7 +246,7 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
                         }`}
                       >
                         {result.transaction.amount > 0 ? '+' : ''}
-                        {formatCurrency(Math.abs(result.transaction.amount / 1000))}
+                        <span className="font-financial">{formatCurrency(Math.abs(result.transaction.amount / 1000))}</span>
                       </div>
                     </div>
                   </button>

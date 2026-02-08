@@ -23,7 +23,7 @@ export const GroupBreakdownCard: React.FC<GroupBreakdownCardProps> = ({ name, am
           </div>
         </div>
         <div className="text-right">
-          <div className="text-[15px] font-black text-[#191919] dark:text-white">
+          <div className="text-[15px] font-black text-[#191919] dark:text-white font-financial">
             {formatCurrency(amount)}
           </div>
           <div className="text-[11px] font-black text-gray-400">%{percentage.toFixed(1)}</div>
