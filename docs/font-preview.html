@@ -4,13 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HarcamaTakip Font Pairing Preview</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Unbounded:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@400;500;600;700;800&family=Work+Sans:wght@400;500;600;700;800&display=swap" />
   <style>
+    @font-face {
+      font-family: 'GeistSans';
+      src: url('/fonts/Geist-Variable.woff2') format('woff2');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'GeistMono';
+      src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'GeistPixelCircle';
+      src: url('/fonts/GeistPixel-Circle.woff2') format('woff2');
+      font-weight: 500;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
-      --font-display: "Space Grotesk";
-      --font-body: "Manrope";
+      --font-display: "GeistSans";
+      --font-body: "GeistMono";
+      --font-financial: "GeistPixelCircle";
       --neo-blue: #2F6BFF;
       --neo-cyan: #20D9FF;
       --neo-lime: #7CFF6B;
@@ -30,7 +52,7 @@
 
     body {
       margin: 0;
-      font-family: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-family: var(--font-body), "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       background: var(--neo-surface);
       color: var(--neo-ink);
       min-height: 100vh;
@@ -70,6 +92,11 @@
     .font-display {
       font-family: var(--font-display), var(--font-body), sans-serif;
       letter-spacing: -0.02em;
+    }
+
+    .font-financial {
+      font-family: var(--font-financial), var(--font-body), "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums lining-nums;
     }
 
     .title {
@@ -200,21 +227,21 @@
     <section class="hero">
       <div class="subtitle">NEO-GLASS BOLD</div>
       <h1 class="title font-display">Font Preview Studio</h1>
-      <div class="pair-label">Şu anki eşleşme: <strong id="pair-name">Space Grotesk + Manrope</strong></div>
+      <div class="pair-label">Şu anki eşleşme: <strong id="pair-name">GeistSans + GeistMono + GeistPixelCircle</strong></div>
       <p class="hint">Başlıklar display font, gövde metinleri body font ile render edilir.</p>
-      <div class="controls" id="pair-controls">
-        <button class="control-btn active" data-pair="space">Space Grotesk + Manrope</button>
-        <button class="control-btn" data-pair="sora">Sora + Inter</button>
-        <button class="control-btn" data-pair="syne">Syne + DM Sans</button>
-        <button class="control-btn" data-pair="unbounded">Unbounded + Plus Jakarta Sans</button>
-        <button class="control-btn" data-pair="bricolage">Bricolage Grotesque + Work Sans</button>
+    <div class="controls" id="pair-controls">
+        <button class="control-btn active" data-pair="geist">GeistSans + GeistMono</button>
+        <button class="control-btn" data-pair="pixel">GeistPixelCircle + GeistMono</button>
+        <button class="control-btn" data-pair="mono">GeistMono + GeistMono</button>
+        <button class="control-btn" data-pair="sans">GeistSans + GeistSans</button>
+        <button class="control-btn" data-pair="system">GeistSans + System Mono</button>
       </div>
     </section>
 
     <section class="grid">
       <div class="card">
         <div class="pill">Haftalık Trend</div>
-        <div class="stat-value font-display">₺ 42.880</div>
+        <div class="stat-value font-financial">₺ 42.880</div>
         <div class="hint">Önceki dönem: ₺ 38.200 · +12%</div>
         <div class="chart" aria-hidden="true">
           <div class="bar"></div>
@@ -226,30 +253,34 @@
       </div>
       <div class="card">
         <div class="pill">Nakit Akışı</div>
-        <div class="stat-value font-display">₺ 12.450</div>
+        <div class="stat-value font-financial">₺ 12.450</div>
         <div class="hint">Güvenli harcama: ₺ 1.350 / gün</div>
-        <div class="list-item"><span>Gelir</span><span>₺ 64.200</span></div>
-        <div class="list-item"><span>Gider</span><span>₺ 51.750</span></div>
+        <div class="list-item"><span>Gelir</span><span class="font-financial">₺ 64.200</span></div>
+        <div class="list-item"><span>Gider</span><span class="font-financial">₺ 51.750</span></div>
         <div class="list-item"><span>Tasarruf</span><span>% 19</span></div>
       </div>
       <div class="card">
         <div class="pill">Abonelik</div>
-        <div class="stat-value font-display">₺ 2.980</div>
-        <div class="list-item"><span>Netflix</span><span>₺ 129</span></div>
-        <div class="list-item"><span>Spotify</span><span>₺ 59</span></div>
-        <div class="list-item"><span>iCloud</span><span>₺ 39</span></div>
+        <div class="stat-value font-financial">₺ 2.980</div>
+        <div class="list-item"><span>Netflix</span><span class="font-financial">₺ 129</span></div>
+        <div class="list-item"><span>Spotify</span><span class="font-financial">₺ 59</span></div>
+        <div class="list-item"><span>iCloud</span><span class="font-financial">₺ 39</span></div>
         <div class="hint">Takvim görünümü + hatırlatmalar.</div>
       </div>
     </section>
   </div>
 
   <script>
+    const baseMono = "'GeistMono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
+    const systemMono = "ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
+    const sansStack = "'GeistSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+
     const pairs = {
-      space: { label: "Space Grotesk + Manrope", display: "Space Grotesk", body: "Manrope" },
-      sora: { label: "Sora + Inter", display: "Sora", body: "Inter" },
-      syne: { label: "Syne + DM Sans", display: "Syne", body: "DM Sans" },
-      unbounded: { label: "Unbounded + Plus Jakarta Sans", display: "Unbounded", body: "Plus Jakarta Sans" },
-      bricolage: { label: "Bricolage Grotesque + Work Sans", display: "Bricolage Grotesque", body: "Work Sans" }
+      geist: { label: "GeistSans + GeistMono + GeistPixelCircle", display: "GeistSans", body: baseMono, financial: "GeistPixelCircle" },
+      pixel: { label: "GeistPixelCircle + GeistMono", display: "GeistPixelCircle", body: baseMono, financial: "GeistPixelCircle" },
+      mono: { label: "GeistMono + GeistMono", display: "GeistMono", body: baseMono, financial: "GeistMono" },
+      sans: { label: "GeistSans + GeistSans", display: "GeistSans", body: sansStack, financial: "GeistPixelCircle" },
+      system: { label: "GeistSans + System Mono", display: "GeistSans", body: systemMono, financial: "GeistPixelCircle" }
     };
 
     const controls = document.getElementById("pair-controls");
@@ -264,6 +295,7 @@
 
       document.documentElement.style.setProperty("--font-display", pair.display);
       document.documentElement.style.setProperty("--font-body", pair.body);
+      document.documentElement.style.setProperty("--font-financial", pair.financial);
       pairName.textContent = pair.label;
 
       controls.querySelectorAll(".control-btn").forEach((btn) => {
