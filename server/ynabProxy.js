@@ -4,10 +4,15 @@ const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX = 60;
 const ENABLE_LOCAL_RATE_LIMIT = process.env.YNAB_PROXY_RATE_LIMIT === 'true';
 const DEFAULT_UPSTREAM_TIMEOUT_MS = 15_000;
-const parsedUpstreamTimeoutMs = Number.parseInt(process.env.YNAB_PROXY_TIMEOUT_MS || `${DEFAULT_UPSTREAM_TIMEOUT_MS}`, 10);
-const UPSTREAM_TIMEOUT_MS = Number.isFinite(parsedUpstreamTimeoutMs) && parsedUpstreamTimeoutMs > 0
-  ? parsedUpstreamTimeoutMs
-  : DEFAULT_UPSTREAM_TIMEOUT_MS;
+
+const resolveUpstreamTimeoutMs = (value = process.env.YNAB_PROXY_TIMEOUT_MS, fallback = DEFAULT_UPSTREAM_TIMEOUT_MS) => {
+  const parsedTimeoutMs = Number.parseInt(value ?? `${fallback}`, 10);
+  return Number.isFinite(parsedTimeoutMs) && parsedTimeoutMs > 0
+    ? parsedTimeoutMs
+    : fallback;
+};
+
+const UPSTREAM_TIMEOUT_MS = resolveUpstreamTimeoutMs();
 
 const cacheStore = new Map();
 const inflightStore = new Map();
@@ -158,4 +163,4 @@ function writeNodeResponse(res, response) {
   res.end(response.body);
 }
 
-export { proxyRequest, writeNodeResponse, getClientId };
+export { proxyRequest, writeNodeResponse, getClientId, resolveUpstreamTimeoutMs, resolveTargetUrl };
