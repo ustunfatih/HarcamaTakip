@@ -1,277 +1,254 @@
----
 # Penetration Test Scope & Boundaries
 
-**Primary Directive:** This report strictly covers the network-accessible attack surface of the application as delivered in the repository. All findings below are confirmed from repository source files and are in-scope only if they can be initiated by a network request handled by the deployed application server (examples: HTTP requests that the Node server, serverless functions, or static host will accept). Out-of-scope components such as test-only helpers, developer-only scripts, build tools, and CI jobs are explicitly excluded except where they affect runtime configuration.
+**Primary Directive:** This report is limited to the network-reachable attack surface of the application as present in the source code. All findings below are tied to code evidence (file paths and line numbers) and describe how an external attacker could interact with the deployed application.
 
 ### In-Scope: Network-Reachable Components
-- The SPA client assets served from dist (index.html + JS bundles) — served by server/index.js or by platform rewrites (vercel/netlify). These are in-scope because they are delivered over HTTP(S) to end users and define client-side attack surface (XSS, supply-chain).
-- The server-side proxy endpoint: /api/ynab/* (GET only). Implementations: server/index.js -> server/ynabProxy.js, serverless wrappers: api/ynab.js (Vercel) and netlify/functions/ynab.js (Netlify). This endpoint is in-scope because it is a network-accessible HTTP endpoint.
-- Service worker (public/sw.js / dist/sw.js) that intercepts fetch events and caches API responses — in-scope because it can serve modified responses or cache sensitive data accessible via the network-delivered origin.
+- Public SPA static files served by the Node server (dist/). Evidence: /target-repo/server/index.js (serveStatic implementation and distDir usage) — see lines 9 and 49–78.
+- Public proxy API: /api/ynab/* exposed by Node server and by Netlify/Vercel platform wrappers. Evidence: /target-repo/server/index.js (routing to handleProxy lines 91–102 and handleProxy lines 80–89); /target-repo/server/ynabProxy.js (proxyRequest implementation lines 74–158); platform routing in /target-repo/netlify.toml and /target-repo/vercel.json.
+- Service worker endpoints and Cache Storage for same-origin requests (dist/public sw.js). Evidence: /target-repo/public/sw.js (API_PATTERNS includes '/api/ynab' lines 23–26 and caching logic lines 154–176) and built sw at /target-repo/dist/sw.js.
+- Any client-side operations that issue requests to the server-side proxy (BASE_URL = '/api/ynab') — evidence: /target-repo/services/ynabService.ts (BASE_URL line 4 and calls such as getBudgets lines 175–177).
 
-### Out-of-Scope: Locally Executable Only
-- Test files (e.g., services/ynabProxy.test.ts and transpiled test artifacts in .vitest-dist) and local test helpers that use eval and dynamic import. These are executed only in test environments and are not reachable via the deployed HTTP surface.
-- Developer CLI scripts and build tooling (scripts/*.cjs), CI utilities, and ephemeral local tooling not exposed as HTTP endpoints.
+### Out-of-Scope: Local-only or non-network components
+- CLI and build scripts, test harnesses and developer utilities (e.g., /target-repo/scripts/*, tests under /target-repo/tests/*) are out-of-scope unless exposed by an in-scope network route. Examples: /target-repo/scripts/smoke-deploy.cjs, /target-repo/tests/**.
+- Local tooling that reads files (contrast-audit.cjs, test scripts) is out-of-scope.
 
 ---
 
 ## 1. Executive Summary
 
-This repository is a hybrid Single Page Application (React + TypeScript, built with Vite) combined with a small server-side proxy that forwards GET requests at /api/ynab/* to the YNAB API using a server-side token. The principal network attack surfaces are: (1) the browser-delivered SPA (client-side XSS, supply-chain and CSP weaknesses), (2) the server-side proxy (/api/ynab/*) which holds a sensitive server-side secret (YNAB_ACCESS_TOKEN) and may forward upstream headers, and (3) the service worker cache that persists API responses client-side.
+This repository implements a TypeScript React single-page application (Vite) served as static assets and a minimal Node.js HTTP server whose primary dynamic capability is a single upstream proxy for YNAB at /api/ynab/*. The server is intentionally small (no Express/Koa) but it proxies client GET requests to https://api.ynab.com/v1 using a server-side secret (YNAB_ACCESS_TOKEN). The surface visible to an external attacker is therefore the SPA and the public proxy endpoint; both must be treated as primary attack surfaces.
 
-From an external attacker perspective, the most critical concerns are: permissive CORS and header configuration at the platform layer, the CSP allowing 'unsafe-inline' and 'unsafe-eval', and the client handling of attacker-crafted shared data (a compressed ?data= payload) combined with string-built downloadable HTML. Although the server-side proxy is constrained to a fixed upstream host (low SSRF risk), it exposes sensitive financial data that flows through server memory and the client, and the hosting configuration (vercel.json) applies permissive Access-Control headers that broaden who can call the proxy from other origins.
+The most critical findings for an external attacker are: (1) an XSS vector in the client-side share/download flow that allows unescaped user-supplied currency symbols to be embedded into downloaded HTML (file: /target-repo/services/htmlGenerator.ts with upstream dataflow from /target-repo/hooks/useReportData.ts and /target-repo/utils.ts), and (2) an unprotected, publicly routable server-side proxy that forwards arbitrary path+query to the YNAB API using a single server-managed token (files: /target-repo/server/ynabProxy.js and /target-repo/server/index.js). The proxy is not classic SSRF to arbitrary hosts (upstream host is fixed), but it is effectively an open API-key proxy unless protected by authentication, allowlisting, or rate-limiting. Both findings are backed by exact file locations and code excerpts below and should be prioritized by the red-team as entry vectors into data exfiltration and client-side compromise.
 
 ---
 
 ## 2. Architecture & Technology Stack
 
-- Framework & Language: React (React 19) + TypeScript for the client; server-side components use plain Node.js (ES module style). Evidence: package.json, index.tsx, App.tsx, tsconfig.json, server/index.js.
-  Security implications: client-side code executes in user browsers and is subject to XSS and supply-chain risks. TypeScript provides developer-time type checks but no runtime memory safety. The Node server is a minimal HTTP server (server/index.js) without built-in TLS or an express-like middleware stack.
+- Framework & Language: The app is a React + TypeScript Single Page Application built with Vite. Evidence: /target-repo/package.json (react, react-dom, vite, typescript), /target-repo/vite.config.ts, and /target-repo/tsconfig.json. The build produces /target-repo/dist which the Node server serves.
 
-- Architectural Pattern: SPA + single-process proxy (hybrid). The SPA is served as static assets with a client-side router. A single server-side proxy component implements /api/ynab/* (server/ynabProxy.js). Platform deployment files (vercel.json and netlify.toml) show serverless wrappers are also supported, mapping the same proxy logic into serverless functions.
-  Trust boundary analysis: the browser (untrusted remote) interacts with the origin-hosted SPA and calls /api/ynab/* (trusted server-side proxy). The boundary between untrusted client input and the server is the HTTP interface; the proxy holds the YNAB token and thus any compromise of the proxy or client-side leakage of the token would expose upstream financial data. The service worker forms a cross-cutting trust component — it can serve cached responses to clients and read or store API responses within the browser profile.
+- Runtime / Server: A minimal Node.js HTTP server (built-in node:http) serves static files and implements a focused proxy at /api/ynab. Evidence: /target-repo/server/index.js (createServer, serveStatic, handleProxy — routing lines 80–102) and /target-repo/server/ynabProxy.js (proxyRequest, caching, rate-limit logic lines 74–158). There is no heavy server framework (no Express/Koa) nor any DB driver or ORM in the repository.
 
-- Critical Security Components: authentication is handled solely via a server-side secret (YNAB_ACCESS_TOKEN) used to authenticate to an external API. There is no cookie-based session store, no JWT issuance, and no OAuth flows present in the repository. The CSP is defined as an HTML meta tag in index.html but includes 'unsafe-inline' and 'unsafe-eval', which weakens client-side defenses. Platform headers (vercel.json) set permissive CORS headers for /api/* (Access-Control-Allow-Origin: * with Access-Control-Allow-Credentials: true), which is a misconfiguration and increases the attack surface for cross-origin misuse.
+- Architectural Pattern & Trust Boundaries: The application is a mono-repo that contains the client and a single monolithic server process. Trust boundaries of primary interest:
+  - Browser ↔ Server boundary: all client requests to /api/ynab cross this boundary. The server enforces method restriction (GET-only) in proxyRequest (see /target-repo/server/ynabProxy.js lines 74–77), but the endpoint does not implement per-request authentication — the server supplies a single server-side YNAB token (process.env.YNAB_ACCESS_TOKEN). This creates a trust boundary where the server-side token is used to access protected YNAB resources on behalf of potentially unauthenticated callers.
+  - Server ↔ YNAB upstream boundary: the proxy always calls a fixed host (YNAB_BASE_URL = 'https://api.ynab.com/v1') but with a server Authorization header (see proxy auth lines 116–119). This means the server can access privileged data upstream even if callers are unauthenticated locally. The server also caches payloads in-memory (cacheStore — /target-repo/server/ynabProxy.js lines 17 and 124–126), expanding the blast radius of any compromise.
 
-Relevant files (examples):
-- /target-repo/index.html (CSP meta tag)
-- /target-repo/index.tsx (client bootstrap)
-- /target-repo/App.tsx (client wiring)
-- /target-repo/server/index.js (server entry, static and route dispatch)
-- /target-repo/server/ynabProxy.js (proxy implementation, YNAB_ACCESS_TOKEN usage)
-- /target-repo/vercel.json and /target-repo/netlify.toml (platform deployment rules)
+- Security-relevant components: CSP is present in the static HTML (index.html and /dist/index.html) but uses 'unsafe-inline' and 'unsafe-eval' which weakens protection (see /target-repo/index.html lines 28–39). Service worker and client-side Cache Storage are used (public/sw.js lines 23–26 and 154–176), and Vite/webpack style build-time env variables (VITE_*) are present in .env.example and vite-env.d.ts (risk: VITE_* envs embed in client) — see /target-repo/.env.example and /target-repo/vite-env.d.ts.
 
 ---
 
 ## 3. Authentication & Authorization Deep Dive
 
-Authentication mechanisms and endpoints:
-- There are no user authentication endpoints (login/logout/password reset) implemented in this repository. The only authentication of note is server-to-upstream authentication: the server-side proxy uses a server-only environment variable YNAB_ACCESS_TOKEN to authenticate requests made to the YNAB API. Evidence:
-  - /target-repo/server/ynabProxy.js lines ~79-83: checks process.env.YNAB_ACCESS_TOKEN and returns a 500 ConfigurationError if missing.
-  - /target-repo/server/ynabProxy.js lines ~116-121: uses Authorization: `Bearer ${accessToken}` when calling the upstream API.
+Authentication/Authorization mechanisms: There is no application-level authentication, JWT issuance, OAuth code-exchange, or RBAC enforcement implemented in the runtime code. Multiple searches returned only documentation references to OAuth in docs/, but no runtime passport/oidc/jwt code paths. Evidence: grep/no-runtime-auth results and the absence of auth handlers. In practice, the application uses a single server-level secret (YNAB_ACCESS_TOKEN) read from process.env in /target-repo/server/ynabProxy.js (see lines 79–82 and 116–119) to authenticate to the YNAB API on behalf of callers.
 
-- Exhaustive list of API endpoints used for authentication: none. No endpoints in the code accept user credentials or issue tokens on behalf of users. The exposed network endpoint /api/ynab/* does not require client-supplied authentication (authentication to upstream is provided by the server secret), therefore /api/ynab/* is publicly callable by any client that can reach the host.
+Exhaustive list of authentication endpoints: None. There are no login, logout, token refresh, password reset, or OAuth callback endpoints in the codebase. Explicit evidence: no files implementing /auth/* or /oauth/callback handlers and no jwt.sign/jwt.verify usage. The only Authorization usage is server -> YNAB upstream in /target-repo/server/ynabProxy.js where Authorization: `Bearer ${accessToken}` is set (lines 116–119).
 
-Session management and cookie security flags:
-- No server-side cookie-based session management is implemented. There is no code setting cookies, and no code that configures HttpOnly, Secure, or SameSite cookie attributes. Searches for express-session, cookie-parser, Set-Cookie handling, or cookie flags returned no application-level usage. The precise confirmation: no file configures session cookie flags; therefore there are no server-set session cookies to audit. Files examined: server/index.js, server/ynabProxy.js, api/ynab.js — none set cookies.
+Session Management and Cookie Security: The codebase does not create or manage server-set session cookies. The Node server does not set cookie flags and there is no session store. The proxy forwarding code will forward any headers from the upstream response to the client without filtering (writeNodeResponse function — /target-repo/server/ynabProxy.js lines 160–163: it sets response.headers to res directly). This implies any Set-Cookie from upstream would be passed through verbatim; there is no central place in the app setting HttpOnly, Secure or SameSite flags. Explicit evidence: no Set-Cookie handling or cookie-flag code was found.
 
-Authorization model and bypass scenarios:
-- There is no role-based authorization or per-user permission checks implemented. The proxy grants access to upstream data to any caller of /api/ynab/* (no client auth). This design means the authorization boundary is effectively: anyone with network access to the hosted endpoint can query the server's YNAB data accessible via the server token. Bypass risk: because the proxy does not require authentication, attackers can enumerate YNAB endpoints and retrieve data that the server token permits. Mitigation: require client authentication or restrict Access-Control origins and platform-level allowlists.
+Authorization model & bypass scenarios: Because there is no per-request authentication, the /api/ynab endpoint acts as an unauthenticated gateway to YNAB when YNAB_ACCESS_TOKEN is present. An attacker can call /api/ynab with arbitrary paths and queries (for GET) and cause the server to call the server-scoped YNAB API. If YNAB_ACCESS_TOKEN has broad privileges (read/write), then unauthorized data access or actions are possible. Recommendation: require caller auth, enforce per-user scoping, and restrict proxied paths to an allowlist. (See file: /target-repo/server/ynabProxy.js lines 74–82 and resolveTargetUrl lines 54–58.)
 
-Multi-tenancy and SSO/OAuth:
-- No multi-tenant data partitioning or SSO/OIDC flows are present in the repository. There are no callback handlers, and no code validating state/nonce parameters for OIDC. Therefore no SSO attack surface is present in this codebase.
-
-Files and exact references (examples):
-- /target-repo/server/ynabProxy.js — YNAB_ACCESS_TOKEN reading and Authorization header usage (lines ~79-83 and ~116-121)
-- /target-repo/server/index.js — routes requests to handleProxy when req.url starts with '/api/ynab' (lines ~91-103)
-- /target-repo/api/ynab.js and /target-repo/netlify/functions/ynab.js — serverless wrappers that delegate to proxyRequest (lines ~3-13)
+SSO/OAuth/OIDC flows: None present. Therefore there are no code locations validating state/nonce. Any future addition of OAuth must include explicit state/nonce generation and validation.
 
 ---
 
 ## 4. Data Security & Storage
 
-Database security and persistence: there is no server-side persistent database in this repository. The application fetches financial data from YNAB at runtime and uses in-memory caching on the server (Map-based caches in server/ynabProxy.js) and browser-side storage (localStorage and Cache Storage via service worker). Evidence: repository contains no drivers for postgres/mysql/sqlite/prisma/mongoose; /target-repo/server/ynabProxy.js implements in-process cacheStore; local storage keys are used in client utilities.
+Database Security: No persistent database is present in the codebase. I found no postgres/mysql/mongo clients, no prisma schema/migrations, and no DB connection code. The primary data stores are: (1) server in-memory caches (cacheStore, inflightStore) in /target-repo/server/ynabProxy.js (lines 17–19 and 124–126), (2) client-side Cache Storage used by the service worker (public/sw.js lines 154–176), and (3) localStorage/sessionStorage persisted keys used by the SPA (examples: persistStartupFatalDiagnostic in /target-repo/utils.ts lines 32–46, and CHUNK_RELOAD_GUARD_KEY uses sessionStorage in /target-repo/App.tsx lines 268–276).
 
-Sensitive data flows and protection mechanisms:
-- Sensitive data types: transaction records (amount, date, payee_name, memo), account names, budget metadata — these may include PII or otherwise sensitive financial context. Path example: Client -> /api/ynab (network) -> server/ynabProxy.js reads YNAB_ACCESS_TOKEN -> outbound fetch to https://api.ynab.com -> JSON response returned to client and optionally cached in server memory and by the service worker on the client. Key file evidence: /target-repo/server/ynabProxy.js (proxyRequest and writeNodeResponse), /target-repo/public/sw.js (service worker caching), and /target-repo/utils/* code writing to localStorage.
+Sensitive data flows: YNAB responses (transactions, payee_name, account names, amounts, memos) flow from upstream -> server proxy -> browser UI. Evidence: /target-repo/services/ynabService.ts (fetch calls to /api/ynab and subsequent parsing of data.data.transactions; see lines ~175–220), /target-repo/types.ts defining YNABTransaction fields (payee_name, amount), and /target-repo/server/ynabProxy.js which returns JSON payloads (writeNodeResponse, lines 160–163). The service worker caches API responses (public/sw.js lines 154–176) and the server caches responses in-memory (ynabProxy.js lines 124–126). The app also supports generating share links that embed compressed report data containing payee names and amounts (compressData in /target-repo/utils.ts lines 165–226) and generating downloadable HTML reports (generateStandaloneHtml in /target-repo/services/htmlGenerator.ts), which embeds formatted currency and other report contents.
 
-Secrets management: the repository expects secrets to be provided via environment variables. The critical secret is YNAB_ACCESS_TOKEN, read in server/ynabProxy.js (lines ~79-83). The repository explicitly warns in .env.example not to set VITE_YNAB_TOKEN because Vite will bake VITE_* env values into the client bundle (publicly exposed). There is no integration with a vault/KMS — secrets are expected in runtime/process.env by the hosting environment. Recommendations: store YNAB_ACCESS_TOKEN only in server-side secret stores (host-provided environment secrets, Vault, or CI secrets) and ensure CI doesn't inject VITE_* secrets into client builds.
+PII exposure and logs: The code logs network errors and occasionally includes response-derived messages into logs (e.g., services/ynabService.ts builds an errorMessage from response.json() — lines 146–152). The server prints console.error('[ynabProxy] Failed to fetch', error) (ynabProxy.js line 149). LocalStorage diagnostics (persistStartupFatalDiagnostic — /target-repo/utils.ts lines 32–46) persist messages that might include sanitized error text. Recommendations: scrub logs, avoid persisting raw response bodies to localStorage, and default sharing to a redacted/summary mode.
 
-Data-at-rest: client-side localStorage and service worker Cache Storage hold transaction-derived data unencrypted. The server-side cache is in-memory only (Map), not persisted to disk by the code. Impact: any XSS that can run in the origin or a malicious party with physical access to the device can read sensitive stored data.
+Encryption & transport: Server -> YNAB is using HTTPS (YNAB_BASE_URL = 'https://api.ynab.com/v1'), so transport to upstream is encrypted. The Node server listens on plain HTTP in source (createServer), so production deployment MUST terminate TLS in front of the server (platform load balancer / reverse proxy) and enforce HSTS. There is no encryption-at-rest implemented for caches; in-memory and client cache storage are not encrypted.
+
+Multi-tenant data isolation: The app is single-tenant in code. There is no multi-tenant data partitioning logic. If the single server token were shared across users, it becomes a global credential with no per-user isolation. Recommend using per-user tokens or server-side user authentication and mapping to resource-level authorization checks.
 
 ---
 
 ## 5. Attack Surface Analysis
 
 External Entry Points (confirmed in-scope):
-- GET /api/ynab/*
-  - Handler locations (evidence):
-    - /target-repo/server/index.js — request routing: "if (req.url.startsWith('/api/ynab')) { handleProxy(req, res); return; }" (lines ~91-103).
-    - Core logic: /target-repo/server/ynabProxy.js — checks method (lines ~75-77), checks YNAB_ACCESS_TOKEN presence (lines ~79-83), performs outbound fetch to https://api.ynab.com (lines ~114-121), returns proxied response (function writeNodeResponse lines ~160-163).
-  - Authentication: none required from the caller; the server uses an internal secret to talk to upstream. Because the endpoint is unauthenticated, it is reachable by any remote client (subject to hosting-level firewall/allowlist).
-  - Attack vectors: data exposure (exfiltration of YNAB data via any origin that can reach the endpoint), abuse if rate-limiting disabled (env YNAB_PROXY_RATE_LIMIT default: disabled), and header forwarding that could propagate upstream headers into client responses (server forwards certain headers from the upstream response).
+- GET / (SPA index) and other static assets under /index.html and /assets/* — served by /target-repo/server/index.js (resolveFilePath/serveStatic lines 40–78). The SPA contains client-side logic and can be used as the delivery vector for social-engineering (phishing) and XSS payloads loaded into the victim's browser.
 
-- Static assets & SPA routes (/*)
-  - Handler: /target-repo/server/index.js serves dist files and falls back to dist/index.html for SPA routes (serveStatic, file resolution). Platform rewrites in /target-repo/vercel.json also route non-api paths to /index.html. Attack vectors: XSS via delivered assets or via client-side script injection; supply-chain threats if dependencies are compromised.
+- GET /api/ynab/* — server-side proxy. Exact routing: /target-repo/server/index.js checks req.url.startsWith('/api/ynab') (lines 91–102) and calls handleProxy which calls proxyRequest (ynabProxy.js lines 74–158). The proxy enforces GET-only (proxyRequest lines 74–77) and uses a server-side token (process.env.YNAB_ACCESS_TOKEN lines 79–82) to call the YNAB API. This endpoint is the highest-value attack surface because it exposes the server’s upstream token to potential misuse.
 
-Internal Service Communication & Trust Relationships:
-- The server acts as the single trust anchor for the YNAB token. The client trusts the server to fetch YNAB data. The service worker also forms a trust boundary: it caches API responses and serves them offline — a compromised worker or tampered cached content can serve stale/malicious data. Trust boundaries summary: (Browser)---HTTP--->(Server proxy)---HTTPS--->(YNAB API). The server must validate and normalize the path/query but it does not validate caller identity.
+Trust relationships and internal service communication: The Node server trusts its environment to hold secrets (YNAB_ACCESS_TOKEN) and (optionally) an in-memory flag for rate-limiting (YNAB_PROXY_RATE_LIMIT). The server trusts the Vercel/Netlify platform routing to implement CORS/headers as configured in /target-repo/vercel.json and /target-repo/netlify.toml. The service worker (client-side) trusts same-origin responses and caches them; any cross-origin fetch will be blocked by the SW code (public/sw.js lines 149–152). There is a trust assumption that the server is deployed behind TLS and a platform edge providing proper security headers — the code does not enforce these.
 
-Input Validation Patterns:
-- Path/query validation: The proxy enforces GET-only and constructs the outbound target URL by joining YNAB_BASE_URL with normalized path and query (resolveTargetUrl in server/ynabProxy.js). This constrains outbound hosts to YNAB_BASE_URL; however the code does not perform validation to disallow suspicious path segments or excessively long queries (no input length checks, no path whitelist beyond removing the '/api/ynab' prefix).
-- Client-side: The app accepts a compressed shared payload via a data query/hash parameter. The code decompresses and JSON.parse()s that payload (hooks/useReportData.ts and utils.decompressData in utils.ts), then uses parts of that data (currency symbol) in generateStandaloneHtml without escaping. This allows crafted shared payloads to influence generated HTML content and is reachable from any external attacker who can send a crafted URL to a victim.
+Input validation patterns: Static file serving implements path traversal guards (resolveFilePath in /target-repo/server/index.js lines 40–47 that validates resolved path startsWith distDir). Proxy request handling constructs a URL via new URL(requestUrl, `http://${host}`) and then builds targetUrl = `${YNAB_BASE_URL}${path}${url.search}` (ynabProxy.js lines 54–58). The proxy restricts method to GET (ynabProxy.js lines 74–77) and offers optional local rate-limiting (ynabProxy.js lines 3–5 and checkRateLimit lines 31–46) but default deployment may have the limiter disabled unless YNAB_PROXY_RATE_LIMIT is set. Input validation for proxied path segments is minimal — allowlisting of YNAB paths is not implemented.
 
-Background Processing & Job Privilege Models:
-- There are no background job queues or worker processes in this repository. The only background-like component is the service worker (public/sw.js) which runs in the browser context and caches API responses; its privileges are the same-origin browser storage and fetch interception.
+Background processing & jobs: Service worker background sync/caching runs in client context and caches API responses (public/sw.js lines 154–176). There are no server-side background workers or scheduled jobs found in the repository that are network-triggerable.
 
-Out-of-scope components (brief):
-- Test artifacts and test-only eval dynamic import usage (services/ynabProxy.test.ts) — not network accessible.
-- Build scripts and local utilities (scripts/*) — invoked locally, not by network.
+Notable out-of-scope components (brief): build/test scripts (/target-repo/scripts/*, /target-repo/tests/*), local utilities and CI scripts (smoke-deploy.cjs), and docs — none are network-exposed by the application server and are excluded from the attack surface.
 
 ---
 
 ## 6. Infrastructure & Operational Security
 
-Secrets Management and Configuration:
-- Secrets expected as environment variables: YNAB_ACCESS_TOKEN (server-side), optional VITE_* variables (developer warning in .env.example). The repo does not integrate with a secrets manager; it expects platform/CI to supply variables. Evidence: /target-repo/server/ynabProxy.js read of process.env.YNAB_ACCESS_TOKEN and /target-repo/.env.example containing warnings about VITE_YNAB_TOKEN.
+Secrets Management: The server expects YNAB_ACCESS_TOKEN to be provided via environment variables and validates presence (ynabProxy.js lines 79–82). The repository includes a .env.example that warns against embedding VITE_ prefixed secrets into the client bundle (/target-repo/.env.example). There is no integration with a secrets manager in code; developers should ensure this variable is injected securely via platform secret storage and rotated regularly.
 
-Platform-level security headers & TLS:
-- CSP is set as a meta tag in index.html and built dist/index.html, but it permits 'unsafe-inline' and 'unsafe-eval'. Server/index.js starts a plain HTTP server (node:http) on PORT (lines ~105-108) so TLS termination is expected to be performed by hosting (Vercel/Netlify). Platform header overrides in vercel.json set Access-Control-Allow-Origin: * and Access-Control-Allow-Credentials: true for /api/* which is an insecure combination and must be corrected. Files of interest: /target-repo/index.html (CSP meta), /target-repo/vercel.json (header configuration). If you self-host server/index.js directly in production, ensure TLS is provided by reverse proxy.
+Configuration Security: There is no Dockerfile, docker-compose.yml, or k8s manifests in the repository (search: none found). Platform-level security headers are configured in /target-repo/vercel.json (headers for /api/* set Access-Control-Allow-Origin: '*' and Access-Control-Allow-Credentials: 'true' — see /target-repo/vercel.json lines 19–24). This origin/credentials pairing is misconfigured: Access-Control-Allow-Credentials:true must not be used with wildcard '*' origin. Missing security headers: code/config does not add Strict-Transport-Security (HSTS), X-Content-Type-Options, X-Frame-Options, or Referrer-Policy. Index HTML sets a CSP meta, but it includes 'unsafe-inline' and 'unsafe-eval' (index.html lines 28–39) which weakens CSP effectiveness.
 
-External Dependencies and Supply-chain:
-- Standard Node and front-end dependencies exist (React, Vite, Tailwind, LZString). Attention must be paid to third-party dependency updates and to any client-side SDKs included (e.g., @google/generative-ai references in package.json) as they run in the client context and increase supply-chain risk. Also ensure that any build-time secrets are not injected into the build artifacts (VITE_*).
+External Dependencies & Supply Chain: The package.json lists multiple third-party dependencies (react, @google/generative-ai, framer-motion, recharts, tailwindcss, vite). These add supply-chain risk. No package integrity verification or lockfile audits are present in code; the repo includes package-lock.json but CI-level dependency scanning should be enforced. The presence of @google/generative-ai and references to generativelanguage.googleapis.com in CSP (index.html connect-src) indicate third-party network calls are expected by the client.
 
-Monitoring & Logging:
-- There is limited logging in the server (console.log on server.start). There is no evidence of structured security logging, alerting or audit trails for access to /api/ynab/* and token usage. Recommendation: add access logs with client identifiers and rate-limit events and ensure logs do not contain sensitive payloads.
+Monitoring & Logging: Logs are ad hoc (console.error/console.log in server and client). There is no central structured logging or audit trail, and no explicit mechanisms for alerting on anomalous proxy access. The server logs proxy errors (ynabProxy.js line 149) and the client logs error messages derived from upstream (services/ynabService.ts lines 146–156), which could leak sensitive details into logs. Recommendation: use structured logging, scrub sensitive fields, and emit audit events for /api/ynab usage.
 
 ---
 
 ## 7. Overall Codebase Indexing
 
-Directory structure and conventions: The repository is organized as a typical modern frontend-first project with the following notable top-level entries: package.json, tsconfig.json, vite.config.ts, index.html, src/ (TSX/TS code including components, hooks, services, utils), server/ (Node server and proxy), api/ (serverless handler for Vercel), netlify/ (serverless function), public/ (static assets including service worker and manifest), dist/ (build artifacts). Testing artifacts and scripts are under tests/ or .vitest-dist. Deployment configuration files are present at vercel.json and netlify.toml.
+Directory and file organization: The repository is a single TypeScript React app with a small server component. Top-level items of interest:
+- /package.json, package-lock.json — project manifest and dependency lock.
+- /vite.config.ts, /tsconfig.json — build tooling.
+- /index.html and /dist/* — client entry and built outputs.
+- /public/* — public assets including service worker /manifest.
+- /server/* — Node server files: index.js (static file serving + router) and ynabProxy.js (proxy logic, caching, rate-limiting).
+- /services, /hooks, /utils, /components — client app source code (React components, hooks, services such as services/ynabService.ts and services/htmlGenerator.ts).
+- /netlify and /vercel.json — platform routing configuration and function wrappers (netlify/functions/ynab.js re-exports same proxy logic).
 
-Implications for security discovery: Security-relevant code is concentrated in a small set of files, making targeted review effective: server/ynabProxy.js (proxy and secrets usage), public/sw.js (service worker caching), services/htmlGenerator.ts (string-built downloadable HTML), utils.ts (decompression/JSON.parse and setCurrency), hooks/useReportData.ts (accepts shared payload from URL), index.html (CSP meta), and vercel.json (platform headers/CORS). Because the server side is intentionally minimal (no framework obfuscation), these files provide a high coverage of potential runtime vulnerabilities.
-
-Tooling conventions: Vite build injects import.meta.env values; any environment variables prefixed with VITE_ are embedded into client bundles. The .env.example calls this out as a major operational risk if misused. Tests use Vitest. The presence of serverless wrappers indicates deployment flexibility but also multiplicity of hosting configuration points (platform header rules must be checked on every deployment target).
+How this structure affects discovery: Security-relevant code is concentrated in server/ (proxy) and services/htmlGenerator.ts + hooks/useReportData.ts + utils.ts (share/download/data flows). The service worker (public/sw.js) and platform headers (vercel.json) are also critical. Because the server is small and uses the Node built-in http module, manual review is straightforward — there are only a few files that handle network input and sensitive flows. This reduces blind spots but increases risk because a small misconfiguration (open proxy, mis-set envs) has high impact.
 
 ---
 
 ## 8. Critical File Paths
 
-Configuration:
+Configuration
+- /target-repo/.env.example
 - /target-repo/vercel.json
 - /target-repo/netlify.toml
-- /target-repo/.env.example
-- /target-repo/package.json
 - /target-repo/vite.config.ts
-- /target-repo/tsconfig.json
 
-Authentication & Authorization:
-- /target-repo/server/ynabProxy.js   (YNAB_ACCESS_TOKEN checks: lines ~75-83; Authorization header: lines ~116-121; header passthrough: lines ~160-163)
-- /target-repo/api/ynab.js           (Vercel serverless wrapper for proxy: lines ~3-12)
-- /target-repo/netlify/functions/ynab.js  (Netlify function wrapper: lines ~3-13)
+Authentication & Authorization
+- /target-repo/server/ynabProxy.js (proxyRequest + token usage, validate presence of YNAB_ACCESS_TOKEN lines 74–82 and Authorization header lines 116–119)
+- /target-repo/server/index.js (handleProxy routing to /api/ynab lines 80–102)
+- /target-repo/netlify/functions/ynab.js (Netlify function wrapper lines 3–13)
 
-API & Routing:
-- /target-repo/server/index.js      (HTTP server, routing to proxy and static serving: lines ~49-78, ~91-103)
-- /target-repo/server/ynabProxy.js  (proxy implementation: method checks ~75-77, token check ~79-83, fetch ~114-121, writeNodeResponse ~160-163)
-- /target-repo/dist/index.html
-- /target-repo/index.html
+API & Routing
+- /target-repo/server/index.js (static serving, SPA fallback, routing lines 40–78 and 91–102)
+- /target-repo/server/ynabProxy.js (proxy implementation lines 54–121)
+- /target-repo/services/ynabService.ts (client calls to /api/ynab, BASE_URL line 4 and getBudgets lines 175–177)
 
-Data Models & DB Interaction:
-- No server-side database files detected. Client-side local storage code:
-  - /target-repo/utils/subscriptions/subscriptionStorage.ts
-  - /target-repo/utils/goals/goalStorage.ts
+Data Models & DB Interaction
+- /target-repo/types.ts (YNABTransaction, YNABAccount types — fields: payee_name, amount, account_id)
+- Note: No database files present (no migrations, no prisma schema)
 
-Sensitive Data & Secrets Handling:
-- /target-repo/server/ynabProxy.js (process.env.YNAB_ACCESS_TOKEN)
-- /target-repo/.env.example (warnings about VITE_* variables)
+Sensitive Data & Secrets Handling
+- /target-repo/server/ynabProxy.js (reads process.env.YNAB_ACCESS_TOKEN lines 79–82; in-memory cacheStore lines 17 and 124–126)
+- /target-repo/.env.example (VITE_* warnings and example tokens)
+- /target-repo/vite-env.d.ts (VITE_* env declarations)
 
-Middleware & Input Validation:
-- /target-repo/server/ynabProxy.js (method enforcement, path normalization)
-- /target-repo/server/index.js (resolveFilePath path normalization for static serve)
+Middleware & Input Validation
+- /target-repo/server/index.js (resolveFilePath traversal guard lines 40–47)
+- /target-repo/server/ynabProxy.js (proxyRequest method guard and path resolution lines 74–77 and 54–58)
 
-Logging & Monitoring:
-- /target-repo/server/index.js (server startup console.log)
+Logging & Monitoring
+- /target-repo/server/ynabProxy.js (console.error on failures line 149)
+- /target-repo/services/ynabService.ts (client-side error message construction lines 146–152)
+- /target-repo/utils.ts (persistStartupFatalDiagnostic localStorage writes lines 32–46)
 
-Infrastructure & Deployment:
-- /target-repo/vercel.json (headers/CORS; rewrites)
-- /target-repo/netlify.toml (redirects to serverless function)
+Infrastructure & Deployment
+- /target-repo/vercel.json (headers/CORS configuration lines 14–36)
+- /target-repo/netlify.toml (rewrites/redirects lines 5–8)
 
-XSS / Injection Relevant Files:
-- /target-repo/hooks/useReportData.ts  (reads ?data= or hash 'data' and calls decompressData — lines ~747-755)
-- /target-repo/utils.ts                (decompressData uses LZString.decompressFromEncodedURIComponent and JSON.parse — lines ~231-233; setCurrency stores currency symbol without escaping — lines ~102-105)
-- /target-repo/services/htmlGenerator.ts  (generateStandaloneHtml: string-built HTML templates with unescaped currency symbol and formatCurrency substitutes — lines ~69-162)
-- /target-repo/index.html              (CSP meta tag that includes 'unsafe-inline'/'unsafe-eval' — lines ~26-39)
-- /target-repo/dist/sw.js and /target-repo/public/sw.js (service worker caching behavior)
+Files involved in XSS / rendering flows (critical)
+- /target-repo/services/htmlGenerator.ts (generateStandaloneHtml template; currency insertion at template interpolation lines ~71–158)
+- /target-repo/hooks/useReportData.ts (reading ?data= or hash data and calling setCurrency lines 747–756)
+- /target-repo/utils.ts (decompressData lines 229–236 and setCurrency/formatCurrency lines 102–114)
+- /target-repo/App.tsx (handleDownload/performShare using generateStandaloneHtml and compressData lines 301–306 and 397–400)
 
-SSRF / Outbound Requests:
-- /target-repo/server/ynabProxy.js (outbound fetch to https://api.ynab.com/v1; resolveTargetUrl builds path from incoming request — lines ~54-58 and fetch ~114-121)
-- /target-repo/api/ynab.js, /target-repo/netlify/functions/ynab.js, /target-repo/server/index.js (wrappers that pass req.url to proxy)
+Service Worker & Client Caching
+- /target-repo/public/sw.js (API_PATTERNS includes '/api/ynab' lines 23–26 and caching logic lines 154–176)
+- /target-repo/dist/sw.js (built sw included in dist)
 
-Dependency manifests:
+Dependency manifests
 - /target-repo/package.json
+- /target-repo/package-lock.json
 
+Testing & Scripts (out-of-scope but reference)
+- /target-repo/scripts/smoke-deploy.cjs
+- /target-repo/tests/**
 
 ---
 
 ## 9. XSS Sinks and Render Contexts
 
-Summary of findings: There are no direct DOM sinks using innerHTML/outerHTML/document.write/dangerouslySetInnerHTML in production code that were discovered. However, there is a client-side data ingestion path that accepts attacker-controllable compressed payloads from the URL (?data= or hash) and deserializes them via LZString.decompressFromEncodedURIComponent + JSON.parse. Values from that payload are used by the application and, crucially, used unescaped in a string-built standalone HTML export. This combination enables an XSS-like attack that results in executable HTML delivered to a victim who opens the generated HTML file.
+Summary and prioritized findings:
+- High severity — Unescaped currency symbol injection into generated downloadable HTML: user-supplied shared data (URL ?data= compressed payload) can set currencySymbol which flows into setCurrency -> formatCurrency -> generateStandaloneHtml and is interpolated into the HTML without escaping. Files/flow evidence:
+  - /target-repo/hooks/useReportData.ts lines 747–756: reads shared payload from URL and calls setCurrency (lines 747–755). Example excerpt: 747: const shared = new URLSearchParams(window.location.search).get('data') || window.location.hash.split('data=')[1]; 749: const data = decompressData(shared); 751: if (data.currencySymbol || data.currencyCode) { ... setCurrency(symbol, code); }
+  - /target-repo/utils.ts lines 229–236 and 261–270: decompressData extracts currencySymbol and returns it (e.g., 235: const [, , , , , currencySymbol, currencyCode, shareMode] = minified; and returns currencySymbol at 267–268).
+  - /target-repo/utils.ts lines 102–105 and 110–114: setCurrency and formatCurrency set the global currentCurrencySymbol and format strings as `${symbol}${formatted}` without escaping.
+  - /target-repo/services/htmlGenerator.ts (generateStandaloneHtml template): multiple interpolations of ${formatCurrency(...)} are present inside the returned HTML template (lines ~71–75, 81–83, 107, 158). The template uses escapeHtml for some text fields but not for formatted currency values.
 
-Detailed locations and contexts (exact files & lines):
-- URL-driven deserialization (network-reachable):
-  - /target-repo/hooks/useReportData.ts — lines ~747-749: "const shared = new URLSearchParams(window.location.search).get('data') || window.location.hash.split('data=')[1]; if (shared) { const data = decompressData(shared); ... }"
-  - /target-repo/utils.ts — lines ~231-233: decompressData() uses LZString.decompressFromEncodedURIComponent(compressed) then JSON.parse(json);
-  Security implications: An attacker can craft a URL with ?data=<compressed_payload> that will be loaded in the victim's browser. The decompressed JSON is treated as application data — not executed directly — but later flows lead to unescaped HTML construction.
+Render context and exploitability:
+- Render context: The generated downloadable file is a full HTML document. The currency symbol is interpolated into the HTML body (element text/content context) but without HTML escaping. Therefore an attacker can inject markup (e.g., <img onerror=...> or <script>...</script>) via currencySymbol into the downloaded file. When the victim opens the downloaded HTML in their browser, the injected markup will execute.
+- Exploitability from network: High in practical terms because an attacker can craft a compressed share link (the compressData format is client-side LZString-encoded JSON) and send this link to victims. Once the victim opens the link and downloads/opens the generated HTML, the payload executes. The attack requires user interaction (victim opens the link and downloads/opens the HTML), but the social-sharing flow makes this realistic.
 
-- Unescaped insertion into downloadable HTML (render context: HTML body/script context when downloaded and opened):
-  - /target-repo/services/htmlGenerator.ts — lines ~69,71,72,101,105,107,158,162: generateStandaloneHtml constructs an HTML document string using template literals and interpolations. Although escapeHtml() is used for some textual fields (category/payee names), the currency symbol and formatted numeric outputs (via formatCurrency()) are not escaped before being inserted into the template. Because setCurrency() (utils.ts lines ~102-105) stores a currency symbol that can be set from the decompressed payload, this value can be attacker-controlled.
-  Example vulnerable pattern (conceptual):
-    - setCurrency(symbol, code) assigns currentCurrencySymbol = symbol (no escaping) — /target-repo/utils.ts lines ~102-105
-    - generateStandaloneHtml injects ${formatCurrency(total)} and ${currencySymbol} directly into HTML template — /target-repo/services/htmlGenerator.ts lines ~69-162
-  Attack vector: Craft compressed shared payload with currencySymbol set to a string containing HTML or <script> tags; have victim open the generated HTML file (downloaded from the app). When the downloaded file is opened in a browser, the attacker-controlled markup executes.
+Recommendations and mitigations:
+1. Escape currency output before embedding in HTML templates. In /target-repo/services/htmlGenerator.ts replace `${formatCurrency(...)} ` interpolations with `
+   ${escapeHtml(formatCurrency(...))}`. escapeHtml is already implemented and used for names — reuse it for currency strings.
+2. Whitelist/validate currencySymbol at acceptance (defense-in-depth): in /target-repo/utils.ts setCurrency (lines 102–105) validate incoming symbol against an allowlist or map currencyCode -> canonical symbol; reject or normalize unexpected input containing angle brackets or control characters.
+3. Consider adding a restrictive CSP meta to the generated standalone HTML (e.g., disallow scripts) to block inline-script execution even if injected.
 
-- CSP considerations (client-side config):
-  - /target-repo/index.html — CSP meta tag (lines ~26-39) includes 'unsafe-inline' and 'unsafe-eval' in script/style sources. Practical impact: If any risky dynamic code execution or inline script injection occurs, the CSP will not reliably block it, increasing real-world exploitability.
+Other DOM sinks: Explicit searches for dangerous DOM sinks and eval-style APIs returned negative. The repo does not contain uses of innerHTML/outerHTML/insertAdjacentHTML/document.write/dangerouslySetInnerHTML/Function/eval/vm.runInNewContext/dynamic require/child_process.exec or server-side template engines with unescaped triple-stash. Evidence: extensive repo search returned no matches for those sinks.
 
-Recommendations (actionable):
-1. Treat decompressData output as untrusted. Sanitize or strictly validate incoming compressed payloads. Only accept expected fields and permitted formats. Do not use arbitrary user-provided strings as markup in generated downloads.
-2. Escape all interpolations placed into HTML templates. At minimum, escape currencySymbol and any string derived from user-controlled input. Prefer using a templating engine that escapes by default or create DOM nodes and set textContent rather than concatenating strings.
-3. Remove 'unsafe-inline' and 'unsafe-eval' from CSP; if inline scripts are required, use nonces or hashes for inline scripts.
-4. Avoid caching downloadable payloads in service worker caches if they are sensitive or include untrusted values.
+Exact locations for the key XSS issue (quick reference):
+- /target-repo/hooks/useReportData.ts — lines 747–756 (reading shared payload and applying setCurrency)
+- /target-repo/utils.ts — setCurrency lines 102–105; formatCurrency lines 110–114; decompressData lines 229–236 and 261–270
+- /target-repo/services/htmlGenerator.ts — generateStandaloneHtml template interpolations at lines ~71–158 (formatCurrency inserted without escaping)
 
 ---
 
 ## 10. SSRF Sinks
 
-Summary: A focused scan of server-side code identified a single outbound HTTP client usage: the YNAB proxy in /target-repo/server/ynabProxy.js. That code constructs an outbound URL by concatenating a fixed upstream base (YNAB_BASE_URL = 'https://api.ynab.com/v1') with the normalized path and query derived from the incoming request. Because the upstream host is a constant and not influenced by user input, the classic SSRF attack (making the server connect to arbitrary internal resources) is not possible with the current code. Therefore SSRF risk is Low for the present implementation.
+Summary: There are no arbitrary-host SSRF sinks that allow the server to fetch arbitrary user-supplied hosts or perform DNS lookups for arbitrary destinations. The server-side proxy constructs a target URL by appending the client-supplied path and query to a fixed upstream base (YNAB_BASE_URL = 'https://api.ynab.com/v1'), so remote host control is not possible. Evidence: /target-repo/server/ynabProxy.js resolveTargetUrl function lines 54–58 constructs `targetUrl = ${YNAB_BASE_URL}${path}${url.search}` and the fetch call uses that targetUrl (lines 116–121).
 
-Exact code locations and analysis:
-- /target-repo/server/ynabProxy.js
-  - resolveTargetUrl (lines ~54-58): builds URL object from incoming request path and host; extracts path and search, then returns targetUrl: `${YNAB_BASE_URL}${path}${url.search}`.
-  - proxyRequest (lines ~74-84 and ~114-121): enforces method === 'GET' and then calls fetchWithTimeout(targetUrl, { headers: { Authorization: `Bearer ${accessToken}` } }).
-  - writeNodeResponse (lines ~160-163): forwards certain response headers from the upstream to the client.
+However, the proxy presents an important related risk (open API-key proxy): an unauthenticated remote caller can control the path/query appended to the fixed upstream and cause the application server to query arbitrary YNAB API endpoints using the server-side token. Details and evidence:
+- Proxy entrypoints and routing: /target-repo/server/index.js routes requests starting with '/api/ynab' to handleProxy (lines 91–102), which passes req.url and headers to proxyRequest (lines 80–89). /target-repo/netlify/functions/ynab.js also wraps the same proxy for Netlify (lines 3–13).
+- Proxy behavior: /target-repo/server/ynabProxy.js enforces GET-only (lines 74–77), checks presence of process.env.YNAB_ACCESS_TOKEN (lines 79–82), and performs fetchWithTimeout(targetUrl, { headers: { Authorization: `Bearer ${accessToken}`, ... }}) (lines 116–121).
 
-Exploitability rating and caveats:
-- Rating: Low. The proxy constrains the hostname to YNAB_BASE_URL; user control is limited to the path and query appended to that fixed host. An attacker cannot force the proxy to connect to an arbitrary IP or internal service. Caveats: Ensure resolveTargetUrl normalizes and percent-decodes path segments safely to avoid edge cases that might trick the path handling into unintended behavior. Also be cautious about forwarding upstream headers (e.g., Set-Cookie) to the client; although YNAB is trusted, header forwarding increases the chance of leaking upstream header values unintentionally.
+Exploitability and impact:
+- An attacker can craft GET requests to /api/ynab/<any-path>?<query> and cause the server to call the corresponding YNAB API path with the server token. If the token is read-scoped, the attacker can enumerate or exfiltrate data accessible to that token. If the token is write-scoped, dangerous actions might be possible (though the proxy denies non-GET methods by returning 405). The primary attack is therefore data exfiltration via the token.
 
-Recommendations:
-1. Keep YNAB_BASE_URL constant and never permit callers to override the upstream host.
-2. Normalize and validate path length and characters; reject requests with suspicious or overly long paths.
-3. Continue to avoid reflecting or forwarding untrusted headers to the client without explicit whitelisting.
+Mitigations (recommended):
+1. Enforce caller authentication and authorization at /api/ynab; require callers to present per-user credentials and map to their permitted YNAB resources.
+2. Implement allowlisting of proxied paths — only forward a known set of YNAB endpoints required by the app. Validate path segments (budgetId / UUID format) and query parameters strictly.
+3. Use least-privilege server tokens (read-only, narrow scope), rotate them regularly, and monitor for anomalous proxy usage.
+4. Enable a robust distributed rate limiter or move rate-limiting to the platform edge; the code’s in-memory Map-based rate limiter (ynabProxy.js lines 17–46) is per-process and disabled by default unless YNAB_PROXY_RATE_LIMIT is 'true'.
+
+Exact SSRF-relevant file locations (quick reference):
+- /target-repo/server/ynabProxy.js — resolveTargetUrl (lines 54–58), proxyRequest method guard (lines 74–77), Authorization header (lines 116–119), caching (lines 124–126) and rate-limiter toggle (lines 3–5, checkRateLimit lines 31–46).
+- /target-repo/server/index.js — routes /api/ynab to handleProxy (lines 80–102).
+- /target-repo/netlify/functions/ynab.js — Netlify wrapper (lines 3–13).
 
 ---
 
-
-# Appendix: All critical file paths referenced (single list)
-
+Appendix: All critical file paths referenced in this report (repeat)
+- /target-repo/package.json
+- /target-repo/package-lock.json
+- /target-repo/vite.config.ts
+- /target-repo/tsconfig.json
 - /target-repo/index.html
 - /target-repo/dist/index.html
-- /target-repo/index.tsx
-- /target-repo/App.tsx
-- /target-repo/hooks/useReportData.ts
-- /target-repo/utils.ts
-- /target-repo/services/htmlGenerator.ts
-- /target-repo/services/ynabService.ts
+- /target-repo/dist/sw.js
+- /target-repo/dist/assets/*
+- /target-repo/public/sw.js
+- /target-repo/public/manifest.json
 - /target-repo/server/index.js
 - /target-repo/server/ynabProxy.js
-- /target-repo/api/ynab.js
 - /target-repo/netlify/functions/ynab.js
 - /target-repo/netlify.toml
 - /target-repo/vercel.json
-- /target-repo/public/sw.js
-- /target-repo/dist/sw.js
+- /target-repo/services/ynabService.ts
+- /target-repo/services/htmlGenerator.ts
+- /target-repo/hooks/useReportData.ts
+- /target-repo/utils.ts
+- /target-repo/types.ts
 - /target-repo/.env.example
-- /target-repo/vite.config.ts
-- /target-repo/tsconfig.json
-- /target-repo/package.json
-- /target-repo/utils/subscriptions/subscriptionStorage.ts
-- /target-repo/utils/goals/goalStorage.ts
-- /target-repo/services/ynabProxy.test.ts
+- /target-repo/vite-env.d.ts
+- /target-repo/public/sw.js
+- /target-repo/scripts/smoke-deploy.cjs
+- /target-repo/tests/**
 
 
+Notes on schemas: No OpenAPI/Swagger/GraphQL schema files (*.json, *.yaml, *.yml, *.graphql, *.gql) were found to copy into outputs/schemas/. No schema files were discovered by the Entry Point Mapper.
 
-Notes: This report is derived directly from repository source files. If you want, I can (a) produce concrete PoCs for the XSS vector (compressed ?data payload + generated HTML), (b) prepare a minimal patch to escape currencySymbol in services/htmlGenerator.ts, or (c) produce a prioritized action list for remediation. 
 
----
-
-END
+End of analysis.
