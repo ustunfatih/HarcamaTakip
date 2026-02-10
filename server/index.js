@@ -111,9 +111,9 @@ const server = createServer((req, res) => {
   // Authentication routes (public - no auth required)
   if (req.url === '/api/auth/login') {
     // Apply rate limiting to login (5 attempts per 15 min)
-    let rateLimited = false;
-    loginRateLimiter(req, res, () => { rateLimited = false; });
-    if (rateLimited !== false) return; // Rate limited
+    let allowed = false;
+    loginRateLimiter(req, res, () => { allowed = true; });
+    if (!allowed) return; // Rate limited, response already sent
 
     handleLogin(req, res);
     return;
@@ -132,9 +132,9 @@ const server = createServer((req, res) => {
   // Protected routes - require authentication
   if (req.url.startsWith('/api/ynab')) {
     // Apply rate limiting to API (100 req/min)
-    let rateLimited = false;
-    apiRateLimiter(req, res, () => { rateLimited = false; });
-    if (rateLimited !== false) return; // Rate limited
+    let allowed = false;
+    apiRateLimiter(req, res, () => { allowed = true; });
+    if (!allowed) return; // Rate limited, response already sent
 
     requireAuth(req, res, handleProxy);
     return;
