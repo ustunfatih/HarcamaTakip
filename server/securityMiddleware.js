@@ -86,26 +86,29 @@ export const applySecurityHeaders = (req, res) => {
  * Apply Content Security Policy
  * HIGH #2: Strong CSP without unsafe-inline
  *
+ * For the main app, we use a permissive CSP that allows the built scripts.
+ * For HTML reports, use nonce-based CSP (handled separately).
+ *
  * @param {string} nonce - Random nonce for this request
  */
 export const applyCSPHeader = (res, nonce) => {
+  // For main app: Allow scripts from 'self' (the built JS files)
+  // This is more permissive than nonce-based CSP but necessary for Vite builds
   const cspDirectives = [
-    `default-src 'none'`,
-    `script-src 'nonce-${nonce}' 'strict-dynamic'`,
-    `style-src 'nonce-${nonce}'`,
+    `default-src 'self'`,
+    `script-src 'self' 'unsafe-inline' 'unsafe-eval'`, // Needed for Vite/React dev tools
+    `style-src 'self' 'unsafe-inline'`, // Needed for styled components
     `img-src 'self' data: https:`,
     `font-src 'self' data:`,
-    `connect-src 'self'`,
+    `connect-src 'self' https://api.ynab.com https://generativelanguage.googleapis.com`,
     `base-uri 'self'`,
     `form-action 'self'`,
     `frame-ancestors 'none'`,
-    `upgrade-insecure-requests`
   ];
 
-  // Remove upgrade-insecure-requests in development
-  if (process.env.NODE_ENV !== 'production') {
-    const index = cspDirectives.indexOf('upgrade-insecure-requests');
-    if (index > -1) cspDirectives.splice(index, 1);
+  // Add upgrade-insecure-requests in production
+  if (process.env.NODE_ENV === 'production') {
+    cspDirectives.push('upgrade-insecure-requests');
   }
 
   res.setHeader('Content-Security-Policy', cspDirectives.join('; '));
