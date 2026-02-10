@@ -18,6 +18,13 @@ import { logAuthEvent, logError } from './logger.js';
  * @returns {Promise<string>}
  */
 function readBody(req) {
+  if (req.body && typeof req.body === 'object') {
+    return Promise.resolve(JSON.stringify(req.body));
+  }
+  if (typeof req.body === 'string') {
+    return Promise.resolve(req.body);
+  }
+
   return new Promise((resolve, reject) => {
     let body = '';
     req.on('data', chunk => {
@@ -38,7 +45,10 @@ export async function handleLogin(req, res) {
   if (req.method !== 'POST') {
     res.statusCode = 405;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'Method not allowed' }));
+    res.end(JSON.stringify({
+      error: 'Method not allowed',
+      message: 'Use POST for this endpoint',
+    }));
     return;
   }
 
@@ -49,6 +59,7 @@ export async function handleLogin(req, res) {
 
     // Get access code from environment
     const correctCode = process.env.ACCESS_CODE;
+    const sessionSecret = process.env.SESSION_SECRET;
 
     if (!correctCode) {
       logError(new Error('ACCESS_CODE not configured'), { context: 'login' });
@@ -57,6 +68,17 @@ export async function handleLogin(req, res) {
       res.end(JSON.stringify({
         error: 'Server configuration error',
         message: 'Authentication not configured',
+      }));
+      return;
+    }
+
+    if (!sessionSecret) {
+      logError(new Error('SESSION_SECRET not configured'), { context: 'login' });
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({
+        error: 'Server configuration error',
+        message: 'Session configuration is missing',
       }));
       return;
     }
@@ -114,7 +136,10 @@ export async function handleLogout(req, res) {
   if (req.method !== 'POST') {
     res.statusCode = 405;
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ error: 'Method not allowed' }));
+    res.end(JSON.stringify({
+      error: 'Method not allowed',
+      message: 'Use POST for this endpoint',
+    }));
     return;
   }
 

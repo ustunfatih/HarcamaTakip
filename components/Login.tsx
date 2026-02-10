@@ -9,6 +9,27 @@ export function Login({ onLoginSuccess }: LoginProps) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const getStatusErrorMessage = (status: number) => {
+    if (status === 401) return 'Geçersiz erişim kodu';
+    if (status === 429) return 'Çok fazla deneme yaptınız. Lütfen biraz sonra tekrar deneyin.';
+    if (status >= 500) return 'Sunucu hatası. Lütfen daha sonra tekrar deneyin.';
+    if (status >= 400) return 'Giriş işlemi başarısız oldu. Lütfen tekrar deneyin.';
+    return 'Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.';
+  };
+
+  const parseJsonIfAvailable = async (response: Response) => {
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.toLowerCase().includes('application/json')) {
+      return null;
+    }
+
+    try {
+      return await response.json();
+    } catch {
+      return null;
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -23,17 +44,32 @@ export function Login({ onLoginSuccess }: LoginProps) {
         body: JSON.stringify({ accessCode }),
       });
 
-      const data = await response.json();
+      const data = await parseJsonIfAvailable(response);
 
       if (response.ok) {
         // Login successful
         onLoginSuccess();
       } else {
         // Login failed
-        setError(data.message || 'Geçersiz erişim kodu');
+        const forceStatusMessage =
+          response.status === 401 || response.status === 429 || response.status >= 500;
+
+        if (forceStatusMessage) {
+          setError(getStatusErrorMessage(response.status));
+        } else {
+          setError(
+            typeof data?.message === 'string'
+              ? data.message
+              : getStatusErrorMessage(response.status)
+          );
+        }
       }
     } catch (err) {
-      setError('Ağ hatası. Lütfen tekrar deneyin.');
+      if (err instanceof TypeError) {
+        setError('Ağ hatası. Lütfen tekrar deneyin.');
+      } else {
+        setError('Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.');
+      }
       console.error('Login error:', err);
     } finally {
       setLoading(false);

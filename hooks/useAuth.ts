@@ -22,22 +22,54 @@ export function useAuth() {
     checkAuth();
   }, []);
 
+  const parseJsonIfAvailable = async (response: Response) => {
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.toLowerCase().includes('application/json')) {
+      return null;
+    }
+
+    try {
+      return await response.json();
+    } catch {
+      return null;
+    }
+  };
+
   const checkAuth = async () => {
     try {
       const response = await fetch('/api/auth/status');
-      const data = await response.json();
+      const data = await parseJsonIfAvailable(response);
 
-      setAuthState({
-        isAuthenticated: data.authenticated,
-        isLoading: false,
-        error: null,
-      });
+      if (response.ok) {
+        setAuthState({
+          isAuthenticated: Boolean(data?.authenticated),
+          isLoading: false,
+          error: null,
+        });
+      } else {
+        const statusMessage =
+          response.status >= 500
+            ? 'Sunucu hatası. Lütfen daha sonra tekrar deneyin.'
+            : 'Oturum doğrulanamadı. Lütfen tekrar giriş yapın.';
+
+        setAuthState({
+          isAuthenticated: false,
+          isLoading: false,
+          error:
+            typeof data?.message === 'string'
+              ? data.message
+              : statusMessage,
+        });
+      }
     } catch (err) {
       console.error('Auth check failed:', err);
       setAuthState({
         isAuthenticated: false,
         isLoading: false,
-        error: 'Failed to check authentication status',
+        error:
+          err instanceof TypeError
+            ? 'Ağ hatası. Lütfen tekrar deneyin.'
+            : 'Kimlik doğrulama kontrolü sırasında beklenmeyen bir hata oluştu.',
       });
     }
   };
