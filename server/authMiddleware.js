@@ -1,4 +1,5 @@
 import { getSessionFromCookie, validateSession } from './sessionManager.js';
+import { logAuthEvent } from './logger.js';
 
 /**
  * Authentication middleware
@@ -20,7 +21,12 @@ export async function requireAuth(req, res, handler) {
 
   // Validate session
   if (!sessionId || !validateSession(sessionId)) {
-    console.log('[auth] Unauthorized request to:', req.url);
+    logAuthEvent('unauthorized_access', {
+      url: req.url,
+      method: req.method,
+      ip: req.socket?.remoteAddress,
+      userAgent: req.headers?.['user-agent'],
+    });
 
     res.statusCode = 401;
     res.setHeader('Content-Type', 'application/json');

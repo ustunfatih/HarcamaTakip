@@ -7,6 +7,8 @@ import { proxyRequest, writeNodeResponse, getClientId } from './ynabProxy.js';
 import { requireAuth } from './authMiddleware.js';
 import { handleLogin, handleLogout, handleAuthStatus } from './authHandler.js';
 import { applySecurityMiddleware, generateNonce } from './securityMiddleware.js';
+import logger, { requestLoggingMiddleware } from './logger.js';
+import { loginRateLimiter, apiRateLimiter } from './rateLimiter.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -98,6 +100,9 @@ const server = createServer((req, res) => {
     return;
   }
 
+  // Apply request logging middleware
+  requestLoggingMiddleware(req, res);
+
   // Apply security middleware (CORS, CSP, security headers)
   const nonce = generateNonce();
   const handled = applySecurityMiddleware(req, res, nonce);
@@ -105,6 +110,11 @@ const server = createServer((req, res) => {
 
   // Authentication routes (public - no auth required)
   if (req.url === '/api/auth/login') {
+    // Apply rate limiting to login (5 attempts per 15 min)
+    let rateLimited = false;
+    loginRateLimiter(req, res, () => { rateLimited = false; });
+    if (rateLimited !== false) return; // Rate limited
+
     handleLogin(req, res);
     return;
   }
@@ -121,6 +131,11 @@ const server = createServer((req, res) => {
 
   // Protected routes - require authentication
   if (req.url.startsWith('/api/ynab')) {
+    // Apply rate limiting to API (100 req/min)
+    let rateLimited = false;
+    apiRateLimiter(req, res, () => { rateLimited = false; });
+    if (rateLimited !== false) return; // Rate limited
+
     requireAuth(req, res, handleProxy);
     return;
   }
@@ -131,5 +146,5 @@ const server = createServer((req, res) => {
 
 const port = Number(process.env.PORT || 4173);
 server.listen(port, () => {
-  console.log(`[server] listening on http://localhost:${port}`);
+  logger.info({ port }, `Server listening on http://localhost:${port}`);
 });

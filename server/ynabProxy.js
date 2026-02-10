@@ -1,3 +1,5 @@
+import { logAPIRequest, logAPIResponse, logError } from './logger.js';
+
 const YNAB_BASE_URL = 'https://api.ynab.com/v1';
 const CACHE_TTL_MS = 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
@@ -86,6 +88,12 @@ async function proxyRequest({ method, url, headers, clientId }) {
   const cached = cacheStore.get(cacheKey);
   const now = Date.now();
   if (cached && now - cached.timestamp < CACHE_TTL_MS) {
+    logAPIResponse({
+      path,
+      status: 200,
+      duration: 0,
+      cached: true,
+    });
     return {
       status: 200,
       headers: {
@@ -106,12 +114,22 @@ async function proxyRequest({ method, url, headers, clientId }) {
       });
     }
   }
+
+  // Log the API request
+  logAPIRequest({
+    method,
+    path,
+    clientId: clientId || 'unknown',
+    cached: false,
+  });
+
   const existingInflight = inflightStore.get(cacheKey);
   if (existingInflight) {
     return existingInflight;
   }
 
   const requestPromise = (async () => {
+    const startTime = Date.now();
     try {
       const response = await fetchWithTimeout(targetUrl, {
         headers: {
@@ -137,16 +155,34 @@ async function proxyRequest({ method, url, headers, clientId }) {
         responseHeaders['Retry-After'] = retryAfter;
       }
 
+      // Log successful response
+      logAPIResponse({
+        path,
+        status: response.status,
+        duration: Date.now() - startTime,
+        cached: false,
+      });
+
       return {
         status: response.status,
         headers: responseHeaders,
         body: JSON.stringify(payload),
       };
     } catch (error) {
+      const duration = Date.now() - startTime;
       if (error?.name === 'AbortError') {
+        logError({
+          path,
+          error: 'UpstreamTimeout',
+          duration,
+        });
         return buildError(504, 'UpstreamTimeout', 'YNAB API timed out. Please try again.');
       }
-      console.error('[ynabProxy] Failed to fetch', error);
+      logError({
+        path,
+        error: error?.message || 'Unknown error',
+        duration,
+      });
       return buildError(502, 'UpstreamError', 'YNAB API is unreachable right now. Please try again later.');
     } finally {
       inflightStore.delete(cacheKey);

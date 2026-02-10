@@ -6,6 +6,7 @@ import {
   createLogoutCookie,
   validateSession,
 } from './sessionManager.js';
+import { logAuthEvent, logError } from './logger.js';
 
 /**
  * Authentication handlers for login/logout/status
@@ -50,7 +51,7 @@ export async function handleLogin(req, res) {
     const correctCode = process.env.ACCESS_CODE;
 
     if (!correctCode) {
-      console.error('[auth] ACCESS_CODE not configured in environment');
+      logError(new Error('ACCESS_CODE not configured'), { context: 'login' });
       res.statusCode = 500;
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({
@@ -62,7 +63,10 @@ export async function handleLogin(req, res) {
 
     // Validate access code
     if (data.accessCode !== correctCode) {
-      console.log('[auth] Invalid access code attempt');
+      logAuthEvent('login_failure', {
+        ip: req.socket?.remoteAddress,
+        userAgent: req.headers?.['user-agent'],
+      });
       res.statusCode = 401;
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({
@@ -76,7 +80,11 @@ export async function handleLogin(req, res) {
     const sessionId = createSession();
     const sessionCookie = createSessionCookie(sessionId);
 
-    console.log('[auth] Login successful, session created');
+    logAuthEvent('login_success', {
+      sessionId,
+      ip: req.socket?.remoteAddress,
+      userAgent: req.headers?.['user-agent'],
+    });
 
     res.statusCode = 200;
     res.setHeader('Set-Cookie', sessionCookie);
@@ -87,7 +95,7 @@ export async function handleLogin(req, res) {
       expiresIn: 30 * 24 * 60 * 60, // 30 days in seconds
     }));
   } catch (error) {
-    console.error('[auth] Login error:', error);
+    logError(error, { context: 'login', ip: req.socket?.remoteAddress });
     res.statusCode = 400;
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({
@@ -115,6 +123,7 @@ export async function handleLogout(req, res) {
 
   if (sessionId) {
     deleteSession(sessionId);
+    logAuthEvent('logout', { sessionId, ip: req.socket?.remoteAddress });
   }
 
   // Clear session cookie
