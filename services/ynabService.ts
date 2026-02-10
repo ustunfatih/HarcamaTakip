@@ -175,6 +175,7 @@ export class YNABService {
   async getBudgets(): Promise<YNABBudgetSummary[]> {
     const response = await this.fetchWithRetry(`${BASE_URL}/budgets`, {
       headers: this.getHeaders(),
+      credentials: 'include', // Send session cookie
     });
     const data = await this.handleResponse(response);
     return data.data.budgets;
@@ -183,6 +184,7 @@ export class YNABService {
   async getAccounts(budgetId: string): Promise<YNABAccount[]> {
     const response = await this.fetchWithRetry(`${BASE_URL}/budgets/${budgetId}/accounts`, {
       headers: this.getHeaders(),
+      credentials: 'include', // Send session cookie
     });
     const data = await this.handleResponse(response);
     return data.data.accounts.filter((acc: YNABAccount) => !acc.closed && acc.on_budget);
@@ -191,6 +193,7 @@ export class YNABService {
   async getBudgetCategories(budgetId: string, month: string): Promise<YNABBudgetCategory[]> {
     const response = await this.fetchWithRetry(`${BASE_URL}/budgets/${budgetId}/months/${month}/categories`, {
       headers: this.getHeaders(),
+      credentials: 'include', // Send session cookie
     });
     const data = await this.handleResponse(response);
     return data.data.categories || [];
@@ -211,6 +214,7 @@ export class YNABService {
 
     const response = await this.fetchWithRetry(`${url}?${params.toString()}`, {
       headers: this.getHeaders(),
+      credentials: 'include', // Send session cookie
     });
 
     const data = await this.handleResponse(response);
@@ -246,6 +250,7 @@ export class YNABService {
   async getScheduledTransactions(budgetId: string, accountId: string = 'all', flagFilter: string | null = null): Promise<YNABScheduledTransaction[]> {
     const response = await this.fetchWithRetry(`${BASE_URL}/budgets/${budgetId}/scheduled_transactions`, {
       headers: this.getHeaders(),
+      credentials: 'include', // Send session cookie
     });
 
     const data = await this.handleResponse(response);
