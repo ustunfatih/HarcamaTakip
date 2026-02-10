@@ -1,149 +1,158 @@
 import crypto from 'node:crypto';
 
-/**
- * Simple session manager for access code authentication
- * Sessions stored in memory (for 3 users, this is fine)
- * In production with many users, use Redis or similar
- */
-
-// Session store: sessionId -> { createdAt, expiresAt, lastActivity }
-const sessions = new Map();
-
-// Session configuration
-const SESSION_DURATION = 30 * 24 * 60 * 60 * 1000; // 30 days in milliseconds
+const SESSION_DURATION = 30 * 24 * 60 * 60 * 1000;
 const SESSION_COOKIE_NAME = 'harcama_session';
 
-/**
- * Generate a secure random session ID
- */
-function generateSessionId() {
-  return crypto.randomBytes(32).toString('hex');
+function base64urlEncode(input) {
+  return Buffer.from(input).toString('base64url');
+}
+
+function base64urlDecode(input) {
+  return Buffer.from(input, 'base64url').toString('utf8');
+}
+
+function getSessionSecret() {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) {
+    throw new Error('SESSION_SECRET not configured');
+  }
+  return secret;
+}
+
+function signPayload(payloadB64) {
+  return crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(payloadB64)
+    .digest('base64url');
+}
+
+function safeCompare(a, b) {
+  const aBuffer = Buffer.from(a);
+  const bBuffer = Buffer.from(b);
+
+  if (aBuffer.length !== bBuffer.length) return false;
+  return crypto.timingSafeEqual(aBuffer, bBuffer);
+}
+
+function parseSessionToken(token) {
+  if (!token || typeof token !== 'string') return null;
+
+  const [payloadB64, signature] = token.split('.');
+  if (!payloadB64 || !signature) return null;
+
+  const expectedSignature = signPayload(payloadB64);
+  if (!safeCompare(signature, expectedSignature)) return null;
+
+  const payloadRaw = base64urlDecode(payloadB64);
+  const payload = JSON.parse(payloadRaw);
+
+  if (!payload.exp || typeof payload.exp !== 'number') return null;
+  return payload;
 }
 
 /**
- * Create a new session
- * @returns {string} sessionId
+ * Create a new stateless signed session token.
+ * @returns {string}
  */
 export function createSession() {
-  const sessionId = generateSessionId();
   const now = Date.now();
+  const payload = {
+    sid: crypto.randomBytes(16).toString('hex'),
+    iat: now,
+    exp: now + SESSION_DURATION,
+  };
 
-  sessions.set(sessionId, {
-    createdAt: now,
-    expiresAt: now + SESSION_DURATION,
-    lastActivity: now,
-  });
-
-  console.log('[session] Created new session:', sessionId.substring(0, 8) + '...');
-  return sessionId;
+  const payloadB64 = base64urlEncode(JSON.stringify(payload));
+  const signature = signPayload(payloadB64);
+  return `${payloadB64}.${signature}`;
 }
 
 /**
- * Validate a session
- * @param {string} sessionId
- * @returns {boolean} true if session is valid
+ * Validate a signed session token.
+ * @param {string} sessionIdOrToken
+ * @returns {boolean}
  */
-export function validateSession(sessionId) {
-  if (!sessionId) return false;
-
-  const session = sessions.get(sessionId);
-  if (!session) return false;
-
-  const now = Date.now();
-
-  // Check if session expired
-  if (now > session.expiresAt) {
-    sessions.delete(sessionId);
-    console.log('[session] Expired session:', sessionId.substring(0, 8) + '...');
+export function validateSession(sessionIdOrToken) {
+  try {
+    const payload = parseSessionToken(sessionIdOrToken);
+    if (!payload) return false;
+    return Date.now() <= payload.exp;
+  } catch {
     return false;
   }
-
-  // Update last activity
-  session.lastActivity = now;
-  return true;
 }
 
 /**
- * Delete a session (logout)
- * @param {string} sessionId
+ * Stateless sessions do not require server-side deletion.
  */
-export function deleteSession(sessionId) {
-  sessions.delete(sessionId);
-  console.log('[session] Deleted session:', sessionId.substring(0, 8) + '...');
+export function deleteSession() {
+  return;
 }
 
 /**
- * Clean up expired sessions (run periodically)
- */
-export function cleanupExpiredSessions() {
-  const now = Date.now();
-  let cleaned = 0;
-
-  for (const [sessionId, session] of sessions.entries()) {
-    if (now > session.expiresAt) {
-      sessions.delete(sessionId);
-      cleaned++;
-    }
-  }
-
-  if (cleaned > 0) {
-    console.log(`[session] Cleaned up ${cleaned} expired session(s)`);
-  }
-}
-
-/**
- * Parse session cookie from request headers
+ * Parse session cookie from request headers.
  * @param {object} headers
- * @returns {string|null} sessionId or null
+ * @returns {string|null}
  */
 export function getSessionFromCookie(headers) {
   const cookieHeader = headers.cookie;
   if (!cookieHeader) return null;
 
-  const cookies = cookieHeader.split(';').map(c => c.trim());
-  const sessionCookie = cookies.find(c => c.startsWith(`${SESSION_COOKIE_NAME}=`));
+  const cookies = cookieHeader.split(';');
+  let rawValue = null;
 
-  if (!sessionCookie) return null;
+  for (const cookie of cookies) {
+    const trimmed = cookie.trim();
+    if (trimmed.startsWith(`${SESSION_COOKIE_NAME}=`)) {
+      rawValue = trimmed.slice(SESSION_COOKIE_NAME.length + 1);
+      break;
+    }
+  }
 
-  return sessionCookie.split('=')[1];
+  if (!rawValue) return null;
+
+  try {
+    return decodeURIComponent(rawValue);
+  } catch {
+    return rawValue;
+  }
 }
 
 /**
- * Create session cookie header
- * @param {string} sessionId
- * @returns {string} Set-Cookie header value
+ * Create session cookie header.
+ * @param {string} sessionToken
+ * @returns {string}
  */
-export function createSessionCookie(sessionId) {
-  const maxAge = SESSION_DURATION / 1000; // Convert to seconds
+export function createSessionCookie(sessionToken) {
+  const maxAge = SESSION_DURATION / 1000;
+  const isProduction = process.env.NODE_ENV === 'production';
+  const sameSite = isProduction ? 'None' : 'Lax';
+  const encoded = encodeURIComponent(sessionToken);
 
   return [
-    `${SESSION_COOKIE_NAME}=${sessionId}`,
-    'HttpOnly', // Prevent JavaScript access (XSS protection)
-    'Secure', // Only send over HTTPS (in production)
-    'SameSite=Strict', // CSRF protection
+    `${SESSION_COOKIE_NAME}=${encoded}`,
+    'HttpOnly',
+    ...(isProduction ? ['Secure'] : []),
+    `SameSite=${sameSite}`,
     `Max-Age=${maxAge}`,
     'Path=/',
   ].join('; ');
 }
 
 /**
- * Create logout cookie (expires immediately)
- * @returns {string} Set-Cookie header value
+ * Create logout cookie (expires immediately).
+ * @returns {string}
  */
 export function createLogoutCookie() {
+  const isProduction = process.env.NODE_ENV === 'production';
+  const sameSite = isProduction ? 'None' : 'Lax';
+
   return [
     `${SESSION_COOKIE_NAME}=`,
     'HttpOnly',
-    'Secure',
-    'SameSite=Strict',
+    ...(isProduction ? ['Secure'] : []),
+    `SameSite=${sameSite}`,
     'Max-Age=0',
     'Path=/',
   ].join('; ');
 }
-
-// Clean up expired sessions every hour
-setInterval(cleanupExpiredSessions, 60 * 60 * 1000);
-
-// Log session stats on startup
-console.log('[session] Session manager initialized');
-console.log('[session] Session duration:', SESSION_DURATION / (24 * 60 * 60 * 1000), 'days');
