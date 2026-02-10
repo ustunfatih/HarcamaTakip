@@ -69,7 +69,7 @@ export const generateStandaloneHtml = (data: ReportData): string => {
     const payeesRows = payeeStats.map(p => `
       <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.1);">
         <span style="max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(p.name)}</span>
-        <span class="finance-amount" style="font-weight: bold;">${formatCurrency(p.total)}</span>
+        <span class="finance-amount" style="font-weight: bold;">${escapeHtml(formatCurrency(p.total))}</span>
       </div>
     `).join('');
 
@@ -79,7 +79,7 @@ export const generateStandaloneHtml = (data: ReportData): string => {
             <div>
                 <div style="font-size: 0.875rem; opacity: 0.8; margin-bottom: 0.25rem;">Kategori Harcamaları</div>
                 <h3 style="font-size: 1.875rem; font-weight: 700; margin-bottom: 0.5rem; line-height: 1.1;">${escapeHtml(cat.categoryName)}</h3>
-                <div class="finance-amount" style="font-size: 2.25rem; font-weight: 800;">${formatCurrency(cat.totalAmount)}</div>
+                <div class="finance-amount" style="font-size: 2.25rem; font-weight: 800;">${escapeHtml(formatCurrency(cat.totalAmount))}</div>
             </div>
             <div>
                 <!-- Chevron Icon -->
@@ -104,7 +104,7 @@ export const generateStandaloneHtml = (data: ReportData): string => {
             <span style="width: 0.75rem; height: 0.75rem; border-radius: 9999px; margin-right: 0.5rem; background-color: ${COLORS[index % COLORS.length]}; flex-shrink: 0;"></span>
             <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500;">${escapeHtml(item.name)}</span>
         </div>
-        <span class="finance-amount" style="font-weight: 700; padding-left: 0.5rem; white-space: nowrap;">${formatCurrency(item.value)}</span>
+        <span class="finance-amount" style="font-weight: 700; padding-left: 0.5rem; white-space: nowrap;">${escapeHtml(formatCurrency(item.value))}</span>
     </div>
   `).join('');
 
@@ -114,6 +114,7 @@ export const generateStandaloneHtml = (data: ReportData): string => {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;">
     <title>Harcama Raporu</title>
     <style>
         :root {
@@ -155,7 +156,7 @@ export const generateStandaloneHtml = (data: ReportData): string => {
         <div class="header-grid">
             <div class="info-box">
                 <div class="label">Toplam Harcama</div>
-                <div class="value-lg">${formatCurrency(totalSpent)}</div>
+                <div class="value-lg">${escapeHtml(formatCurrency(totalSpent))}</div>
             </div>
             <div class="info-box">
                 <div class="label">Harcama Tarih Aralığı</div>

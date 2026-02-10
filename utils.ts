@@ -99,8 +99,61 @@ const currencyFormatter = new Intl.NumberFormat('tr-TR', {
 });
 const dateRangeFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
 
+/**
+ * Allowlist of valid currency symbols
+ * If user provides a code, we map to canonical symbol
+ */
+const VALID_CURRENCY_SYMBOLS: Record<string, string> = {
+  'USD': '$',
+  'EUR': '€',
+  'GBP': '£',
+  'TRY': '₺',
+  'JPY': '¥',
+  'CNY': '¥',
+  'KRW': '₩',
+  'INR': '₹',
+  'RUB': '₽',
+  'BRL': 'R$',
+  'CAD': 'CA$',
+  'AUD': 'A$',
+  'CHF': 'CHF',
+  'SEK': 'kr',
+  'NOK': 'kr',
+  'DKK': 'kr',
+  'PLN': 'zł',
+  'CZK': 'Kč',
+  'HUF': 'Ft',
+};
+
 export const setCurrency = (symbol: string, code: string) => {
-  currentCurrencySymbol = symbol || CURRENCY_SYMBOLS[code] || code;
+  // Security: Validate and sanitize currency symbol to prevent XSS
+  let safeSymbol = symbol;
+
+  // If code is provided and valid, use canonical symbol (most secure)
+  if (code && VALID_CURRENCY_SYMBOLS[code.toUpperCase()]) {
+    safeSymbol = VALID_CURRENCY_SYMBOLS[code.toUpperCase()];
+  } else if (symbol) {
+    // Sanitize symbol: remove dangerous characters
+    // Only allow: letters, currency symbols, and safe punctuation
+    safeSymbol = symbol.replace(/[<>"'&/\\]/g, '');
+
+    // If sanitization removed everything, use fallback
+    if (!safeSymbol || safeSymbol.length === 0) {
+      console.warn('[Security] Invalid currency symbol provided, using default');
+      safeSymbol = code ? (CURRENCY_SYMBOLS[code] || code) : '$';
+    }
+
+    // Length limit (currency symbols are typically 1-3 chars)
+    if (safeSymbol.length > 5) {
+      console.warn('[Security] Currency symbol too long, truncating');
+      safeSymbol = safeSymbol.substring(0, 5);
+    }
+  } else {
+    // No symbol or code provided, use fallback
+    safeSymbol = code ? (CURRENCY_SYMBOLS[code] || code) : '$';
+  }
+
+  currentCurrencySymbol = safeSymbol;
   currentCurrencyCode = code;
 };
 
