@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { proxyRequest, writeNodeResponse, getClientId } from './ynabProxy.js';
 import { requireAuth } from './authMiddleware.js';
 import { handleLogin, handleLogout, handleAuthStatus } from './authHandler.js';
+import { applySecurityMiddleware, generateNonce } from './securityMiddleware.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -96,6 +97,11 @@ const server = createServer((req, res) => {
     sendNotFound(res);
     return;
   }
+
+  // Apply security middleware (CORS, CSP, security headers)
+  const nonce = generateNonce();
+  const handled = applySecurityMiddleware(req, res, nonce);
+  if (handled) return; // Preflight request was handled
 
   // Authentication routes (public - no auth required)
   if (req.url === '/api/auth/login') {
