@@ -117,11 +117,28 @@ function ensureEnvironment() {
 }
 
 function compileTests(outDir) {
-  const testDir = path.join(process.cwd(), 'services');
-  const testFiles = fs
-    .readdirSync(testDir)
-    .filter((file) => file.endsWith('.test.ts'))
-    .map((file) => path.join(testDir, file));
+  const EXCLUDED_DIRS = new Set(['node_modules', 'dist', '.git', '.vitest-dist']);
+  const testFiles = [];
+
+  const walk = (dirPath) => {
+    const entries = fs.readdirSync(dirPath, { withFileTypes: true });
+    entries.forEach((entry) => {
+      const entryPath = path.join(dirPath, entry.name);
+      if (entry.isDirectory()) {
+        if (EXCLUDED_DIRS.has(entry.name)) {
+          return;
+        }
+        walk(entryPath);
+        return;
+      }
+      if (entry.isFile() && entry.name.endsWith('.test.ts')) {
+        testFiles.push(entryPath);
+      }
+    });
+  };
+
+  walk(process.cwd());
+  testFiles.sort();
 
   if (testFiles.length === 0) {
     throw new Error('No test files found');

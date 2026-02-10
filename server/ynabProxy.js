@@ -1,13 +1,20 @@
+import { logAPIRequest, logAPIResponse, logError } from './logger.js';
+
 const YNAB_BASE_URL = 'https://api.ynab.com/v1';
 const CACHE_TTL_MS = 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX = 60;
 const ENABLE_LOCAL_RATE_LIMIT = process.env.YNAB_PROXY_RATE_LIMIT === 'true';
 const DEFAULT_UPSTREAM_TIMEOUT_MS = 15_000;
-const parsedUpstreamTimeoutMs = Number.parseInt(process.env.YNAB_PROXY_TIMEOUT_MS || `${DEFAULT_UPSTREAM_TIMEOUT_MS}`, 10);
-const UPSTREAM_TIMEOUT_MS = Number.isFinite(parsedUpstreamTimeoutMs) && parsedUpstreamTimeoutMs > 0
-  ? parsedUpstreamTimeoutMs
-  : DEFAULT_UPSTREAM_TIMEOUT_MS;
+
+const resolveUpstreamTimeoutMs = (value = process.env.YNAB_PROXY_TIMEOUT_MS, fallback = DEFAULT_UPSTREAM_TIMEOUT_MS) => {
+  const parsedTimeoutMs = Number.parseInt(value ?? `${fallback}`, 10);
+  return Number.isFinite(parsedTimeoutMs) && parsedTimeoutMs > 0
+    ? parsedTimeoutMs
+    : fallback;
+};
+
+const UPSTREAM_TIMEOUT_MS = resolveUpstreamTimeoutMs();
 
 const cacheStore = new Map();
 const inflightStore = new Map();
@@ -81,6 +88,12 @@ async function proxyRequest({ method, url, headers, clientId }) {
   const cached = cacheStore.get(cacheKey);
   const now = Date.now();
   if (cached && now - cached.timestamp < CACHE_TTL_MS) {
+    logAPIResponse({
+      path,
+      status: 200,
+      duration: 0,
+      cached: true,
+    });
     return {
       status: 200,
       headers: {
@@ -101,12 +114,22 @@ async function proxyRequest({ method, url, headers, clientId }) {
       });
     }
   }
+
+  // Log the API request
+  logAPIRequest({
+    method,
+    path,
+    clientId: clientId || 'unknown',
+    cached: false,
+  });
+
   const existingInflight = inflightStore.get(cacheKey);
   if (existingInflight) {
     return existingInflight;
   }
 
   const requestPromise = (async () => {
+    const startTime = Date.now();
     try {
       const response = await fetchWithTimeout(targetUrl, {
         headers: {
@@ -132,16 +155,34 @@ async function proxyRequest({ method, url, headers, clientId }) {
         responseHeaders['Retry-After'] = retryAfter;
       }
 
+      // Log successful response
+      logAPIResponse({
+        path,
+        status: response.status,
+        duration: Date.now() - startTime,
+        cached: false,
+      });
+
       return {
         status: response.status,
         headers: responseHeaders,
         body: JSON.stringify(payload),
       };
     } catch (error) {
+      const duration = Date.now() - startTime;
       if (error?.name === 'AbortError') {
+        logError({
+          path,
+          error: 'UpstreamTimeout',
+          duration,
+        });
         return buildError(504, 'UpstreamTimeout', 'YNAB API timed out. Please try again.');
       }
-      console.error('[ynabProxy] Failed to fetch', error);
+      logError({
+        path,
+        error: error?.message || 'Unknown error',
+        duration,
+      });
       return buildError(502, 'UpstreamError', 'YNAB API is unreachable right now. Please try again later.');
     } finally {
       inflightStore.delete(cacheKey);
@@ -158,4 +199,4 @@ function writeNodeResponse(res, response) {
   res.end(response.body);
 }
 
-export { proxyRequest, writeNodeResponse, getClientId };
+export { proxyRequest, writeNodeResponse, getClientId, resolveUpstreamTimeoutMs, resolveTargetUrl };
