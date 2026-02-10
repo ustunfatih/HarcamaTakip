@@ -30,10 +30,10 @@ export function Login({ onLoginSuccess }: LoginProps) {
         onLoginSuccess();
       } else {
         // Login failed
-        setError(data.message || 'Invalid access code');
+        setError(data.message || 'Geçersiz erişim kodu');
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      setError('Ağ hatası. Lütfen tekrar deneyin.');
       console.error('Login error:', err);
     } finally {
       setLoading(false);
@@ -50,7 +50,7 @@ export function Login({ onLoginSuccess }: LoginProps) {
               HarcamaTakip
             </h1>
             <p className="text-gray-600">
-              Enter your access code to continue
+              Devam etmek için erişim kodunuzu girin
             </p>
           </div>
 
@@ -58,14 +58,14 @@ export function Login({ onLoginSuccess }: LoginProps) {
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label htmlFor="accessCode" className="block text-sm font-medium text-gray-700 mb-2">
-                Access Code
+                Erişim Kodu
               </label>
               <input
                 id="accessCode"
                 type="password"
                 value={accessCode}
                 onChange={(e) => setAccessCode(e.target.value)}
-                placeholder="Enter your access code"
+                placeholder="Erişim kodunuzu girin"
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
                 required
                 autoFocus
@@ -92,24 +92,24 @@ export function Login({ onLoginSuccess }: LoginProps) {
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  Logging in...
+                  Giriş yapılıyor...
                 </span>
               ) : (
-                'Login'
+                'Giriş Yap'
               )}
             </button>
           </form>
 
           {/* Help Text */}
           <div className="mt-6 text-center text-sm text-gray-600">
-            <p>Don't have an access code?</p>
-            <p className="mt-1">Contact the app administrator</p>
+            <p>Erişim kodunuz yok mu?</p>
+            <p className="mt-1">Uygulama yöneticisiyle iletişime geçin</p>
           </div>
         </div>
 
         {/* Session Info */}
         <div className="mt-4 text-center text-xs text-gray-500">
-          You'll stay logged in for 30 days
+          30 gün boyunca oturum açık kalacak
         </div>
       </div>
     </div>
