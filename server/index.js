@@ -3,6 +3,8 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { proxyRequest, writeNodeResponse, getClientId } from './ynabProxy.js';
+import { requireAuth } from './authMiddleware.js';
+import { handleLogin, handleLogout, handleAuthStatus } from './authHandler.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -94,11 +96,29 @@ const server = createServer((req, res) => {
     return;
   }
 
-  if (req.url.startsWith('/api/ynab')) {
-    handleProxy(req, res);
+  // Authentication routes (public - no auth required)
+  if (req.url === '/api/auth/login') {
+    handleLogin(req, res);
     return;
   }
 
+  if (req.url === '/api/auth/logout') {
+    handleLogout(req, res);
+    return;
+  }
+
+  if (req.url === '/api/auth/status') {
+    handleAuthStatus(req, res);
+    return;
+  }
+
+  // Protected routes - require authentication
+  if (req.url.startsWith('/api/ynab')) {
+    requireAuth(req, res, handleProxy);
+    return;
+  }
+
+  // Serve static files (public)
   serveStatic(req, res);
 });
 

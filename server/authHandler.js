@@ -1,0 +1,146 @@
+import {
+  createSession,
+  deleteSession,
+  getSessionFromCookie,
+  createSessionCookie,
+  createLogoutCookie,
+  validateSession,
+} from './sessionManager.js';
+
+/**
+ * Authentication handlers for login/logout/status
+ */
+
+/**
+ * Read request body (for POST requests)
+ * @param {object} req
+ * @returns {Promise<string>}
+ */
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', chunk => {
+      body += chunk.toString();
+    });
+    req.on('end', () => resolve(body));
+    req.on('error', reject);
+  });
+}
+
+/**
+ * Handle login request
+ * POST /api/auth/login
+ * Body: { "accessCode": "YOUR_CODE" }
+ */
+export async function handleLogin(req, res) {
+  // Only accept POST
+  if (req.method !== 'POST') {
+    res.statusCode = 405;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Method not allowed' }));
+    return;
+  }
+
+  try {
+    // Read request body
+    const body = await readBody(req);
+    const data = JSON.parse(body);
+
+    // Get access code from environment
+    const correctCode = process.env.ACCESS_CODE;
+
+    if (!correctCode) {
+      console.error('[auth] ACCESS_CODE not configured in environment');
+      res.statusCode = 500;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({
+        error: 'Server configuration error',
+        message: 'Authentication not configured',
+      }));
+      return;
+    }
+
+    // Validate access code
+    if (data.accessCode !== correctCode) {
+      console.log('[auth] Invalid access code attempt');
+      res.statusCode = 401;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({
+        error: 'Invalid access code',
+        message: 'The access code you entered is incorrect',
+      }));
+      return;
+    }
+
+    // Access code correct - create session
+    const sessionId = createSession();
+    const sessionCookie = createSessionCookie(sessionId);
+
+    console.log('[auth] Login successful, session created');
+
+    res.statusCode = 200;
+    res.setHeader('Set-Cookie', sessionCookie);
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({
+      success: true,
+      message: 'Login successful',
+      expiresIn: 30 * 24 * 60 * 60, // 30 days in seconds
+    }));
+  } catch (error) {
+    console.error('[auth] Login error:', error);
+    res.statusCode = 400;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({
+      error: 'Invalid request',
+      message: 'Could not process login request',
+    }));
+  }
+}
+
+/**
+ * Handle logout request
+ * POST /api/auth/logout
+ */
+export async function handleLogout(req, res) {
+  // Only accept POST
+  if (req.method !== 'POST') {
+    res.statusCode = 405;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Method not allowed' }));
+    return;
+  }
+
+  // Get session from cookie
+  const sessionId = getSessionFromCookie(req.headers);
+
+  if (sessionId) {
+    deleteSession(sessionId);
+  }
+
+  // Clear session cookie
+  const logoutCookie = createLogoutCookie();
+
+  res.statusCode = 200;
+  res.setHeader('Set-Cookie', logoutCookie);
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify({
+    success: true,
+    message: 'Logout successful',
+  }));
+}
+
+/**
+ * Handle auth status check
+ * GET /api/auth/status
+ * Returns whether user is authenticated
+ */
+export function handleAuthStatus(req, res) {
+  const sessionId = getSessionFromCookie(req.headers);
+  const isValid = sessionId && validateSession(sessionId);
+
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify({
+    authenticated: isValid,
+  }));
+}
