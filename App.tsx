@@ -13,8 +13,6 @@ import { useReportData } from './hooks/useReportData';
 import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 import ReportConfig from './components/ReportConfig';
 import ReportView from './components/ReportView';
-import { Login } from './components/Login';
-import { useAuth } from './hooks/useAuth';
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -129,9 +127,6 @@ class LazyImportErrorBoundary extends React.Component<LazyImportErrorBoundaryPro
 }
 
 const App: React.FC = () => {
-  // Authentication check - show login if not authenticated
-  const { isAuthenticated, isLoading: isAuthLoading, login } = useAuth();
-
   const { isUpdateAvailable, applyUpdate } = useServiceWorker();
   const { shouldShowPrompt, dismissPrompt } = useIOSInstallPrompt();
 
@@ -313,23 +308,6 @@ const App: React.FC = () => {
       console.error('Failed to copy share link:', e);
     }
   };
-
-  // Show loading spinner while checking authentication
-  if (isAuthLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
-        <div className="text-center flex flex-col items-center">
-          <Loader size={64} />
-          <p className="mt-8 text-sm font-bold text-gray-500">Yükleniyor...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Show login if not authenticated
-  if (!isAuthenticated) {
-    return <Login onLoginSuccess={login} />;
-  }
 
   return (
     isBootstrapping ? (

@@ -4,11 +4,9 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { proxyRequest, writeNodeResponse, getClientId } from './ynabProxy.js';
-import { requireAuth } from './authMiddleware.js';
-import { handleLogin, handleLogout, handleAuthStatus } from './authHandler.js';
 import { applySecurityMiddleware, generateNonce } from './securityMiddleware.js';
 import logger, { requestLoggingMiddleware } from './logger.js';
-import { loginRateLimiter, apiRateLimiter } from './rateLimiter.js';
+import { apiRateLimiter } from './rateLimiter.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -108,35 +106,14 @@ const server = createServer((req, res) => {
   const handled = applySecurityMiddleware(req, res, nonce);
   if (handled) return; // Preflight request was handled
 
-  // Authentication routes (public - no auth required)
-  if (req.url === '/api/auth/login') {
-    // Apply rate limiting to login (5 attempts per 15 min)
-    let allowed = false;
-    loginRateLimiter(req, res, () => { allowed = true; });
-    if (!allowed) return; // Rate limited, response already sent
-
-    handleLogin(req, res);
-    return;
-  }
-
-  if (req.url === '/api/auth/logout') {
-    handleLogout(req, res);
-    return;
-  }
-
-  if (req.url === '/api/auth/status') {
-    handleAuthStatus(req, res);
-    return;
-  }
-
-  // Protected routes - require authentication
+  // API routes - rate limited but no auth required
   if (req.url.startsWith('/api/ynab')) {
     // Apply rate limiting to API (100 req/min)
     let allowed = false;
     apiRateLimiter(req, res, () => { allowed = true; });
     if (!allowed) return; // Rate limited, response already sent
 
-    requireAuth(req, res, handleProxy);
+    handleProxy(req, res);
     return;
   }
 
