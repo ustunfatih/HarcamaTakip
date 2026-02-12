@@ -2,7 +2,6 @@
  * Rate Limiter Middleware for HarcamaTakip
  *
  * Protects against:
- * - Brute force login attempts
  * - API abuse
  * - DDoS attacks
  *
@@ -161,13 +160,6 @@ export const createRateLimiter = (options = {}) => {
 /**
  * Predefined rate limiters for common scenarios
  */
-
-// Login rate limiter: 5 attempts per 15 minutes
-export const loginRateLimiter = createRateLimiter({
-  maxRequests: 5,
-  windowMs: 15 * 60 * 1000,
-  message: 'Too many login attempts. Please try again in 15 minutes.',
-});
 
 // API rate limiter: 100 requests per minute
 export const apiRateLimiter = createRateLimiter({
