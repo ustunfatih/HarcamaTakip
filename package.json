@@ -1,0 +1,38 @@
+{
+  "name": "harcama-takip-v2",
+  "private": true,
+  "version": "2.0.0-alpha.1",
+  "description": "Expense Tracking App v2 - iOS 26 Design System with Liquid Glass",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "build:budget": "npm run build && npm run perf:budget",
+    "preview": "vite preview",
+    "start": "node server/index.js",
+    "test": "node ./scripts/run-tests.cjs",
+    "perf:snapshot": "node ./scripts/perf-snapshot.cjs",
+    "perf:budget": "node ./scripts/check-bundle-budget.cjs",
+    "a11y:contrast-audit": "node ./scripts/contrast-audit.cjs"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1",
+    "framer-motion": "^11.18.2",
+    "lucide-react": "^0.563.0",
+    "lz-string": "^1.5.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "recharts": "^3.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.18",
+    "@types/react": "^19.2.13",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^5.1.3",
+    "autoprefixer": "^10.4.24",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.18",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.1"
+  }
+}

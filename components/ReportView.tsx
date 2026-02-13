@@ -1,0 +1,622 @@
+import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
+import { ArrowLeft, Moon, Sun, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
+import HapticButton from './HapticButton';
+import { CategoryCard } from './CategoryCard';
+import { PieChartSection, PIE_COLORS } from './PieChartSection';
+import { MonthComparisonChart } from './MonthComparisonChart';
+import { CollapsibleSection } from './CollapsibleSection';
+import { AnimatedCounter } from './AnimatedCounter';
+import { QuickStatsCards } from './QuickStatsCards';
+import { DayOfWeekChart } from './DayOfWeekChart';
+import { GroupBreakdownCard } from './GroupBreakdownCard';
+import { SpendingTrendCard } from './SpendingTrendCard';
+import { CashFlowSummaryCard } from './CashFlowSummaryCard';
+import { GelecekTab } from './GelecekTab';
+import { DeneyselTab } from './DeneyselTab';
+import { SegmentedControl } from './SegmentedControl';
+import { TransactionSearch } from './TransactionSearch';
+import { useTransactionSearch } from '../hooks/useTransactionSearch';
+import { useReducedMotion } from '../hooks/useAccessibility';
+import { ReportData } from '../types';
+import { formatDateRange } from '../utils';
+import { SkeletonReport } from './Skeleton';
+
+interface ReportViewProps {
+    reportData: ReportData | null; isLoading: boolean; error: string | null; isSharedView: boolean; copySuccess: boolean;
+    handleShare: () => void; handleDownload: () => void; handleRefresh: () => void; isRefreshing: boolean;
+    pullDistance: number; handleTouchStart: (e: React.TouchEvent) => void; handleTouchMove: (e: React.TouchEvent) => void; handleTouchEnd: () => void;
+    isScrolled: boolean; setStep: (step: number) => void; selectedFlag: string; handleFlagChange: (flag: string) => void;
+    activeTab: 'ana' | 'deneysel' | 'gelecek'; setActiveTab: (tab: 'ana' | 'deneysel' | 'gelecek') => void;
+    selectedDatePreset: string; handleDatePreset: (preset: any) => void; showCustomDateInput: boolean;
+    startDate: string; endDate: string; setStartDate: (date: string) => void; setEndDate: (date: string) => void;
+    onGenerateReport: () => void; toggleTheme: () => void; theme: 'light' | 'dark';
+    selectedBudget: string; selectedAccount: string;
+    FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
+    onRulesChanged?: () => void;
+}
+
+export const ReportView: React.FC<ReportViewProps> = (props) => {
+    const {
+        reportData, isLoading, error, isSharedView, isScrolled, setStep,
+        selectedFlag, handleFlagChange, activeTab, setActiveTab,
+        selectedDatePreset, handleDatePreset, showCustomDateInput,
+        startDate, endDate, setStartDate, setEndDate, onGenerateReport,
+        toggleTheme, theme, FLAGS, selectedBudget, selectedAccount, onRulesChanged
+    } = props;
+
+    // Transaction search functionality
+    const search = useTransactionSearch({ reportData });
+    const prefersReducedMotion = useReducedMotion();
+    const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
+    const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
+    const { scrollYProgress, scrollY } = useScroll();
+    const heroY = useTransform(scrollY, [0, 180], [0, -18]);
+    const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
+    const backgroundY = useTransform(scrollY, [0, 600], [0, -40]);
+    const backgroundOpacity = useTransform(scrollY, [0, 600], [1, 0.7]);
+    const headerGlowOpacity = useTransform(scrollY, [0, 240], [0, 0.35]);
+    const progressScale = prefersReducedMotion ? 0 : scrollYProgress;
+
+    const groupBreakdown = useMemo(() => {
+        const budgetCategories = reportData?.budgetOverview?.categories || [];
+        if (budgetCategories.length === 0) return [];
+
+        const grouped = new Map<string, number>();
+        budgetCategories.forEach((category) => {
+            const spent = Math.abs(category.activity || 0);
+            if (spent <= 0) return;
+            grouped.set(category.groupName, (grouped.get(category.groupName) || 0) + spent);
+        });
+
+        const total = Array.from(grouped.values()).reduce((sum, value) => sum + value, 0) || 1;
+        return Array.from(grouped.entries())
+            .map(([name, amount]) => ({
+                name,
+                amount,
+                percentage: (amount / total) * 100,
+            }))
+            .sort((a, b) => b.amount - a.amount);
+    }, [reportData?.budgetOverview]);
+
+    const breakdownModeSafe = groupBreakdown.length > 0 ? breakdownMode : 'category';
+    const groupAsCategories = useMemo(() => (
+        groupBreakdown.map((group, index) => ({
+            categoryId: `group-${index}`,
+            categoryName: group.name,
+            totalAmount: group.amount,
+            transactions: [],
+            color: PIE_COLORS[index % PIE_COLORS.length],
+        }))
+    ), [groupBreakdown]);
+
+    // Handle clicking on a search result
+    const handleSearchResultClick = (categoryId: string, transactionId: string) => {
+        const categoryElement = document.getElementById(`category-${categoryId}`);
+        if (categoryElement) {
+            categoryElement.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+            categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+            setTimeout(() => {
+                categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+                categoryElement.click();
+            }, 500);
+        }
+    };
+
+    if (isLoading || !reportData) return <div className="min-h-screen flex flex-col items-center pb-32"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" /><SkeletonReport /></div>;
+
+    const dateOptions = [
+        { id: 'thisMonth', label: 'Bu Ay', compact: 'BA' },
+        { id: 'prevMonth', label: 'Geçen Ay', compact: 'GA' },
+        { id: 'thisYear', label: 'Bu Yıl', compact: 'BY' },
+        { id: 'lastYear', label: 'Son 1 Yıl', compact: '1Y' },
+        { id: 'custom', label: 'Özel', compact: 'ÖZ' }
+    ];
+
+    const stackVariants = {
+        hidden: { opacity: 0 },
+        show: {
+            opacity: 1,
+            transition: prefersReducedMotion
+                ? { duration: 0 }
+                : { staggerChildren: 0.08, delayChildren: 0.05 }
+        }
+    };
+
+    const itemVariants = {
+        hidden: { opacity: 0, y: 12 },
+        show: prefersReducedMotion
+            ? { opacity: 1, y: 0, transition: { duration: 0 } }
+            : { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 260, damping: 22 } }
+    };
+
+    const tabVariants = {
+        active: { opacity: 1, y: 0 },
+        inactive: { opacity: 0, y: 10 }
+    };
+
+    return (
+        <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700">
+            {!prefersReducedMotion && (
+                <motion.div
+                    className="pointer-events-none fixed inset-0 z-0"
+                    style={{ y: backgroundY, opacity: backgroundOpacity }}
+                >
+                    <div className="absolute inset-0" style={{ background: 'var(--neo-glow)' }} />
+                </motion.div>
+            )}
+            {/* Custom Date Modal */}
+            <AnimatePresence>
+                {showCustomDateInput && (
+                    <motion.div
+                        className="fixed inset-0 z-[100] flex items-end justify-center"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                    >
+                        {/* Backdrop */}
+                        <motion.div
+                            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                            onClick={() => handleDatePreset('custom')}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+                        />
+
+                        {/* Modal Sheet */}
+                        <motion.div
+                            className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-t-[32px] p-6 pb-10 shadow-2xl"
+                            initial={{ y: 30, opacity: 0 }}
+                            animate={{ y: 0, opacity: 1 }}
+                            exit={{ y: 40, opacity: 0 }}
+                            transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
+                        >
+                        {/* Handle */}
+                        <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-6" />
+
+                        {/* Title */}
+                        <div className="flex items-center justify-between mb-6">
+                            <h3 className="text-xl font-black text-[#191919] dark:text-white">Özel Tarih Aralığı</h3>
+                            <button
+                                onClick={() => handleDatePreset('custom')}
+                                aria-label="Özel tarih aralığını kapat"
+                                className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 transition-all active:scale-90"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        {/* Date Inputs */}
+                        <div className="space-y-4">
+                            {/* Start Date */}
+                            <div>
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                                    Başlangıç Tarihi
+                                </label>
+                                <input
+                                    type="date"
+                                    value={startDate}
+                                    onChange={(e) => setStartDate(e.target.value)}
+                                    className="w-full px-4 py-3 bg-gray-100 dark:bg-zinc-800 rounded-xl text-[#191919] dark:text-white font-bold text-base border-2 border-transparent focus:border-blue-500 focus:outline-none transition-all"
+                                />
+                            </div>
+
+                            {/* End Date */}
+                            <div>
+                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                                    Bitiş Tarihi
+                                </label>
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    onChange={(e) => setEndDate(e.target.value)}
+                                    className="w-full px-4 py-3 bg-gray-100 dark:bg-zinc-800 rounded-xl text-[#191919] dark:text-white font-bold text-base border-2 border-transparent focus:border-blue-500 focus:outline-none transition-all"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Apply Button */}
+                        <button
+                            onClick={() => {
+                                handleDatePreset('custom'); // Close modal
+                                onGenerateReport(); // Generate with new dates
+                            }}
+                            className="w-full mt-6 py-4 bg-blue-500 hover:bg-blue-600 text-white rounded-2xl font-black text-sm uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-lg shadow-blue-500/30"
+                        >
+                            <Check size={18} />
+                            Uygula
+                        </button>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Header Layer (Floating above content - Liquid Glass) */}
+            <header
+                className={`fixed top-0 left-0 right-0 z-50 relative transition-all duration-500 ease-spring pt-safe
+                ${isScrolled
+                        ? 'pb-2 bg-white/70 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
+                        : ''}`}
+            >
+                {!prefersReducedMotion && (
+                    <motion.div
+                        className="absolute inset-0 pointer-events-none"
+                        style={{ opacity: headerGlowOpacity }}
+                    >
+                        <div
+                            className="absolute inset-0"
+                            style={{
+                                background: 'radial-gradient(circle at 50% -40%, rgba(47, 107, 255, 0.55), transparent 65%)'
+                            }}
+                        />
+                    </motion.div>
+                )}
+                <motion.div
+                    className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[color:var(--neo-blue)] via-[color:var(--neo-cyan)] to-[color:var(--neo-magenta)] origin-left"
+                    style={{ scaleX: progressScale }}
+                />
+                <div className="content-wrap">
+                    {/* Navigation Row */}
+                    <div className="flex justify-between items-center py-2 h-12">
+                        {!isSharedView ? (
+                            <HapticButton onClick={() => setStep(2)} aria-label="Geri" className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
+                        ) : <div className="w-10" />}
+
+                        {isScrolled && (
+                            <div className="flex-1 flex items-center justify-center px-4 animate-spring-in">
+                                <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
+                                    <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                                </div>
+                            </div>
+                        )}
+
+                        <HapticButton onClick={toggleTheme} aria-label={theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'} aria-pressed={theme === 'dark'} className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all">
+                            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+                        </HapticButton>
+                    </div>
+
+                    {/* Compact Selectors (Sticky Version) */}
+                    {isScrolled && !isSharedView && (
+                        <div className="flex items-center justify-between pb-2 animate-spring-in">
+                            {/* Compact Flags */}
+                            <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
+                                {FLAGS.map(f => (
+                                    <button
+                                        key={f.value}
+                                        onClick={() => handleFlagChange(f.value)}
+                                        type="button"
+                                        aria-pressed={selectedFlag === f.value}
+                                        aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
+                                        className={`w-7 h-7 flex items-center justify-center rounded-full text-sm transition-all
+                                        ${selectedFlag === f.value ? 'bg-blue-600 scale-110 shadow-lg shadow-blue-500/30' : 'opacity-40 grayscale'}
+                                        `}
+                                    >
+                                        {f.icon}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Compact Dates */}
+                            <div className="flex p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
+                                {dateOptions.map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        onClick={() => handleDatePreset(opt.id)}
+                                        type="button"
+                                        aria-pressed={selectedDatePreset === opt.id}
+                                        aria-label={`Tarih aralığı: ${opt.label}`}
+                                        className={`px-3 py-1 rounded-full text-[9px] font-black transition-all
+                                        ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}
+                                        `}
+                                    >
+                                        {opt.compact}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </header>
+
+            {/* Content Layer (Standard backgrounds) */}
+            <main className="content-wrap pt-20 section-stack">
+                {/* Hero Section (Only visible when at top) */}
+                {!isScrolled && activeTab === 'ana' && (
+                    <motion.div
+                        className="py-8 flex flex-col items-center"
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
+                        style={prefersReducedMotion ? undefined : { y: heroY, opacity: heroOpacity }}
+                    >
+                        <span className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60">HARCAMA ANALİZİ</span>
+                        <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
+                            <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                        </div>
+                    </motion.div>
+                )}
+
+                {!isSharedView && (activeTab === 'ana') && (
+                    <div className="space-y-6">
+                        {/* Flag Selector (Main) */}
+                        <div className={`flex justify-center gap-5 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'p-1'}`}>
+                            {FLAGS.map((f) => (
+                                <button
+                                    key={f.value}
+                                    onClick={() => handleFlagChange(f.value)}
+                                    type="button"
+                                    aria-pressed={selectedFlag === f.value}
+                                    aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
+                                    className="flex flex-col items-center gap-2 group outline-none"
+                                >
+                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-500
+                                    ${selectedFlag === f.value
+                                            ? 'bg-blue-600 shadow-xl shadow-blue-500/40 scale-110 border-2 border-white dark:border-black'
+                                            : 'bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5 opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0'}`}>
+                                        {f.icon}
+                                    </div>
+                                    <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
+                                        {f.label}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Date Preset Selector (Main) */}
+                        <div className={`transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
+                            <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} ariaLabel="Tarih aralığı" />
+                        </div>
+                    </div>
+                )}
+
+                {!isSharedView && (
+                    <>
+                        {/* Ana Tab - Keep mounted, toggle visibility */}
+                        <motion.div
+                            id="panel-ana"
+                            role="tabpanel"
+                            aria-labelledby="tab-ana"
+                            aria-hidden={activeTab !== 'ana'}
+                            className="space-y-3"
+                            variants={tabVariants}
+                            initial={false}
+                            animate={activeTab === 'ana' ? 'active' : 'inactive'}
+                            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
+                            style={{ display: activeTab === 'ana' ? 'block' : 'none' }}
+                        >
+                            {/* Date Range Info */}
+                            <section className="pt-2 space-y-2 animate-fade-in">
+                                <div className="text-center">
+                                    <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
+                                </div>
+
+                                {isSummaryShare && (
+                                    <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-zinc-900/60 px-4 py-3 text-[11px] text-gray-500 dark:text-gray-400 font-semibold">
+                                        Bu paylaşım özet modundadır. Mağaza ve işlem detayları gizlenmiştir.
+                                    </div>
+                                )}
+
+                                {!isSummaryShare && (
+                                    <TransactionSearch
+                                        query={search.query}
+                                        onQueryChange={search.setQuery}
+                                        activeFilters={search.activeFilters}
+                                        onToggleFilter={search.toggleFilter}
+                                        onClearFilters={search.clearFilters}
+                                        results={search.results}
+                                        resultCount={search.resultCount}
+                                        categoryCount={search.categoryCount}
+                                        hasActiveSearch={search.hasActiveSearch}
+                                        onTransactionClick={handleSearchResultClick}
+                                    />
+                                )}
+
+                                <motion.div
+                                    className="space-y-3"
+                                    variants={stackVariants}
+                                    initial="hidden"
+                                    animate="show"
+                                >
+                                    {/* 1. Quick Stats */}
+                                    <motion.div variants={itemVariants}>
+                                        <QuickStatsCards reportData={reportData} />
+                                    </motion.div>
+
+                                    {/* 2. Cash Flow Snapshot */}
+                                    <motion.div variants={itemVariants}>
+                                        <CashFlowSummaryCard reportData={reportData} />
+                                    </motion.div>
+
+                                    {/* 3. Spending Trend */}
+                                    <motion.div variants={itemVariants}>
+                                        <SpendingTrendCard reportData={reportData} />
+                                    </motion.div>
+
+                                    {/* 4. Cumulative Comparison Chart */}
+                                    {reportData.comparisonData && reportData.comparisonData.length > 0 && (
+                                        <motion.div variants={itemVariants}>
+                                            <MonthComparisonChart
+                                                data={reportData.comparisonData}
+                                                config={reportData.comparisonConfig}
+                                            />
+                                        </motion.div>
+                                    )}
+
+                                    {/* 5. Weekly Distribution */}
+                                    <motion.div variants={itemVariants}>
+                                        <DayOfWeekChart reportData={reportData} />
+                                    </motion.div>
+
+                                    {/* 6. Breakdown Toggle */}
+                                    {groupBreakdown.length > 0 && (
+                                        <motion.div variants={itemVariants} className="flex items-center justify-between gap-3 px-1">
+                                            <div className="flex items-center gap-2 text-gray-400">
+                                                <PieChart size={14} />
+                                                <span className="text-[10px] font-black uppercase tracking-widest">DAĞILIM MODU</span>
+                                            </div>
+                                            <SegmentedControl
+                                                options={[
+                                                    { id: 'category', label: 'Kategoriler' },
+                                                    { id: 'group', label: 'Gruplar' }
+                                                ]}
+                                                selectedId={breakdownModeSafe}
+                                                onChange={(id) => setBreakdownMode(id as 'category' | 'group')}
+                                                ariaLabel="Harcama dağılımı görüntüsü"
+                                            />
+                                        </motion.div>
+                                    )}
+
+                                    {/* 7. Pie Chart */}
+                                    <motion.div variants={itemVariants}>
+                                        <PieChartSection
+                                            categories={breakdownModeSafe === 'group' ? groupAsCategories : reportData.categories}
+                                            onCategoryClick={breakdownModeSafe === 'category'
+                                                ? (categoryName, categoryId) => {
+                                                    // Scroll to categories section and find the category card
+                                                    const categoryElement = document.getElementById(`category-${categoryId}`);
+                                                    if (categoryElement) {
+                                                        categoryElement.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'center' });
+                                                        // Trigger a visual highlight
+                                                        categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                        setTimeout(() => {
+                                                            categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                            // Click to expand
+                                                            categoryElement.click();
+                                                        }, 500);
+                                                    }
+                                                }
+                                                : undefined}
+                                        />
+                                    </motion.div>
+
+                                    {/* 8. Categories / Groups */}
+                                    <motion.section variants={itemVariants} className="space-y-4" id="categories-section">
+                                        <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
+                                            <LayoutGrid size={14} />
+                                            <span className="text-[10px] font-black uppercase tracking-widest">
+                                                {breakdownModeSafe === 'group'
+                                                    ? `GRUPLAR (${groupBreakdown.length})`
+                                                    : `KATEGORİLER (${reportData.categories.length})`}
+                                            </span>
+                                        </div>
+                                        <div className="space-y-2">
+                                            {breakdownModeSafe === 'group'
+                                                ? groupBreakdown.map((group, index) => (
+                                                    <motion.div key={group.name} variants={itemVariants}>
+                                                        <GroupBreakdownCard
+                                                            name={group.name}
+                                                            amount={group.amount}
+                                                            percentage={group.percentage}
+                                                            accentColor={PIE_COLORS[index % PIE_COLORS.length]}
+                                                        />
+                                                    </motion.div>
+                                                ))
+                                                : reportData.categories.map((c: any, i: number) => (
+                                                    <motion.div key={c.categoryId} variants={itemVariants} id={`category-${c.categoryId}`} className="transition-all duration-300">
+                                                        <CategoryCard category={c} colorIndex={i} />
+                                                    </motion.div>
+                                                ))}
+                                        </div>
+                                    </motion.section>
+                                </motion.div>
+                            </section>
+                        </motion.div>
+
+                        {/* Gelecek Tab - Keep mounted, toggle visibility */}
+                        <motion.div
+                            id="panel-gelecek"
+                            role="tabpanel"
+                            aria-labelledby="tab-gelecek"
+                            aria-hidden={activeTab !== 'gelecek'}
+                            className="transition-opacity duration-200"
+                            variants={tabVariants}
+                            initial={false}
+                            animate={activeTab === 'gelecek' ? 'active' : 'inactive'}
+                            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
+                            style={{ display: activeTab === 'gelecek' ? 'block' : 'none' }}
+                        >
+                            <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
+                        </motion.div>
+
+                        {/* Deneysel Tab - Keep mounted, toggle visibility */}
+                        <motion.div
+                            id="panel-deneysel"
+                            role="tabpanel"
+                            aria-labelledby="tab-deneysel"
+                            aria-hidden={activeTab !== 'deneysel'}
+                            className="transition-opacity duration-200"
+                            variants={tabVariants}
+                            initial={false}
+                            animate={activeTab === 'deneysel' ? 'active' : 'inactive'}
+                            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.25 }}
+                            style={{ display: activeTab === 'deneysel' ? 'block' : 'none' }}
+                        >
+                            <DeneyselTab reportData={reportData} personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'} onRulesChanged={onRulesChanged} />
+                        </motion.div>
+                    </>
+                )}
+            </main>
+
+            {/* Footer Tab Bar - Liquid Glass with Morphing Indicator */}
+            {!isSharedView && (
+                <div className="fixed bottom-6 left-0 right-0 z-50 px-6">
+                    <nav
+                        className="relative max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10"
+                        role="tablist"
+                        aria-label="Ana sekmeler"
+                    >
+
+                        {[
+                            { id: 'ana', i: PieChart, l: 'Özet', color: 'text-blue-600 dark:text-blue-400' },
+                            { id: 'gelecek', i: Clock, l: 'Gelecek', color: 'text-orange-600 dark:text-orange-400' },
+                            { id: 'deneysel', i: Beaker, l: 'Analiz', color: 'text-teal-600 dark:text-teal-400' }
+                        ].map(t => (
+                            <button
+                                key={t.id}
+                                onClick={() => {
+                                    setActiveTab(t.id as any);
+                                    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+                                }}
+                                id={`tab-${t.id}`}
+                                type="button"
+                                role="tab"
+                                aria-selected={activeTab === t.id}
+                                aria-controls={`panel-${t.id}`}
+                                className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 ${
+                                    activeTab === t.id
+                                        ? 'text-white scale-105'
+                                        : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
+                                }`}
+                            >
+                                {activeTab === t.id && (
+                                    <motion.span
+                                        layoutId="tab-indicator"
+                                        className={`absolute inset-1 rounded-[26px] z-0 ${
+                                            t.id === 'ana'
+                                                ? 'bg-gradient-to-br from-blue-500 to-blue-600 shadow-glow-ocean'
+                                                : t.id === 'gelecek'
+                                                ? 'bg-gradient-to-br from-orange-500 to-orange-600 shadow-glow-coral'
+                                                : 'bg-gradient-to-br from-teal-500 to-teal-600 shadow-glow-sky'
+                                        }`}
+                                        transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 320, damping: 26 }}
+                                    />
+                                )}
+                                <t.i
+                                    size={20}
+                                    className={`relative z-10 transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
+                                    strokeWidth={activeTab === t.id ? 2.5 : 2}
+                                />
+                                <span className={`relative z-10 text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
+                                    {t.l}
+                                </span>
+                            </button>
+                        ))}
+                    </nav>
+                </div>
+            )}
+        </div>
+    );
+};
+
+export default ReportView;

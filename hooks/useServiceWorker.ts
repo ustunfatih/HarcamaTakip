@@ -1,0 +1,123 @@
+import { useEffect, useState, useCallback } from 'react';
+
+interface ServiceWorkerState {
+  isSupported: boolean;
+  isRegistered: boolean;
+  isUpdateAvailable: boolean;
+  registration: ServiceWorkerRegistration | null;
+}
+
+/**
+ * Hook to manage service worker registration and updates
+ */
+export const useServiceWorker = () => {
+  const [state, setState] = useState<ServiceWorkerState>({
+    isSupported: 'serviceWorker' in navigator,
+    isRegistered: false,
+    isUpdateAvailable: false,
+    registration: null,
+  });
+
+  // Register service worker on mount
+  useEffect(() => {
+    if (!state.isSupported) return;
+
+    let updateIntervalId: number | null = null;
+
+    const registerSW = async () => {
+      try {
+        const registration = await navigator.serviceWorker.register('/sw.js', {
+          scope: '/',
+        });
+
+        setState((prev) => ({
+          ...prev,
+          isRegistered: true,
+          registration,
+        }));
+
+        // Check for updates
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+          if (newWorker) {
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                // New version available
+                setState((prev) => ({
+                  ...prev,
+                  isUpdateAvailable: true,
+                }));
+              }
+            });
+          }
+        });
+
+        // Check for updates periodically (every 30 minutes)
+        updateIntervalId = window.setInterval(() => {
+          registration.update();
+        }, 30 * 60 * 1000);
+
+        console.log('[SW] Service worker registered successfully');
+      } catch (error) {
+        console.error('[SW] Service worker registration failed:', error);
+      }
+    };
+
+    // Register after page load
+    if (document.readyState === 'complete') {
+      registerSW();
+    } else {
+      window.addEventListener('load', registerSW);
+    }
+
+    return () => {
+      if (updateIntervalId !== null) {
+        window.clearInterval(updateIntervalId);
+      }
+      window.removeEventListener('load', registerSW);
+    };
+  }, [state.isSupported]);
+
+  // Apply update by reloading
+  const applyUpdate = useCallback(() => {
+    if (state.registration?.waiting) {
+      // Tell the waiting service worker to take over
+      state.registration.waiting.postMessage('skipWaiting');
+
+      // Reload page when new SW takes over
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        window.location.reload();
+      });
+    }
+  }, [state.registration]);
+
+  // Clear API cache
+  const clearCache = useCallback(async () => {
+    if (!navigator.serviceWorker.controller) return;
+
+    return new Promise<void>((resolve) => {
+      if (!navigator.serviceWorker.controller) {
+        resolve();
+        return;
+      }
+
+      const messageChannel = new MessageChannel();
+
+      messageChannel.port1.onmessage = () => {
+        resolve();
+      };
+
+      navigator.serviceWorker.controller.postMessage('clearApiCache', [
+        messageChannel.port2,
+      ]);
+    });
+  }, []);
+
+  return {
+    ...state,
+    applyUpdate,
+    clearCache,
+  };
+};
+
+export default useServiceWorker;
