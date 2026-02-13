@@ -1,6 +1,7 @@
-import React from 'react';
-import { StyleSheet, ScrollView, ActivityIndicator, Dimensions } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, ScrollView, ActivityIndicator, Dimensions, RefreshControl, TouchableOpacity } from 'react-native';
 import { PieChart } from 'react-native-chart-kit';
+import * as Haptics from 'expo-haptics';
 
 import { Text, View } from '@/components/Themed';
 import useReportData from '@/hooks/useReportData';
@@ -21,6 +22,20 @@ export default function ReportScreen() {
     retry,
   } = useReportData();
 
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setRefreshing(true);
+    await retry();
+    setRefreshing(false);
+  };
+
+  const handleRetry = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    retry();
+  };
+
   // Show loading state
   if (isBootstrapping || isLoading) {
     return (
@@ -38,9 +53,13 @@ export default function ReportScreen() {
     return (
       <View style={styles.container}>
         <Text style={styles.errorText}>❌ {error}</Text>
-        <View style={styles.retryButton} onTouchEnd={retry}>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={handleRetry}
+          activeOpacity={0.7}
+        >
           <Text style={styles.retryButtonText}>Tekrar Dene</Text>
-        </View>
+        </TouchableOpacity>
       </View>
     );
   }
@@ -72,7 +91,17 @@ export default function ReportScreen() {
     }));
 
   return (
-    <ScrollView style={styles.scrollView}>
+    <ScrollView
+      style={styles.scrollView}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor="#007AFF"
+          colors={['#007AFF']}
+        />
+      }
+    >
       <View style={styles.container}>
         {/* Header Summary */}
         <View style={styles.summaryCard}>

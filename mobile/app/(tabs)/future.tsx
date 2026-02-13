@@ -4,7 +4,9 @@ import {
   ScrollView,
   ActivityIndicator,
   TouchableOpacity,
+  RefreshControl,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 
 import { Text, View } from '@/components/Themed';
 import useFutureData from '@/hooks/useFutureData';
@@ -26,6 +28,29 @@ export default function FutureScreen() {
   } = useFutureData();
 
   const [expandedMonth, setExpandedMonth] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const onRefresh = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setRefreshing(true);
+    await retry();
+    setRefreshing(false);
+  };
+
+  const handleRetry = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    retry();
+  };
+
+  const handleMonthsAheadChange = (months: number) => {
+    Haptics.selectionAsync();
+    setMonthsAhead(months);
+  };
+
+  const handleMonthToggle = (month: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setExpandedMonth(expandedMonth === month ? null : month);
+  };
 
   // Show loading state
   if (isBootstrapping || isLoading) {
@@ -44,7 +69,7 @@ export default function FutureScreen() {
     return (
       <View style={styles.container}>
         <Text style={styles.errorText}>❌ {error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={retry}>
+        <TouchableOpacity style={styles.retryButton} onPress={handleRetry} activeOpacity={0.7}>
           <Text style={styles.retryButtonText}>Tekrar Dene</Text>
         </TouchableOpacity>
       </View>
@@ -63,7 +88,7 @@ export default function FutureScreen() {
             ? 'Planlanmış işlem bulunamadı.\nYNAB\'de zamanlanmış işlem ekleyin.'
             : 'Seçili filtrelere göre planlanmış\ngider bulunamadı.'}
         </Text>
-        <TouchableOpacity style={styles.retryButton} onPress={retry}>
+        <TouchableOpacity style={styles.retryButton} onPress={handleRetry} activeOpacity={0.7}>
           <Text style={styles.retryButtonText}>Yenile</Text>
         </TouchableOpacity>
       </View>
@@ -71,7 +96,17 @@ export default function FutureScreen() {
   }
 
   return (
-    <ScrollView style={styles.scrollView}>
+    <ScrollView
+      style={styles.scrollView}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={onRefresh}
+          tintColor="#007AFF"
+          colors={['#007AFF']}
+        />
+      }
+    >
       <View style={styles.content}>
         {/* Hero Summary */}
         <View style={styles.heroCard}>
@@ -93,7 +128,8 @@ export default function FutureScreen() {
                 styles.segmentButton,
                 monthsAhead === months && styles.segmentButtonActive,
               ]}
-              onPress={() => setMonthsAhead(months)}
+              onPress={() => handleMonthsAheadChange(months)}
+              activeOpacity={0.6}
             >
               <Text
                 style={[
@@ -202,10 +238,9 @@ export default function FutureScreen() {
             return (
               <View key={month.month} style={styles.monthCard}>
                 <TouchableOpacity
-                  onPress={() =>
-                    setExpandedMonth(isExpanded ? null : month.month)
-                  }
+                  onPress={() => handleMonthToggle(month.month)}
                   style={styles.monthHeader}
+                  activeOpacity={0.7}
                 >
                   <View>
                     <Text style={styles.monthLabel}>{month.label}</Text>

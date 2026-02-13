@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, TextInput, ScrollView, Alert, Platform } from 'react-native';
+import { StyleSheet, TextInput, ScrollView, Alert, Platform, TouchableOpacity } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
+import * as Haptics from 'expo-haptics';
 
 import { Text, View } from '@/components/Themed';
 import storage from '@/hooks/../utils/storage';
@@ -65,6 +66,8 @@ export default function ConfigScreen() {
   };
 
   const handleSaveToken = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+
     if (!token.trim()) {
       Alert.alert('Hata', 'Lütfen geçerli bir token girin.');
       return;
@@ -74,6 +77,8 @@ export default function ConfigScreen() {
   };
 
   const handleClearToken = async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+
     Alert.alert(
       'Onay',
       'Token\'ı silmek istediğinize emin misiniz?',
@@ -120,22 +125,25 @@ export default function ConfigScreen() {
         />
 
         <View style={styles.buttonRow}>
-          <View
+          <TouchableOpacity
             style={[styles.button, styles.primaryButton]}
-            onTouchEnd={handleSaveToken}
+            onPress={handleSaveToken}
+            disabled={isLoading}
+            activeOpacity={0.7}
           >
             <Text style={styles.buttonText}>
               {isLoading ? 'Yükleniyor...' : isSaved ? 'Güncelle' : 'Kaydet'}
             </Text>
-          </View>
+          </TouchableOpacity>
 
           {isSaved && (
-            <View
+            <TouchableOpacity
               style={[styles.button, styles.dangerButton]}
-              onTouchEnd={handleClearToken}
+              onPress={handleClearToken}
+              activeOpacity={0.7}
             >
               <Text style={styles.buttonText}>Temizle</Text>
-            </View>
+            </TouchableOpacity>
           )}
         </View>
 
