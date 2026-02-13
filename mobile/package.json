@@ -1,12 +1,15 @@
 {
-  "name": "mobile",
+  "name": "harcamatakip-mobile",
+  "description": "YNAB Mobil Takip Uygulaması - React Native ile geliştirilmiş harcama ve gelecek ödeme takip uygulaması",
+  "author": "HarcamaTakip Team",
   "main": "expo-router/entry",
   "version": "1.0.0",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "test": "tsc --noEmit --skipLibCheck"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
