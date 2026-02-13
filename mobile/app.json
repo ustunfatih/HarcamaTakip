@@ -15,7 +15,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.harcamatakip.app",
+      "bundleIdentifier": "com.fatihustun.harcamatakip",
       "buildNumber": "1.0.0",
       "infoPlist": {
         "NSCameraUsageDescription": "Bu uygulama kamera erişimi gerektirmez.",
@@ -27,7 +27,7 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#007AFF"
       },
-      "package": "com.harcamatakip.app",
+      "package": "com.fatihustun.harcamatakip",
       "versionCode": 1,
       "permissions": [
         "INTERNET"
