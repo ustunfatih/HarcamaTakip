@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { compressData, downloadHtmlFile, persistStartupFatalDiagnostic } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { ShareWarningModal } from './components/ShareWarningModal';
@@ -13,8 +13,8 @@ import { useReportData } from './hooks/useReportData';
 import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 import ReportConfig from './components/ReportConfig';
 import ReportView from './components/ReportView';
-import { Login } from './components/Login';
 import { useAuth } from './hooks/useAuth';
+const Login = React.lazy(() => import('./components/Login').then((module) => ({ default: module.Login })));
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -130,7 +130,7 @@ class LazyImportErrorBoundary extends React.Component<LazyImportErrorBoundaryPro
 
 const App: React.FC = () => {
   // Authentication check - show login if not authenticated
-  const { isAuthenticated, isLoading: isAuthLoading, login } = useAuth();
+  const { isAuthenticated, isLoading: isAuthLoading, login, authMode } = useAuth();
 
   const { isUpdateAvailable, applyUpdate } = useServiceWorker();
   const { shouldShowPrompt, dismissPrompt } = useIOSInstallPrompt();
@@ -327,8 +327,21 @@ const App: React.FC = () => {
   }
 
   // Show login if not authenticated
-  if (!isAuthenticated) {
-    return <Login onLoginSuccess={login} />;
+  if (authMode === 'enabled' && !isAuthenticated) {
+    return (
+      <Suspense
+        fallback={(
+          <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
+            <div className="text-center flex flex-col items-center">
+              <Loader size={64} />
+              <p className="mt-8 text-sm font-bold text-gray-500">Giriş ekranı hazırlanıyor...</p>
+            </div>
+          </div>
+        )}
+      >
+        <Login onLoginSuccess={login} />
+      </Suspense>
+    );
   }
 
   return (

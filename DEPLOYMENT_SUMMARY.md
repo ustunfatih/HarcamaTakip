@@ -109,7 +109,11 @@ Ensure these are set in Vercel:
 # Required
 YNAB_ACCESS_TOKEN=your_ynab_token_here
 GEMINI_API_KEY=your_gemini_key_here
+ENABLE_ACCESS_GATE=false
+
+# Required only when ENABLE_ACCESS_GATE=true
 SESSION_SECRET=generate_random_string_here
+ACCESS_CODE=your_shared_access_code
 
 # Recommended
 ALLOWED_ORIGINS=https://your-app.vercel.app,https://your-custom-domain.com
@@ -345,12 +349,10 @@ curl -I https://your-app.vercel.app
 # x-content-type-options: nosniff
 ```
 
-**2. Test authentication:**
+**2. Test authentication mode:**
 - Visit https://your-app.vercel.app
-- Enter YNAB access code
-- Verify login works
-- Verify session persists
-- Test logout
+- If `ENABLE_ACCESS_GATE=false`, app should open directly without login
+- If `ENABLE_ACCESS_GATE=true`, verify login/session/logout flow works
 
 **3. Verify security headers:**
 ```bash

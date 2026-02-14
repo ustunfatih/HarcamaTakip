@@ -4,6 +4,7 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+  authMode: 'enabled' | 'disabled';
 }
 
 /**
@@ -15,6 +16,7 @@ export function useAuth() {
     isAuthenticated: false,
     isLoading: true,
     error: null,
+    authMode: 'enabled',
   });
 
   // Check authentication status on mount
@@ -41,10 +43,12 @@ export function useAuth() {
       const data = await parseJsonIfAvailable(response);
 
       if (response.ok) {
+        const authMode = data?.authMode === 'disabled' ? 'disabled' : 'enabled';
         setAuthState({
-          isAuthenticated: Boolean(data?.authenticated),
+          isAuthenticated: authMode === 'disabled' ? true : Boolean(data?.authenticated),
           isLoading: false,
           error: null,
+          authMode,
         });
       } else {
         const statusMessage =
@@ -59,6 +63,7 @@ export function useAuth() {
             typeof data?.message === 'string'
               ? data.message
               : statusMessage,
+          authMode: 'enabled',
         });
       }
     } catch (err) {
@@ -70,6 +75,7 @@ export function useAuth() {
           err instanceof TypeError
             ? 'Ağ hatası. Lütfen tekrar deneyin.'
             : 'Kimlik doğrulama kontrolü sırasında beklenmeyen bir hata oluştu.',
+        authMode: 'enabled',
       });
     }
   };
@@ -77,19 +83,19 @@ export function useAuth() {
   const logout = async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
-      setAuthState({
-        isAuthenticated: false,
-        isLoading: false,
-        error: null,
-      });
+      await checkAuth();
     } catch (err) {
       console.error('Logout failed:', err);
     }
   };
 
   const login = () => {
-    // After successful login, recheck auth status
-    checkAuth();
+    setAuthState((current) => ({
+      ...current,
+      isAuthenticated: true,
+      isLoading: false,
+      error: null,
+    }));
   };
 
   return {

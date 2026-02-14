@@ -7,6 +7,7 @@ import {
   validateSession,
 } from './sessionManager.js';
 import { logAuthEvent, logError } from './logger.js';
+import { isAccessGateEnabled, getAuthMode } from './authConfig.js';
 
 /**
  * Authentication handlers for login/logout/status
@@ -53,6 +54,18 @@ export async function handleLogin(req, res) {
   }
 
   try {
+    if (!isAccessGateEnabled()) {
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({
+        success: true,
+        message: 'Access gate is disabled. No login required.',
+        authenticated: true,
+        authMode: getAuthMode(),
+      }));
+      return;
+    }
+
     // Read request body
     const body = await readBody(req);
     const data = JSON.parse(body);
@@ -115,6 +128,7 @@ export async function handleLogin(req, res) {
       success: true,
       message: 'Login successful',
       expiresIn: 30 * 24 * 60 * 60, // 30 days in seconds
+      authMode: getAuthMode(),
     }));
   } catch (error) {
     logError(error, { context: 'login', ip: req.socket?.remoteAddress });
@@ -143,6 +157,18 @@ export async function handleLogout(req, res) {
     return;
   }
 
+  if (!isAccessGateEnabled()) {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({
+      success: true,
+      message: 'Access gate is disabled. No logout required.',
+      authenticated: true,
+      authMode: getAuthMode(),
+    }));
+    return;
+  }
+
   // Get session from cookie
   const sessionId = getSessionFromCookie(req.headers);
 
@@ -160,6 +186,7 @@ export async function handleLogout(req, res) {
   res.end(JSON.stringify({
     success: true,
     message: 'Logout successful',
+    authMode: getAuthMode(),
   }));
 }
 
@@ -169,12 +196,23 @@ export async function handleLogout(req, res) {
  * Returns whether user is authenticated
  */
 export function handleAuthStatus(req, res) {
+  if (!isAccessGateEnabled()) {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({
+      authenticated: true,
+      authMode: getAuthMode(),
+    }));
+    return;
+  }
+
   const sessionId = getSessionFromCookie(req.headers);
   const isValid = sessionId && validateSession(sessionId);
 
   res.statusCode = 200;
   res.setHeader('Content-Type', 'application/json');
   res.end(JSON.stringify({
-    authenticated: isValid,
+    authenticated: Boolean(isValid),
+    authMode: getAuthMode(),
   }));
 }

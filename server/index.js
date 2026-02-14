@@ -9,6 +9,7 @@ import { handleLogin, handleLogout, handleAuthStatus } from './authHandler.js';
 import { applySecurityMiddleware, generateNonce } from './securityMiddleware.js';
 import logger, { requestLoggingMiddleware } from './logger.js';
 import { loginRateLimiter, apiRateLimiter } from './rateLimiter.js';
+import { isAccessGateEnabled, getAuthMode } from './authConfig.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -110,10 +111,12 @@ const server = createServer((req, res) => {
 
   // Authentication routes (public - no auth required)
   if (req.url === '/api/auth/login') {
-    // Apply rate limiting to login (5 attempts per 15 min)
-    let allowed = false;
-    loginRateLimiter(req, res, () => { allowed = true; });
-    if (!allowed) return; // Rate limited, response already sent
+    if (isAccessGateEnabled()) {
+      // Apply rate limiting to login (5 attempts per 15 min)
+      let allowed = false;
+      loginRateLimiter(req, res, () => { allowed = true; });
+      if (!allowed) return; // Rate limited, response already sent
+    }
 
     handleLogin(req, res);
     return;
@@ -146,5 +149,5 @@ const server = createServer((req, res) => {
 
 const port = Number(process.env.PORT || 4173);
 server.listen(port, () => {
-  logger.info({ port }, `Server listening on http://localhost:${port}`);
+  logger.info({ port, authMode: getAuthMode() }, `Server listening on http://localhost:${port}`);
 });

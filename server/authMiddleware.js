@@ -1,5 +1,6 @@
 import { getSessionFromCookie, validateSession } from './sessionManager.js';
 import { logAuthEvent } from './logger.js';
+import { isAccessGateEnabled } from './authConfig.js';
 
 /**
  * Authentication middleware
@@ -16,6 +17,11 @@ import { logAuthEvent } from './logger.js';
  * @param {function} handler - Route handler to call if authenticated
  */
 export async function requireAuth(req, res, handler) {
+  if (!isAccessGateEnabled()) {
+    await handler(req, res);
+    return;
+  }
+
   // Extract session ID from cookie
   const sessionId = getSessionFromCookie(req.headers);
 
@@ -49,6 +55,10 @@ export async function requireAuth(req, res, handler) {
  * @returns {boolean} true if authenticated
  */
 export function isAuthenticated(req) {
+  if (!isAccessGateEnabled()) {
+    return true;
+  }
+
   const sessionId = getSessionFromCookie(req.headers);
-  return sessionId && validateSession(sessionId);
+  return Boolean(sessionId && validateSession(sessionId));
 }
