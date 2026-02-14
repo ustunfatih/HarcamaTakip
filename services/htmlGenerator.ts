@@ -118,9 +118,9 @@ export const generateStandaloneHtml = (data: ReportData): string => {
     <title>Harcama Raporu</title>
     <style>
         :root {
-            --font-title: "GeistSans", "Geist Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-            --font-body: "GeistMono", "Geist Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-            --font-financial: "GeistPixelCircle", "Geist Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            --font-title: "Sora", "Plus Jakarta Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-body: "Plus Jakarta Sans", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-financial: "IBM Plex Mono", "Geist Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
         }
         body { font-family: var(--font-body); background-color: #f3f4f6; color: #0f172a; margin: 0; padding: 20px; display: flex; justify-content: center; }
         .container { max-width: 480px; width: 100%; background-color: #f3f4f6; }

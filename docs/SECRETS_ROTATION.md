@@ -23,8 +23,6 @@ This guide covers:
 | Secret | Location | Rotation Schedule | Impact if Leaked |
 |--------|----------|-------------------|------------------|
 | YNAB_ACCESS_TOKEN | `.env`, prod env vars | 90 days | Full YNAB account access |
-| SESSION_SECRET | `.env`, prod env vars | 180 days | Session hijacking risk |
-| ACCESS_CODE | `.env`, prod env vars | 180 days | Unauthorized app access |
 
 ### Less Critical
 
@@ -41,14 +39,9 @@ This guide covers:
 **Every 90 days**:
 - [ ] Rotate YNAB_ACCESS_TOKEN
 
-**Every 180 days (6 months)**:
-- [ ] Rotate SESSION_SECRET
-- [ ] Rotate ACCESS_CODE
-
 **Calendar Reminders**:
 Set reminders 7 days before rotation date:
 - "Rotate YNAB token in 7 days"
-- "Rotate access code in 7 days"
 
 ---
 

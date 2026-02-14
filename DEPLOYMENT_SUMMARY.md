@@ -109,7 +109,6 @@ Ensure these are set in Vercel:
 # Required
 YNAB_ACCESS_TOKEN=your_ynab_token_here
 GEMINI_API_KEY=your_gemini_key_here
-SESSION_SECRET=generate_random_string_here
 
 # Recommended
 ALLOWED_ORIGINS=https://your-app.vercel.app,https://your-custom-domain.com
@@ -345,12 +344,9 @@ curl -I https://your-app.vercel.app
 # x-content-type-options: nosniff
 ```
 
-**2. Test authentication:**
+**2. Test app access:**
 - Visit https://your-app.vercel.app
-- Enter YNAB access code
-- Verify login works
-- Verify session persists
-- Test logout
+- Verify app opens directly without login prompt
 
 **3. Verify security headers:**
 ```bash
@@ -358,9 +354,8 @@ curl -I https://your-app.vercel.app | grep -E "(strict-transport|x-frame|x-conte
 ```
 
 **4. Test rate limiting:**
-- Try logging in 6 times quickly
-- Should get rate limited on 6th attempt
-- Wait 15 minutes, try again (should work)
+- Fire repeated `/api/ynab/*` requests
+- Confirm throttling responds with 429 when threshold is exceeded
 
 **5. Check browser console:**
 - No CSP violations

@@ -3,12 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>HarcamaTakip Font Pairing Preview</title>
+  <title>HarcamaTakip Typography Preview</title>
   <style>
     @font-face {
-      font-family: 'GeistSans';
-      src: url('/fonts/Geist-Variable.woff2') format('woff2');
+      font-family: 'Sora';
+      src: url('/fonts/Sora-VariableFont_wght.ttf') format('truetype');
       font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'PlusJakartaSans';
+      src: url('/fonts/PlusJakartaSans-VariableFont_wght.ttf') format('truetype');
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'ClashDisplay';
+      src: url('/fonts/ClashDisplay-Variable.ttf') format('truetype');
+      font-weight: 200 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'Manrope';
+      src: url('/fonts/Manrope-VariableFont_wght.ttf') format('truetype');
+      font-weight: 200 800;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: 'BricolageGrotesque';
+      src: url('/fonts/BricolageGrotesque-VariableFont_opsz,wdth,wght.ttf') format('truetype');
+      font-weight: 200 800;
       font-style: normal;
       font-display: swap;
     }
@@ -21,285 +53,267 @@
       font-display: swap;
     }
 
-    @font-face {
-      font-family: 'GeistPixelCircle';
-      src: url('/fonts/GeistPixel-Circle.woff2') format('woff2');
-      font-weight: 500;
-      font-style: normal;
-      font-display: swap;
-    }
-
     :root {
-      --font-display: "GeistSans";
-      --font-body: "GeistMono";
-      --font-financial: "GeistPixelCircle";
+      --font-display: 'Sora';
+      --font-body: 'PlusJakartaSans';
+      --font-financial: 'IBM Plex Mono';
       --neo-blue: #2F6BFF;
-      --neo-cyan: #20D9FF;
-      --neo-lime: #7CFF6B;
-      --neo-amber: #FFB547;
-      --neo-coral: #FF6B6B;
-      --neo-magenta: #FF5AB6;
-      --neo-ink: #0B0D12;
+      --neo-green: #00C853;
+      --neo-red: #FF4D4D;
       --neo-surface: #F4F7FF;
-      --neo-glow: radial-gradient(circle at 20% 20%, rgba(47, 107, 255, 0.18), transparent 45%),
-        radial-gradient(circle at 80% 0%, rgba(32, 217, 255, 0.18), transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(255, 107, 107, 0.15), transparent 45%);
+      --neo-ink: #0B0D12;
+      --card-bg: rgba(255, 255, 255, 0.8);
+      --card-border: rgba(255, 255, 255, 0.7);
+      --shadow: 0 12px 32px rgba(47, 107, 255, 0.12);
+      --glow: radial-gradient(circle at 16% 22%, rgba(47, 107, 255, 0.2), transparent 45%),
+        radial-gradient(circle at 84% 0%, rgba(32, 217, 255, 0.2), transparent 42%),
+        radial-gradient(circle at 92% 84%, rgba(255, 107, 107, 0.14), transparent 45%);
     }
 
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: var(--font-body), "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-      background: var(--neo-surface);
+      font-family: var(--font-body), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       color: var(--neo-ink);
+      background: var(--neo-surface);
       min-height: 100vh;
     }
 
     body::before {
-      content: "";
+      content: '';
       position: fixed;
       inset: 0;
-      background: var(--neo-glow);
-      opacity: 0.7;
-      pointer-events: none;
+      background: var(--glow);
       z-index: -1;
+      pointer-events: none;
+      opacity: 0.8;
     }
 
     .container {
-      max-width: 960px;
+      max-width: 1100px;
       margin: 0 auto;
-      padding: 32px 24px 72px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
+      padding: 28px 20px 48px;
+      display: grid;
+      gap: 16px;
     }
 
-    .hero {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 28px;
-      border-radius: 28px;
-      border: 1px solid rgba(255, 255, 255, 0.65);
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.5));
-      box-shadow: 0 16px 40px rgba(47, 107, 255, 0.12);
-      backdrop-filter: blur(24px) saturate(160%);
-    }
-
-    .font-display {
-      font-family: var(--font-display), var(--font-body), sans-serif;
-      letter-spacing: -0.02em;
-    }
-
-    .font-financial {
-      font-family: var(--font-financial), var(--font-body), "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
-      font-variant-numeric: tabular-nums lining-nums;
+    .panel {
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 20px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.85), rgba(255,255,255,0.55));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(22px) saturate(160%);
     }
 
     .title {
-      font-size: 48px;
-      font-weight: 800;
       margin: 0;
+      font-family: var(--font-display), var(--font-body), sans-serif;
+      font-size: clamp(32px, 7vw, 56px);
+      letter-spacing: -0.03em;
+      line-height: 1;
     }
 
     .subtitle {
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: rgba(11, 13, 18, 0.5);
-    }
-
-    .pair-label {
+      margin: 8px 0 0;
       font-size: 13px;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
       font-weight: 700;
       color: rgba(11, 13, 18, 0.6);
     }
 
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
+    .pair-name {
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: 700;
     }
 
-    .control-btn {
-      border: 1px solid rgba(255, 255, 255, 0.6);
-      background: rgba(255, 255, 255, 0.7);
-      padding: 12px 14px;
-      border-radius: 16px;
+    .controls {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .button {
+      border: 1px solid rgba(11, 13, 18, 0.1);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.74);
+      padding: 10px 12px;
+      text-align: left;
       font-weight: 700;
       cursor: pointer;
       transition: transform 0.2s ease, box-shadow 0.2s ease;
+      font-family: inherit;
     }
 
-    .control-btn.active {
+    .button.active {
       border-color: var(--neo-blue);
-      box-shadow: 0 8px 20px rgba(47, 107, 255, 0.2);
+      box-shadow: 0 8px 18px rgba(47, 107, 255, 0.25);
       transform: translateY(-2px);
     }
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 16px;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     }
 
-    .card {
-      padding: 20px;
-      border-radius: 22px;
-      border: 1px solid rgba(255, 255, 255, 0.6);
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.52));
-      box-shadow: 0 10px 30px rgba(47, 107, 255, 0.1);
-    }
-
-    .stat-value {
-      font-size: 26px;
-      font-weight: 800;
-      margin: 8px 0 0;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
+    .kpi-label {
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      background: rgba(47, 107, 255, 0.15);
-      color: var(--neo-blue);
-    }
-
-    .chart {
-      height: 120px;
-      border-radius: 18px;
-      background: linear-gradient(120deg, rgba(47, 107, 255, 0.18), rgba(32, 217, 255, 0.12), rgba(255, 90, 182, 0.12));
-      display: flex;
-      align-items: flex-end;
-      gap: 6px;
-      padding: 18px;
-    }
-
-    .bar {
-      flex: 1;
-      border-radius: 10px 10px 4px 4px;
-      background: var(--neo-blue);
-    }
-
-    .bar:nth-child(2) { height: 60%; opacity: 0.6; }
-    .bar:nth-child(3) { height: 75%; opacity: 0.8; }
-    .bar:nth-child(4) { height: 40%; opacity: 0.5; }
-    .bar:nth-child(5) { height: 90%; }
-
-    .list-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 14px;
-      font-weight: 600;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(11, 13, 18, 0.08);
-    }
-
-    .list-item:last-child {
-      border-bottom: none;
-    }
-
-    .hint {
-      font-size: 12px;
       color: rgba(11, 13, 18, 0.55);
     }
 
-    @media (max-width: 720px) {
-      .title {
-        font-size: 36px;
-      }
+    .kpi {
+      margin-top: 6px;
+      font-family: var(--font-financial), 'GeistMono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums lining-nums;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .trend {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--font-financial), 'GeistMono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .trend.positive { background: rgba(0, 200, 83, 0.15); color: #007A33; }
+    .trend.negative { background: rgba(255, 77, 77, 0.15); color: #C60000; }
+
+    .rows {
+      margin-top: 10px;
+      border-top: 1px solid rgba(11, 13, 18, 0.1);
+    }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(11, 13, 18, 0.08);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .amount {
+      font-family: var(--font-financial), 'GeistMono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums lining-nums;
+      font-size: 16px;
+      font-weight: 800;
+      min-width: 120px;
+      text-align: right;
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: rgba(11, 13, 18, 0.6);
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <section class="hero">
-      <div class="subtitle">NEO-GLASS BOLD</div>
-      <h1 class="title font-display">Font Preview Studio</h1>
-      <div class="pair-label">Şu anki eşleşme: <strong id="pair-name">GeistSans + GeistMono + GeistPixelCircle</strong></div>
-      <p class="hint">Başlıklar display font, gövde metinleri body font ile render edilir.</p>
-    <div class="controls" id="pair-controls">
-        <button class="control-btn active" data-pair="geist">GeistSans + GeistMono</button>
-        <button class="control-btn" data-pair="pixel">GeistPixelCircle + GeistMono</button>
-        <button class="control-btn" data-pair="mono">GeistMono + GeistMono</button>
-        <button class="control-btn" data-pair="sans">GeistSans + GeistSans</button>
-        <button class="control-btn" data-pair="system">GeistSans + System Mono</button>
+  <main class="container">
+    <section class="panel">
+      <h1 class="title">Typography Preview</h1>
+      <p class="subtitle">HarcamaTakip dashboard fonts</p>
+      <p class="pair-name">Aktif eşleşme: <strong id="pair-name">Sora + Plus Jakarta Sans + IBM Plex Mono</strong></p>
+      <div class="controls" id="controls">
+        <button class="button active" data-pair="baseline">Sora + Plus Jakarta + IBM Plex Mono</button>
+        <button class="button" data-pair="pairA">Cabinet Grotesk + General Sans + Roboto Mono</button>
+        <button class="button" data-pair="pairB">Clash Grotesk + Manrope + JetBrains Mono</button>
       </div>
+      <p class="hint">Not: Cabinet/General/Roboto/JetBrains yoksa fallback olarak yerel benzer fontlar kullanılır.</p>
     </section>
 
     <section class="grid">
-      <div class="card">
-        <div class="pill">Haftalık Trend</div>
-        <div class="stat-value font-financial">₺ 42.880</div>
-        <div class="hint">Önceki dönem: ₺ 38.200 · +12%</div>
-        <div class="chart" aria-hidden="true">
-          <div class="bar"></div>
-          <div class="bar"></div>
-          <div class="bar"></div>
-          <div class="bar"></div>
-          <div class="bar"></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="pill">Nakit Akışı</div>
-        <div class="stat-value font-financial">₺ 12.450</div>
-        <div class="hint">Güvenli harcama: ₺ 1.350 / gün</div>
-        <div class="list-item"><span>Gelir</span><span class="font-financial">₺ 64.200</span></div>
-        <div class="list-item"><span>Gider</span><span class="font-financial">₺ 51.750</span></div>
-        <div class="list-item"><span>Tasarruf</span><span>% 19</span></div>
-      </div>
-      <div class="card">
-        <div class="pill">Abonelik</div>
-        <div class="stat-value font-financial">₺ 2.980</div>
-        <div class="list-item"><span>Netflix</span><span class="font-financial">₺ 129</span></div>
-        <div class="list-item"><span>Spotify</span><span class="font-financial">₺ 59</span></div>
-        <div class="list-item"><span>iCloud</span><span class="font-financial">₺ 39</span></div>
-        <div class="hint">Takvim görünümü + hatırlatmalar.</div>
-      </div>
+      <article class="panel">
+        <div class="kpi-label">Toplam Bakiye</div>
+        <div class="kpi">₺ 1,284,913.45</div>
+        <span class="trend positive">+4.27%</span>
+      </article>
+
+      <article class="panel">
+        <div class="kpi-label">Aylık Gider</div>
+        <div class="kpi">₺ 87,442.10</div>
+        <span class="trend negative">-2.81%</span>
+      </article>
+
+      <article class="panel">
+        <div class="kpi-label">Portföy P&L</div>
+        <div class="kpi">₺ 32,119.88</div>
+        <span class="trend positive">+12.08%</span>
+      </article>
     </section>
-  </div>
+
+    <section class="panel">
+      <div class="kpi-label">Kategori Tablosu (Hizalı Ondalık)</div>
+      <div class="rows">
+        <div class="row"><span>Kredi Kartı</span><span class="amount">₺ 12,450.75</span></div>
+        <div class="row"><span>Market</span><span class="amount">₺ 3,248.20</span></div>
+        <div class="row"><span>Ulaşım</span><span class="amount">₺ 1,918.05</span></div>
+        <div class="row"><span>Abonelikler</span><span class="amount">₺ 389.99</span></div>
+      </div>
+      <p class="hint">Bu satırlar finance dashboard görünümünde sayısal hizayı kontrol etmek için kullanılır.</p>
+    </section>
+  </main>
 
   <script>
-    const baseMono = "'GeistMono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
-    const systemMono = "ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace";
-    const sansStack = "'GeistSans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+    const root = document.documentElement;
+    const pairName = document.getElementById('pair-name');
+    const controls = document.getElementById('controls');
+
+    const financialFallback = "'GeistMono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace";
 
     const pairs = {
-      geist: { label: "GeistSans + GeistMono + GeistPixelCircle", display: "GeistSans", body: baseMono, financial: "GeistPixelCircle" },
-      pixel: { label: "GeistPixelCircle + GeistMono", display: "GeistPixelCircle", body: baseMono, financial: "GeistPixelCircle" },
-      mono: { label: "GeistMono + GeistMono", display: "GeistMono", body: baseMono, financial: "GeistMono" },
-      sans: { label: "GeistSans + GeistSans", display: "GeistSans", body: sansStack, financial: "GeistPixelCircle" },
-      system: { label: "GeistSans + System Mono", display: "GeistSans", body: systemMono, financial: "GeistPixelCircle" }
+      baseline: {
+        label: 'Sora + Plus Jakarta Sans + IBM Plex Mono',
+        display: "'Sora'",
+        body: "'PlusJakartaSans'",
+        financial: "'IBM Plex Mono', " + financialFallback,
+      },
+      pairA: {
+        label: 'Cabinet Grotesk + General Sans + Roboto Mono',
+        display: "'Cabinet Grotesk', 'BricolageGrotesque'",
+        body: "'General Sans', 'PlusJakartaSans'",
+        financial: "'Roboto Mono', " + financialFallback,
+      },
+      pairB: {
+        label: 'Clash Grotesk + Manrope + JetBrains Mono',
+        display: "'Clash Grotesk', 'ClashDisplay'",
+        body: "'Manrope'",
+        financial: "'JetBrains Mono', " + financialFallback,
+      },
     };
 
-    const controls = document.getElementById("pair-controls");
-    const pairName = document.getElementById("pair-name");
+    controls.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-pair]');
+      if (!button) return;
 
-    controls.addEventListener("click", (event) => {
-      const target = event.target.closest("[data-pair]");
-      if (!target) return;
-      const key = target.getAttribute("data-pair");
+      const key = button.getAttribute('data-pair');
       const pair = pairs[key];
       if (!pair) return;
 
-      document.documentElement.style.setProperty("--font-display", pair.display);
-      document.documentElement.style.setProperty("--font-body", pair.body);
-      document.documentElement.style.setProperty("--font-financial", pair.financial);
+      root.style.setProperty('--font-display', pair.display);
+      root.style.setProperty('--font-body', pair.body);
+      root.style.setProperty('--font-financial', pair.financial);
       pairName.textContent = pair.label;
 
-      controls.querySelectorAll(".control-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn === target);
+      controls.querySelectorAll('.button').forEach((candidate) => {
+        candidate.classList.toggle('active', candidate === button);
       });
     });
   </script>
