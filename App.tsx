@@ -155,6 +155,7 @@ const App: React.FC = () => {
     generateReport,
     handleDatePreset,
     onBudgetChange,
+    refreshFromLocalSnapshot,
     retry,
     resetView,
   } = useReportData();
@@ -450,7 +451,11 @@ const App: React.FC = () => {
             selectedBudget={selectedBudget}
             selectedAccount={selectedAccount}
             FLAGS={FLAGS}
-            onRulesChanged={() => generateReport()}
+            onRulesChanged={() => {
+              refreshFromLocalSnapshot().catch(() => {
+                void generateReport();
+              });
+            }}
           />
         </LazyImportErrorBoundary>
       )}

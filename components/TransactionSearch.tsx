@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Search, X, Filter, ChevronDown, ChevronUp } from 'lucide-react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Search, X, Filter, ChevronUp } from 'lucide-react';
 import { SearchResult, QUICK_FILTERS } from '../hooks/useTransactionSearch';
 import { formatCurrency } from '../utils';
 import { getAdaptiveSurfaceClasses } from '../utils/ui/adaptiveSurface';
@@ -16,6 +16,82 @@ interface TransactionSearchProps {
   hasActiveSearch: boolean;
   onTransactionClick?: (categoryId: string, transactionId: string) => void;
 }
+
+const INITIAL_RESULTS_BATCH = 20;
+const RESULTS_BATCH_SIZE = 20;
+
+const formatDate = (dateStr: string) => {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const date = new Date(year, month - 1, day);
+  return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+};
+
+const highlightMatch = (text: string, query: string): React.ReactNode => {
+  if (!query.trim()) return text;
+
+  const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  const parts = text.split(regex);
+
+  return parts.map((part, index) =>
+    index % 2 === 1 ? (
+      <mark key={`${part}-${index}`} className="bg-yellow-200 dark:bg-yellow-700 rounded px-0.5">
+        {part}
+      </mark>
+    ) : (
+      part
+    )
+  );
+};
+
+interface SearchResultItemProps {
+  result: SearchResult;
+  query: string;
+  onSelect: (categoryId: string, transactionId: string) => void;
+}
+
+const SearchResultItem = memo<SearchResultItemProps>(({ result, query, onSelect }) => (
+  <button
+    onClick={() => onSelect(result.categoryId, result.transaction.id)}
+    className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors"
+  >
+    <div className="flex justify-between items-start gap-3">
+      <div className="min-w-0 flex-1">
+        <div className="font-semibold text-sm text-[#191919] dark:text-white truncate">
+          {highlightMatch(
+            result.transaction.payee_name || 'Bilinmeyen',
+            query
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+          <span className="bg-gray-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full truncate max-w-[150px]">
+            {result.categoryName}
+          </span>
+          <span>{formatDate(result.transaction.date)}</span>
+        </div>
+
+        {result.matchType === 'memo' && result.transaction.memo && (
+          <div className="text-xs text-gray-400 mt-1 truncate">
+            Not: {highlightMatch(result.transaction.memo, query)}
+          </div>
+        )}
+      </div>
+
+      <div
+        className={`font-bold text-sm whitespace-nowrap ${
+          result.transaction.amount > 0
+            ? 'text-green-600 dark:text-green-400'
+            : 'text-[#191919] dark:text-white'
+        }`}
+      >
+        {result.transaction.amount > 0 ? '+' : ''}
+        <span className="font-financial">{formatCurrency(Math.abs(result.transaction.amount / 1000))}</span>
+      </div>
+    </div>
+  </button>
+));
+
+SearchResultItem.displayName = 'SearchResultItem';
 
 /**
  * Search input with quick filters and results display
@@ -34,6 +110,7 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [visibleResultCount, setVisibleResultCount] = useState(INITIAL_RESULTS_BATCH);
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
 
@@ -61,34 +138,35 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
     }
   }, [query]);
 
+  useEffect(() => {
+    setVisibleResultCount(INITIAL_RESULTS_BATCH);
+  }, [query, activeFilters, hasActiveSearch]);
+
   const handleClear = () => {
     onClearFilters();
     setIsExpanded(false);
     setShowFilters(false);
   };
 
-  const formatDate = (dateStr: string) => {
-    const [year, month, day] = dateStr.split('-').map(Number);
-    const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
-  };
+  const visibleResults = useMemo(
+    () => results.slice(0, visibleResultCount),
+    [results, visibleResultCount]
+  );
 
-  const highlightMatch = (text: string, query: string): React.ReactNode => {
-    if (!query.trim()) return text;
+  const handleSelectResult = useCallback((categoryId: string, transactionId: string) => {
+    onTransactionClick?.(categoryId, transactionId);
+    setIsExpanded(false);
+  }, [onTransactionClick]);
 
-    const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
-    const parts = text.split(regex);
+  const handleResultsScroll = useCallback((event: React.UIEvent<HTMLDivElement>) => {
+    const target = event.currentTarget;
+    const distanceFromBottom = target.scrollHeight - target.scrollTop - target.clientHeight;
+    if (distanceFromBottom > 64) return;
 
-    return parts.map((part, index) =>
-      regex.test(part) ? (
-        <mark key={index} className="bg-yellow-200 dark:bg-yellow-700 rounded px-0.5">
-          {part}
-        </mark>
-      ) : (
-        part
-      )
-    );
-  };
+    setVisibleResultCount((prev) => (
+      prev >= results.length ? prev : Math.min(prev + RESULTS_BATCH_SIZE, results.length)
+    ));
+  }, [results.length]);
 
   return (
     <div className="relative mb-4">
@@ -189,7 +267,7 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
           </div>
 
           {/* Results list */}
-          <div className="overflow-y-auto max-h-[calc(60vh-48px)]">
+          <div className="overflow-y-auto max-h-[calc(60vh-48px)]" onScroll={handleResultsScroll}>
             {results.length === 0 ? (
               <div className="p-8 text-center">
                 <Search size={32} className="mx-auto text-gray-300 dark:text-zinc-600 mb-2" />
@@ -202,60 +280,23 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
               </div>
             ) : (
               <div className="divide-y divide-gray-100 dark:divide-zinc-800">
-                {results.slice(0, 50).map((result, index) => (
-                  <button
+                {visibleResults.map((result, index) => (
+                  <SearchResultItem
                     key={`${result.transaction.id}-${index}`}
-                    onClick={() => {
-                      onTransactionClick?.(result.categoryId, result.transaction.id);
-                      setIsExpanded(false);
-                    }}
-                    className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors"
-                  >
-                    <div className="flex justify-between items-start gap-3">
-                      <div className="min-w-0 flex-1">
-                        {/* Payee name */}
-                        <div className="font-semibold text-sm text-[#191919] dark:text-white truncate">
-                          {highlightMatch(
-                            result.transaction.payee_name || 'Bilinmeyen',
-                            query
-                          )}
-                        </div>
-
-                        {/* Category and date */}
-                        <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
-                          <span className="bg-gray-100 dark:bg-zinc-800 px-2 py-0.5 rounded-full truncate max-w-[150px]">
-                            {result.categoryName}
-                          </span>
-                          <span>{formatDate(result.transaction.date)}</span>
-                        </div>
-
-                        {/* Memo if exists and matches */}
-                        {result.matchType === 'memo' && result.transaction.memo && (
-                          <div className="text-xs text-gray-400 mt-1 truncate">
-                            Not: {highlightMatch(result.transaction.memo, query)}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Amount */}
-                      <div
-                        className={`font-bold text-sm whitespace-nowrap ${
-                          result.transaction.amount > 0
-                            ? 'text-green-600 dark:text-green-400'
-                            : 'text-[#191919] dark:text-white'
-                        }`}
-                      >
-                        {result.transaction.amount > 0 ? '+' : ''}
-                        <span className="font-financial">{formatCurrency(Math.abs(result.transaction.amount / 1000))}</span>
-                      </div>
-                    </div>
-                  </button>
+                    result={result}
+                    query={query}
+                    onSelect={handleSelectResult}
+                  />
                 ))}
 
-                {results.length > 50 && (
-                  <div className="px-4 py-3 text-center text-xs text-gray-500 bg-gray-50 dark:bg-zinc-800/50">
-                    ve {results.length - 50} sonuç daha...
-                  </div>
+                {results.length > visibleResults.length && (
+                  <button
+                    type="button"
+                    onClick={() => setVisibleResultCount((prev) => Math.min(prev + RESULTS_BATCH_SIZE, results.length))}
+                    className="w-full px-4 py-3 text-center text-xs font-semibold text-blue-600 dark:text-blue-400 bg-gray-50 dark:bg-zinc-800/50 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors"
+                  >
+                    {Math.min(RESULTS_BATCH_SIZE, results.length - visibleResults.length)} sonuç daha yükle
+                  </button>
                 )}
               </div>
             )}

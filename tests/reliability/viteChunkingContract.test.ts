@@ -16,14 +16,27 @@ const assertContains = (needle: string) => {
 };
 
 describe('Vite chunking reliability contract', () => {
-  it('pins node_modules to a single vendor chunk', () => {
-    assertContains("if (id.includes('node_modules')) {");
-    assertContains("return 'vendor'");
+  it('splits node_modules into deterministic vendor buckets', () => {
+    assertContains('function getNodeModulePackageName');
+    assertContains('function getVendorChunkName');
+    assertContains('const packageName = getNodeModulePackageName(id)');
+    assertContains('return getVendorChunkName(packageName)');
+    assertContains("return 'framework'");
+    assertContains("return 'charts'");
+    assertContains("return 'motion'");
+    assertContains("return 'icons'");
+    assertContains("return 'vendor-misc'");
   });
 
   it('keeps lazy tab chunks on stable names', () => {
     assertContains("if (id.includes('/components/DeneyselTab')) return 'tab-deneysel'");
     assertContains("if (id.includes('/components/GelecekTab')) return 'tab-gelecek'");
     assertContains('return undefined');
+  });
+
+  it('keeps lazy tabs out of initial html modulepreload dependencies', () => {
+    assertContains('resolveDependencies');
+    assertContains("!dep.includes('/tab-deneysel-')");
+    assertContains("!dep.includes('/tab-gelecek-')");
   });
 });

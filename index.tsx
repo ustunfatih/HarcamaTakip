@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { getStartupFatalDiagnostic, persistStartupFatalDiagnostic } from './utils';
+import { initWebVitals } from './utils/webVitals';
 
 interface RootErrorBoundaryProps {
   children: React.ReactNode;
@@ -134,6 +135,7 @@ if (!rootElement) {
 }
 
 const root = ReactDOM.createRoot(rootElement);
+initWebVitals();
 root.render(
   <React.StrictMode>
     <RootErrorBoundary>

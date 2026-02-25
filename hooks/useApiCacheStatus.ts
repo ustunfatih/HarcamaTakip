@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-const API_CACHE_NAME = 'harcama-takip-api-v2';
+const API_CACHE_PREFIX = 'harcama-takip-api-';
 
 export const useApiCacheStatus = () => {
   const [lastCachedAt, setLastCachedAt] = useState<Date | null>(null);
@@ -8,7 +8,17 @@ export const useApiCacheStatus = () => {
   const refresh = useCallback(async () => {
     if (typeof window === 'undefined' || !('caches' in window)) return;
     try {
-      const cache = await caches.open(API_CACHE_NAME);
+      const cacheKeys = await caches.keys();
+      const latestApiCacheName = cacheKeys
+        .filter((name) => name.startsWith(API_CACHE_PREFIX))
+        .sort()
+        .pop();
+      if (!latestApiCacheName) {
+        setLastCachedAt(null);
+        return;
+      }
+
+      const cache = await caches.open(latestApiCacheName);
       const requests = await cache.keys();
       let latest: Date | null = null;
 

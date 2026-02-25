@@ -3,6 +3,7 @@ import { YNABService } from '../services/ynabService';
 import { FuturePaymentMonth, FutureCategoryBreakdown, ExpandedScheduledTransaction } from '../types';
 import { FuturePaymentsChart, MonthDetail } from './FuturePaymentsChart';
 import { formatCurrency } from '../utils';
+import { fetchScheduledTransactionsShared, getCachedExpandedScheduledTransactions } from '../hooks/useReportData';
 import { Calendar, RefreshCw, Clock } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
 import HapticButton from './HapticButton';
@@ -30,10 +31,27 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
     // Prevent duplicate fetches
     if (isFetchingRef.current) return;
 
+    const normalizedFlag = selectedFlag || null;
     const cacheKey = `${budgetId}-${accountId}-${selectedFlag}-${monthsAhead}`;
 
     // Skip if we already have this data
     if (cacheKeyRef.current === cacheKey && expanded.length > 0) {
+      setLoading(false);
+      return;
+    }
+
+    // Reuse shared scheduled cache populated by core report generation when available
+    const cachedExpanded = getCachedExpandedScheduledTransactions(
+      budgetId,
+      accountId,
+      normalizedFlag,
+      monthsAhead
+    );
+    if (cachedExpanded) {
+      setExpanded(cachedExpanded);
+      cacheKeyRef.current = cacheKey;
+      hasInitializedRef.current = true;
+      setError(null);
       setLoading(false);
       return;
     }
@@ -43,8 +61,13 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
     setError(null);
     try {
       const service = new YNABService();
-      const scheduled = await service.getScheduledTransactions(budgetId, accountId, selectedFlag || null);
-      const expandedTxs = service.expandScheduledTransactions(scheduled, monthsAhead);
+      const scheduled = await fetchScheduledTransactionsShared(service, budgetId, accountId, normalizedFlag);
+      const expandedTxs = getCachedExpandedScheduledTransactions(
+        budgetId,
+        accountId,
+        normalizedFlag,
+        monthsAhead
+      ) || service.expandScheduledTransactions(scheduled, monthsAhead);
       setExpanded(expandedTxs);
       cacheKeyRef.current = cacheKey;
       hasInitializedRef.current = true;

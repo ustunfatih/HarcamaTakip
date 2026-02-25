@@ -43,9 +43,14 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   const handleRetry = async () => {
     setIsRetrying(true);
 
-    // Try to fetch a small resource to check connectivity
+    // Probe a path that is not SW-cached to avoid cached false-positives.
     try {
-      await fetch('/manifest.json', { cache: 'no-store' });
+      await fetch(`/__connectivity_probe__?t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: {
+          'x-connectivity-probe': '1',
+        },
+      });
       setIsOnline(true);
       onRetry?.();
     } catch {

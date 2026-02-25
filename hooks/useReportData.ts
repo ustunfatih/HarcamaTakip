@@ -14,10 +14,12 @@ import {
   YNABAccount,
   YNABBudgetCategory,
   YNABBudgetSummary,
+  YNABScheduledTransaction,
   YNABTransaction,
 } from '../types';
 import {
   CURRENCY_SYMBOLS,
+  compressData,
   decompressData,
   getCurrencyCode,
   getCurrencySymbol,
@@ -31,6 +33,94 @@ const LOADING_TIMEOUT_MS = 15000;
 const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tekrar deneyin.';
 const SAFE_TO_SPEND_DAYS = 30;
 const MIN_GENERATE_INTERVAL_MS = 1200;
+const SCHEDULED_CACHE_TTL_MS = 5 * 60 * 1000;
+const LOCAL_SNAPSHOT_STORAGE_KEY = 'harcama-takip:last-report-snapshot';
+
+type ScheduledCacheEntry = {
+  cachedAt: number;
+  scheduled: YNABScheduledTransaction[];
+  expandedByMonths: Map<number, ExpandedScheduledTransaction[]>;
+};
+
+const scheduledTransactionsCache = new Map<string, ScheduledCacheEntry>();
+const scheduledInFlightRequests = new Map<string, Promise<YNABScheduledTransaction[]>>();
+
+type ReportSnapshot = {
+  signature: string;
+  rawTransactions: YNABTransaction[];
+  prevTransactions: YNABTransaction[];
+  historyTransactions: YNABTransaction[];
+  budgetCategories: YNABBudgetCategory[] | null;
+  scheduledTransactions: YNABScheduledTransaction[] | null;
+};
+
+const toScheduledCacheKey = (budgetId: string, accountId: string, flagFilter: string | null) =>
+  `${budgetId}::${accountId || 'all'}::${flagFilter || ''}`;
+
+const getValidScheduledCacheEntry = (key: string): ScheduledCacheEntry | null => {
+  const entry = scheduledTransactionsCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.cachedAt > SCHEDULED_CACHE_TTL_MS) {
+    scheduledTransactionsCache.delete(key);
+    return null;
+  }
+  return entry;
+};
+
+const setScheduledCacheEntry = (key: string, scheduled: YNABScheduledTransaction[]): ScheduledCacheEntry => {
+  const nextEntry: ScheduledCacheEntry = {
+    cachedAt: Date.now(),
+    scheduled,
+    expandedByMonths: new Map<number, ExpandedScheduledTransaction[]>(),
+  };
+  scheduledTransactionsCache.set(key, nextEntry);
+  return nextEntry;
+};
+
+export const getCachedExpandedScheduledTransactions = (
+  budgetId: string,
+  accountId: string,
+  flagFilter: string | null,
+  monthsAhead: number
+): ExpandedScheduledTransaction[] | null => {
+  if (!budgetId) return null;
+  const key = toScheduledCacheKey(budgetId, accountId, flagFilter);
+  const entry = getValidScheduledCacheEntry(key);
+  if (!entry) return null;
+  const cachedExpanded = entry.expandedByMonths.get(monthsAhead);
+  if (cachedExpanded) return cachedExpanded;
+
+  const service = new YNABService();
+  const expanded = service.expandScheduledTransactions(entry.scheduled, monthsAhead);
+  entry.expandedByMonths.set(monthsAhead, expanded);
+  return expanded;
+};
+
+export const fetchScheduledTransactionsShared = async (
+  service: YNABService,
+  budgetId: string,
+  accountId: string,
+  flagFilter: string | null
+): Promise<YNABScheduledTransaction[]> => {
+  const key = toScheduledCacheKey(budgetId, accountId, flagFilter);
+  const cached = getValidScheduledCacheEntry(key);
+  if (cached) return cached.scheduled;
+
+  const inFlight = scheduledInFlightRequests.get(key);
+  if (inFlight) return inFlight;
+
+  const request = service.getScheduledTransactions(budgetId, accountId, flagFilter)
+    .then((scheduled) => {
+      setScheduledCacheEntry(key, scheduled);
+      return scheduled;
+    })
+    .finally(() => {
+      scheduledInFlightRequests.delete(key);
+    });
+
+  scheduledInFlightRequests.set(key, request);
+  return request;
+};
 
 const toLocalDateString = (date: Date): string => {
   const year = date.getFullYear();
@@ -134,6 +224,7 @@ interface UseReportDataReturn {
   ) => Promise<void>;
   handleDatePreset: (preset: string) => void;
   onBudgetChange: (budgetId: string) => Promise<void>;
+  refreshFromLocalSnapshot: () => Promise<void>;
   retry: () => void;
   resetView: (message?: string) => void;
 }
@@ -157,6 +248,9 @@ export const useReportData = (): UseReportDataReturn => {
   const lastGenerateSignatureRef = useRef<string>('');
   const lastGenerateStartedAtRef = useRef(0);
   const rateLimitUntilRef = useRef<number>(0);
+  const reportSnapshotRef = useRef<ReportSnapshot | null>(null);
+  const forceGenerateRef = useRef(false);
+  const preferLocalSnapshotRef = useRef(false);
 
   const [step, setStep] = useState<number>(2);
   const [isLoading, setIsLoading] = useState(false);
@@ -182,8 +276,24 @@ export const useReportData = (): UseReportDataReturn => {
     toLocalDateString(new Date(today.getFullYear(), today.getMonth() + 1, 0))
   );
 
+  const restoreLocalSnapshot = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const snapshot = localStorage.getItem(LOCAL_SNAPSHOT_STORAGE_KEY);
+      if (!snapshot) return;
+      const restored = decompressData(snapshot);
+      if (!restored) return;
+      setReportData(restored);
+      setStep(3);
+      setIsSharedView(false);
+    } catch {
+      // Local snapshot is best-effort only
+    }
+  }, []);
+
   const resetView = useCallback((message?: string) => {
     reportRequestIdRef.current += 1;
+    reportSnapshotRef.current = null;
     setBudgets([]);
     setAccounts([]);
     setSelectedBudget('');
@@ -203,14 +313,6 @@ export const useReportData = (): UseReportDataReturn => {
     overrideAccount?: string,
     overridePreset?: string
   ) => {
-    if (Date.now() < rateLimitUntilRef.current) {
-      const secondsLeft = Math.max(1, Math.ceil((rateLimitUntilRef.current - Date.now()) / 1000));
-      const rateLimitError = new RateLimitError(secondsLeft);
-      setError(rateLimitError.message);
-      setLastError(rateLimitError);
-      return;
-    }
-
     const queuedArgs: GenerateReportArgs = [
       overrideStart,
       overrideEnd,
@@ -234,6 +336,24 @@ export const useReportData = (): UseReportDataReturn => {
       useAccount,
       usePreset
     });
+    const shouldForceGenerate = forceGenerateRef.current;
+    forceGenerateRef.current = false;
+    const shouldPreferLocalSnapshot = preferLocalSnapshotRef.current;
+    preferLocalSnapshotRef.current = false;
+    const localSnapshot = reportSnapshotRef.current;
+    const canUseLocalSnapshot = Boolean(
+      shouldPreferLocalSnapshot &&
+      localSnapshot &&
+      localSnapshot.signature === signature
+    );
+
+    if (!canUseLocalSnapshot && Date.now() < rateLimitUntilRef.current) {
+      const secondsLeft = Math.max(1, Math.ceil((rateLimitUntilRef.current - Date.now()) / 1000));
+      const rateLimitError = new RateLimitError(secondsLeft);
+      setError(rateLimitError.message);
+      setLastError(rateLimitError);
+      return;
+    }
 
     if (activeGeneratePromiseRef.current) {
       if (signature !== lastGenerateSignatureRef.current) {
@@ -244,6 +364,7 @@ export const useReportData = (): UseReportDataReturn => {
 
     const now = Date.now();
     if (
+      !shouldForceGenerate &&
       signature === lastGenerateSignatureRef.current &&
       now - lastGenerateStartedAtRef.current < MIN_GENERATE_INTERVAL_MS
     ) {
@@ -270,9 +391,15 @@ export const useReportData = (): UseReportDataReturn => {
       const service = new YNABService();
       const budgetMonth = toBudgetMonth(useEnd);
       const merchantRules = loadMerchantRules();
-      const scheduledPromise = service.getScheduledTransactions(useBudget, useAccount, useFlag || null);
-      const budgetCategoriesPromise = service.getBudgetCategories(useBudget, budgetMonth);
-      const transactionsPromise = service.getTransactions(useBudget, useAccount, useStart, useEnd, useFlag || null);
+      const scheduledPromise = canUseLocalSnapshot && localSnapshot
+        ? Promise.resolve(localSnapshot.scheduledTransactions || [])
+        : fetchScheduledTransactionsShared(service, useBudget, useAccount, useFlag || null);
+      const budgetCategoriesPromise = canUseLocalSnapshot && localSnapshot
+        ? Promise.resolve(localSnapshot.budgetCategories || [])
+        : service.getBudgetCategories(useBudget, budgetMonth);
+      const transactionsPromise = canUseLocalSnapshot && localSnapshot
+        ? Promise.resolve(localSnapshot.rawTransactions)
+        : service.getTransactions(useBudget, useAccount, useStart, useEnd, useFlag || null);
       let prevTxPromise: Promise<YNABTransaction[]> | null = null;
       let comparisonConfig: ComparisonConfig | undefined;
       let comparisonType: ComparisonConfig['type'] | undefined;
@@ -290,13 +417,15 @@ export const useReportData = (): UseReportDataReturn => {
           currentLabel: isPrev ? 'Geçen Ay' : 'Bu Ay',
           previousLabel: isPrev ? 'Önceki Ay' : 'Geçen Ay'
         };
-        prevTxPromise = service.getTransactions(
-          useBudget,
-          useAccount,
-          toLocalDateString(prevStart),
-          toLocalDateString(prevEnd),
-          useFlag || null
-        );
+        prevTxPromise = canUseLocalSnapshot && localSnapshot
+          ? Promise.resolve(localSnapshot.prevTransactions)
+          : service.getTransactions(
+            useBudget,
+            useAccount,
+            toLocalDateString(prevStart),
+            toLocalDateString(prevEnd),
+            useFlag || null
+          );
       } else if (usePreset === 'thisYear') {
         const curr = new Date(useStart);
         const pS = new Date(curr.getFullYear() - 1, 0, 1);
@@ -309,26 +438,30 @@ export const useReportData = (): UseReportDataReturn => {
           currentLabel: 'Bu Yıl',
           previousLabel: 'Geçen Yıl'
         };
-        prevTxPromise = service.getTransactions(
-          useBudget,
-          useAccount,
-          toLocalDateString(pS),
-          toLocalDateString(pE),
-          useFlag || null
-        );
+        prevTxPromise = canUseLocalSnapshot && localSnapshot
+          ? Promise.resolve(localSnapshot.prevTransactions)
+          : service.getTransactions(
+            useBudget,
+            useAccount,
+            toLocalDateString(pS),
+            toLocalDateString(pE),
+            useFlag || null
+          );
       }
 
       const historyStart = new Date(useStart);
       historyStart.setMonth(historyStart.getMonth() - 3);
       const historyEnd = new Date(useStart);
       historyEnd.setDate(historyEnd.getDate() - 1);
-      const historyPromise = service.getTransactions(
-        useBudget,
-        useAccount,
-        toLocalDateString(historyStart),
-        toLocalDateString(historyEnd),
-        useFlag || null
-      );
+      const historyPromise = canUseLocalSnapshot && localSnapshot
+        ? Promise.resolve(localSnapshot.historyTransactions)
+        : service.getTransactions(
+          useBudget,
+          useAccount,
+          toLocalDateString(historyStart),
+          toLocalDateString(historyEnd),
+          useFlag || null
+        );
 
       const rawTransactions = await transactionsPromise;
       const transactions = applyMerchantRules(rawTransactions, merchantRules);
@@ -391,8 +524,10 @@ export const useReportData = (): UseReportDataReturn => {
       let recurringItems: any[] = [];
       let potentialDuplicates: any[] = [];
       let histTx: YNABTransaction[] = [];
+      let historyRaw: YNABTransaction[] = [];
       try {
-        const histRaw = await historyPromise;
+        historyRaw = await historyPromise;
+        const histRaw = historyRaw;
         histTx = applyMerchantRules(histRaw, merchantRules);
         let histExp = 0;
         histTx.forEach((t) => {
@@ -527,8 +662,10 @@ export const useReportData = (): UseReportDataReturn => {
         : undefined;
 
       let budgetOverview: BudgetOverview | undefined;
+      let budgetCategoriesRaw: YNABBudgetCategory[] | null = null;
       try {
         const budgetCategories: YNABBudgetCategory[] = await budgetCategoriesPromise;
+        budgetCategoriesRaw = budgetCategories;
         if (requestId !== reportRequestIdRef.current) return;
         const filtered = budgetCategories.filter((c) => !c.hidden && !c.deleted)
           .filter((c) => !['Internal Master Category', 'Credit Card Payments'].includes(c.category_group_name));
@@ -553,8 +690,10 @@ export const useReportData = (): UseReportDataReturn => {
 
       let cashFlowForecast: CashFlowForecast | undefined;
       let upcomingScheduled: ExpandedScheduledTransaction[] | undefined;
+      let scheduledRaw: YNABScheduledTransaction[] | null = null;
       try {
         const scheduled = await scheduledPromise;
+        scheduledRaw = scheduled;
         if (requestId !== reportRequestIdRef.current) return;
         const monthsAhead = Math.max(2, Math.ceil(SAFE_TO_SPEND_DAYS / 30) + 1);
         const expanded = service.expandScheduledTransactions(scheduled, monthsAhead);
@@ -578,7 +717,7 @@ export const useReportData = (): UseReportDataReturn => {
 
       if (requestId !== reportRequestIdRef.current) return;
 
-      setReportData({
+      const nextReportData: ReportData = {
         totalSpent: Object.values(categoryMap).reduce((s, c) => s + c.totalAmount, 0),
         startDate: useStart,
         endDate: useEnd,
@@ -607,7 +746,23 @@ export const useReportData = (): UseReportDataReturn => {
         currencySymbol: getCurrencySymbol(),
         currencyCode: getCurrencyCode(),
         searchIndex,
-      });
+      };
+
+      setReportData(nextReportData);
+      try {
+        const serialized = compressData(nextReportData);
+        localStorage.setItem(LOCAL_SNAPSHOT_STORAGE_KEY, serialized);
+      } catch {
+        // Ignore snapshot persistence failures (quota/private mode).
+      }
+      reportSnapshotRef.current = {
+        signature,
+        rawTransactions,
+        prevTransactions: prevTransactionsRaw,
+        historyTransactions: historyRaw,
+        budgetCategories: budgetCategoriesRaw,
+        scheduledTransactions: scheduledRaw,
+      };
       if (perfStart !== null) {
         logPerf('report:generate', {
           ms: Math.round(performance.now() - perfStart),
@@ -762,6 +917,7 @@ export const useReportData = (): UseReportDataReturn => {
       setIsBootstrapping(false);
       hasInitializedRef.current = true;
     } else {
+      restoreLocalSnapshot();
       const initialize = async () => {
         await loadInitialData();
         setIsBootstrapping(false);
@@ -769,7 +925,7 @@ export const useReportData = (): UseReportDataReturn => {
       };
       initialize().catch(() => { setIsBootstrapping(false); hasInitializedRef.current = true; });
     }
-  }, [loadInitialData]);
+  }, [loadInitialData, restoreLocalSnapshot]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -812,6 +968,12 @@ export const useReportData = (): UseReportDataReturn => {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [isLoading, resetView]);
 
+  const refreshFromLocalSnapshot = useCallback(async () => {
+    preferLocalSnapshotRef.current = true;
+    forceGenerateRef.current = true;
+    await generateReport(startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset);
+  }, [endDate, generateReport, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
+
   const retry = useCallback(() => {
     setError(null);
     setLastError(null);
@@ -848,6 +1010,7 @@ export const useReportData = (): UseReportDataReturn => {
     generateReport,
     handleDatePreset,
     onBudgetChange,
+    refreshFromLocalSnapshot,
     retry,
     resetView,
   };
