@@ -28,6 +28,8 @@ interface CollapsibleSectionProps {
   badgeVariant?: AdaptiveSurfaceStrength;
   /** Key for persisting state to localStorage */
   storageKey?: string;
+  /** Unmount children while collapsed to avoid rendering heavy subtrees */
+  unmountWhenCollapsed?: boolean;
 }
 
 export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
@@ -42,6 +44,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   badgeTone = 'blue',
   badgeVariant = 'soft',
   storageKey,
+  unmountWhenCollapsed = false,
 }) => {
   const uniqueId = useId();
   const contentId = `collapsible-content-${uniqueId}`;
@@ -108,6 +111,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   const badgeClasses = badgeColor
     ? `${badgeColor} ${badgeTextColor ?? 'text-gray-900'}`
     : getAdaptiveSurfaceClasses(badgeTone, badgeVariant);
+  const shouldRenderChildren = isExpanded || !unmountWhenCollapsed;
 
   return (
     <div className="mb-6" role="region" aria-labelledby={buttonId}>
@@ -187,9 +191,11 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
         }}
         aria-hidden={!isExpanded}
       >
-        <div ref={contentRef} className="pt-2">
-          {children}
-        </div>
+        {shouldRenderChildren && (
+          <div ref={contentRef} className="pt-2">
+            {children}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ReportData } from '../../types';
 import {
@@ -8,7 +8,7 @@ import {
   Subscription
 } from '../../utils/subscriptions/detectSubscriptions';
 import {
-  getSubscriptionState,
+  loadSubscriptionStates,
   markSubscriptionCancelled,
   toggleSubscriptionReminder,
   SubscriptionState
@@ -25,36 +25,12 @@ interface SubscriptionsDashboardProps {
 interface SubscriptionCardProps {
   subscription: Subscription;
   index: number;
-  onStateChange: () => void;
+  state: SubscriptionState | null;
+  onToggleCancelled: (subscription: Subscription) => void;
+  onToggleReminder: (subscription: Subscription) => void;
 }
 
-const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index, onStateChange }) => {
-  const [state, setState] = useState<SubscriptionState | null>(null);
-
-  useEffect(() => {
-    setState(getSubscriptionState(subscription.id));
-  }, [subscription.id]);
-
-  const handleToggleCancelled = () => {
-    const newState = markSubscriptionCancelled(
-      subscription.id,
-      subscription.merchant,
-      !state?.markedAsCancelled
-    );
-    setState(newState);
-    onStateChange();
-  };
-
-  const handleToggleReminder = () => {
-    const newState = toggleSubscriptionReminder(
-      subscription.id,
-      subscription.merchant,
-      !state?.reminderEnabled
-    );
-    setState(newState);
-    onStateChange();
-  };
-
+const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index, state, onToggleCancelled, onToggleReminder }) => {
   const isCancelled = state?.markedAsCancelled || !subscription.isActive;
   const hasReminder = state?.reminderEnabled;
   const frequencyColors = getSubscriptionFrequencyColor(subscription.frequency);
@@ -171,7 +147,7 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index
       {/* Action Buttons */}
       <div className="flex gap-2 mt-3 pt-3 border-t border-black/5 dark:border-white/5">
         <button
-          onClick={handleToggleCancelled}
+          onClick={() => onToggleCancelled(subscription)}
           className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
             isCancelled
               ? 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/30'
@@ -192,7 +168,7 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index
         </button>
 
         <button
-          onClick={handleToggleReminder}
+          onClick={() => onToggleReminder(subscription)}
           className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
             hasReminder
               ? 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30'
@@ -217,16 +193,57 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index
 };
 
 export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ reportData }) => {
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [statesById, setStatesById] = useState<Record<string, SubscriptionState>>({});
+  const [visibleCount, setVisibleCount] = useState(12);
   const [view, setView] = useState<'list' | 'calendar'>('list');
 
   const subscriptions = useMemo(() => {
     return detectSubscriptions(reportData);
   }, [reportData]);
 
-  const handleStateChange = () => {
-    setRefreshKey(prev => prev + 1);
-  };
+  useEffect(() => {
+    const seed = loadSubscriptionStates();
+    const nextMap: Record<string, SubscriptionState> = {};
+    seed.forEach((state) => {
+      nextMap[state.id] = state;
+    });
+    setStatesById(nextMap);
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== 'harcama-takip-subscriptions') return;
+      const refreshed = loadSubscriptionStates();
+      const refreshedMap: Record<string, SubscriptionState> = {};
+      refreshed.forEach((state) => {
+        refreshedMap[state.id] = state;
+      });
+      setStatesById(refreshedMap);
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
+
+  useEffect(() => {
+    setVisibleCount(12);
+  }, [subscriptions.length, view]);
+
+  const handleToggleCancelled = useCallback((subscription: Subscription) => {
+    const nextState = markSubscriptionCancelled(
+      subscription.id,
+      subscription.merchant,
+      !statesById[subscription.id]?.markedAsCancelled
+    );
+    setStatesById((prev) => ({ ...prev, [subscription.id]: nextState }));
+  }, [statesById]);
+
+  const handleToggleReminder = useCallback((subscription: Subscription) => {
+    const nextState = toggleSubscriptionReminder(
+      subscription.id,
+      subscription.merchant,
+      !statesById[subscription.id]?.reminderEnabled
+    );
+    setStatesById((prev) => ({ ...prev, [subscription.id]: nextState }));
+  }, [statesById]);
 
   const activeSubscriptions = subscriptions.filter(s => s.isActive);
   const totalMonthlySpend = useMemo(() => {
@@ -294,6 +311,9 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
   }
 
   const upcomingPayments = activeSubscriptions.filter(s => s.daysUntilNext <= 7).length;
+  const visibleSubscriptions = view === 'list'
+    ? subscriptions.slice(0, visibleCount)
+    : subscriptions;
 
   return (
     <div className="space-y-4">
@@ -374,14 +394,25 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.2 }}
           >
-            {subscriptions.map((subscription, index) => (
+            {visibleSubscriptions.map((subscription, index) => (
               <SubscriptionCard
-                key={`${subscription.id}-${refreshKey}`}
+                key={subscription.id}
                 subscription={subscription}
                 index={index}
-                onStateChange={handleStateChange}
+                state={statesById[subscription.id] ?? null}
+                onToggleCancelled={handleToggleCancelled}
+                onToggleReminder={handleToggleReminder}
               />
             ))}
+            {subscriptions.length > visibleSubscriptions.length && (
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => Math.min(prev + 12, subscriptions.length))}
+                className="w-full py-3 rounded-xl bg-gray-100 dark:bg-zinc-800 text-xs font-bold uppercase tracking-widest text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
+              >
+                12 Daha Yükle
+              </button>
+            )}
           </motion.div>
         ) : (
           <motion.div

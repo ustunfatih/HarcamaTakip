@@ -506,7 +506,7 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
       <InsightsDashboard reportData={reportData} />
 
       {/* Recommendations */}
-      <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations">
+      <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations" unmountWhenCollapsed={true}>
         <RecommendationsDashboard reportData={reportData} />
       </CollapsibleSection>
 
@@ -517,43 +517,43 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
       <MonthlyHeatmap reportData={reportData} />
 
       {/* Cash Flow */}
-      <CollapsibleSection title="Nakit Akisi & Guvenli Harcama" subtitle="Gunluk bakiye projeksiyonu" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="cashflow">
+      <CollapsibleSection title="Nakit Akisi & Guvenli Harcama" subtitle="Gunluk bakiye projeksiyonu" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="cashflow" unmountWhenCollapsed={true}>
         <CashFlowTimeline forecast={reportData.cashFlowForecast} />
       </CollapsibleSection>
 
-      <CollapsibleSection title="Net Deger & Hesap Sagligi" subtitle="Hesap ozeti ve durum" icon={<Activity size={14} />} defaultExpanded={false} storageKey="networth">
+      <CollapsibleSection title="Net Deger & Hesap Sagligi" subtitle="Hesap ozeti ve durum" icon={<Activity size={14} />} defaultExpanded={false} storageKey="networth" unmountWhenCollapsed={true}>
         <NetWorthPanel netWorth={reportData.netWorth} />
       </CollapsibleSection>
 
-      <CollapsibleSection title="Butce vs Gerceklesen" subtitle="Aylik butce gorunumu" icon={<AlertCircle size={14} />} defaultExpanded={false} storageKey="budget">
+      <CollapsibleSection title="Butce vs Gerceklesen" subtitle="Aylik butce gorunumu" icon={<AlertCircle size={14} />} defaultExpanded={false} storageKey="budget" unmountWhenCollapsed={true}>
         <BudgetVsActual budgetOverview={reportData.budgetOverview} />
       </CollapsibleSection>
 
-      <CollapsibleSection title="Abonelik & Fatura Merkezi" subtitle="Duzenli odeme ve planlama" icon={<TrendingDown size={14} />} defaultExpanded={false} storageKey="subscriptions-center">
+      <CollapsibleSection title="Abonelik & Fatura Merkezi" subtitle="Duzenli odeme ve planlama" icon={<TrendingDown size={14} />} defaultExpanded={false} storageKey="subscriptions-center" unmountWhenCollapsed={true}>
         <BillsAndSubscriptionsCenter reportData={reportData} />
       </CollapsibleSection>
 
-      <CollapsibleSection title="Uyari & Anomali Merkezi" subtitle="Akilli risk kontrolu" icon={<Bell size={14} />} defaultExpanded={false} storageKey="alerts-center">
+      <CollapsibleSection title="Uyari & Anomali Merkezi" subtitle="Akilli risk kontrolu" icon={<Bell size={14} />} defaultExpanded={false} storageKey="alerts-center" unmountWhenCollapsed={true}>
         <AlertsCenter reportData={reportData} />
       </CollapsibleSection>
 
-      <CollapsibleSection title="Merchant Zeka & Kurallar" subtitle="Kategorilendirme ve analiz" icon={<Coins size={14} />} defaultExpanded={false} storageKey="merchant-intel">
+      <CollapsibleSection title="Merchant Zeka & Kurallar" subtitle="Kategorilendirme ve analiz" icon={<Coins size={14} />} defaultExpanded={false} storageKey="merchant-intel" unmountWhenCollapsed={true}>
         <MerchantIntelligence reportData={reportData} onRulesChanged={onRulesChanged} />
       </CollapsibleSection>
 
       {/* Spending Forecast */}
-      <CollapsibleSection title="Harcama Tahmini" subtitle="Dönem sonu projeksiyon" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="forecast">
+      <CollapsibleSection title="Harcama Tahmini" subtitle="Dönem sonu projeksiyon" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="forecast" unmountWhenCollapsed={true}>
         <div className="space-y-4">
           <BudgetProjection reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
           <ForecastChart reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
         </div>
       </CollapsibleSection>
 
-      <CollapsibleSection title="Harcama Hızı" icon={<TrendingUp size={14} />} defaultExpanded={false} storageKey="velo">
+      <CollapsibleSection title="Harcama Hızı" icon={<TrendingUp size={14} />} defaultExpanded={false} storageKey="velo" unmountWhenCollapsed={true}>
         <SpendingVelocityMeter reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage || 50000} />
       </CollapsibleSection>
 
-      <CollapsibleSection title="Tasarruf Hedefleri" subtitle="Aktif hedefleriniz" icon={<Trophy size={14} />} defaultExpanded={false} storageKey="goals">
+      <CollapsibleSection title="Tasarruf Hedefleri" subtitle="Aktif hedefleriniz" icon={<Trophy size={14} />} defaultExpanded={false} storageKey="goals" unmountWhenCollapsed={true}>
         <GoalsTracker />
       </CollapsibleSection>
     </motion.div>

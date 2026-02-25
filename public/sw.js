@@ -7,11 +7,17 @@
  */
 
 // Bump this when cache behavior/format changes.
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const STATIC_CACHE_NAME = `harcama-takip-static-${CACHE_VERSION}`;
 const API_CACHE_NAME = `harcama-takip-api-${CACHE_VERSION}`;
 const CACHE_PREFIXES = ['harcama-takip-static-', 'harcama-takip-api-'];
 const ACTIVE_CACHES = new Set([STATIC_CACHE_NAME, API_CACHE_NAME]);
+const API_CACHE_SOFT_TTL_MS = 10 * 60 * 1000;
+const API_CACHE_HARD_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const API_CACHE_MAX_ENTRIES = 100;
+const API_CACHE_CLEANUP_INTERVAL_MS = 60 * 1000;
+let apiCleanupPromise = null;
+let lastApiCleanupAt = 0;
 
 // Static assets to cache on install
 const STATIC_ASSETS = [
@@ -66,7 +72,10 @@ self.addEventListener('activate', (event) => {
             })
         );
       })
-      .then(() => self.clients.claim())
+      .then(() => {
+        scheduleApiCacheCleanup();
+        return self.clients.claim();
+      })
   );
 });
 
@@ -136,6 +145,95 @@ const buildEmptyStyleResponse = () => (
   })
 );
 
+const parseCachedAtMs = (response) => {
+  const cachedAt = response.headers.get('sw-cached-at');
+  if (!cachedAt) return null;
+  const parsed = Date.parse(cachedAt);
+  if (Number.isNaN(parsed)) return null;
+  return parsed;
+};
+
+const createCachedApiResponse = async (response, extraHeaders = {}) => {
+  const headers = new Headers(response.headers);
+  headers.set('sw-cached-at', new Date().toISOString());
+  Object.entries(extraHeaders).forEach(([name, value]) => {
+    headers.set(name, value);
+  });
+  const body = await response.blob();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+};
+
+const runApiCacheCleanup = async () => {
+  const cache = await caches.open(API_CACHE_NAME);
+  const requests = await cache.keys();
+  if (requests.length === 0) return;
+
+  const now = Date.now();
+  const survivors = [];
+
+  for (const request of requests) {
+    const response = await cache.match(request);
+    if (!response) continue;
+
+    const cachedAtMs = parseCachedAtMs(response);
+    if (cachedAtMs && now - cachedAtMs > API_CACHE_HARD_TTL_MS) {
+      await cache.delete(request);
+      continue;
+    }
+
+    survivors.push({ request, cachedAtMs: cachedAtMs || 0 });
+  }
+
+  if (survivors.length <= API_CACHE_MAX_ENTRIES) return;
+
+  survivors.sort((a, b) => b.cachedAtMs - a.cachedAtMs);
+  const overflowEntries = survivors.slice(API_CACHE_MAX_ENTRIES);
+  await Promise.all(overflowEntries.map(({ request }) => cache.delete(request)));
+};
+
+const scheduleApiCacheCleanup = () => {
+  const now = Date.now();
+  if (apiCleanupPromise) return;
+  if (now - lastApiCleanupAt < API_CACHE_CLEANUP_INTERVAL_MS) return;
+
+  apiCleanupPromise = runApiCacheCleanup()
+    .catch((error) => {
+      console.warn('[SW] API cache cleanup failed:', error);
+    })
+    .finally(() => {
+      lastApiCleanupAt = Date.now();
+      apiCleanupPromise = null;
+    });
+};
+
+const cacheApiResponse = async (request, response) => {
+  if (!response.ok) return;
+  const cache = await caches.open(API_CACHE_NAME);
+  const cachedResponse = await createCachedApiResponse(response.clone());
+  await cache.put(request, cachedResponse);
+  scheduleApiCacheCleanup();
+};
+
+const cloneCachedResponseWithMeta = async (response, statusLabel) => {
+  const cachedAtMs = parseCachedAtMs(response);
+  const ageMs = cachedAtMs ? Math.max(0, Date.now() - cachedAtMs) : null;
+  const headers = new Headers(response.headers);
+  headers.set('sw-cache-status', statusLabel);
+  if (ageMs !== null) {
+    headers.set('sw-cache-age-ms', String(ageMs));
+  }
+  const body = await response.blob();
+  return new Response(body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+};
+
 // Fetch event - implement caching strategies
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -154,36 +252,44 @@ self.addEventListener('fetch', (event) => {
   // API requests: Network first, cache fallback
   if (isApiRequest(url)) {
     event.respondWith(
-      fetch(request)
-        .then(async (response) => {
-          // Clone response before caching
-          const responseClone = response.clone();
+      (async () => {
+        const now = Date.now();
+        try {
+          const cache = await caches.open(API_CACHE_NAME);
+          const cachedResponse = await cache.match(request);
+          const cachedAtMs = cachedResponse ? parseCachedAtMs(cachedResponse) : null;
+          const isFresh = Boolean(cachedAtMs && now - cachedAtMs <= API_CACHE_SOFT_TTL_MS);
 
-          // Only cache successful responses
-          if (response.ok) {
-            const headers = new Headers(responseClone.headers);
-            headers.set('sw-cached-at', new Date().toISOString());
-            const body = await responseClone.blob();
-            const cachedResponse = new Response(body, {
-              status: responseClone.status,
-              statusText: responseClone.statusText,
-              headers,
-            });
-
-            caches.open(API_CACHE_NAME)
-              .then((cache) => cache.put(request, cachedResponse));
+          if (cachedResponse && isFresh) {
+            // Stale-while-revalidate for fresh cache entries.
+            event.waitUntil(
+              fetch(request)
+                .then((response) => cacheApiResponse(request, response))
+                .catch(() => {})
+            );
+            return cloneCachedResponseWithMeta(cachedResponse, 'fresh-hit');
           }
 
-          return response;
-        })
-        .catch(async () => {
+          const networkResponse = await fetch(request);
+          cacheApiResponse(request, networkResponse).catch((error) => {
+            console.warn('[SW] Failed to cache API response:', error);
+          });
+          return networkResponse;
+        } catch {
           // Network failed, try cache
           const cache = await caches.open(API_CACHE_NAME);
           const cachedResponse = await cache.match(request);
-
           if (cachedResponse) {
-            console.log('[SW] Serving API from cache:', url.pathname);
-            return cachedResponse;
+            const cachedAtMs = parseCachedAtMs(cachedResponse);
+            if (cachedAtMs && now - cachedAtMs > API_CACHE_HARD_TTL_MS) {
+              await cache.delete(request);
+            } else {
+              console.log('[SW] Serving API from cache:', url.pathname);
+              return cloneCachedResponseWithMeta(
+                cachedResponse,
+                cachedAtMs && now - cachedAtMs > API_CACHE_SOFT_TTL_MS ? 'stale-offline-hit' : 'fresh-offline-hit'
+              );
+            }
           }
 
           // Return offline error response
@@ -199,7 +305,8 @@ self.addEventListener('fetch', (event) => {
               headers: { 'Content-Type': 'application/json' }
             }
           );
-        })
+        }
+      })()
     );
     return;
   }
