@@ -95,9 +95,9 @@
   --section-gap: 2rem;
   --section-gap-tight: 1rem;
 
-  /* Revolut Semantic Colors - Light Mode */
-  --hig-blue: #0075FF;
-  /* Revolut Primary Blue */
+  /* Semantic Colors - Light Mode */
+  --hig-blue: #007AFF;
+  /* iOS HIG standard blue (standardized) */
   --hig-label: #191919;
   /* Deep Charcoal */
   --hig-secondaryLabel: #8E8E93;
@@ -158,8 +158,8 @@
 }
 
 .dark {
-  /* Revolut Semantic Colors - Dark Mode */
-  --hig-blue: #0075FF;
+  /* Semantic Colors - Dark Mode */
+  --hig-blue: #0A84FF;
   --hig-label: #FFFFFF;
   --hig-secondaryLabel: #8E8E93;
   --hig-tertiaryLabel: #48484A;
@@ -2456,4 +2456,18 @@ textarea::placeholder {
   to {
     transform: translateX(130%);
   }
+}
+
+/* ============================================
+   Ambient Blob Animation
+   ============================================ */
+
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(20px, -20px) scale(1.05); }
+  66% { transform: translate(-15px, 15px) scale(0.97); }
+}
+
+.animate-blob {
+  animation: blob 8s ease-in-out infinite;
 }

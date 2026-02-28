@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { compressData, downloadHtmlFile, persistStartupFatalDiagnostic } from './utils';
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { ShareWarningModal } from './components/ShareWarningModal';
@@ -12,7 +12,8 @@ import { AppUpdatePrompt, LazyLoadRecoveryCard } from './components/ui/StartupRe
 import { useReportData } from './hooks/useReportData';
 import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 import ReportConfig from './components/ReportConfig';
-import ReportView from './components/ReportView';
+// Lazy-loaded so Framer Motion (~120KB) is only bundled when a report is shown
+const ReportView = lazy(() => import('./components/ReportView'));
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -385,6 +386,11 @@ const App: React.FC = () => {
           onChunkLoadError={handleChunkLoadError}
           fallback={renderLazyLoadFallback}
         >
+          <Suspense fallback={
+            <div className="flex items-center justify-center p-12">
+              <div className="w-8 h-8 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+            </div>
+          }>
           <ReportView
             reportData={reportData}
             isLoading={isLoading}
@@ -457,6 +463,7 @@ const App: React.FC = () => {
               });
             }}
           />
+          </Suspense>
         </LazyImportErrorBoundary>
       )}
       {step !== 2 && step !== 3 && !lastError && (

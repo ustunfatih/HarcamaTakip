@@ -44,6 +44,17 @@ type ScheduledCacheEntry = {
 
 const scheduledTransactionsCache = new Map<string, ScheduledCacheEntry>();
 const scheduledInFlightRequests = new Map<string, Promise<YNABScheduledTransaction[]>>();
+const apiInFlightRequests = new Map<string, Promise<unknown>>();
+
+const deduplicatedFetch = <T>(key: string, fetcher: () => Promise<T>): Promise<T> => {
+  const existing = apiInFlightRequests.get(key);
+  if (existing) return existing as Promise<T>;
+  const request = fetcher().finally(() => {
+    apiInFlightRequests.delete(key);
+  });
+  apiInFlightRequests.set(key, request);
+  return request;
+};
 
 type ReportSnapshot = {
   signature: string;
@@ -74,6 +85,10 @@ const setScheduledCacheEntry = (key: string, scheduled: YNABScheduledTransaction
     expandedByMonths: new Map<number, ExpandedScheduledTransaction[]>(),
   };
   scheduledTransactionsCache.set(key, nextEntry);
+  if (scheduledTransactionsCache.size > 50) {
+    const oldestKey = scheduledTransactionsCache.keys().next().value;
+    scheduledTransactionsCache.delete(oldestKey);
+  }
   return nextEntry;
 };
 
@@ -396,10 +411,16 @@ export const useReportData = (): UseReportDataReturn => {
         : fetchScheduledTransactionsShared(service, useBudget, useAccount, useFlag || null);
       const budgetCategoriesPromise = canUseLocalSnapshot && localSnapshot
         ? Promise.resolve(localSnapshot.budgetCategories || [])
-        : service.getBudgetCategories(useBudget, budgetMonth);
+        : deduplicatedFetch(
+            `${useBudget}_categories_${useStart}_${useEnd}`,
+            () => service.getBudgetCategories(useBudget, budgetMonth)
+          );
       const transactionsPromise = canUseLocalSnapshot && localSnapshot
         ? Promise.resolve(localSnapshot.rawTransactions)
-        : service.getTransactions(useBudget, useAccount, useStart, useEnd, useFlag || null);
+        : deduplicatedFetch(
+            `${useBudget}_transactions_${useStart}_${useEnd}`,
+            () => service.getTransactions(useBudget, useAccount, useStart, useEnd, useFlag || null)
+          );
       let prevTxPromise: Promise<YNABTransaction[]> | null = null;
       let comparisonConfig: ComparisonConfig | undefined;
       let comparisonType: ComparisonConfig['type'] | undefined;
@@ -751,7 +772,18 @@ export const useReportData = (): UseReportDataReturn => {
       setReportData(nextReportData);
       try {
         const serialized = compressData(nextReportData);
-        localStorage.setItem(LOCAL_SNAPSHOT_STORAGE_KEY, serialized);
+        const writeSnapshot = () => {
+          try {
+            localStorage.setItem(LOCAL_SNAPSHOT_STORAGE_KEY, serialized);
+          } catch {
+            // quota exceeded or unavailable — silently skip
+          }
+        };
+        if (typeof requestIdleCallback !== 'undefined') {
+          requestIdleCallback(writeSnapshot, { timeout: 2000 });
+        } else {
+          setTimeout(writeSnapshot, 0);
+        }
       } catch {
         // Ignore snapshot persistence failures (quota/private mode).
       }

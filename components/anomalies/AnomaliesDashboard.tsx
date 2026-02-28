@@ -92,9 +92,7 @@ const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, i
 };
 
 export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportData }) => {
-  const anomalies = useMemo(() => {
-    return detectAnomalies(reportData);
-  }, [reportData]);
+  const anomalies = useMemo(() => detectAnomalies(reportData), [reportData.categories]);
 
   if (anomalies.length === 0) {
     return (
