@@ -86,7 +86,7 @@ const setScheduledCacheEntry = (key: string, scheduled: YNABScheduledTransaction
   };
   scheduledTransactionsCache.set(key, nextEntry);
   if (scheduledTransactionsCache.size > 50) {
-    const oldestKey = scheduledTransactionsCache.keys().next().value;
+    const oldestKey = scheduledTransactionsCache.keys().next().value!;
     scheduledTransactionsCache.delete(oldestKey);
   }
   return nextEntry;
