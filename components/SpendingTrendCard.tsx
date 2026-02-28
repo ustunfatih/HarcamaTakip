@@ -74,8 +74,8 @@ export const SpendingTrendCard: React.FC<SpendingTrendCardProps> = ({ reportData
 
       <div className="flex items-start justify-between gap-4 relative">
         <div>
-          <div className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-400">HARCAMA TRENDİ</div>
-          <div className="mt-2 text-2xl font-black font-display text-[#191919] dark:text-white font-financial">
+          <div className="text-[11px] font-black uppercase tracking-[0.25em] text-gray-400">HARCAMA TRENDİ</div>
+          <div className="mt-2 text-2xl font-black text-[#191919] dark:text-white font-financial">
             {formatCurrency(trend.current)}
           </div>
           <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-1">
@@ -108,7 +108,7 @@ export const SpendingTrendCard: React.FC<SpendingTrendCardProps> = ({ reportData
         <div className="text-right space-y-2">
           {trend.increase && (
             <div>
-              <div className="text-[9px] uppercase tracking-widest text-gray-400">En hızlı artış</div>
+              <div className="text-[11px] uppercase tracking-widest text-gray-400">En hızlı artış</div>
               <div className="text-[12px] font-black text-[#191919] dark:text-white">
                 {trend.increase.name}
               </div>
@@ -116,7 +116,7 @@ export const SpendingTrendCard: React.FC<SpendingTrendCardProps> = ({ reportData
           )}
           {trend.decrease && (
             <div>
-              <div className="text-[9px] uppercase tracking-widest text-gray-400">En hızlı düşüş</div>
+              <div className="text-[11px] uppercase tracking-widest text-gray-400">En hızlı düşüş</div>
               <div className="text-[12px] font-black text-[#191919] dark:text-white">
                 {trend.decrease.name}
               </div>

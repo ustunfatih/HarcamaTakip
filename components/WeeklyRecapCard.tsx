@@ -50,10 +50,10 @@ export const WeeklyRecapCard: React.FC<WeeklyRecapCardProps> = ({ reportData }) 
 
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-gray-400">
+          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.25em] text-gray-400">
             <CalendarDays size={12} /> SON 7 GÜN
           </div>
-          <div className="mt-2 text-2xl font-black font-display text-[#191919] dark:text-white font-financial">
+          <div className="mt-2 text-2xl font-black text-[#191919] dark:text-white font-financial">
             {formatCurrency(recap.currentWeekSpend)}
           </div>
           <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-1">

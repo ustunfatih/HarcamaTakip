@@ -34,7 +34,7 @@ export const NetWorthPanel: React.FC<NetWorthPanelProps> = ({ netWorth }) => {
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+            <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">
               NET DEGER VE SAGLIK
             </span>
           </div>
@@ -45,7 +45,7 @@ export const NetWorthPanel: React.FC<NetWorthPanelProps> = ({ netWorth }) => {
 
         <div className="grid grid-cols-2 gap-3">
           <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3">
-            <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest mb-1">
+            <div className="text-[11px] font-bold text-emerald-600 uppercase tracking-widest mb-1">
               NAKIT
             </div>
             <div className="text-sm font-black text-emerald-700 dark:text-emerald-400 font-financial">
@@ -53,7 +53,7 @@ export const NetWorthPanel: React.FC<NetWorthPanelProps> = ({ netWorth }) => {
             </div>
           </div>
           <div className="rounded-xl bg-rose-50 dark:bg-rose-900/20 p-3">
-            <div className="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-1">
+            <div className="text-[11px] font-bold text-rose-600 uppercase tracking-widest mb-1">
               BORC
             </div>
             <div className="text-sm font-black text-rose-600 dark:text-rose-400 font-financial">
@@ -75,14 +75,14 @@ export const NetWorthPanel: React.FC<NetWorthPanelProps> = ({ netWorth }) => {
                 </div>
                 <div>
                   <div className="text-xs font-bold text-gray-900 dark:text-white">{account.name}</div>
-                  <div className="text-[10px] text-gray-400 uppercase tracking-widest">{account.type}</div>
+                  <div className="text-[11px] text-gray-400 uppercase tracking-widest">{account.type}</div>
                 </div>
               </div>
               <div className={`text-sm font-black font-financial ${account.balance >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
                 {formatCurrency(account.balance)}
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-3 text-[10px] text-gray-500 font-bold">
+            <div className="mt-3 grid grid-cols-2 gap-3 text-[11px] text-gray-500 font-bold">
               <div>
                 Temiz: <span className="text-gray-900 dark:text-white font-financial">{formatCurrency(account.clearedBalance)}</span>
               </div>

@@ -58,30 +58,30 @@ export const BudgetVsActual: React.FC<BudgetVsActualProps> = ({ budgetOverview }
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Target className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+            <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">
               BUTCE VS GERCEKLESEN
             </span>
           </div>
-          <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">
+          <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest">
             {budgetOverview.month.slice(0, 7)}
           </span>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">BUTCE</div>
+            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">BUTCE</div>
             <div className="text-sm font-black text-gray-900 dark:text-white font-financial">
               {formatCurrency(summary.totalBudgeted)}
             </div>
           </div>
           <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">HARCAMA</div>
+            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">HARCAMA</div>
             <div className="text-sm font-black text-gray-900 dark:text-white font-financial">
               {formatCurrency(summary.totalSpent)}
             </div>
           </div>
           <div>
-            <div className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">KALAN</div>
+            <div className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">KALAN</div>
             <div className={`text-sm font-black font-financial ${summary.totalRemaining >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
               {formatCurrency(summary.totalRemaining)}
             </div>
@@ -95,16 +95,16 @@ export const BudgetVsActual: React.FC<BudgetVsActualProps> = ({ budgetOverview }
             <div className="flex items-center justify-between mb-2">
               <div>
                 <div className="text-xs font-bold text-gray-900 dark:text-white">{row.name}</div>
-                <div className="text-[10px] text-gray-400 uppercase tracking-widest">{row.groupName}</div>
+                <div className="text-[11px] text-gray-400 uppercase tracking-widest">{row.groupName}</div>
               </div>
               {row.status === 'over' && (
-                <span className="flex items-center gap-1 text-[10px] font-black text-rose-600 uppercase tracking-widest">
+                <span className="flex items-center gap-1 text-[11px] font-black text-rose-600 uppercase tracking-widest">
                   <AlertTriangle className="w-3 h-3" />
                   Asildi
                 </span>
               )}
               {row.status === 'unbudgeted' && (
-                <span className="text-[10px] font-black text-amber-600 uppercase tracking-widest">
+                <span className="text-[11px] font-black text-amber-600 uppercase tracking-widest">
                   Butcesiz
                 </span>
               )}
@@ -121,7 +121,7 @@ export const BudgetVsActual: React.FC<BudgetVsActualProps> = ({ budgetOverview }
                 style={{ width: `${Math.min(100, row.usage * 100)}%` }}
               />
             </div>
-            <div className={`mt-2 text-[10px] font-bold ${row.remaining >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+            <div className={`mt-2 text-[11px] font-bold ${row.remaining >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
               Kalan: <span className="font-financial">{formatCurrency(row.remaining)}</span>
             </div>
           </GlassEffect>

@@ -111,7 +111,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                 >
                     {isLoading ? <Loader size={24} /> : 'ANALİZİ BAŞLAT'}
                 </HapticButton>
-                <p className="text-center text-[10px] text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-40">YNAB CLOUD SYNC ACTIVE</p>
+                <p className="text-center text-[11px] text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-40">YNAB CLOUD SYNC ACTIVE</p>
             </div>
         </div>
     );

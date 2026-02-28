@@ -25,8 +25,8 @@ export const CashFlowSummaryCard: React.FC<CashFlowSummaryCardProps> = ({ report
 
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="text-[10px] font-black uppercase tracking-[0.25em] text-gray-400">NAKİT AKIŞI</div>
-          <div className="mt-2 text-2xl font-black font-display text-[#191919] dark:text-white font-financial">
+          <div className="text-[11px] font-black uppercase tracking-[0.25em] text-gray-400">NAKİT AKIŞI</div>
+          <div className="mt-2 text-2xl font-black text-[#191919] dark:text-white font-financial">
             {formatCurrency(net)}
           </div>
           <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-1">
@@ -43,7 +43,7 @@ export const CashFlowSummaryCard: React.FC<CashFlowSummaryCardProps> = ({ report
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-3">
-          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-400">
+          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-gray-400">
             <ArrowUpRight size={12} className="text-emerald-500" /> GELİR
           </div>
           <div className="text-[16px] font-black text-[#191919] dark:text-white mt-1 font-financial">
@@ -51,7 +51,7 @@ export const CashFlowSummaryCard: React.FC<CashFlowSummaryCardProps> = ({ report
           </div>
         </div>
         <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-3">
-          <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-gray-400">
+          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-gray-400">
             <ArrowDownLeft size={12} className="text-rose-500" /> GİDER
           </div>
           <div className="text-[16px] font-black text-[#191919] dark:text-white mt-1 font-financial">

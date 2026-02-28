@@ -124,10 +124,10 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
     const year = parts[1] || '';
     return (
       <g transform={`translate(${x},${y})`}>
-        <text x={0} y={0} dy={12} textAnchor="middle" fontSize={8} fontWeight={900} fill="#9CA3AF">
+        <text x={0} y={0} dy={12} textAnchor="middle" fontSize={10} fontWeight={900} fill="#9CA3AF">
           {month}
         </text>
-        <text x={0} y={0} dy={22} textAnchor="middle" fontSize={7} fontWeight={700} fill="#D1D5DB">
+        <text x={0} y={0} dy={22} textAnchor="middle" fontSize={10} fontWeight={700} fill="#D1D5DB">
           {year}
         </text>
       </g>
@@ -172,11 +172,11 @@ export const MonthDetail: React.FC<{ month: FuturePaymentMonth; categoryColorMap
     <div className="fintech-card overflow-hidden animate-spring-in bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-2xl">
       <div className="p-6 bg-orange-600 text-white flex justify-between items-center">
         <div>
-          <div className="text-[10px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">AY DETAYLARI</div>
+          <div className="text-[11px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">AY DETAYLARI</div>
           <div className="text-xl font-black uppercase tracking-tight">{month.label}</div>
         </div>
         <div className="text-right">
-          <div className="text-[10px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">TOPLAM</div>
+          <div className="text-[11px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">TOPLAM</div>
           <div className="text-xl font-black tracking-tight font-financial">{formatCurrency(month.total)}</div>
         </div>
       </div>
@@ -192,7 +192,7 @@ export const MonthDetail: React.FC<{ month: FuturePaymentMonth; categoryColorMap
                   color: getAdaptiveTextColorForBackground(COLORS[i % COLORS.length]),
                 }}
               >
-                <span className="text-[10px] font-black">{c.categoryName.charAt(0)}</span>
+                <span className="text-[11px] font-black">{c.categoryName.charAt(0)}</span>
               </div>
               <div className="text-[13px] font-black text-[#191919] dark:text-white uppercase truncate max-w-[150px] tracking-tight">{c.categoryName}</div>
             </div>

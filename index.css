@@ -249,9 +249,12 @@ h6,
   letter-spacing: -0.02em;
 }
 
-.font-financial {
-  font-family: var(--font-financial);
-  font-variant-numeric: tabular-nums lining-nums;
+/* Ensure font-financial always applies tabular-nums for aligned digit columns.
+   Placed in @layer utilities so it merges with Tailwind's generated .font-financial utility. */
+@layer utilities {
+  .font-financial {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
 }
 
 .neo-glass {
