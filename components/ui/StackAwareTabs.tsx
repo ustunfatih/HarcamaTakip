@@ -86,7 +86,7 @@ export function StackAwareTabs<T extends string>({
               className={`relative z-10 transition-all duration-200 ${active ? 'scale-110' : ''}`}
               strokeWidth={active ? 2.5 : 2}
             />
-            <span className="relative z-10 text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200">
+            <span className="relative z-10 text-[11px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200">
               {tab.label}
             </span>
           </button>

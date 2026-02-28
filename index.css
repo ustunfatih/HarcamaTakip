@@ -197,8 +197,8 @@
 body {
   font-family: var(--font-body);
   line-height: 1.45;
-  background-color: var(--neo-surface);
-  color: var(--neo-ink);
+  background-color: var(--theme-bg, var(--neo-surface));
+  color: var(--theme-text-primary, var(--neo-ink));
   -webkit-tap-highlight-color: transparent;
   min-height: 100vh;
   overscroll-behavior-y: none;
@@ -249,9 +249,12 @@ h6,
   letter-spacing: -0.02em;
 }
 
-.font-financial {
-  font-family: var(--font-financial);
-  font-variant-numeric: tabular-nums lining-nums;
+/* Ensure font-financial always applies tabular-nums for aligned digit columns.
+   Placed in @layer utilities so it merges with Tailwind's generated .font-financial utility. */
+@layer utilities {
+  .font-financial {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
 }
 
 .neo-glass {

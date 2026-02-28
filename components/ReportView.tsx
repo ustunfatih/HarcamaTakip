@@ -20,7 +20,7 @@ import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adapti
 import { SkeletonReport } from './Skeleton';
 import { Aurora } from './ui/Aurora';
 import { AnimatedText } from './ui/AnimatedText';
-import { ThemeSwitch } from './ui/ThemeSwitch';
+import { ThemePicker } from './ThemePicker';
 import { Hamburger } from './ui/Hamburger';
 import { Loader } from './ui';
 import { LazyRender } from './ui/LazyRender';
@@ -33,7 +33,7 @@ interface ReportViewProps {
     activeTab: 'ana' | 'deneysel' | 'gelecek'; setActiveTab: (tab: 'ana' | 'deneysel' | 'gelecek') => void;
     selectedDatePreset: string; handleDatePreset: (preset: any) => void; showCustomDateInput: boolean;
     startDate: string; endDate: string; setStartDate: (date: string) => void; setEndDate: (date: string) => void;
-    onGenerateReport: () => void; toggleTheme: () => void; theme: 'light' | 'dark';
+    onGenerateReport: () => void; toggleTheme: (themeId: string) => void; theme: string;
     selectedBudget: string; selectedAccount: string;
     FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
     onRulesChanged?: () => void;
@@ -268,7 +268,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         <div className="space-y-4">
                             {/* Start Date */}
                             <div>
-                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">
                                     Başlangıç Tarihi
                                 </label>
                                 <input
@@ -281,7 +281,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                             {/* End Date */}
                             <div>
-                                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">
                                     Bitiş Tarihi
                                 </label>
                                 <input
@@ -349,7 +349,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         )}
 
                         <div className="flex items-center gap-2">
-                            <ThemeSwitch theme={theme} onToggle={toggleTheme} />
+                            <ThemePicker currentTheme={theme} onThemeChange={toggleTheme} />
                             {!isSharedView && isScrolled && (
                                 <Hamburger
                                     open={isCompactMenuOpen}
@@ -390,7 +390,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         type="button"
                                         aria-pressed={selectedDatePreset === opt.id}
                                         aria-label={`Tarih aralığı: ${opt.label}`}
-                                        className={`px-3 py-1 rounded-full text-[9px] font-black transition-all
+                                        className={`px-3 py-1 rounded-full text-[11px] font-black transition-all
                                         ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}
                                         `}
                                     >
@@ -443,7 +443,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                             : 'bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5 opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0'}`}>
                                         {f.icon}
                                     </div>
-                                    <span className={`text-[10px] font-black uppercase tracking-widest transition-colors ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
+                                    <span className={`text-[11px] font-black uppercase tracking-widest transition-colors ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
                                         {f.label}
                                     </span>
                                 </button>
@@ -473,7 +473,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 {/* Date Range Info */}
                                 <section className="pt-2 space-y-2 animate-fade-in">
                                     <div className="text-center">
-                                        <span className="text-[10px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
+                                        <span className="text-[11px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
                                     </div>
 
                                     {isSummaryShare && (
@@ -525,7 +525,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                             <motion.div variants={itemVariants} className="flex items-center justify-between gap-3 px-1">
                                                 <div className="flex items-center gap-2 text-gray-400">
                                                     <PieChart size={14} />
-                                                    <span className="text-[10px] font-black uppercase tracking-widest">DAĞILIM MODU</span>
+                                                    <span className="text-[11px] font-black uppercase tracking-widest">DAĞILIM MODU</span>
                                                 </div>
                                                 <SegmentedControl
                                                     options={[
@@ -568,7 +568,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         <motion.section variants={itemVariants} className="space-y-4" id="categories-section">
                                             <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
                                                 <LayoutGrid size={14} />
-                                                <span className="text-[10px] font-black uppercase tracking-widest">
+                                                <span className="text-[11px] font-black uppercase tracking-widest">
                                                     {breakdownModeSafe === 'group'
                                                         ? `GRUPLAR (${groupBreakdown.length})`
                                                         : `KATEGORİLER (${reportData.categories.length})`}
@@ -708,7 +708,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     className={`relative z-10 transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
                                     strokeWidth={activeTab === t.id ? 2.5 : 2}
                                 />
-                                <span className={`relative z-10 text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
+                                <span className={`relative z-10 text-[11px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
                                     {t.l}
                                 </span>
                             </button>
