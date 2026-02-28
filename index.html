@@ -68,19 +68,19 @@
   <!-- Skip to Main Content (Accessibility) -->
   <a href="#main-content" class="skip-link">İçeriğe Atla</a>
 
-  <!-- Ambient Background Blobs (Liquid Glass) - GPU Optimized -->
+  <!-- Ambient Background Blobs (Liquid Glass) - GPU Optimized, colors driven by active theme -->
   <div class="fixed inset-0 overflow-hidden pointer-events-none z-0" style="contain: strict;" aria-hidden="true">
     <div
       class="absolute w-96 h-96 rounded-full top-[-10%] left-[-10%] opacity-20 dark:opacity-10 blur-[100px] animate-blob gpu-accelerated"
-      style="background-color: #4A90E2;">
+      style="background-color: var(--theme-blob-1, #4A90E2);">
     </div>
     <div
       class="absolute w-96 h-96 rounded-full top-[-10%] right-[-10%] opacity-20 dark:opacity-10 blur-[100px] animate-blob animation-delay-2000 gpu-accelerated"
-      style="background-color: #FF6B6B;">
+      style="background-color: var(--theme-blob-2, #FF6B6B);">
     </div>
     <div
       class="absolute w-96 h-96 rounded-full bottom-[-10%] left-[20%] opacity-20 dark:opacity-10 blur-[100px] animate-blob animation-delay-4000 gpu-accelerated"
-      style="background-color: #51CF66;">
+      style="background-color: var(--theme-blob-3, #51CF66);">
     </div>
   </div>
 

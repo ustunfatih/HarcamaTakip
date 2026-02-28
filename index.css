@@ -197,8 +197,8 @@
 body {
   font-family: var(--font-body);
   line-height: 1.45;
-  background-color: var(--neo-surface);
-  color: var(--neo-ink);
+  background-color: var(--theme-bg, var(--neo-surface));
+  color: var(--theme-text-primary, var(--neo-ink));
   -webkit-tap-highlight-color: transparent;
   min-height: 100vh;
   overscroll-behavior-y: none;

@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { compressData, downloadHtmlFile, persistStartupFatalDiagnostic } from './utils';
+import { THEMES, applyTheme } from './utils/themes';
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { ShareWarningModal } from './components/ShareWarningModal';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -174,11 +175,11 @@ const App: React.FC = () => {
   const startupStartedAtRef = useRef(Date.now());
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
   const [isUpdatePromptDismissed, setIsUpdatePromptDismissed] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+  const [theme, setTheme] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       try {
         const saved = localStorage.getItem('theme');
-        if (saved === 'dark' || saved === 'light') return saved;
+        if (saved && THEMES[saved]) return saved;
       } catch (e) {
         console.warn('Unable to access localStorage for theme preference');
       }
@@ -201,22 +202,12 @@ const App: React.FC = () => {
 
   useEffect(() => {
     const root = window.document.documentElement;
-    const themeColorMeta = window.document.querySelector('meta[name="theme-color"]');
-    const colorSchemeMeta = window.document.querySelector('meta[name="color-scheme"]');
     let timer: number | null = null;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    root.dataset.theme = theme;
-    root.style.colorScheme = theme;
-    if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', theme === 'dark' ? '#1C1C1E' : '#F7FAFF');
-    }
-    if (colorSchemeMeta) {
-      colorSchemeMeta.setAttribute('content', theme);
-    }
+
+    // Apply all theme CSS variables + dark/light class
+    applyTheme(theme);
+    root.style.colorScheme = (THEMES[theme] || THEMES.light).isDark ? 'dark' : 'light';
+
     if (hasMountedThemeRef.current) {
       root.classList.add('theme-transition');
       timer = window.setTimeout(() => root.classList.remove('theme-transition'), 260);
@@ -452,7 +443,7 @@ const App: React.FC = () => {
             setStartDate={setStartDate}
             setEndDate={setEndDate}
             onGenerateReport={() => generateReport()}
-            toggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            toggleTheme={setTheme}
             theme={theme}
             selectedBudget={selectedBudget}
             selectedAccount={selectedAccount}

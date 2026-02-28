@@ -20,7 +20,7 @@ import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adapti
 import { SkeletonReport } from './Skeleton';
 import { Aurora } from './ui/Aurora';
 import { AnimatedText } from './ui/AnimatedText';
-import { ThemeSwitch } from './ui/ThemeSwitch';
+import { ThemePicker } from './ThemePicker';
 import { Hamburger } from './ui/Hamburger';
 import { Loader } from './ui';
 import { LazyRender } from './ui/LazyRender';
@@ -33,7 +33,7 @@ interface ReportViewProps {
     activeTab: 'ana' | 'deneysel' | 'gelecek'; setActiveTab: (tab: 'ana' | 'deneysel' | 'gelecek') => void;
     selectedDatePreset: string; handleDatePreset: (preset: any) => void; showCustomDateInput: boolean;
     startDate: string; endDate: string; setStartDate: (date: string) => void; setEndDate: (date: string) => void;
-    onGenerateReport: () => void; toggleTheme: () => void; theme: 'light' | 'dark';
+    onGenerateReport: () => void; toggleTheme: (themeId: string) => void; theme: string;
     selectedBudget: string; selectedAccount: string;
     FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
     onRulesChanged?: () => void;
@@ -349,7 +349,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         )}
 
                         <div className="flex items-center gap-2">
-                            <ThemeSwitch theme={theme} onToggle={toggleTheme} />
+                            <ThemePicker currentTheme={theme} onThemeChange={toggleTheme} />
                             {!isSharedView && isScrolled && (
                                 <Hamburger
                                     open={isCompactMenuOpen}
