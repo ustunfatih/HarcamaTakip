@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { ReportData } from '../../types';
-import { detectSubscriptions } from '../../utils/subscriptions/detectSubscriptions';
+import { detectSubscriptions, Subscription } from '../../utils/subscriptions/detectSubscriptions';
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
 import { Calendar, Repeat, CreditCard } from 'lucide-react';
@@ -8,10 +8,14 @@ import { SubscriptionsDashboard } from './SubscriptionsDashboard';
 
 interface BillsAndSubscriptionsCenterProps {
   reportData: ReportData;
+  subscriptions?: Subscription[];
 }
 
-export const BillsAndSubscriptionsCenter: React.FC<BillsAndSubscriptionsCenterProps> = ({ reportData }) => {
-  const subscriptions = useMemo(() => detectSubscriptions(reportData), [reportData]);
+export const BillsAndSubscriptionsCenter: React.FC<BillsAndSubscriptionsCenterProps> = ({ reportData, subscriptions: precomputedSubscriptions }) => {
+  const subscriptions = useMemo(
+    () => precomputedSubscriptions ?? detectSubscriptions(reportData),
+    [precomputedSubscriptions, reportData]
+  );
   const activeSubscriptions = subscriptions.filter(sub => sub.isActive);
   const upcomingBills = (reportData.upcomingScheduled || [])
     .filter(tx => tx.amount < 0)
@@ -123,7 +127,7 @@ export const BillsAndSubscriptionsCenter: React.FC<BillsAndSubscriptionsCenterPr
         )}
       </GlassEffect>
 
-      <SubscriptionsDashboard reportData={reportData} />
+      <SubscriptionsDashboard reportData={reportData} subscriptions={subscriptions} />
     </div>
   );
 };

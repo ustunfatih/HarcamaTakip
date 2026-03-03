@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
@@ -24,26 +24,39 @@ interface PieChartSectionProps {
 
 export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories, onCategoryClick }) => {
   const prefersReducedMotion = useReducedMotion();
-  const total = categories?.reduce((s, c) => s + c.totalAmount, 0) || 0;
-  const sorted = [...(categories || [])].sort((a, b) => b.totalAmount - a.totalAmount);
+  const total = useMemo(
+    () => (categories?.reduce((sum, category) => sum + category.totalAmount, 0) || 0),
+    [categories]
+  );
+
+  const sorted = useMemo(
+    () => [...(categories || [])].sort((a, b) => b.totalAmount - a.totalAmount),
+    [categories]
+  );
 
   // Show top categories and group rest into "Diğer"
-  const chartData = total > 0 ? sorted.slice(0, 5).map(c => ({
-    name: c.categoryName,
-    value: c.totalAmount,
-    percentage: ((c.totalAmount / total) * 100).toFixed(1),
-    categoryId: c.categoryId
-  })) : [];
+  const chartData = useMemo(() => {
+    if (total <= 0) return [];
 
-  const otherTotal = total > 0 ? sorted.slice(5).reduce((s, c) => s + c.totalAmount, 0) : 0;
-  if (otherTotal > 0 && total > 0) {
-    chartData.push({
-      name: 'DİĞER',
-      value: otherTotal,
-      percentage: ((otherTotal / total) * 100).toFixed(1),
-      categoryId: 'other'
-    });
-  }
+    const topCategories = sorted.slice(0, 5).map((category) => ({
+      name: category.categoryName,
+      value: category.totalAmount,
+      percentage: ((category.totalAmount / total) * 100).toFixed(1),
+      categoryId: category.categoryId
+    }));
+
+    const otherTotal = sorted.slice(5).reduce((sum, category) => sum + category.totalAmount, 0);
+    if (otherTotal > 0) {
+      topCategories.push({
+        name: 'DİĞER',
+        value: otherTotal,
+        percentage: ((otherTotal / total) * 100).toFixed(1),
+        categoryId: 'other'
+      });
+    }
+
+    return topCategories;
+  }, [sorted, total]);
 
   const handleCategoryClick = (categoryName: string, categoryId: string) => {
     if (onCategoryClick) {

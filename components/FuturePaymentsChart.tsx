@@ -32,19 +32,32 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
   );
 
   const cColorMap = useMemo<CategoryColorMap>(
-    () => allCats.reduce<CategoryColorMap>((a, c, i) => ({ ...a, [c]: COLORS[i % COLORS.length] }), {}),
+    () => {
+      const colorMap: CategoryColorMap = {};
+      allCats.forEach((categoryName, index) => {
+        colorMap[categoryName] = COLORS[index % COLORS.length];
+      });
+      return colorMap;
+    },
     [allCats]
   );
 
   const chartData = useMemo(
     () =>
-      normalizedMonths.map(m => ({
-        month: m.month,
-        label: m.label,
-        total: m.total,
-        _original: m,
-        ...m.categories.reduce<Record<string, number>>((a, c) => ({ ...a, [c.categoryName]: c.amount }), {}),
-      })),
+      normalizedMonths.map((month) => {
+        const categoryAmounts: Record<string, number> = {};
+        month.categories.forEach((category) => {
+          categoryAmounts[category.categoryName] = category.amount;
+        });
+
+        return {
+          month: month.month,
+          label: month.label,
+          total: month.total,
+          _original: month,
+          ...categoryAmounts,
+        };
+      }),
     [normalizedMonths]
   );
 

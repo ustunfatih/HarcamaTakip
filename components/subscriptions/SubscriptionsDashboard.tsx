@@ -20,6 +20,7 @@ import { CreditCard, Calendar, TrendingUp, AlertCircle, CheckCircle, Repeat, XCi
 
 interface SubscriptionsDashboardProps {
   reportData: ReportData;
+  subscriptions?: Subscription[];
 }
 
 interface SubscriptionCardProps {
@@ -192,14 +193,14 @@ const SubscriptionCard: React.FC<SubscriptionCardProps> = ({ subscription, index
   );
 };
 
-export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ reportData }) => {
+export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ reportData, subscriptions: precomputedSubscriptions }) => {
   const [statesById, setStatesById] = useState<Record<string, SubscriptionState>>({});
   const [visibleCount, setVisibleCount] = useState(12);
   const [view, setView] = useState<'list' | 'calendar'>('list');
 
   const subscriptions = useMemo(() => {
-    return detectSubscriptions(reportData);
-  }, [reportData]);
+    return precomputedSubscriptions ?? detectSubscriptions(reportData);
+  }, [precomputedSubscriptions, reportData]);
 
   useEffect(() => {
     const seed = loadSubscriptionStates();
@@ -432,9 +433,9 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
                   {calendarView.upcomingWithin30.length} ödeme · <span className="font-financial">{formatCurrency(calendarView.upcomingTotal)}</span>
                 </div>
               </div>
-              <div className="grid grid-cols-7 gap-1 text-[11px] text-gray-400 uppercase tracking-widest mb-2">
-                {['P', 'S', 'Ç', 'P', 'C', 'C', 'P'].map((label) => (
-                  <div key={label} className="text-center">{label}</div>
+              <div className="grid grid-cols-7 gap-1 text-[9px] text-gray-400 uppercase tracking-widest mb-2">
+                {['P', 'S', 'Ç', 'P', 'C', 'C', 'P'].map((label, index) => (
+                  <div key={`${label}-${index}`} className="text-center">{label}</div>
                 ))}
               </div>
               <div className="grid grid-cols-7 gap-1">
