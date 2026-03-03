@@ -20,13 +20,12 @@ const rateLimitStore = new Map();
 
 /**
  * Get client identifier (IP address)
+ *
+ * Uses socket.remoteAddress as the authoritative source.
+ * X-Forwarded-For is intentionally ignored: it is user-controllable and
+ * would allow clients to spoof arbitrary IPs to bypass rate limiting.
  */
 const getClientId = (req) => {
-  // Check for forwarded IP (behind proxy/CDN)
-  const forwarded = req.headers?.['x-forwarded-for'];
-  if (forwarded) {
-    return forwarded.split(',')[0].trim();
-  }
   return req.socket?.remoteAddress || 'unknown';
 };
 
@@ -185,14 +184,16 @@ export const strictRateLimiter = createRateLimiter({
  * @returns {boolean} true if rate limited
  */
 export const applyRateLimit = (req, res, limiter) => {
-  let rateLimited = false;
+  // Bug fix: was initialised to false AND the callback set it to false,
+  // so this always returned false regardless of whether the limiter fired.
+  // Now: assume rate-limited until next() is called.
+  let passed = false;
 
   limiter(req, res, () => {
-    rateLimited = false;
+    passed = true;
   });
 
-  // If no next() was called, we're rate limited
-  return rateLimited;
+  return !passed; // true = rate limited (next never called), false = allowed
 };
 
 // Export for testing

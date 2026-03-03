@@ -1,6 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import { useReducedMotion } from '../../hooks/useAccessibility';
+import { motion, useReducedMotion } from 'framer-motion';
 
 interface AnimatedTextProps {
   text: string;

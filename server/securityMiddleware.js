@@ -92,12 +92,18 @@ export const applySecurityHeaders = (req, res) => {
  * @param {string} nonce - Random nonce for this request
  */
 export const applyCSPHeader = (res, nonce) => {
-  // For main app: Allow scripts from 'self' (the built JS files)
-  // This is more permissive than nonce-based CSP but necessary for Vite builds
+  const isDev = process.env.NODE_ENV !== 'production';
+
+  // unsafe-eval: dev only (Vite HMR uses eval-based source maps; production builds do not)
+  // unsafe-inline for script-src: removed — inline scripts are in external files (/theme-init.js, /favicon-init.js)
+  const scriptSrc = isDev
+    ? `script-src 'self' 'unsafe-inline' 'unsafe-eval'`
+    : `script-src 'self'`;
+
   const cspDirectives = [
     `default-src 'self'`,
-    `script-src 'self' 'unsafe-inline' 'unsafe-eval'`, // Needed for Vite/React dev tools
-    `style-src 'self' 'unsafe-inline'`, // Needed for styled components
+    scriptSrc,
+    `style-src 'self' 'unsafe-inline'`,
     `img-src 'self' data: https:`,
     `font-src 'self' data:`,
     `connect-src 'self' https://api.ynab.com https://generativelanguage.googleapis.com`,
@@ -106,8 +112,7 @@ export const applyCSPHeader = (res, nonce) => {
     `frame-ancestors 'none'`,
   ];
 
-  // Add upgrade-insecure-requests in production
-  if (process.env.NODE_ENV === 'production') {
+  if (!isDev) {
     cspDirectives.push('upgrade-insecure-requests');
   }
 

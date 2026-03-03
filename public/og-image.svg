@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <!-- Main background gradient: app brand colors -->
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f172a;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#1e293b;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Accent glow gradient (sky blue to mint green) -->
+    <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#38bdf8;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4ade80;stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Card surface gradient -->
+    <linearGradient id="cardGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:rgba(255,255,255,0.08);stop-opacity:1" />
+      <stop offset="100%" style="stop-color:rgba(255,255,255,0.03);stop-opacity:1" />
+    </linearGradient>
+
+    <!-- Ambient blob gradients -->
+    <radialGradient id="blobBlue" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#38bdf8;stop-opacity:0.25" />
+      <stop offset="100%" style="stop-color:#38bdf8;stop-opacity:0" />
+    </radialGradient>
+    <radialGradient id="blobGreen" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#4ade80;stop-opacity:0.2" />
+      <stop offset="100%" style="stop-color:#4ade80;stop-opacity:0" />
+    </radialGradient>
+    <radialGradient id="blobPurple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:#818cf8;stop-opacity:0.15" />
+      <stop offset="100%" style="stop-color:#818cf8;stop-opacity:0" />
+    </radialGradient>
+
+    <!-- Text gradient clip path -->
+    <linearGradient id="textGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#38bdf8" />
+      <stop offset="100%" style="stop-color:#4ade80" />
+    </linearGradient>
+
+    <clipPath id="roundedClip">
+      <rect x="0" y="0" width="1200" height="630" rx="0" ry="0" />
+    </clipPath>
+
+    <!-- Bar chart bar gradient -->
+    <linearGradient id="barGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#38bdf8;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#4ade80;stop-opacity:0.7" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="630" fill="url(#bgGradient)" />
+
+  <!-- Ambient glow blobs -->
+  <ellipse cx="150" cy="120" rx="340" ry="280" fill="url(#blobBlue)" />
+  <ellipse cx="1050" cy="500" rx="320" ry="260" fill="url(#blobGreen)" />
+  <ellipse cx="900" cy="80" rx="260" ry="220" fill="url(#blobPurple)" />
+
+  <!-- Subtle grid lines -->
+  <g stroke="rgba(255,255,255,0.04)" stroke-width="1">
+    <line x1="0" y1="105" x2="1200" y2="105" />
+    <line x1="0" y1="210" x2="1200" y2="210" />
+    <line x1="0" y1="315" x2="1200" y2="315" />
+    <line x1="0" y1="420" x2="1200" y2="420" />
+    <line x1="0" y1="525" x2="1200" y2="525" />
+    <line x1="200" y1="0" x2="200" y2="630" />
+    <line x1="400" y1="0" x2="400" y2="630" />
+    <line x1="600" y1="0" x2="600" y2="630" />
+    <line x1="800" y1="0" x2="800" y2="630" />
+    <line x1="1000" y1="0" x2="1000" y2="630" />
+  </g>
+
+  <!-- Left: Main text content -->
+  <!-- App icon / logo mark -->
+  <rect x="72" y="168" width="64" height="64" rx="16" fill="url(#accentGradient)" opacity="0.9" />
+  <!-- Wallet icon paths inside logo -->
+  <rect x="84" y="188" width="40" height="26" rx="5" fill="none" stroke="white" stroke-width="3" />
+  <rect x="104" y="196" width="10" height="10" rx="3" fill="white" />
+  <line x1="84" y1="196" x2="124" y2="196" stroke="white" stroke-width="2" />
+
+  <!-- App title -->
+  <text x="72" y="286" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="64" font-weight="700" fill="url(#textGradient)" letter-spacing="-1">
+    Harcama Takip
+  </text>
+
+  <!-- Subtitle -->
+  <text x="72" y="338" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="28" font-weight="400" fill="rgba(255,255,255,0.55)" letter-spacing="0.2">
+    YNAB Butce Raporu
+  </text>
+
+  <!-- Accent divider line -->
+  <rect x="72" y="368" width="120" height="3" rx="2" fill="url(#accentGradient)" />
+
+  <!-- Feature tags -->
+  <rect x="72" y="400" width="180" height="36" rx="18" fill="rgba(56,189,248,0.12)" stroke="rgba(56,189,248,0.3)" stroke-width="1" />
+  <text x="162" y="423" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="14" font-weight="500" fill="#38bdf8" text-anchor="middle">Gider Analizi</text>
+
+  <rect x="268" y="400" width="200" height="36" rx="18" fill="rgba(74,222,128,0.12)" stroke="rgba(74,222,128,0.3)" stroke-width="1" />
+  <text x="368" y="423" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="14" font-weight="500" fill="#4ade80" text-anchor="middle">Aile Butcesi</text>
+
+  <rect x="484" y="400" width="200" height="36" rx="18" fill="rgba(129,140,248,0.12)" stroke="rgba(129,140,248,0.3)" stroke-width="1" />
+  <text x="584" y="423" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="14" font-weight="500" fill="#818cf8" text-anchor="middle">AI Destekli</text>
+
+  <!-- Right: Mock chart panel -->
+  <rect x="740" y="100" width="400" height="430" rx="24" fill="url(#cardGradient)"
+    stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+
+  <!-- Chart panel header -->
+  <text x="772" y="148" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="15" font-weight="600" fill="rgba(255,255,255,0.9)">Aylik Harcama</text>
+  <text x="772" y="168" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="13" font-weight="400" fill="rgba(255,255,255,0.35)">Ocak — Aralik</text>
+
+  <!-- Total amount display -->
+  <text x="1108" y="148" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="22" font-weight="700" fill="url(#accentGradient)" text-anchor="end">48.320 TL</text>
+
+  <!-- Bar chart (12 months of mock data) -->
+  <!-- Bar heights representing monthly spend variance -->
+  <g transform="translate(765, 200)">
+    <!-- Month bars with gradient fill -->
+    <!-- Jan --> <rect x="4"   y="140" width="22" height="60"  rx="4" fill="url(#barGradient)" opacity="0.7" />
+    <!-- Feb --> <rect x="30"  y="120" width="22" height="80"  rx="4" fill="url(#barGradient)" opacity="0.75" />
+    <!-- Mar --> <rect x="56"  y="90"  width="22" height="110" rx="4" fill="url(#barGradient)" opacity="0.8" />
+    <!-- Apr --> <rect x="82"  y="100" width="22" height="100" rx="4" fill="url(#barGradient)" opacity="0.8" />
+    <!-- May --> <rect x="108" y="70"  width="22" height="130" rx="4" fill="url(#barGradient)" opacity="0.85" />
+    <!-- Jun --> <rect x="134" y="50"  width="22" height="150" rx="4" fill="url(#barGradient)" opacity="0.9" />
+    <!-- Jul --> <rect x="160" y="80"  width="22" height="120" rx="4" fill="url(#barGradient)" opacity="0.85" />
+    <!-- Aug --> <rect x="186" y="60"  width="22" height="140" rx="4" fill="url(#barGradient)" opacity="0.9" />
+    <!-- Sep --> <rect x="212" y="40"  width="22" height="160" rx="4" fill="url(#barGradient)" opacity="0.95" />
+    <!-- Oct --> <rect x="238" y="20"  width="22" height="180" rx="4" fill="url(#barGradient)" />
+    <!-- Nov --> <rect x="264" y="30"  width="22" height="170" rx="4" fill="url(#barGradient)" opacity="0.95" />
+    <!-- Dec --> <rect x="290" y="10"  width="22" height="190" rx="4" fill="url(#barGradient)" />
+
+    <!-- Month labels -->
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="10" fill="rgba(255,255,255,0.35)" text-anchor="middle">
+      <text x="15"  y="215">O</text>
+      <text x="41"  y="215">S</text>
+      <text x="67"  y="215">M</text>
+      <text x="93"  y="215">N</text>
+      <text x="119" y="215">M</text>
+      <text x="145" y="215">H</text>
+      <text x="171" y="215">T</text>
+      <text x="197" y="215">A</text>
+      <text x="223" y="215">E</text>
+      <text x="249" y="215">E</text>
+      <text x="275" y="215">K</text>
+      <text x="301" y="215">A</text>
+    </g>
+
+    <!-- Baseline -->
+    <line x1="0" y1="200" x2="322" y2="200" stroke="rgba(255,255,255,0.1)" stroke-width="1" />
+  </g>
+
+  <!-- Mini stat pills at bottom of card -->
+  <rect x="765" y="462" width="116" height="48" rx="12" fill="rgba(56,189,248,0.1)" />
+  <text x="823" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="11" font-weight="500" fill="rgba(56,189,248,0.7)" text-anchor="middle">Ortalama / Ay</text>
+  <text x="823" y="500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="16" font-weight="700" fill="#38bdf8" text-anchor="middle">4.027 TL</text>
+
+  <rect x="897" y="462" width="116" height="48" rx="12" fill="rgba(74,222,128,0.1)" />
+  <text x="955" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="11" font-weight="500" fill="rgba(74,222,128,0.7)" text-anchor="middle">En Yuksek</text>
+  <text x="955" y="500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="16" font-weight="700" fill="#4ade80" text-anchor="middle">6.840 TL</text>
+
+  <rect x="1029" y="462" width="99" height="48" rx="12" fill="rgba(129,140,248,0.1)" />
+  <text x="1078" y="482" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="11" font-weight="500" fill="rgba(129,140,248,0.7)" text-anchor="middle">Kategori</text>
+  <text x="1078" y="500" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="16" font-weight="700" fill="#818cf8" text-anchor="middle">24</text>
+
+  <!-- Bottom brand strip -->
+  <rect x="0" y="580" width="1200" height="50" fill="rgba(0,0,0,0.3)" />
+  <text x="72" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="14" font-weight="400" fill="rgba(255,255,255,0.35)">harcamatakip.app</text>
+  <text x="1128" y="612" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="14" font-weight="400" fill="rgba(255,255,255,0.25)" text-anchor="end">Powered by YNAB</text>
+</svg>

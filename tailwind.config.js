@@ -8,11 +8,13 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Color system: prefer 'dss.*' tokens for new components.
+        // neo.*, primary.*, accent.*, ios.* are legacy namespaces kept for backward compatibility.
         neo: {
           ink: '#0B0D12',
           surface: '#F4F7FF',
           glass: 'rgba(255,255,255,0.65)',
-          blue: '#2F6BFF',
+          blue: '#007AFF',
           cyan: '#20D9FF',
           lime: '#7CFF6B',
           coral: '#FF6B6B',
@@ -48,7 +50,7 @@ export default {
         },
         // Design System Semantic Colors
         dss: {
-          primary: '#4A90E2',    // Changed from blue to ocean
+          primary: '#007AFF',    // iOS HIG standard blue (standardized)
           success: '#51CF66',     // Changed to mint
           warning: '#FFB84D',     // Changed to amber
           error: '#E74C3C',       // Changed to crimson

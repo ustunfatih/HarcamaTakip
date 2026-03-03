@@ -119,7 +119,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
           </p>
         </div>
         <div className="text-right">
-          <div className="text-[10px] font-bold text-gray-400 mb-1">BUGÜN</div>
+          <div className="text-[11px] font-bold text-gray-400 mb-1">BUGÜN</div>
           <div className="flex items-center gap-1 text-sm font-black text-teal-600 dark:text-teal-400">
             <Calendar className="w-4 h-4" />
             Gün {daysElapsed}
@@ -216,16 +216,16 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
       <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2">
           <div className="w-6 h-0.5 bg-blue-500" />
-          <span className="text-[10px] font-bold text-gray-600 dark:text-gray-400">Gerçekleşen</span>
+          <span className="text-[11px] font-bold text-gray-600 dark:text-gray-400">Gerçekleşen</span>
         </div>
         <div className="flex items-center gap-2">
           <div className="w-6 h-0.5 bg-teal-500 border-t-2 border-dashed" />
-          <span className="text-[10px] font-bold text-gray-600 dark:text-gray-400">Tahmini</span>
+          <span className="text-[11px] font-bold text-gray-600 dark:text-gray-400">Tahmini</span>
         </div>
         {monthlyBudget && (
           <div className="flex items-center gap-2">
             <div className="w-6 h-0.5 bg-red-500 border-t-2 border-dashed" />
-            <span className="text-[10px] font-bold text-gray-600 dark:text-gray-400">Bütçe</span>
+            <span className="text-[11px] font-bold text-gray-600 dark:text-gray-400">Bütçe</span>
           </div>
         )}
       </div>

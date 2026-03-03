@@ -285,6 +285,13 @@ export const decompressData = (compressed: string): ReportData | null => {
     if (!json) return null;
     const minified: MinifiedData = JSON.parse(json);
 
+    // Schema guard: validate the payload shape before destructuring.
+    // A crafted ?data= URL could otherwise cause unexpected behaviour downstream.
+    if (!Array.isArray(minified) || minified.length < 5) return null;
+    const [_t, _s, _e, _c] = minified;
+    if (typeof _t !== 'number' || typeof _s !== 'string' || typeof _e !== 'string') return null;
+    if (!Array.isArray(_c)) return null;
+
     const [totalSpent, startDate, endDate, minCategories, dayOfWeekStats, currencySymbol, currencyCode, shareMode] = minified;
 
     const categories: CategorySpending[] = minCategories.map((mc) => {
