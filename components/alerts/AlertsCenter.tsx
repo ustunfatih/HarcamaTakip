@@ -2,16 +2,18 @@ import React, { useMemo } from 'react';
 import { ReportData } from '../../types';
 import { GlassEffect } from '../ui/GlassEffect';
 import { AlertCircle, Bell, ShieldAlert } from 'lucide-react';
-import { detectAnomalies } from '../../utils/anomalies/detectAnomalies';
+import { Anomaly, detectAnomalies } from '../../utils/anomalies/detectAnomalies';
 import { SpendingAlerts } from '../SpendingAlerts';
 import { AnomaliesDashboard } from '../anomalies/AnomaliesDashboard';
 
 interface AlertsCenterProps {
   reportData: ReportData;
+  anomalies?: Anomaly[];
 }
 
-export const AlertsCenter: React.FC<AlertsCenterProps> = ({ reportData }) => {
-  const anomalyCount = useMemo(() => detectAnomalies(reportData).length, [reportData]);
+export const AlertsCenter: React.FC<AlertsCenterProps> = ({ reportData, anomalies: precomputedAnomalies }) => {
+  const anomalies = useMemo(() => precomputedAnomalies ?? detectAnomalies(reportData), [precomputedAnomalies, reportData]);
+  const anomalyCount = anomalies.length;
   const duplicateCount = reportData.potentialDuplicates?.length || 0;
   const recurringCount = reportData.recurringItems?.length || 0;
 
@@ -57,7 +59,7 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({ reportData }) => {
             ANOMALI TESPITI
           </span>
         </div>
-        <AnomaliesDashboard reportData={reportData} />
+        <AnomaliesDashboard reportData={reportData} anomalies={anomalies} />
       </GlassEffect>
     </div>
   );

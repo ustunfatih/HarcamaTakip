@@ -7,6 +7,7 @@ import { AlertCircle, AlertTriangle, Info, ShieldAlert } from 'lucide-react';
 
 interface AnomaliesDashboardProps {
   reportData: ReportData;
+  anomalies?: Anomaly[];
 }
 
 const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, index }) => {
@@ -91,10 +92,10 @@ const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, i
   );
 };
 
-export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportData }) => {
+export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportData, anomalies: precomputedAnomalies }) => {
   const anomalies = useMemo(() => {
-    return detectAnomalies(reportData);
-  }, [reportData]);
+    return precomputedAnomalies ?? detectAnomalies(reportData);
+  }, [precomputedAnomalies, reportData]);
 
   if (anomalies.length === 0) {
     return (

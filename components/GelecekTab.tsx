@@ -24,19 +24,20 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
 
   // Cache key to prevent unnecessary refetches
   const cacheKeyRef = useRef<string>('');
-  const isFetchingRef = useRef(false);
+  const latestRequestIdRef = useRef(0);
   const hasInitializedRef = useRef(false);
 
   const fetchData = async () => {
-    // Prevent duplicate fetches
-    if (isFetchingRef.current) return;
+    const requestId = ++latestRequestIdRef.current;
 
     const normalizedFlag = selectedFlag || null;
     const cacheKey = `${budgetId}-${accountId}-${selectedFlag}-${monthsAhead}`;
 
     // Skip if we already have this data
     if (cacheKeyRef.current === cacheKey && expanded.length > 0) {
-      setLoading(false);
+      if (requestId === latestRequestIdRef.current) {
+        setLoading(false);
+      }
       return;
     }
 
@@ -48,15 +49,16 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
       monthsAhead
     );
     if (cachedExpanded) {
-      setExpanded(cachedExpanded);
-      cacheKeyRef.current = cacheKey;
-      hasInitializedRef.current = true;
-      setError(null);
-      setLoading(false);
+      if (requestId === latestRequestIdRef.current) {
+        setExpanded(cachedExpanded);
+        cacheKeyRef.current = cacheKey;
+        hasInitializedRef.current = true;
+        setError(null);
+        setLoading(false);
+      }
       return;
     }
 
-    isFetchingRef.current = true;
     setLoading(true);
     setError(null);
     try {
@@ -68,15 +70,19 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
         normalizedFlag,
         monthsAhead
       ) || service.expandScheduledTransactions(scheduled, monthsAhead);
+      if (requestId !== latestRequestIdRef.current) return;
+
       setExpanded(expandedTxs);
       cacheKeyRef.current = cacheKey;
       hasInitializedRef.current = true;
     } catch (err: any) {
+      if (requestId !== latestRequestIdRef.current) return;
       setError(err.message || 'Hata oluştu.');
       console.error('[GelecekTab] Error fetching data:', err);
     } finally {
-      setLoading(false);
-      isFetchingRef.current = false;
+      if (requestId === latestRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 

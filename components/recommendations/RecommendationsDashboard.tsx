@@ -14,6 +14,7 @@ import { GoalCreationModal } from '../goals/GoalCreationModal';
 
 interface RecommendationsDashboardProps {
   reportData: ReportData;
+  recommendations?: Recommendation[];
 }
 
 const RecommendationCard: React.FC<{
@@ -100,13 +101,13 @@ const RecommendationCard: React.FC<{
   );
 };
 
-export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> = ({ reportData }) => {
+export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> = ({ reportData, recommendations: precomputedRecommendations }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRecommendation, setSelectedRecommendation] = useState<Recommendation | null>(null);
 
   const recommendations = useMemo(() => {
-    return generateRecommendations(reportData);
-  }, [reportData]);
+    return precomputedRecommendations ?? generateRecommendations(reportData);
+  }, [precomputedRecommendations, reportData]);
 
   const totalPotentialSavings = useMemo(() => {
     return recommendations.reduce((sum, rec) => sum + rec.potentialSavings, 0);

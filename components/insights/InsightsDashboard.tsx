@@ -1,17 +1,18 @@
 import React, { useMemo } from 'react';
 import { ReportData } from '../../types';
-import { generateInsights } from '../../utils/insights/generateInsights';
+import { generateInsights, Insight } from '../../utils/insights/generateInsights';
 import { InsightCard } from './InsightCard';
 import { Sparkles } from 'lucide-react';
 
 interface InsightsDashboardProps {
   reportData: ReportData;
+  insights?: Insight[];
 }
 
-export const InsightsDashboard: React.FC<InsightsDashboardProps> = ({ reportData }) => {
+export const InsightsDashboard: React.FC<InsightsDashboardProps> = ({ reportData, insights: precomputedInsights }) => {
   const insights = useMemo(() => {
-    return generateInsights(reportData);
-  }, [reportData]);
+    return precomputedInsights ?? generateInsights(reportData);
+  }, [precomputedInsights, reportData]);
 
   if (insights.length === 0) {
     return (

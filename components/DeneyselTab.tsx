@@ -17,6 +17,10 @@ import { RecommendationsDashboard } from './recommendations/RecommendationsDashb
 import { GoalsTracker } from './goals/GoalsTracker';
 import { WeeklyRecapCard } from './WeeklyRecapCard';
 import { useReducedMotion } from '../hooks/useAccessibility';
+import { detectAnomalies } from '../utils/anomalies/detectAnomalies';
+import { detectSubscriptions } from '../utils/subscriptions/detectSubscriptions';
+import { generateInsights } from '../utils/insights/generateInsights';
+import { generateRecommendations } from '../utils/recommendations/generateRecommendations';
 import {
   Bell, TrendingUp, Activity,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
@@ -25,6 +29,59 @@ import {
 } from 'lucide-react';
 
 interface DeneyselTabProps { reportData: ReportData; personName?: string; onRulesChanged?: () => void; }
+
+const createReportAnalysisSignature = (reportData: ReportData): string => {
+  const parts: string[] = [];
+  const pushNumber = (value: number) => {
+    const normalized = Number.isFinite(value) ? Math.round(value * 100) : 0;
+    parts.push(`n:${normalized}`);
+  };
+  const pushString = (value?: string | null) => {
+    const text = value || '';
+    parts.push(`s:${text.length}:${text}`);
+  };
+
+  pushNumber(reportData.totalSpent || 0);
+  pushString(reportData.startDate);
+  pushString(reportData.endDate);
+  pushNumber(reportData.historicalMonthlyAverage || 0);
+
+  reportData.categories?.forEach((category) => {
+    pushString(category.categoryId);
+    pushString(category.categoryName);
+    pushNumber(category.totalAmount);
+    category.transactions?.forEach((tx) => {
+      pushString(tx.id);
+      pushString(tx.date);
+      pushNumber(tx.amount);
+      pushString(tx.payee_name);
+      pushString(tx.category_name);
+    });
+  });
+
+  reportData.recurringItems?.forEach((item) => {
+    pushString(item.payee);
+    pushNumber(item.averageAmount);
+    pushNumber(item.count);
+    pushString(item.lastDate);
+  });
+
+  reportData.potentialDuplicates?.forEach((duplicate) => {
+    pushString(duplicate.payee);
+    pushNumber(duplicate.amount);
+    pushString(duplicate.date);
+  });
+
+  if (reportData.categoryTrends) {
+    Object.entries(reportData.categoryTrends).forEach(([categoryName, trend]) => {
+      pushString(categoryName);
+      pushNumber(trend.previousAmount);
+      pushNumber(trend.changePercentage);
+    });
+  }
+
+  return parts.join('|');
+};
 
 /* =========================
    AI INSIGHT HERO CARD
@@ -479,6 +536,21 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
 const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personName, onRulesChanged }) => {
   if (!reportData) return null;
   const prefersReducedMotion = useReducedMotion();
+  const reportAnalysisSignature = useMemo(() => createReportAnalysisSignature(reportData), [reportData]);
+
+  const sharedAnalysis = useMemo(() => {
+    const anomalies = detectAnomalies(reportData);
+    const subscriptions = detectSubscriptions(reportData);
+    const insights = generateInsights(reportData);
+    const recommendations = generateRecommendations(reportData);
+
+    return {
+      anomalies,
+      subscriptions,
+      insights,
+      recommendations,
+    };
+  }, [reportAnalysisSignature]);
 
   return (
     <motion.div
@@ -503,11 +575,11 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
       <InsightHighlights reportData={reportData} />
 
       {/* Smart Insights Dashboard */}
-      <InsightsDashboard reportData={reportData} />
+      <InsightsDashboard reportData={reportData} insights={sharedAnalysis.insights} />
 
       {/* Recommendations */}
       <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations" unmountWhenCollapsed={true}>
-        <RecommendationsDashboard reportData={reportData} />
+        <RecommendationsDashboard reportData={reportData} recommendations={sharedAnalysis.recommendations} />
       </CollapsibleSection>
 
       {/* Behavioral Badges */}
@@ -530,11 +602,11 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
       </CollapsibleSection>
 
       <CollapsibleSection title="Abonelik & Fatura Merkezi" subtitle="Duzenli odeme ve planlama" icon={<TrendingDown size={14} />} defaultExpanded={false} storageKey="subscriptions-center" unmountWhenCollapsed={true}>
-        <BillsAndSubscriptionsCenter reportData={reportData} />
+        <BillsAndSubscriptionsCenter reportData={reportData} subscriptions={sharedAnalysis.subscriptions} />
       </CollapsibleSection>
 
       <CollapsibleSection title="Uyari & Anomali Merkezi" subtitle="Akilli risk kontrolu" icon={<Bell size={14} />} defaultExpanded={false} storageKey="alerts-center" unmountWhenCollapsed={true}>
-        <AlertsCenter reportData={reportData} />
+        <AlertsCenter reportData={reportData} anomalies={sharedAnalysis.anomalies} />
       </CollapsibleSection>
 
       <CollapsibleSection title="Merchant Zeka & Kurallar" subtitle="Kategorilendirme ve analiz" icon={<Coins size={14} />} defaultExpanded={false} storageKey="merchant-intel" unmountWhenCollapsed={true}>
