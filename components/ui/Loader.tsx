@@ -6,130 +6,105 @@ interface LoaderProps {
 }
 
 const Loader: React.FC<LoaderProps> = ({ className = '', size = 48 }) => {
-  const baseSize = 200;
-  const scale = Math.max(0.18, size / baseSize);
+  const outerBorder = Math.max(2, size * 0.06);
+  const innerSize = size * 0.52;
+  const innerBorder = Math.max(2, size * 0.05);
+  const spread = size * 0.22;
+  const shadowBlur = size * 0.2;
+  const styleVars = {
+    '--loader-size': `${size}px`,
+    '--loader-inner-size': `${innerSize}px`,
+    '--loader-border': `${outerBorder}px`,
+    '--loader-inner-border': `${innerBorder}px`,
+    '--loader-spread': `${spread}px`,
+    '--loader-shadow-blur': `${shadowBlur}px`,
+  } as React.CSSProperties;
 
   return (
     <div
-      className={`relative ${className}`}
-      style={{ width: baseSize * scale, height: baseSize * scale, margin: 'auto' }}
+      className={`loader-shell relative inline-flex items-center justify-center ${className}`}
+      style={styleVars}
       aria-label="Yükleniyor"
       role="status"
     >
       <style>
         {`
-          @keyframes goo-rotate-move {
-            55% { transform: rotate(0deg); }
-            80% { transform: rotate(360deg); }
-            100% { transform: rotate(360deg); }
+          @keyframes loader-rotate {
+            to { transform: rotate(360deg); }
           }
 
-          @keyframes goo-dot-3-move {
-            20% { transform: scale(1); }
-            45% { transform: translateY(-18px) scale(0.45); }
-            60% { transform: translateY(-90px) scale(0.45); }
-            80% { transform: translateY(-90px) scale(0.45); }
-            100% { transform: translateY(0px) scale(1); }
-          }
-
-          @keyframes goo-dot-2-move {
-            20% { transform: scale(1); }
-            45% { transform: translate(-16px, 12px) scale(0.45); }
-            60% { transform: translate(-80px, 60px) scale(0.45); }
-            80% { transform: translate(-80px, 60px) scale(0.45); }
-            100% { transform: translateY(0px) scale(1); }
-          }
-
-          @keyframes goo-dot-1-move {
-            20% { transform: scale(1); }
-            45% { transform: translate(16px, 12px) scale(0.45); }
-            60% { transform: translate(80px, 60px) scale(0.45); }
-            80% { transform: translate(80px, 60px) scale(0.45); }
-            100% { transform: translateY(0px) scale(1); }
-          }
-
-          @keyframes goo-index {
-            0%, 100% { z-index: 3; }
-            33.3% { z-index: 2; }
-            66.6% { z-index: 1; }
-          }
-
-          .goo-loader-container {
-            position: absolute;
-            inset: 0;
+          .loader-shell {
+            width: var(--loader-size);
+            height: var(--loader-size);
             margin: auto;
-            filter: url("#goo-loader-filter");
-            animation: goo-rotate-move 2s ease-in-out infinite;
           }
 
-          .goo-loader-dot {
+          .loader-spinner {
             position: relative;
-            width: ${70 * scale}px;
-            height: ${70 * scale}px;
-            border-radius: 50%;
-            margin: auto;
-            top: 0;
-            bottom: 0;
-            left: 0;
-            right: 0;
+            width: var(--loader-size);
+            height: var(--loader-size);
+            border-radius: 9999px;
+            border: var(--loader-border) solid rgba(47, 47, 53, 0.82);
+            box-shadow:
+              calc(var(--loader-spread) * -1) calc(var(--loader-spread) * -1) var(--loader-shadow-blur) rgba(99, 89, 248, 0.9),
+              0 calc(var(--loader-spread) * -1) var(--loader-shadow-blur) rgba(156, 50, 226, 0.85),
+              var(--loader-spread) calc(var(--loader-spread) * -1) var(--loader-shadow-blur) rgba(243, 104, 150, 0.9),
+              var(--loader-spread) 0 var(--loader-shadow-blur) rgba(255, 11, 11, 0.9),
+              var(--loader-spread) var(--loader-spread) var(--loader-shadow-blur) rgba(255, 85, 0, 0.95),
+              0 var(--loader-spread) var(--loader-shadow-blur) rgba(255, 149, 0, 0.92),
+              calc(var(--loader-spread) * -1) var(--loader-spread) var(--loader-shadow-blur) rgba(255, 183, 0, 0.9);
+            animation: loader-rotate 0.8s linear infinite;
           }
 
-          .goo-loader-dot-3 {
-            background-color: #ff1717;
-            animation: goo-dot-3-move 2s ease infinite, goo-index 6s ease infinite;
-          }
-
-          .goo-loader-dot-2 {
-            background-color: #0051ff;
-            animation: goo-dot-2-move 2s ease infinite, goo-index 6s -4s ease infinite;
-          }
-
-          .goo-loader-dot-1 {
-            background-color: #ffc400;
-            animation: goo-dot-1-move 2s ease infinite, goo-index 6s -2s ease infinite;
+          .loader-spinner::after {
+            content: "";
+            position: absolute;
+            inset: 50%;
+            width: var(--loader-inner-size);
+            height: var(--loader-inner-size);
+            transform: translate(-50%, -50%);
+            border-radius: 9999px;
+            border: var(--loader-inner-border) solid rgba(47, 47, 53, 0.82);
+            background:
+              radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.55), transparent 45%),
+              rgba(255, 255, 255, 0.92);
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.5),
+              0 0 0 1px rgba(255, 255, 255, 0.35);
           }
 
           @media (prefers-reduced-motion: reduce) {
-            .goo-loader-container,
-            .goo-loader-dot-1,
-            .goo-loader-dot-2,
-            .goo-loader-dot-3 {
+            .loader-spinner {
               animation: none !important;
             }
           }
 
           @media (prefers-color-scheme: dark) {
-            .goo-loader-dot-3 { background-color: #ff5555; }
-            .goo-loader-dot-2 { background-color: #5f8eff; }
-            .goo-loader-dot-1 { background-color: #ffd449; }
-          }
+            .loader-spinner {
+              border-color: rgba(218, 218, 224, 0.88);
+              box-shadow:
+                calc(var(--loader-spread) * -1) calc(var(--loader-spread) * -1) var(--loader-shadow-blur) rgba(132, 124, 255, 0.82),
+                0 calc(var(--loader-spread) * -1) var(--loader-shadow-blur) rgba(196, 97, 255, 0.78),
+                var(--loader-spread) calc(var(--loader-spread) * -1) var(--loader-shadow-blur) rgba(255, 124, 166, 0.84),
+                var(--loader-spread) 0 var(--loader-shadow-blur) rgba(255, 96, 96, 0.82),
+                var(--loader-spread) var(--loader-spread) var(--loader-shadow-blur) rgba(255, 134, 82, 0.86),
+                0 var(--loader-spread) var(--loader-shadow-blur) rgba(255, 178, 90, 0.82),
+                calc(var(--loader-spread) * -1) var(--loader-spread) var(--loader-shadow-blur) rgba(255, 212, 92, 0.8);
+            }
 
-          .goo-loader-svg {
-            position: absolute;
-            width: 0;
-            height: 0;
+            .loader-spinner::after {
+              border-color: rgba(218, 218, 224, 0.88);
+              background:
+                radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.2), transparent 45%),
+                rgba(12, 12, 14, 0.96);
+              box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                0 0 0 1px rgba(255, 255, 255, 0.06);
+            }
           }
         `}
       </style>
-      <div className="goo-loader-container">
-        <div className="goo-loader-dot goo-loader-dot-1" />
-        <div className="goo-loader-dot goo-loader-dot-2" />
-        <div className="goo-loader-dot goo-loader-dot-3" />
-      </div>
-      <svg className="goo-loader-svg" aria-hidden="true" focusable="false">
-        <defs>
-          <filter id="goo-loader-filter">
-            <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur" />
-            <feColorMatrix
-              in="blur"
-              mode="matrix"
-              values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"
-              result="goo"
-            />
-            <feBlend in="SourceGraphic" in2="goo" />
-          </filter>
-        </defs>
-      </svg>
+      <div className="loader-spinner" aria-hidden="true" />
     </div>
   );
 };
