@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { memo, useState, useMemo } from 'react';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
 import { ChevronRight, TrendingUp, TrendingDown, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag, Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed, CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank } from 'lucide-react';
@@ -75,7 +75,7 @@ const TrendBadge = ({ pct }: { pct: number }) => {
   );
 };
 
-export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex }) => {
+const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const Icon = getIcon(category.categoryName);
   const color = ACCENT_COLORS[colorIndex % ACCENT_COLORS.length];
@@ -203,5 +203,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
     </GlassEffect>
   );
 };
+
+export const CategoryCard = memo(CategoryCardInner);
 
 export const CATEGORY_CHART_COLORS = ACCENT_COLORS.map(c => c.ink);

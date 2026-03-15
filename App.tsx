@@ -190,7 +190,11 @@ const App: React.FC = () => {
   });
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 20);
+    let prev = window.scrollY > 20;
+    const onScroll = () => {
+      const next = window.scrollY > 20;
+      if (next !== prev) { prev = next; setIsScrolled(next); }
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
