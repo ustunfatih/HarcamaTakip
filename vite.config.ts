@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { visualizer } from 'rollup-plugin-visualizer'
 
 const CHART_PACKAGES = new Set([
   'recharts',
@@ -61,7 +62,15 @@ function getVendorChunkName(packageName: string): string {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    // Bundle size visualizer: run `npm run build:analyze` to generate stats.html
+    // Only active when ANALYZE=true env var is set to avoid bloating normal builds
+    ...(process.env.ANALYZE === 'true'
+      ? [visualizer({ open: false, filename: 'stats.html', gzipSize: true, brotliSize: true })]
+      : []
+    ),
+  ],
   build: {
     modulePreload: {
       resolveDependencies: (_filename, deps, { hostType }) => {

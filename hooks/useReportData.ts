@@ -229,6 +229,7 @@ interface UseReportDataReturn {
   setStep: (step: number) => void;
   isLoading: boolean;
   isBootstrapping: boolean;
+  isBackgroundRefreshing: boolean;
   error: string | null;
   lastError: Error | null;
   isSharedView: boolean;
@@ -253,7 +254,8 @@ interface UseReportDataReturn {
     overrideFlag?: string,
     overrideBudget?: string,
     overrideAccount?: string,
-    overridePreset?: string
+    overridePreset?: string,
+    silent?: boolean
   ) => Promise<void>;
   handleDatePreset: (preset: string) => void;
   onBudgetChange: (budgetId: string) => Promise<void>;
@@ -278,6 +280,7 @@ export const useReportData = (): UseReportDataReturn => {
   const [step, setStep] = useState<number>(2);
   const [isLoading, setIsLoading] = useState(false);
   const [isBootstrapping, setIsBootstrapping] = useState(true);
+  const [isBackgroundRefreshing, setIsBackgroundRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastError, setLastError] = useState<Error | null>(null);
   const [isSharedView, setIsSharedView] = useState(false);
@@ -299,18 +302,20 @@ export const useReportData = (): UseReportDataReturn => {
     toLocalDateString(new Date(today.getFullYear(), today.getMonth() + 1, 0))
   );
 
-  const restoreLocalSnapshot = useCallback(() => {
-    if (typeof window === 'undefined') return;
+  const restoreLocalSnapshot = useCallback((): boolean => {
+    if (typeof window === 'undefined') return false;
     try {
       const snapshot = localStorage.getItem(LOCAL_SNAPSHOT_STORAGE_KEY);
-      if (!snapshot) return;
+      if (!snapshot) return false;
       const restored = decompressData(snapshot);
-      if (!restored) return;
+      if (!restored) return false;
       setReportData(restored);
       setStep(3);
       setIsSharedView(false);
+      return true;
     } catch {
       // Local snapshot is best-effort only
+      return false;
     }
   }, []);
 
@@ -336,7 +341,8 @@ export const useReportData = (): UseReportDataReturn => {
     overrideFlag?: string,
     overrideBudget?: string,
     overrideAccount?: string,
-    overridePreset?: string
+    overridePreset?: string,
+    silent?: boolean
   ) => {
     const useStart = overrideStart || startDate;
     const useEnd = overrideEnd || endDate;
@@ -389,7 +395,13 @@ export const useReportData = (): UseReportDataReturn => {
 
     const requestId = ++reportRequestIdRef.current;
     const perfStart = isPerfEnabled() ? performance.now() : null;
-    setIsLoading(true);
+    // In silent mode (filter-change with existing data) keep current data visible
+    const hasPriorData = Boolean(reportData);
+    if (silent && hasPriorData) {
+      setIsBackgroundRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
 
     try {
@@ -730,11 +742,34 @@ export const useReportData = (): UseReportDataReturn => {
 
       if (!isActiveRequest()) return;
 
+      // Enrich categories with trend and budget data
+      const budgetCategoryByName = new Map<string, { budgeted: number }>();
+      if (budgetOverview?.categories) {
+        budgetOverview.categories.forEach((bc) => {
+          budgetCategoryByName.set(bc.name.toLowerCase(), { budgeted: Math.abs(bc.budgeted / 1000) });
+        });
+      }
+      const enrichedCategories = Object.values(categoryMap)
+        .sort((a, b) => b.totalAmount - a.totalAmount)
+        .map((c) => {
+          const trend = trends[c.categoryName];
+          const budgetEntry = budgetCategoryByName.get(c.categoryName.toLowerCase());
+          return {
+            ...c,
+            trendPct: trend?.changePercentage,
+            previousAmount: trend?.previousAmount,
+            budgetedAmount: budgetEntry?.budgeted,
+            budgetUsedPct: budgetEntry && budgetEntry.budgeted > 0
+              ? (c.totalAmount / budgetEntry.budgeted) * 100
+              : undefined,
+          };
+        });
+
       const nextReportData: ReportData = {
-        totalSpent: Object.values(categoryMap).reduce((s, c) => s + c.totalAmount, 0),
+        totalSpent: enrichedCategories.reduce((s, c) => s + c.totalAmount, 0),
         startDate: useStart,
         endDate: useEnd,
-        categories: Object.values(categoryMap).sort((a, b) => b.totalAmount - a.totalAmount),
+        categories: enrichedCategories,
         comparisonData: comparisonData.length > 0 ? comparisonData : undefined,
         comparisonConfig,
         comparisonType: comparisonConfig?.type || 'daily',
@@ -812,9 +847,10 @@ export const useReportData = (): UseReportDataReturn => {
       if (requestId === reportRequestIdRef.current && activeAbortControllerRef.current === abortController) {
         activeAbortControllerRef.current = null;
         setIsLoading(false);
+        setIsBackgroundRefreshing(false);
       }
     }
-  }, [accounts, endDate, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
+  }, [accounts, endDate, reportData, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
 
   const loadInitialData = useCallback(async () => {
     if (Date.now() < rateLimitUntilRef.current) {
@@ -883,8 +919,9 @@ export const useReportData = (): UseReportDataReturn => {
     setStartDate(s);
     setEndDate(e);
     setSelectedDatePreset(preset);
-    generateReport(s, e, undefined, undefined, undefined, preset);
-  }, [generateReport, showCustomDateInput]);
+    // silent=true: keep current data visible while refreshing for date changes too
+    generateReport(s, e, undefined, undefined, undefined, preset, Boolean(reportData));
+  }, [generateReport, reportData, showCustomDateInput]);
 
   const onBudgetChange = useCallback(async (id: string) => {
     try {
@@ -931,13 +968,23 @@ export const useReportData = (): UseReportDataReturn => {
       setIsBootstrapping(false);
       hasInitializedRef.current = true;
     } else {
-      restoreLocalSnapshot();
+      const hadSnapshot = restoreLocalSnapshot();
+      if (hadSnapshot) {
+        // Show cached data immediately; API refresh runs in background
+        setIsBootstrapping(false);
+        setIsBackgroundRefreshing(true);
+      }
       const initialize = async () => {
         await loadInitialData();
-        setIsBootstrapping(false);
+        if (!hadSnapshot) setIsBootstrapping(false);
+        setIsBackgroundRefreshing(false);
         hasInitializedRef.current = true;
       };
-      initialize().catch(() => { setIsBootstrapping(false); hasInitializedRef.current = true; });
+      initialize().catch(() => {
+        setIsBootstrapping(false);
+        setIsBackgroundRefreshing(false);
+        hasInitializedRef.current = true;
+      });
     }
   }, [loadInitialData, restoreLocalSnapshot]);
 
@@ -1010,6 +1057,7 @@ export const useReportData = (): UseReportDataReturn => {
     setStep,
     isLoading,
     isBootstrapping,
+    isBackgroundRefreshing,
     error,
     lastError,
     isSharedView,

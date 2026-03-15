@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertCircle, Wallet, ListChecks, ArrowLeft, Users } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { ListSelector } from './ListSelector';
@@ -27,6 +27,13 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
     onGenerate, isLoading, error
 }) => {
     const [isBudgetChanging, setIsBudgetChanging] = useState(false);
+
+    // Prefetch lazy chunks while user is on this config screen so report loads instantly
+    useEffect(() => {
+        void import('./ReportView');
+        void import('./DeneyselTab');
+        void import('./GelecekTab');
+    }, []);
 
     const budgetOptions = budgets.map(b => ({ id: b.id, label: b.name }));
     const accountOptions = [

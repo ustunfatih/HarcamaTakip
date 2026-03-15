@@ -1,6 +1,6 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
-import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo } from 'framer-motion';
+import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, SlidersHorizontal } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection, PIE_COLORS } from './PieChartSection';
@@ -17,7 +17,10 @@ import { useTransactionSearch } from '../hooks/useTransactionSearch';
 import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
 import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adaptiveSurface';
-import { SkeletonReport } from './Skeleton';
+import { SkeletonReport, SkeletonQuickStats, SkeletonPieChart, SkeletonChart, SkeletonCategoryList } from './Skeleton';
+import { FinancialHealthCard } from './FinancialHealthCard';
+import { InsightTicker } from './InsightTicker';
+import { FilterBottomSheet } from './FilterBottomSheet';
 import { Aurora } from './ui/Aurora';
 import { AnimatedText } from './ui/AnimatedText';
 import { ThemePicker } from './ThemePicker';
@@ -26,7 +29,7 @@ import { Loader } from './ui';
 import { LazyRender } from './ui/LazyRender';
 
 interface ReportViewProps {
-    reportData: ReportData | null; isLoading: boolean; error: string | null; isSharedView: boolean; copySuccess: boolean;
+    reportData: ReportData | null; isLoading: boolean; isBackgroundRefreshing?: boolean; error: string | null; isSharedView: boolean; copySuccess: boolean;
     handleShare: () => void; handleDownload: () => void; handleRefresh: () => void; isRefreshing: boolean;
     pullDistance: number; handleTouchStart: (e: React.TouchEvent) => void; handleTouchMove: (e: React.TouchEvent) => void; handleTouchEnd: () => void;
     isScrolled: boolean; setStep: (step: number) => void; selectedFlag: string; handleFlagChange: (flag: string) => void;
@@ -77,19 +80,40 @@ ReportSearchPanel.displayName = 'ReportSearchPanel';
 
 export const ReportView: React.FC<ReportViewProps> = (props) => {
     const {
-        reportData, isLoading, error, isSharedView, isScrolled, setStep,
+        reportData, isLoading, isBackgroundRefreshing, error, isSharedView, isScrolled, setStep,
         selectedFlag, handleFlagChange, activeTab, setActiveTab,
         selectedDatePreset, handleDatePreset, showCustomDateInput,
         startDate, endDate, setStartDate, setEndDate, onGenerateReport,
         toggleTheme, theme, FLAGS, selectedBudget, selectedAccount, onRulesChanged
     } = props;
 
+    const [isTabPending, startTabTransition] = useTransition();
     const prefersReducedMotion = useReducedMotion();
+
+    const TAB_ORDER: Array<'ana' | 'deneysel' | 'gelecek'> = ['ana', 'deneysel', 'gelecek'];
+    const handleTabSwipe = useCallback((_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+        const { velocity, offset } = info;
+        // Only act on predominantly horizontal swipes (not inside scrollable charts)
+        if (Math.abs(offset.y) > Math.abs(offset.x) * 0.75) return;
+        const isSwipe = Math.abs(velocity.x) > 250 || Math.abs(offset.x) > 80;
+        if (!isSwipe) return;
+        const current = TAB_ORDER.indexOf(activeTab);
+        if (velocity.x < 0 && current < TAB_ORDER.length - 1) {
+            // Swipe left → next tab
+            if ('vibrate' in navigator) navigator.vibrate(10);
+            startTabTransition(() => setActiveTab(TAB_ORDER[current + 1]));
+        } else if (velocity.x > 0 && current > 0) {
+            // Swipe right → previous tab
+            if ('vibrate' in navigator) navigator.vibrate(10);
+            startTabTransition(() => setActiveTab(TAB_ORDER[current - 1]));
+        }
+    }, [activeTab, setActiveTab, startTabTransition]);
     const [isLiteMode, setIsLiteMode] = useState(prefersReducedMotion);
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
     const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
     const [visibleCategoryCount, setVisibleCategoryCount] = useState(INITIAL_CATEGORY_BATCH);
     const [isCompactMenuOpen, setIsCompactMenuOpen] = useState(true);
+    const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
     const { scrollYProgress, scrollY } = useScroll();
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
@@ -183,7 +207,27 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         }
     }, [isLiteMode, reportData?.categories]);
 
-    if (isLoading || !reportData) return <div className="min-h-screen flex flex-col items-center pb-32"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" /><SkeletonReport /></div>;
+    if (isLoading || !reportData) return (
+        <div className="min-h-screen flex flex-col items-center pb-32">
+            {/* Sticky header placeholder */}
+            <div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" />
+            {/* Progressive per-section skeletons — shows structure before data arrives */}
+            <div className="w-full max-w-xl px-4 space-y-4 mt-6 animate-fade-in">
+                {/* Hero placeholder */}
+                <div className="flex flex-col items-center py-6 gap-3">
+                    <div className="h-3 w-24 rounded-full bg-gray-200 dark:bg-zinc-700 animate-pulse" />
+                    <div className="h-14 w-56 rounded-xl bg-gray-200 dark:bg-zinc-700 animate-pulse" />
+                    <div className="flex gap-8 mt-2">
+                        {[0,1,2].map(i => <div key={i} className="w-12 h-12 rounded-full bg-gray-200 dark:bg-zinc-700 animate-pulse" />)}
+                    </div>
+                </div>
+                <SkeletonQuickStats />
+                <SkeletonChart />
+                <SkeletonPieChart />
+                <SkeletonCategoryList count={5} />
+            </div>
+        </div>
+    );
 
     const dateOptions = [
         { id: 'thisMonth', label: 'Bu Ay', compact: 'BA' },
@@ -340,6 +384,18 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             <HapticButton onClick={() => setStep(2)} aria-label="Geri" className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
                         ) : <div className="w-10" />}
 
+                        {/* Filtrele trigger (mobile only, not scrolled) */}
+                        {!isSharedView && !isScrolled && (
+                            <HapticButton
+                                onClick={() => setIsFilterSheetOpen(true)}
+                                aria-label="Filtre seçeneklerini aç"
+                                className="md:hidden flex items-center gap-1.5 px-3 py-1.5 bg-black/5 dark:bg-white/10 rounded-full text-[11px] font-black uppercase tracking-wide transition-all"
+                            >
+                                <SlidersHorizontal size={12} />
+                                <span>Filtrele</span>
+                            </HapticButton>
+                        )}
+
                         {isScrolled && (
                             <div className="flex-1 flex items-center justify-center px-4 animate-spring-in">
                                 <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
@@ -368,7 +424,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 {FLAGS.map(f => (
                                     <button
                                         key={f.value}
-                                        onClick={() => handleFlagChange(f.value)}
+                                        onClick={() => { if ('vibrate' in navigator) navigator.vibrate(10); handleFlagChange(f.value); }}
                                         type="button"
                                         aria-pressed={selectedFlag === f.value}
                                         aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
@@ -403,6 +459,20 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 </div>
             </header>
 
+            {/* Filter Bottom Sheet (mobile) */}
+            {!isSharedView && (
+                <FilterBottomSheet
+                    isOpen={isFilterSheetOpen}
+                    onClose={() => setIsFilterSheetOpen(false)}
+                    flags={FLAGS}
+                    selectedFlag={selectedFlag}
+                    onFlagChange={handleFlagChange}
+                    dateOptions={dateOptions}
+                    selectedDatePreset={selectedDatePreset}
+                    onDatePreset={handleDatePreset}
+                />
+            )}
+
             {/* Content Layer (Standard backgrounds) */}
             <main className="content-wrap pt-20 section-stack">
                 {/* Hero Section (Only visible when at top) */}
@@ -421,6 +491,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
                             <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                         </div>
+                        <InsightTicker reportData={reportData} />
                     </motion.div>
                 )}
 
@@ -431,7 +502,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             {FLAGS.map((f) => (
                                 <button
                                     key={f.value}
-                                    onClick={() => handleFlagChange(f.value)}
+                                    onClick={() => { if ('vibrate' in navigator) navigator.vibrate(10); handleFlagChange(f.value); }}
                                     type="button"
                                     aria-pressed={selectedFlag === f.value}
                                     aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
@@ -458,7 +529,18 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 )}
 
                 {!isSharedView && (
-                    <>
+                    <motion.div
+                        className="relative"
+                        drag={isLiteMode ? false : "x"}
+                        dragConstraints={{ left: 0, right: 0 }}
+                        dragElastic={0.08}
+                        onDragEnd={handleTabSwipe}
+                    >
+                        {isTabPending && (
+                            <div className="absolute inset-0 z-10 pointer-events-none rounded-2xl overflow-hidden">
+                                <div className="absolute inset-0 animate-pulse bg-white/5 dark:bg-white/3" />
+                            </div>
+                        )}
                         {activeTab === 'ana' && (
                             <motion.div
                                 id="panel-ana"
@@ -494,6 +576,23 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         initial={false}
                                         animate="show"
                                     >
+                                        {/* Background refresh banner */}
+                                        {isBackgroundRefreshing && (
+                                            <div
+                                                className="flex items-center gap-2 px-3 py-2 rounded-xl text-[11px] font-semibold uppercase tracking-wide text-blue-500 bg-blue-500/10"
+                                                role="status"
+                                                aria-live="polite"
+                                            >
+                                                <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" aria-hidden="true" />
+                                                Veri yenileniyor...
+                                            </div>
+                                        )}
+
+                                        {/* 0. Financial Health Summary */}
+                                        <motion.div variants={itemVariants}>
+                                            <FinancialHealthCard reportData={reportData} />
+                                        </motion.div>
+
                                         {/* 1. Quick Stats */}
                                         <motion.div variants={itemVariants}>
                                             <LazyRender minHeight={140}>
@@ -653,7 +752,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </Suspense>
                             </motion.div>
                         )}
-                    </>
+                    </motion.div>
                 )}
             </main>
 
@@ -689,7 +788,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             <button
                                 key={t.id}
                                 onClick={() => {
-                                    setActiveTab(t.id as any);
+                                    if ('vibrate' in navigator) navigator.vibrate(10);
+                                    startTabTransition(() => {
+                                        setActiveTab(t.id as any);
+                                    });
                                     window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
                                 }}
                                 id={`tab-${t.id}`}

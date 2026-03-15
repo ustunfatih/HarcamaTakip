@@ -77,6 +77,10 @@ export interface CategorySpending {
   totalAmount: number;
   transactions: YNABTransaction[];
   color: string; // Hex color for UI
+  trendPct?: number; // % change vs previous period (positive = more spending, negative = less)
+  previousAmount?: number; // Amount spent in previous comparable period
+  budgetUsedPct?: number; // % of YNAB budget used (undefined if no budget set)
+  budgetedAmount?: number; // YNAB budgeted amount for this category
 }
 
 export interface SearchIndexEntry {
