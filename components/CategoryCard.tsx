@@ -1,11 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
-import { ChevronRight, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag, Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed, CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank } from 'lucide-react';
+import { ChevronRight, TrendingUp, TrendingDown, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag, Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed, CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank } from 'lucide-react';
 import { GlassEffect } from './ui/GlassEffect';
-import { Text, Currency } from './ui/Typography';
+import { Text } from './ui/Typography';
 import { AccessibleIcon } from './ui/AccessibleIcon';
+import { AnimatedCounter } from './AnimatedCounter';
 
 const ACCENT_COLORS = [
   { surface: 'rgba(47, 107, 255, 0.16)', ink: 'var(--neo-blue, #2F6BFF)' },
@@ -46,10 +46,40 @@ interface CategoryCardProps {
   colorIndex: number;
 }
 
+// Budget status: left border color
+const getBudgetBorderStyle = (budgetUsedPct?: number) => {
+  if (budgetUsedPct === undefined) return {};
+  if (budgetUsedPct > 100) return { borderLeft: '3px solid var(--neo-coral, #FF6B6B)' };
+  if (budgetUsedPct > 80) return { borderLeft: '3px solid var(--neo-amber, #FFB547)' };
+  return { borderLeft: '3px solid var(--neo-lime, #7CFF6B)' };
+};
+
+// Trend badge: only show if change is meaningful (> 5%)
+const TrendBadge = ({ pct }: { pct: number }) => {
+  const abs = Math.abs(pct);
+  if (abs < 5) return null;
+  const isUp = pct > 0;
+  const isWarning = pct > 30;
+  const TIcon = isUp ? TrendingUp : TrendingDown;
+  const color = isUp
+    ? isWarning ? 'text-[#ef4444]' : 'text-[#f59e0b]'
+    : 'text-[#22c55e]';
+  return (
+    <span
+      className={`flex items-center gap-0.5 text-[10px] font-black leading-none ${color}`}
+      aria-label={`${isUp ? 'Artış' : 'Azalış'}: %${abs.toFixed(0)}`}
+    >
+      <TIcon size={10} aria-hidden="true" />
+      {abs.toFixed(0)}%
+    </span>
+  );
+};
+
 export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const Icon = getIcon(category.categoryName);
   const color = ACCENT_COLORS[colorIndex % ACCENT_COLORS.length];
+  const budgetBorderStyle = getBudgetBorderStyle(category.budgetUsedPct);
 
   const payeeStats = useMemo(() => {
     const stats: Record<string, number> = {};
@@ -73,105 +103,103 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
   };
 
   return (
-    <motion.div layout transition={{ type: 'spring', stiffness: 250, damping: 24 }}>
-      <GlassEffect
-        as="article"
-        variant="regular"
-        interactive
-        className="overflow-hidden cursor-pointer neo-glass"
-        onClick={handleToggle}
-        onKeyDown={handleKeyDown}
-        role="button"
-        tabIndex={0}
-        aria-expanded={isExpanded}
-        aria-label={`${category.categoryName}: ${formatCurrency(category.totalAmount)}, ${category.transactions.length} işlem`}
+    <GlassEffect
+      as="article"
+      variant="regular"
+      interactive
+      className="overflow-hidden cursor-pointer neo-glass"
+      style={budgetBorderStyle}
+      onClick={handleToggle}
+      onKeyDown={handleKeyDown}
+      role="button"
+      tabIndex={0}
+      aria-expanded={isExpanded}
+      aria-label={`${category.categoryName}: ${formatCurrency(category.totalAmount)}, ${category.transactions.length} işlem`}
+    >
+      <div className="flex items-center p-4 gap-4">
+      {/* Category Icon */}
+      <div
+        className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 touch-target"
+        style={{ backgroundColor: color.surface }}
       >
-        <div className="flex items-center p-4 gap-4">
-        {/* Category Icon */}
-        <div
-          className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 touch-target"
-          style={{ backgroundColor: color.surface }}
+        <AccessibleIcon label={category.categoryName} size={24}>
+          <Icon size={24} color={color.ink} />
+        </AccessibleIcon>
+      </div>
+
+      {/* Category Info */}
+      <div className="flex-1 min-w-0">
+        <Text
+          as="span"
+          variant="headline"
+          className="block uppercase truncate font-display"
         >
-          <AccessibleIcon label={category.categoryName} size={24}>
-            <Icon size={24} color={color.ink} />
-          </AccessibleIcon>
-        </div>
+          {category.categoryName}
+        </Text>
+        <Text
+          variant="caption2"
+          color="tertiary"
+          className="block uppercase font-semibold"
+        >
+          {category.transactions.length} İŞLEM
+        </Text>
+      </div>
 
-        {/* Category Info */}
-        <div className="flex-1 min-w-0">
-          <Text
-            as="span"
-            variant="headline"
-            className="block uppercase truncate font-display"
-          >
-            {category.categoryName}
-          </Text>
-          <Text
-            variant="caption2"
-            color="tertiary"
-            className="block uppercase font-semibold"
-          >
-            {category.transactions.length} İŞLEM
-          </Text>
-        </div>
-
-        {/* Amount and Expand Icon */}
-        <div className="flex items-center gap-3">
-          <Currency
+      {/* Amount, Trend Badge and Expand Icon */}
+      <div className="flex items-center gap-2">
+        <div className="flex flex-col items-end gap-0.5">
+          <AnimatedCounter
             value={category.totalAmount}
-            variant="headline"
-            className="font-bold"
+            format="currency"
+            duration={500}
+            className="text-[17px] font-bold tracking-tighter font-display"
           />
-          <ChevronRight
-            size={16}
-            className={`text-gray-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
-            aria-hidden="true"
-          />
+          {category.trendPct !== undefined && <TrendBadge pct={category.trendPct} />}
         </div>
-        </div>
+        <ChevronRight
+          size={16}
+          className={`text-gray-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+          aria-hidden="true"
+        />
+      </div>
+      </div>
 
-        {/* Expanded Payee List */}
-        <AnimatePresence initial={false}>
-          {isExpanded && (
-            <motion.div
-              className="px-4 pb-4 space-y-1"
-              role="list"
-              aria-label={`${category.categoryName} işlem detayları`}
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.25 }}
+      {/* Expanded Payee List — CSS transition (no Framer Motion dep on critical path) */}
+      <div
+        style={{
+          maxHeight: isExpanded ? `${payeeStats.length * 52 + 32}px` : '0px',
+          overflow: 'hidden',
+          transition: 'max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
+        }}
+        role="list"
+        aria-label={`${category.categoryName} işlem detayları`}
+        aria-hidden={!isExpanded}
+      >
+        <div className="px-4 pb-4 space-y-1">
+          <div className="h-px bg-black/5 dark:bg-white/10 mb-3" aria-hidden="true" />
+          {payeeStats.map((stat, index) => (
+            <div
+              key={index}
+              className="flex justify-between items-center py-2 px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              role="listitem"
             >
-              <div className="h-px bg-black/5 dark:bg-white/10 mb-3" aria-hidden="true" />
-              {payeeStats.map((stat, index) => (
-                <motion.div
-                  key={index}
-                  className="flex justify-between items-center py-2 px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
-                  role="listitem"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.2, delay: index * 0.02 }}
-                >
-                  <Text
-                    variant="footnote"
-                    color="secondary"
-                    className="uppercase truncate max-w-[200px] font-semibold"
-                  >
-                    {stat.name}
-                  </Text>
-                  <Currency
-                    value={stat.total}
-                    variant="footnote"
-                    className="font-bold"
-                  />
-                </motion.div>
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </GlassEffect>
-    </motion.div>
+              <Text
+                variant="footnote"
+                color="secondary"
+                className="uppercase truncate max-w-[200px] font-semibold"
+              >
+                {stat.name}
+              </Text>
+              <Currency
+                value={stat.total}
+                variant="footnote"
+                className="font-bold"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    </GlassEffect>
   );
 };
 

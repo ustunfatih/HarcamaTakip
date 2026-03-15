@@ -105,7 +105,14 @@ const isNavigationRequest = (request) => {
   return accept.includes('text/html');
 };
 
+// Detect Vite-generated immutable hashed assets (e.g. framework.abc12345.js)
+// These can be cached indefinitely since the hash changes when content changes.
+const HASHED_ASSET_PATTERN = /\.[a-f0-9]{8,}\.(js|css)$/i;
+const isImmutableHashedAsset = (url) => HASHED_ASSET_PATTERN.test(url.pathname);
+
 const isNetworkFirstStaticAsset = (request, url) => {
+  // Immutable hashed assets use cache-first strategy instead
+  if (isImmutableHashedAsset(url)) return false;
   return request.destination === 'script' ||
          request.destination === 'style' ||
          url.pathname.endsWith('.js') ||

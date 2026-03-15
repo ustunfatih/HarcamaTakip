@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
@@ -17,7 +17,8 @@ import { useTransactionSearch } from '../hooks/useTransactionSearch';
 import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
 import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adaptiveSurface';
-import { SkeletonReport } from './Skeleton';
+import { SkeletonReport, SkeletonQuickStats, SkeletonPieChart, SkeletonChart, SkeletonCategoryList } from './Skeleton';
+import { FinancialHealthCard } from './FinancialHealthCard';
 import { Aurora } from './ui/Aurora';
 import { AnimatedText } from './ui/AnimatedText';
 import { ThemePicker } from './ThemePicker';
@@ -26,7 +27,7 @@ import { Loader } from './ui';
 import { LazyRender } from './ui/LazyRender';
 
 interface ReportViewProps {
-    reportData: ReportData | null; isLoading: boolean; error: string | null; isSharedView: boolean; copySuccess: boolean;
+    reportData: ReportData | null; isLoading: boolean; isBackgroundRefreshing?: boolean; error: string | null; isSharedView: boolean; copySuccess: boolean;
     handleShare: () => void; handleDownload: () => void; handleRefresh: () => void; isRefreshing: boolean;
     pullDistance: number; handleTouchStart: (e: React.TouchEvent) => void; handleTouchMove: (e: React.TouchEvent) => void; handleTouchEnd: () => void;
     isScrolled: boolean; setStep: (step: number) => void; selectedFlag: string; handleFlagChange: (flag: string) => void;
@@ -77,13 +78,14 @@ ReportSearchPanel.displayName = 'ReportSearchPanel';
 
 export const ReportView: React.FC<ReportViewProps> = (props) => {
     const {
-        reportData, isLoading, error, isSharedView, isScrolled, setStep,
+        reportData, isLoading, isBackgroundRefreshing, error, isSharedView, isScrolled, setStep,
         selectedFlag, handleFlagChange, activeTab, setActiveTab,
         selectedDatePreset, handleDatePreset, showCustomDateInput,
         startDate, endDate, setStartDate, setEndDate, onGenerateReport,
         toggleTheme, theme, FLAGS, selectedBudget, selectedAccount, onRulesChanged
     } = props;
 
+    const [isTabPending, startTabTransition] = useTransition();
     const prefersReducedMotion = useReducedMotion();
     const [isLiteMode, setIsLiteMode] = useState(prefersReducedMotion);
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
@@ -183,7 +185,27 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         }
     }, [isLiteMode, reportData?.categories]);
 
-    if (isLoading || !reportData) return <div className="min-h-screen flex flex-col items-center pb-32"><div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" /><SkeletonReport /></div>;
+    if (isLoading || !reportData) return (
+        <div className="min-h-screen flex flex-col items-center pb-32">
+            {/* Sticky header placeholder */}
+            <div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" />
+            {/* Progressive per-section skeletons — shows structure before data arrives */}
+            <div className="w-full max-w-xl px-4 space-y-4 mt-6 animate-fade-in">
+                {/* Hero placeholder */}
+                <div className="flex flex-col items-center py-6 gap-3">
+                    <div className="h-3 w-24 rounded-full bg-gray-200 dark:bg-zinc-700 animate-pulse" />
+                    <div className="h-14 w-56 rounded-xl bg-gray-200 dark:bg-zinc-700 animate-pulse" />
+                    <div className="flex gap-8 mt-2">
+                        {[0,1,2].map(i => <div key={i} className="w-12 h-12 rounded-full bg-gray-200 dark:bg-zinc-700 animate-pulse" />)}
+                    </div>
+                </div>
+                <SkeletonQuickStats />
+                <SkeletonChart />
+                <SkeletonPieChart />
+                <SkeletonCategoryList count={5} />
+            </div>
+        </div>
+    );
 
     const dateOptions = [
         { id: 'thisMonth', label: 'Bu Ay', compact: 'BA' },
@@ -368,7 +390,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 {FLAGS.map(f => (
                                     <button
                                         key={f.value}
-                                        onClick={() => handleFlagChange(f.value)}
+                                        onClick={() => { if ('vibrate' in navigator) navigator.vibrate(10); handleFlagChange(f.value); }}
                                         type="button"
                                         aria-pressed={selectedFlag === f.value}
                                         aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
@@ -431,7 +453,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             {FLAGS.map((f) => (
                                 <button
                                     key={f.value}
-                                    onClick={() => handleFlagChange(f.value)}
+                                    onClick={() => { if ('vibrate' in navigator) navigator.vibrate(10); handleFlagChange(f.value); }}
                                     type="button"
                                     aria-pressed={selectedFlag === f.value}
                                     aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
@@ -458,7 +480,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 )}
 
                 {!isSharedView && (
-                    <>
+                    <div className="relative">
+                        {isTabPending && (
+                            <div className="absolute inset-0 z-10 pointer-events-none rounded-2xl overflow-hidden">
+                                <div className="absolute inset-0 animate-pulse bg-white/5 dark:bg-white/3" />
+                            </div>
+                        )}
                         {activeTab === 'ana' && (
                             <motion.div
                                 id="panel-ana"
@@ -494,6 +521,23 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         initial={false}
                                         animate="show"
                                     >
+                                        {/* Background refresh banner */}
+                                        {isBackgroundRefreshing && (
+                                            <div
+                                                className="flex items-center gap-2 px-3 py-2 rounded-xl text-[11px] font-semibold uppercase tracking-wide text-blue-500 bg-blue-500/10"
+                                                role="status"
+                                                aria-live="polite"
+                                            >
+                                                <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" aria-hidden="true" />
+                                                Veri yenileniyor...
+                                            </div>
+                                        )}
+
+                                        {/* 0. Financial Health Summary */}
+                                        <motion.div variants={itemVariants}>
+                                            <FinancialHealthCard reportData={reportData} />
+                                        </motion.div>
+
                                         {/* 1. Quick Stats */}
                                         <motion.div variants={itemVariants}>
                                             <LazyRender minHeight={140}>
@@ -653,7 +697,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </Suspense>
                             </motion.div>
                         )}
-                    </>
+                    </div>
                 )}
             </main>
 
@@ -689,7 +733,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             <button
                                 key={t.id}
                                 onClick={() => {
-                                    setActiveTab(t.id as any);
+                                    if ('vibrate' in navigator) navigator.vibrate(10);
+                                    startTabTransition(() => {
+                                        setActiveTab(t.id as any);
+                                    });
                                     window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
                                 }}
                                 id={`tab-${t.id}`}

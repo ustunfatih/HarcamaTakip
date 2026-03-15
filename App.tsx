@@ -137,6 +137,7 @@ const App: React.FC = () => {
     setStep,
     isLoading,
     isBootstrapping,
+    isBackgroundRefreshing,
     error,
     lastError,
     isSharedView,
@@ -304,10 +305,27 @@ const App: React.FC = () => {
 
   return (
     isBootstrapping ? (
-      <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
-        <div className="text-center flex flex-col items-center">
-          <Loader size={64} />
-          <p className="mt-8 text-sm font-bold text-gray-500">Veriler yükleniyor...</p>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F5F5F7] via-[#EEF2FF] to-[#F0FDF4] dark:from-black dark:via-[#0a0a1a] dark:to-black">
+        <div className="text-center flex flex-col items-center gap-4">
+          {/* App name */}
+          <div className="text-3xl font-black tracking-tighter text-gray-900 dark:text-white">
+            Harcama<span className="text-blue-500">Takip</span>
+          </div>
+          {/* Animated progress dots */}
+          <div className="flex items-center gap-2 mt-2" aria-label="Yükleniyor" role="status">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="w-2 h-2 rounded-full bg-blue-400"
+                style={{
+                  animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite`,
+                }}
+              />
+            ))}
+          </div>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">
+            Bütçeniz yükleniyor...
+          </p>
         </div>
       </div>
     ) : <div className="min-h-screen font-sans">
@@ -385,6 +403,7 @@ const App: React.FC = () => {
           <ReportView
             reportData={reportData}
             isLoading={isLoading}
+            isBackgroundRefreshing={isBackgroundRefreshing}
             error={error}
             isSharedView={isSharedView}
             copySuccess={copySuccess}
