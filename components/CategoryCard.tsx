@@ -190,10 +190,11 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, colorIndex
               >
                 {stat.name}
               </Text>
-              <Currency
+              <AnimatedCounter
                 value={stat.total}
-                variant="footnote"
-                className="font-bold"
+                format="currency"
+                duration={300}
+                className="text-[12px] font-bold"
               />
             </div>
           ))}
