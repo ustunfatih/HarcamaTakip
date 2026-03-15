@@ -450,7 +450,7 @@ const App: React.FC = () => {
             selectedFlag={selectedFlag}
             handleFlagChange={(f) => {
               setSelectedFlag(f);
-              generateReport(startDate, endDate, f);
+              generateReport(startDate, endDate, f, undefined, undefined, undefined, true);
             }}
             activeTab={activeTab}
             setActiveTab={setActiveTab}

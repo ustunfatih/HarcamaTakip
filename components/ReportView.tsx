@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo } from 'framer-motion';
 import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
@@ -19,6 +19,7 @@ import { formatDateRange } from '../utils';
 import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adaptiveSurface';
 import { SkeletonReport, SkeletonQuickStats, SkeletonPieChart, SkeletonChart, SkeletonCategoryList } from './Skeleton';
 import { FinancialHealthCard } from './FinancialHealthCard';
+import { InsightTicker } from './InsightTicker';
 import { Aurora } from './ui/Aurora';
 import { AnimatedText } from './ui/AnimatedText';
 import { ThemePicker } from './ThemePicker';
@@ -87,6 +88,25 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
     const [isTabPending, startTabTransition] = useTransition();
     const prefersReducedMotion = useReducedMotion();
+
+    const TAB_ORDER: Array<'ana' | 'deneysel' | 'gelecek'> = ['ana', 'deneysel', 'gelecek'];
+    const handleTabSwipe = useCallback((_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+        const { velocity, offset } = info;
+        // Only act on predominantly horizontal swipes (not inside scrollable charts)
+        if (Math.abs(offset.y) > Math.abs(offset.x) * 0.75) return;
+        const isSwipe = Math.abs(velocity.x) > 250 || Math.abs(offset.x) > 80;
+        if (!isSwipe) return;
+        const current = TAB_ORDER.indexOf(activeTab);
+        if (velocity.x < 0 && current < TAB_ORDER.length - 1) {
+            // Swipe left → next tab
+            if ('vibrate' in navigator) navigator.vibrate(10);
+            startTabTransition(() => setActiveTab(TAB_ORDER[current + 1]));
+        } else if (velocity.x > 0 && current > 0) {
+            // Swipe right → previous tab
+            if ('vibrate' in navigator) navigator.vibrate(10);
+            startTabTransition(() => setActiveTab(TAB_ORDER[current - 1]));
+        }
+    }, [activeTab, setActiveTab, startTabTransition]);
     const [isLiteMode, setIsLiteMode] = useState(prefersReducedMotion);
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
     const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
@@ -443,6 +463,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
                             <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                         </div>
+                        <InsightTicker reportData={reportData} />
                     </motion.div>
                 )}
 
@@ -480,7 +501,13 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 )}
 
                 {!isSharedView && (
-                    <div className="relative">
+                    <motion.div
+                        className="relative"
+                        drag={isLiteMode ? false : "x"}
+                        dragConstraints={{ left: 0, right: 0 }}
+                        dragElastic={0.08}
+                        onDragEnd={handleTabSwipe}
+                    >
                         {isTabPending && (
                             <div className="absolute inset-0 z-10 pointer-events-none rounded-2xl overflow-hidden">
                                 <div className="absolute inset-0 animate-pulse bg-white/5 dark:bg-white/3" />
@@ -697,7 +724,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </Suspense>
                             </motion.div>
                         )}
-                    </div>
+                    </motion.div>
                 )}
             </main>
 

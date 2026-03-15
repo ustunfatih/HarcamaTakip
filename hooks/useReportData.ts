@@ -254,7 +254,8 @@ interface UseReportDataReturn {
     overrideFlag?: string,
     overrideBudget?: string,
     overrideAccount?: string,
-    overridePreset?: string
+    overridePreset?: string,
+    silent?: boolean
   ) => Promise<void>;
   handleDatePreset: (preset: string) => void;
   onBudgetChange: (budgetId: string) => Promise<void>;
@@ -340,7 +341,8 @@ export const useReportData = (): UseReportDataReturn => {
     overrideFlag?: string,
     overrideBudget?: string,
     overrideAccount?: string,
-    overridePreset?: string
+    overridePreset?: string,
+    silent?: boolean
   ) => {
     const useStart = overrideStart || startDate;
     const useEnd = overrideEnd || endDate;
@@ -393,7 +395,13 @@ export const useReportData = (): UseReportDataReturn => {
 
     const requestId = ++reportRequestIdRef.current;
     const perfStart = isPerfEnabled() ? performance.now() : null;
-    setIsLoading(true);
+    // In silent mode (filter-change with existing data) keep current data visible
+    const hasPriorData = Boolean(reportData);
+    if (silent && hasPriorData) {
+      setIsBackgroundRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     setError(null);
 
     try {
@@ -839,9 +847,10 @@ export const useReportData = (): UseReportDataReturn => {
       if (requestId === reportRequestIdRef.current && activeAbortControllerRef.current === abortController) {
         activeAbortControllerRef.current = null;
         setIsLoading(false);
+        setIsBackgroundRefreshing(false);
       }
     }
-  }, [accounts, endDate, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
+  }, [accounts, endDate, reportData, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
 
   const loadInitialData = useCallback(async () => {
     if (Date.now() < rateLimitUntilRef.current) {
@@ -910,8 +919,9 @@ export const useReportData = (): UseReportDataReturn => {
     setStartDate(s);
     setEndDate(e);
     setSelectedDatePreset(preset);
-    generateReport(s, e, undefined, undefined, undefined, preset);
-  }, [generateReport, showCustomDateInput]);
+    // silent=true: keep current data visible while refreshing for date changes too
+    generateReport(s, e, undefined, undefined, undefined, preset, Boolean(reportData));
+  }, [generateReport, reportData, showCustomDateInput]);
 
   const onBudgetChange = useCallback(async (id: string) => {
     try {
