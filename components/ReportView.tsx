@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo } from 'framer-motion';
-import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, SlidersHorizontal } from 'lucide-react';
+import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection, PIE_COLORS } from './PieChartSection';
@@ -20,7 +20,6 @@ import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adapti
 import { SkeletonReport, SkeletonQuickStats, SkeletonPieChart, SkeletonChart, SkeletonCategoryList } from './Skeleton';
 import { FinancialHealthCard } from './FinancialHealthCard';
 import { InsightTicker } from './InsightTicker';
-import { FilterBottomSheet } from './FilterBottomSheet';
 import { Aurora } from './ui/Aurora';
 import { AnimatedText } from './ui/AnimatedText';
 import { ThemePicker } from './ThemePicker';
@@ -84,6 +83,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         selectedFlag, handleFlagChange, activeTab, setActiveTab,
         selectedDatePreset, handleDatePreset, showCustomDateInput,
         startDate, endDate, setStartDate, setEndDate, onGenerateReport,
+        handleRefresh, isRefreshing,
         toggleTheme, theme, FLAGS, selectedBudget, selectedAccount, onRulesChanged
     } = props;
 
@@ -113,7 +113,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
     const [visibleCategoryCount, setVisibleCategoryCount] = useState(INITIAL_CATEGORY_BATCH);
     const [isCompactMenuOpen, setIsCompactMenuOpen] = useState(true);
-    const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
     const { scrollYProgress, scrollY } = useScroll();
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
@@ -381,20 +380,18 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-12 gap-2">
                         {!isSharedView ? (
-                            <HapticButton onClick={() => setStep(2)} aria-label="Geri" className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full group transition-all"><ArrowLeft size={18} /></HapticButton>
+                            <div className="flex items-center gap-1.5">
+                                <HapticButton onClick={() => setStep(2)} aria-label="Geri" className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full transition-all"><ArrowLeft size={18} /></HapticButton>
+                                <HapticButton
+                                    onClick={handleRefresh}
+                                    aria-label="Raporu yenile"
+                                    disabled={isRefreshing || isLoading}
+                                    className="w-10 h-10 flex items-center justify-center bg-black/5 dark:bg-white/10 rounded-full transition-all disabled:opacity-40"
+                                >
+                                    <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
+                                </HapticButton>
+                            </div>
                         ) : <div className="w-10" />}
-
-                        {/* Filtrele trigger (mobile only, not scrolled) */}
-                        {!isSharedView && !isScrolled && (
-                            <HapticButton
-                                onClick={() => setIsFilterSheetOpen(true)}
-                                aria-label="Filtre seçeneklerini aç"
-                                className="md:hidden flex items-center gap-1.5 px-3 py-1.5 bg-black/5 dark:bg-white/10 rounded-full text-[11px] font-black uppercase tracking-wide transition-all"
-                            >
-                                <SlidersHorizontal size={12} />
-                                <span>Filtrele</span>
-                            </HapticButton>
-                        )}
 
                         {isScrolled && (
                             <div className="flex-1 flex items-center justify-center px-4 animate-spring-in">
@@ -458,20 +455,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     )}
                 </div>
             </header>
-
-            {/* Filter Bottom Sheet (mobile) */}
-            {!isSharedView && (
-                <FilterBottomSheet
-                    isOpen={isFilterSheetOpen}
-                    onClose={() => setIsFilterSheetOpen(false)}
-                    flags={FLAGS}
-                    selectedFlag={selectedFlag}
-                    onFlagChange={handleFlagChange}
-                    dateOptions={dateOptions}
-                    selectedDatePreset={selectedDatePreset}
-                    onDatePreset={handleDatePreset}
-                />
-            )}
 
             {/* Content Layer (Standard backgrounds) */}
             <main className="content-wrap pt-20 section-stack">

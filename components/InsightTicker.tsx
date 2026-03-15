@@ -9,13 +9,11 @@ interface InsightTickerProps {
 function buildInsights(data: ReportData): string[] {
   const insights: string[] = [];
 
-  // Top category
   if (data.categories.length > 0) {
     const top = data.categories[0];
     insights.push(`En yüksek harcama: ${top.categoryName} (${formatCurrency(top.totalAmount)})`);
   }
 
-  // Month comparison
   if (data.cashFlowStats && data.historicalMonthlyAverage) {
     const diff = data.totalSpent - data.historicalMonthlyAverage;
     const pct = Math.abs(Math.round((diff / data.historicalMonthlyAverage) * 100));
@@ -28,7 +26,6 @@ function buildInsights(data: ReportData): string[] {
     }
   }
 
-  // Next scheduled payment
   if (data.upcomingScheduled && data.upcomingScheduled.length > 0) {
     const next = data.upcomingScheduled[0];
     if (next.payee_name) {
@@ -43,14 +40,10 @@ function buildInsights(data: ReportData): string[] {
     }
   }
 
-  // Savings rate
   if (data.cashFlowStats && data.cashFlowStats.savingsRate > 0) {
-    insights.push(
-      `Bu dönem tasarruf oranın: %${Math.round(data.cashFlowStats.savingsRate)}`
-    );
+    insights.push(`Bu dönem tasarruf oranın: %${Math.round(data.cashFlowStats.savingsRate)}`);
   }
 
-  // Total transactions
   const total = data.categories.reduce((s, c) => s + c.transactions.length, 0);
   if (total > 0) {
     insights.push(`${total} işlem, ${data.categories.length} kategori`);
@@ -59,45 +52,102 @@ function buildInsights(data: ReportData): string[] {
   return insights.filter(Boolean);
 }
 
+const GAP_PX = 40; // gap between the two text copies in the loop
+
 export const InsightTicker: React.FC<InsightTickerProps> = ({ reportData }) => {
   const insights = buildInsights(reportData);
   const [index, setIndex] = useState(0);
   const [visible, setVisible] = useState(true);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cycleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  // textWidth: measured scrollWidth of one copy; 0 = fits, no scroll needed
+  const [textWidth, setTextWidth] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+
   const prefersReduced = typeof window !== 'undefined'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Cycle insights every 4s
   useEffect(() => {
     if (insights.length <= 1 || prefersReduced) return;
     const cycle = () => {
       setVisible(false);
-      timerRef.current = setTimeout(() => {
+      cycleTimerRef.current = setTimeout(() => {
         setIndex(i => (i + 1) % insights.length);
         setVisible(true);
       }, 300);
     };
-    timerRef.current = setTimeout(cycle, 4000);
-    return () => { if (timerRef.current) clearTimeout(timerRef.current); };
+    cycleTimerRef.current = setTimeout(cycle, 4000);
+    return () => { if (cycleTimerRef.current) clearTimeout(cycleTimerRef.current); };
   }, [index, insights.length, prefersReduced]);
+
+  // Measure text width after each text change and fade-in
+  useEffect(() => {
+    setTextWidth(0);
+    const t = setTimeout(() => {
+      const text = textRef.current;
+      const container = containerRef.current;
+      if (!text || !container) return;
+      const fits = text.scrollWidth <= container.clientWidth + 2;
+      setTextWidth(fits ? 0 : text.scrollWidth);
+    }, 80);
+    return () => clearTimeout(t);
+  }, [index]);
 
   if (insights.length === 0) return null;
 
+  const text = insights[index];
+  const shouldScroll = textWidth > 0 && !prefersReduced;
+  // travel = one text copy width + gap; at 60px/s
+  const travel = textWidth + GAP_PX;
+  const duration = Math.max(3, travel / 60);
+
   return (
     <div
-      className="flex items-center justify-center gap-1.5 py-1"
+      ref={containerRef}
+      className="flex items-center gap-1.5 py-1 w-full max-w-[300px]"
       aria-live="polite"
       aria-atomic="true"
+      style={{ opacity: visible ? 1 : 0, transition: 'opacity 0.3s' }}
     >
-      <div
-        className="w-1 h-1 rounded-full bg-blue-400 shrink-0"
-        aria-hidden="true"
-      />
-      <p
-        className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide truncate max-w-[280px] transition-opacity duration-300"
-        style={{ opacity: visible ? 1 : 0 }}
-      >
-        {insights[index]}
-      </p>
+      <div className="w-1 h-1 rounded-full bg-blue-400 shrink-0" aria-hidden="true" />
+
+      {/* Measurement span — always in DOM so we can measure; hidden behind overflow */}
+      <div className="overflow-hidden flex-1 min-w-0 relative">
+        {/* Invisible measuring ghost — stays static, not scrolling */}
+        <span
+          ref={textRef}
+          className="text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap absolute opacity-0 pointer-events-none"
+          aria-hidden="true"
+        >
+          {text}
+        </span>
+
+        {shouldScroll ? (
+          /* Marquee: two copies separated by a gap; translate by -(textWidth+gap) to loop */
+          <span
+            className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap inline-block"
+            style={{
+              animation: `insight-marquee ${duration}s linear infinite`,
+            }}
+          >
+            {text}
+            <span aria-hidden="true" style={{ display: 'inline-block', width: GAP_PX }} />
+            {text}
+          </span>
+        ) : (
+          <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap inline-block">
+            {text}
+          </span>
+        )}
+      </div>
+
+      <style>{`
+        @keyframes insight-marquee {
+          0%   { transform: translateX(0px); }
+          100% { transform: translateX(-${travel}px); }
+        }
+      `}</style>
     </div>
   );
 };
