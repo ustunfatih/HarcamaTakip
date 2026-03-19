@@ -305,7 +305,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
       const key = apiKeyProp ?? storedKey;
       if (!key) throw new Error('API anahtarı bulunamadı.');
       const genAI = new GoogleGenerativeAI(key);
-      return genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+      return genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
     }, [apiKeyProp, storedKey]);
 
     // ------------------------------------------------------------------
