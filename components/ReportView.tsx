@@ -510,7 +510,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 {!isSharedView && (
                     <div className={`space-y-4 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
                         {/* ── Pill Carousel Flag Selector ── */}
-                        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                        <div className="flex gap-2 overflow-x-auto py-2 px-1 no-scrollbar">
                             {FLAGS.map((f) => {
                                 const isActive = selectedFlag === f.value;
                                 return (
@@ -522,7 +522,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
                                         className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl shrink-0 transition-all duration-300 border font-black text-[13px] uppercase tracking-wider
                                         ${isActive
-                                            ? 'text-white border-transparent shadow-lg scale-105'
+                                            ? 'dark:text-white text-[color:var(--theme-text-primary)] border-transparent shadow-lg scale-105'
                                             : 'bg-black/5 dark:bg-white/8 border-black/8 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:scale-102'
                                         }`}
                                         style={isActive ? {
