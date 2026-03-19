@@ -2507,3 +2507,75 @@ textarea::placeholder {
 .animate-blob {
   animation: blob 8s ease-in-out infinite;
 }
+
+/* ============================================
+   Light-theme: Readable text inside glass cards
+   Overrides hard-coded text-white classes so
+   content is legible on white/light surfaces.
+   ============================================ */
+[data-theme="light"] .fintech-card .text-white,
+[data-theme="light"] .neo-glass .text-white,
+[data-theme="light"] .glass-panel .text-white {
+  color: var(--theme-text-primary, #1C0A00) !important;
+}
+
+[data-theme="light"] .fintech-card .text-white\/80,
+[data-theme="light"] .neo-glass .text-white\/80,
+[data-theme="light"] .glass-panel .text-white\/80 {
+  color: var(--theme-text-primary, #1C0A00) !important;
+  opacity: 0.85;
+}
+
+[data-theme="light"] .fintech-card .text-white\/75,
+[data-theme="light"] .neo-glass .text-white\/75 {
+  color: var(--theme-text-primary, #1C0A00) !important;
+  opacity: 0.8;
+}
+
+[data-theme="light"] .fintech-card .text-white\/60,
+[data-theme="light"] .neo-glass .text-white\/60 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+}
+
+[data-theme="light"] .fintech-card .text-white\/50,
+[data-theme="light"] .neo-glass .text-white\/50 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+}
+
+[data-theme="light"] .fintech-card .text-white\/40,
+[data-theme="light"] .neo-glass .text-white\/40 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+  opacity: 0.8;
+}
+
+[data-theme="light"] .fintech-card .text-white\/30,
+[data-theme="light"] .neo-glass .text-white\/30,
+[data-theme="light"] .fintech-card .text-white\/25,
+[data-theme="light"] .neo-glass .text-white\/25 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+  opacity: 0.65;
+}
+
+[data-theme="light"] .fintech-card .text-white\/20,
+[data-theme="light"] .neo-glass .text-white\/20 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+  opacity: 0.5;
+}
+
+/* Placeholder text */
+[data-theme="light"] .fintech-card .placeholder-white\/25::placeholder,
+[data-theme="light"] .neo-glass .placeholder-white\/25::placeholder {
+  color: var(--theme-text-secondary, #6B8896);
+  opacity: 0.5;
+}
+
+/* Hover states inside light-mode glass cards */
+[data-theme="light"] .fintech-card .hover\:text-white:hover,
+[data-theme="light"] .neo-glass .hover\:text-white:hover {
+  color: var(--theme-text-primary, #1C0A00) !important;
+}
+
+[data-theme="light"] .fintech-card .hover\:bg-white\/5:hover,
+[data-theme="light"] .neo-glass .hover\:bg-white\/5:hover {
+  background-color: rgba(0, 0, 0, 0.05) !important;
+}

@@ -70,8 +70,8 @@ export function StackAwareTabs<T extends string>({
             onClick={() => onChange(tab.id)}
             className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 ${
               active
-                ? `text-white scale-105 ${tab.activeClassName ?? ''}`
-                : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
+                ? `text-white ${tab.activeClassName ?? ''}`
+                : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400'
             }`}
           >
             {active && (
