@@ -90,9 +90,9 @@
 }
 
 :root {
-  --page-x: 1rem;
+  --page-x: 1.1rem;
   --page-x-lg: 1.5rem;
-  --section-gap: 2rem;
+  --section-gap: 1.75rem;
   --section-gap-tight: 1rem;
 
   /* Semantic Colors - Light Mode */
@@ -221,6 +221,21 @@ body::before {
   z-index: -1;
 }
 
+/* ============================================
+   Aurora CSS Keyframes (compositor-thread only)
+   Replaces Framer Motion aurora for better perf
+   ============================================ */
+@keyframes aurora-rotate {
+  from { transform: rotate(0deg) scale(1); }
+  50%  { transform: rotate(180deg) scale(1.05); }
+  to   { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes aurora-pulse {
+  0%, 100% { opacity: 0.45; }
+  50%       { opacity: 0.70; }
+}
+
 h1,
 h2,
 h3,
@@ -255,6 +270,24 @@ h6,
   .font-financial {
     font-variant-numeric: tabular-nums lining-nums;
   }
+
+  /* Hide scrollbar (pill filter carousel etc.) */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ============================================
+   Bold Theme Hero Section
+   ============================================ */
+.theme-hero {
+  background: var(--theme-hero-gradient, linear-gradient(135deg, #1A0533, #4C1D95, #7C3AED));
+  border-radius: 1.5rem;
+  overflow: hidden;
 }
 
 .neo-glass {

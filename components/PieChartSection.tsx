@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { memo, useCallback, useMemo } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
@@ -22,7 +22,7 @@ interface PieChartSectionProps {
   onCategoryClick?: (categoryName: string, categoryId: string) => void;
 }
 
-export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories, onCategoryClick }) => {
+const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCategoryClick }) => {
   const prefersReducedMotion = useReducedMotion();
   const total = useMemo(
     () => (categories?.reduce((sum, category) => sum + category.totalAmount, 0) || 0),
@@ -58,11 +58,11 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories, on
     return topCategories;
   }, [sorted, total]);
 
-  const handleCategoryClick = (categoryName: string, categoryId: string) => {
+  const handleCategoryClick = useCallback((categoryName: string, categoryId: string) => {
     if (onCategoryClick) {
       onCategoryClick(categoryName, categoryId);
     }
-  };
+  }, [onCategoryClick]);
 
   return (
     <div className="fintech-card p-6 bg-white/70 dark:bg-zinc-900/70 border border-white/60 dark:border-white/10 shadow-sm">
@@ -142,5 +142,7 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories, on
     </div>
   );
 };
+
+export const PieChartSection = memo(PieChartSectionInner);
 
 export default PieChartSection;
