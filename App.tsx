@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useDeferredValue, useRef, useState } from 'react';
 import { compressData, downloadHtmlFile, persistStartupFatalDiagnostic } from './utils';
 import { THEMES, applyTheme } from './utils/themes';
 import { generateStandaloneHtml } from './services/htmlGenerator';
@@ -15,6 +15,20 @@ import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 import ReportConfig from './components/ReportConfig';
 // Lazy-loaded so Framer Motion (~120KB) is only bundled when a report is shown
 const ReportView = lazy(() => import('./components/ReportView'));
+
+/** Preload lazy tab chunks during browser idle time to eliminate first-switch latency */
+const preloadTabChunksOnIdle = () => {
+  const preload = () => {
+    import('./components/GelecekTab').catch(() => {});
+    import('./components/DeneyselTab').catch(() => {});
+    import('./components/YapayZekaTab').catch(() => {});
+  };
+  if (typeof requestIdleCallback !== 'undefined') {
+    requestIdleCallback(preload, { timeout: 3000 });
+  } else {
+    setTimeout(preload, 2000);
+  }
+};
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -171,7 +185,10 @@ const App: React.FC = () => {
   const [isPulling, setIsPulling] = useState(false);
   const [pullStartY, setPullStartY] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [activeTab, setActiveTab] = useState<'ana' | 'deneysel' | 'gelecek'>('ana');
+  const [activeTab, setActiveTab] = useState<'ana' | 'deneysel' | 'gelecek' | 'yapayzeka'>('ana');
+  // useDeferredValue lets React keep the current filter UI responsive while
+  // the heavy report recomputation runs in the background.
+  const deferredFlag = useDeferredValue(selectedFlag);
   const hasMountedThemeRef = useRef(false);
   const startupStartedAtRef = useRef(Date.now());
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
@@ -202,6 +219,13 @@ const App: React.FC = () => {
   useEffect(() => {
     if (step === 2) {
       setActiveTab('ana');
+    }
+  }, [step]);
+
+  // Preload lazy tab chunks during browser idle after report is shown
+  useEffect(() => {
+    if (step === 3) {
+      preloadTabChunksOnIdle();
     }
   }, [step]);
 
@@ -451,7 +475,7 @@ const App: React.FC = () => {
             }}
             isScrolled={isScrolled}
             setStep={setStep}
-            selectedFlag={selectedFlag}
+            selectedFlag={deferredFlag}
             handleFlagChange={(f) => {
               setSelectedFlag(f);
               generateReport(startDate, endDate, f, undefined, undefined, undefined, true);

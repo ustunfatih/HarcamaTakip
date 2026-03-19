@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo } from 'framer-motion';
-import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw } from 'lucide-react';
+import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw, Sparkles } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection, PIE_COLORS } from './PieChartSection';
@@ -32,7 +32,7 @@ interface ReportViewProps {
     handleShare: () => void; handleDownload: () => void; handleRefresh: () => void; isRefreshing: boolean;
     pullDistance: number; handleTouchStart: (e: React.TouchEvent) => void; handleTouchMove: (e: React.TouchEvent) => void; handleTouchEnd: () => void;
     isScrolled: boolean; setStep: (step: number) => void; selectedFlag: string; handleFlagChange: (flag: string) => void;
-    activeTab: 'ana' | 'deneysel' | 'gelecek'; setActiveTab: (tab: 'ana' | 'deneysel' | 'gelecek') => void;
+    activeTab: 'ana' | 'deneysel' | 'gelecek' | 'yapayzeka'; setActiveTab: (tab: 'ana' | 'deneysel' | 'gelecek' | 'yapayzeka') => void;
     selectedDatePreset: string; handleDatePreset: (preset: any) => void; showCustomDateInput: boolean;
     startDate: string; endDate: string; setStartDate: (date: string) => void; setEndDate: (date: string) => void;
     onGenerateReport: () => void; toggleTheme: (themeId: string) => void; theme: string;
@@ -43,6 +43,7 @@ interface ReportViewProps {
 
 const GelecekTab = lazy(() => import('./GelecekTab'));
 const DeneyselTab = lazy(() => import('./DeneyselTab'));
+const YapayZekaTab = lazy(() => import('./YapayZekaTab'));
 const INITIAL_CATEGORY_BATCH = 24;
 const CATEGORY_BATCH_SIZE = 20;
 
@@ -90,7 +91,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const [isTabPending, startTabTransition] = useTransition();
     const prefersReducedMotion = useReducedMotion();
 
-    const TAB_ORDER: Array<'ana' | 'deneysel' | 'gelecek'> = ['ana', 'deneysel', 'gelecek'];
+    const TAB_ORDER: Array<'ana' | 'deneysel' | 'gelecek' | 'yapayzeka'> = ['ana', 'gelecek', 'deneysel', 'yapayzeka'];
     const handleTabSwipe = useCallback((_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
         const { velocity, offset } = info;
         // Only act on predominantly horizontal swipes (not inside scrollable charts)
@@ -458,56 +459,86 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Content Layer (Standard backgrounds) */}
             <main className="content-wrap pt-20 section-stack">
-                {/* Hero Section (Only visible when at top) */}
-                {!isScrolled && activeTab === 'ana' && (
+                {/* ── Hero Section ── Bold gradient panel, always visible when not scrolled */}
+                {!isScrolled && (
                     <motion.div
-                        className="py-8 flex flex-col items-center"
-                        initial={{ opacity: 0, y: 12 }}
+                        className="relative overflow-hidden rounded-3xl mb-6"
+                        initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={isLiteMode ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
                         style={isLiteMode ? undefined : { y: heroY, opacity: heroOpacity }}
                     >
-                        <AnimatedText
-                            text="HARCAMA ANALİZİ"
-                            className="text-gray-400 text-[11px] font-black mb-1 uppercase tracking-[0.2em] opacity-60"
+                        {/* Gradient background */}
+                        <div
+                            className="absolute inset-0"
+                            style={{ background: 'var(--theme-hero-gradient, linear-gradient(135deg,#1A0533,#4C1D95,#7C3AED))' }}
                         />
-                        <div className="text-6xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
-                            <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                        {/* Subtle noise texture overlay */}
+                        <div className="absolute inset-0 opacity-20" style={{
+                            backgroundImage: 'radial-gradient(circle at 20% 80%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%)'
+                        }} />
+
+                        <div className="relative z-10 px-6 pt-7 pb-6 flex flex-col items-center text-center">
+                            {/* Person chip */}
+                            {selectedFlag !== '' && (
+                                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm mb-3 border border-white/20">
+                                    <span className="text-white/90 text-[11px] font-black uppercase tracking-widest">
+                                        {FLAGS.find(f => f.value === selectedFlag)?.icon} {FLAGS.find(f => f.value === selectedFlag)?.label}
+                                    </span>
+                                </div>
+                            )}
+
+                            <span className="text-white/60 text-[10px] font-black uppercase tracking-[0.25em] mb-2">
+                                TOPLAM HARCAMA
+                            </span>
+
+                            {/* Main amount — large & bold */}
+                            <div className="text-5xl sm:text-6xl font-black tracking-tighter text-white font-display leading-none mb-1">
+                                <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+                            </div>
+
+                            {/* Date range */}
+                            <span className="text-white/50 text-[11px] font-semibold mt-2">
+                                {selectedDatePreset === 'custom' ? `${startDate} – ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}
+                            </span>
+
+                            {activeTab === 'ana' && <InsightTicker reportData={reportData} />}
                         </div>
-                        <InsightTicker reportData={reportData} />
                     </motion.div>
                 )}
 
-                {!isSharedView && (activeTab === 'ana') && (
-                    <div className="space-y-6">
-                        {/* Flag Selector (Main) */}
-                        <div className={`flex justify-center gap-5 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'p-1'}`}>
-                            {FLAGS.map((f) => (
-                                <button
-                                    key={f.value}
-                                    onClick={() => { if ('vibrate' in navigator) navigator.vibrate(10); handleFlagChange(f.value); }}
-                                    type="button"
-                                    aria-pressed={selectedFlag === f.value}
-                                    aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
-                                    className="flex flex-col items-center gap-2 group outline-none"
-                                >
-                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-500
-                                    ${selectedFlag === f.value
-                                            ? 'bg-blue-600 shadow-xl shadow-blue-500/40 scale-110 border-2 border-white dark:border-black'
-                                            : 'bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5 opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0'}`}>
-                                        {f.icon}
-                                    </div>
-                                    <span className={`text-[11px] font-black uppercase tracking-widest transition-colors ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
-                                        {f.label}
-                                    </span>
-                                </button>
-                            ))}
+                {!isSharedView && (
+                    <div className={`space-y-4 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
+                        {/* ── Pill Carousel Flag Selector ── */}
+                        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                            {FLAGS.map((f) => {
+                                const isActive = selectedFlag === f.value;
+                                return (
+                                    <button
+                                        key={f.value}
+                                        onClick={() => { if ('vibrate' in navigator) navigator.vibrate(10); handleFlagChange(f.value); }}
+                                        type="button"
+                                        aria-pressed={isActive}
+                                        aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
+                                        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl shrink-0 transition-all duration-300 border font-black text-[13px] uppercase tracking-wider
+                                        ${isActive
+                                            ? 'text-white border-transparent shadow-lg scale-105'
+                                            : 'bg-black/5 dark:bg-white/8 border-black/8 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:scale-102'
+                                        }`}
+                                        style={isActive ? {
+                                            background: 'var(--theme-accent)',
+                                            boxShadow: `0 4px 20px color-mix(in srgb, var(--theme-accent) 40%, transparent)`,
+                                        } : {}}
+                                    >
+                                        <span className="text-base leading-none">{f.icon}</span>
+                                        <span>{f.label}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
 
-                        {/* Date Preset Selector (Main) */}
-                        <div className={`transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
-                            <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} ariaLabel="Tarih aralığı" />
-                        </div>
+                        {/* Date Preset Selector */}
+                        <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} ariaLabel="Tarih aralığı" />
                     </div>
                 )}
 
@@ -535,12 +566,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 animate="active"
                                 transition={isLiteMode ? { duration: 0 } : { duration: 0.25 }}
                             >
-                                {/* Date Range Info */}
                                 <section className="pt-2 space-y-2 animate-fade-in">
-                                    <div className="text-center">
-                                        <span className="text-[11px] font-black text-gray-400 tracking-widest uppercase">{selectedDatePreset === 'custom' ? `${startDate} / ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}</span>
-                                    </div>
-
                                     {isSummaryShare && (
                                         <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-zinc-900/60 px-4 py-3 text-[11px] text-gray-500 dark:text-gray-400 font-semibold">
                                             Bu paylaşım özet modundadır. Mağaza ve işlem detayları gizlenmiştir.
@@ -670,7 +696,11 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                                     ))
                                                     : visibleCategories.map((c: any, i: number) => (
                                                         <motion.div key={c.categoryId} variants={itemVariants} id={`category-${c.categoryId}`} className="transition-all duration-300">
-                                                            <CategoryCard category={c} colorIndex={i} />
+                                                            <CategoryCard
+                                                                category={c}
+                                                                colorIndex={i}
+                                                                spendPct={reportData.totalSpent > 0 ? (c.totalAmount / reportData.totalSpent) * 100 : 0}
+                                                            />
                                                         </motion.div>
                                                     ))}
                                             </div>
@@ -735,69 +765,87 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </Suspense>
                             </motion.div>
                         )}
+
+                        {activeTab === 'yapayzeka' && (
+                            <motion.div
+                                id="panel-yapayzeka"
+                                role="tabpanel"
+                                aria-labelledby="tab-yapayzeka"
+                                className="transition-opacity duration-200"
+                                variants={tabVariants}
+                                initial={false}
+                                animate="active"
+                                transition={isLiteMode ? { duration: 0 } : { duration: 0.22 }}
+                            >
+                                <Suspense fallback={
+                                    <div className="py-14 flex flex-col items-center gap-3">
+                                        <div className="w-10 h-10 rounded-full flex items-center justify-center animate-pulse" style={{ background: 'var(--theme-accent)' }}>
+                                            <Sparkles size={20} className="text-white" />
+                                        </div>
+                                        <p className="text-sm font-black text-gray-400 uppercase tracking-widest">Yapay Zeka Yükleniyor...</p>
+                                    </div>
+                                }>
+                                    <YapayZekaTab
+                                        reportData={reportData}
+                                        selectedFlag={selectedFlag}
+                                        personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'}
+                                    />
+                                </Suspense>
+                            </motion.div>
+                        )}
                     </motion.div>
                 )}
             </main>
 
-            {/* Footer Tab Bar - Liquid Glass with Morphing Indicator */}
+            {/* Footer Tab Bar — 4 tabs with accent highlight */}
             {!isSharedView && (
-                <div className="fixed bottom-6 left-0 right-0 z-50 px-6">
+                <div className="fixed bottom-6 left-0 right-0 z-50 px-4">
                     <nav
-                        className="relative max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10"
+                        className="relative max-w-[400px] mx-auto bg-white/40 dark:bg-black/60 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/15 dark:shadow-black/50 border border-white/50 dark:border-white/8"
                         role="tablist"
                         aria-label="Ana sekmeler"
                     >
-
-                        {[
-                            {
-                                id: 'ana',
-                                i: PieChart,
-                                l: 'Özet',
-                                tone: 'blue' as AdaptiveTone,
-                            },
-                            {
-                                id: 'gelecek',
-                                i: Clock,
-                                l: 'Gelecek',
-                                tone: 'orange' as AdaptiveTone,
-                            },
-                            {
-                                id: 'deneysel',
-                                i: Beaker,
-                                l: 'Analiz',
-                                tone: 'purple' as AdaptiveTone,
-                            }
-                        ].map(t => (
-                            <button
-                                key={t.id}
-                                onClick={() => {
-                                    if ('vibrate' in navigator) navigator.vibrate(10);
-                                    startTabTransition(() => {
-                                        setActiveTab(t.id as any);
-                                    });
-                                    window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
-                                }}
-                                id={`tab-${t.id}`}
-                                type="button"
-                                role="tab"
-                                aria-selected={activeTab === t.id}
-                                aria-controls={`panel-${t.id}`}
-                                className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 border ${
-                                    activeTab === t.id
-                                        ? `scale-105 ${getAdaptiveSurfaceClasses(t.tone, 'soft')} shadow-lg`
-                                        : 'text-gray-400 dark:text-gray-500 border-transparent hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
-                                }`}
-                            >
-                                <t.i
-                                    size={20}
-                                    className={`relative z-10 transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
-                                    strokeWidth={activeTab === t.id ? 2.5 : 2}
-                                />
-                                <span className={`relative z-10 text-[11px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
-                                    {t.l}
-                                </span>
-                            </button>
-                        ))}
+                        {([
+                            { id: 'ana',        Icon: PieChart,  label: 'Özet'    },
+                            { id: 'gelecek',    Icon: Clock,     label: 'Gelecek' },
+                            { id: 'deneysel',   Icon: Beaker,    label: 'Analiz'  },
+                            { id: 'yapayzeka',  Icon: Sparkles,  label: 'Yapay Zeka' },
+                        ] as const).map(t => {
+                            const isActive = activeTab === t.id;
+                            return (
+                                <button
+                                    key={t.id}
+                                    onClick={() => {
+                                        if ('vibrate' in navigator) navigator.vibrate(10);
+                                        startTabTransition(() => setActiveTab(t.id));
+                                        window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
+                                    }}
+                                    id={`tab-${t.id}`}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    aria-controls={`panel-${t.id}`}
+                                    className={`relative z-10 flex-1 flex flex-col items-center py-2.5 rounded-[26px] transition-all duration-200 border ${
+                                        isActive
+                                            ? 'border-transparent shadow-lg scale-105 text-white'
+                                            : 'text-gray-400 dark:text-gray-500 border-transparent hover:text-gray-600 dark:hover:text-gray-400'
+                                    }`}
+                                    style={isActive ? {
+                                        background: 'var(--theme-accent)',
+                                        boxShadow: `0 4px 16px color-mix(in srgb, var(--theme-accent) 40%, transparent)`,
+                                    } : {}}
+                                >
+                                    <t.Icon
+                                        size={18}
+                                        className="transition-all duration-200"
+                                        strokeWidth={isActive ? 2.5 : 2}
+                                    />
+                                    <span className="text-[9px] font-black mt-0.5 uppercase tracking-wide leading-none">
+                                        {t.label}
+                                    </span>
+                                </button>
+                            );
+                        })}
                     </nav>
                 </div>
             )}
