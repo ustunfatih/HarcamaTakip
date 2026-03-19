@@ -146,6 +146,27 @@ export const THEMES: Record<string, ThemeDefinition> = {
     heroGradient: 'linear-gradient(135deg, #78350F 0%, #B45309 50%, #D97706 100%)',
   },
 
+  /** Serenity — Off-white, muted pastel blue. Light, airy & calm. */
+  serenity: {
+    id: 'serenity',
+    label: 'Huzur',
+    icon: '🌸',
+    isDark: false,
+    accent: '#7BAFD4',
+    accentRgb: '123, 175, 212',
+    background: '#F0F4F7',
+    surface: 'rgba(240, 246, 250, 0.88)',
+    textPrimary: '#2A3C50',
+    textSecondary: '#6B90AB',
+    blob1: '#A5CCDF',
+    blob2: '#A8D5B2',
+    blob3: '#F5E0A0',
+    metaThemeColor: '#F0F4F7',
+    gradient: 'linear-gradient(135deg, #F0F4F7, #E8EFF5)',
+    heroGradient: 'linear-gradient(135deg, #4D8AB0 0%, #6BAED4 50%, #7BAFD4 100%)',
+    animatedGradient: 'linear-gradient(135deg, #F0F4F7, #E8EFF5, #EAF4EC, #F0F4F7)',
+  },
+
   // Backwards-compat aliases so saved localStorage values still resolve
   light:      { id: 'light',      label: 'Güneş',   icon: '☀️',  isDark: false, accent: '#D97706',  accentRgb: '217, 119, 6',   background: '#FFFBF5',  surface: 'rgba(255,251,245,0.85)', textPrimary: '#1C0A00',  textSecondary: '#92400E', blob1: '#F59E0B', blob2: '#FBBF24', blob3: '#D97706', metaThemeColor: '#FFFBF5', gradient: 'linear-gradient(135deg,#FFFBF5,#FEF3C7)', heroGradient: 'linear-gradient(135deg,#78350F,#B45309,#D97706)' },
   dark:       { id: 'dark',       label: 'Nebula',  icon: '🌌',  isDark: true,  accent: '#A855F7',  accentRgb: '168, 85, 247',  background: '#0D0016',  surface: 'rgba(26,5,51,0.75)',     textPrimary: '#F3E8FF',  textSecondary: '#C084FC', blob1: '#7C3AED', blob2: '#A855F7', blob3: '#EC4899', metaThemeColor: '#0D0016', gradient: 'linear-gradient(135deg,#0D0016,#1A0533)',  heroGradient: 'linear-gradient(135deg,#1A0533,#4C1D95,#7C3AED)' },
@@ -158,7 +179,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
   navy:       { id: 'navy',       label: 'Nebula',  icon: '🌌',  isDark: true,  accent: '#A855F7',  accentRgb: '168, 85, 247',  background: '#0D0016',  surface: 'rgba(26,5,51,0.75)',     textPrimary: '#F3E8FF',  textSecondary: '#C084FC', blob1: '#7C3AED', blob2: '#A855F7', blob3: '#EC4899', metaThemeColor: '#0D0016', gradient: 'linear-gradient(135deg,#0D0016,#1A0533)',  heroGradient: 'linear-gradient(135deg,#1A0533,#4C1D95,#7C3AED)' },
 };
 
-export const THEME_IDS = ['nebula', 'arctic', 'ember', 'jade', 'crimson', 'solar'];
+export const THEME_IDS = ['nebula', 'arctic', 'ember', 'jade', 'crimson', 'solar', 'serenity'];
 export type ThemeId = keyof typeof THEMES;
 
 /** Apply a theme to the document root */
