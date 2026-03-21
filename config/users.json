@@ -1,0 +1,33 @@
+{
+  "users": [
+    {
+      "flag": "orange",
+      "name": "Barış",
+      "phone": "+905XXXXXXXXX",
+      "email": "baris@example.com",
+      "reportsEnabled": true,
+      "deliveryMethod": "imessage"
+    },
+    {
+      "flag": "purple",
+      "name": "Şengül",
+      "phone": "+905XXXXXXXXX",
+      "email": "sengul@example.com",
+      "reportsEnabled": true,
+      "deliveryMethod": "imessage"
+    },
+    {
+      "flag": "fatih",
+      "name": "Fatih",
+      "phone": "+905XXXXXXXXX",
+      "email": "fatih@example.com",
+      "reportsEnabled": true,
+      "deliveryMethod": "imessage"
+    }
+  ],
+  "reportSettings": {
+    "dayOfWeek": 1,
+    "budgetId": "",
+    "timezone": "Europe/Istanbul"
+  }
+}

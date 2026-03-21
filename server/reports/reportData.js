@@ -1,0 +1,204 @@
+/**
+ * Server-side YNAB data fetcher and aggregator for weekly reports.
+ * Calls the YNAB API directly (not through the client-side proxy).
+ */
+
+const YNAB_BASE_URL = 'https://api.ynab.com/v1';
+
+const getHeaders = () => ({
+  'Authorization': `Bearer ${process.env.YNAB_ACCESS_TOKEN}`,
+  'Content-Type': 'application/json',
+});
+
+const fetchYNAB = async (path) => {
+  const url = `${YNAB_BASE_URL}${path}`;
+  const response = await fetch(url, { headers: getHeaders() });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`YNAB API error ${response.status}: ${text}`);
+  }
+  return response.json();
+};
+
+/**
+ * Fetch transactions for a budget within a date range.
+ * Filters by flag to isolate per-user data.
+ */
+export const fetchTransactions = async (budgetId, startDate, endDate, flagFilter) => {
+  const params = new URLSearchParams({ since_date: startDate });
+  const data = await fetchYNAB(`/budgets/${budgetId}/transactions?${params}`);
+  const transactions = data.data.transactions;
+
+  return transactions.filter(t => {
+    const tDate = t.date;
+    const isNotTransfer = !t.transfer_account_id;
+    const isNotDeleted = !t.deleted;
+
+    let matchesFlag = true;
+    if (flagFilter === 'fatih') {
+      const fName = t.flag_name ? t.flag_name.toLowerCase() : '';
+      matchesFlag = ['bonus', 'mastercard', 'amex'].includes(fName);
+    } else if (flagFilter) {
+      matchesFlag = t.flag_color === flagFilter;
+    }
+
+    return tDate >= startDate && tDate <= endDate && isNotTransfer && isNotDeleted && matchesFlag;
+  });
+};
+
+/**
+ * Fetch budget categories for a specific month.
+ */
+export const fetchBudgetCategories = async (budgetId, month) => {
+  const data = await fetchYNAB(`/budgets/${budgetId}/months/${month}`);
+  return data.data.month.categories || [];
+};
+
+/**
+ * Fetch all budgets to resolve budget ID.
+ */
+export const fetchBudgets = async () => {
+  const data = await fetchYNAB('/budgets');
+  return data.data.budgets;
+};
+
+/**
+ * Aggregate transactions into category spending objects.
+ * Replicates the logic from htmlGenerator.ts and useReportData.ts.
+ */
+export const aggregateByCategory = (transactions) => {
+  const categoryMap = {};
+
+  for (const t of transactions) {
+    if (t.amount >= 0) continue; // skip inflows for spending report
+
+    const catName = t.category_name || 'Kategorisiz';
+    const catId = t.category_id || catName;
+
+    if (!categoryMap[catId]) {
+      categoryMap[catId] = {
+        categoryId: catId,
+        categoryName: catName,
+        totalAmount: 0,
+        transactions: [],
+      };
+    }
+
+    categoryMap[catId].totalAmount += Math.abs(t.amount) / 1000;
+    categoryMap[catId].transactions.push(t);
+  }
+
+  return Object.values(categoryMap).sort((a, b) => b.totalAmount - a.totalAmount);
+};
+
+/**
+ * Aggregate payees within a category (replicates htmlGenerator.ts:59-67).
+ */
+export const aggregatePayees = (transactions) => {
+  const stats = {};
+  for (const t of transactions) {
+    const payee = t.payee_name || 'Bilinmeyen Satıcı';
+    const amount = Math.abs(t.amount) / 1000;
+    stats[payee] = (stats[payee] || 0) + amount;
+  }
+
+  return Object.entries(stats)
+    .map(([name, total]) => ({ name, total }))
+    .sort((a, b) => b.total - a.total);
+};
+
+/**
+ * Build a complete report data object for a single user.
+ */
+export const buildUserReport = async (budgetId, flagFilter, weekStart, weekEnd) => {
+  // Fetch current week transactions
+  const transactions = await fetchTransactions(budgetId, weekStart, weekEnd, flagFilter);
+
+  // Aggregate by category
+  const categories = aggregateByCategory(transactions);
+
+  // Calculate total spending
+  const totalSpent = categories.reduce((sum, c) => sum + c.totalAmount, 0);
+
+  return {
+    totalSpent,
+    startDate: weekStart,
+    endDate: weekEnd,
+    categories,
+    transactions,
+    currencySymbol: '₺',
+    currencyCode: 'TRY',
+  };
+};
+
+/**
+ * Compute date ranges for the current week (Monday-Sunday) in Turkey timezone.
+ */
+export const getWeekDateRange = (referenceDate = new Date()) => {
+  // Convert to Turkey time
+  const turkeyDate = new Date(referenceDate.toLocaleString('en-US', { timeZone: 'Europe/Istanbul' }));
+
+  // Find last Monday (start of the reporting week)
+  const dayOfWeek = turkeyDate.getDay();
+  const daysToLastMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+
+  const weekEnd = new Date(turkeyDate);
+  weekEnd.setDate(turkeyDate.getDate() - daysToLastMonday - 1); // Sunday
+
+  const weekStart = new Date(weekEnd);
+  weekStart.setDate(weekEnd.getDate() - 6); // Monday
+
+  const toDateStr = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
+  return {
+    weekStart: toDateStr(weekStart),
+    weekEnd: toDateStr(weekEnd),
+  };
+};
+
+/**
+ * Get comparison date ranges: previous week, same week last month, YTD periods.
+ */
+export const getComparisonRanges = (weekStart, weekEnd) => {
+  const start = new Date(weekStart);
+  const end = new Date(weekEnd);
+
+  // Previous week
+  const prevWeekEnd = new Date(start);
+  prevWeekEnd.setDate(prevWeekEnd.getDate() - 1);
+  const prevWeekStart = new Date(prevWeekEnd);
+  prevWeekStart.setDate(prevWeekStart.getDate() - 6);
+
+  // Month-to-date: 1st of current month to weekEnd
+  const monthStart = new Date(end.getFullYear(), end.getMonth(), 1);
+  // Previous month same period
+  const prevMonthStart = new Date(end.getFullYear(), end.getMonth() - 1, 1);
+  const prevMonthEnd = new Date(prevMonthStart);
+  prevMonthEnd.setDate(prevMonthEnd.getDate() + Math.floor((end - monthStart) / (86400000)));
+
+  // YTD: Jan 1 to weekEnd
+  const ytdStart = new Date(end.getFullYear(), 0, 1);
+  // Previous year same period
+  const prevYtdStart = new Date(end.getFullYear() - 1, 0, 1);
+  const prevYtdEnd = new Date(end.getFullYear() - 1, end.getMonth(), end.getDate());
+
+  const toDateStr = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
+  return {
+    prevWeek: { start: toDateStr(prevWeekStart), end: toDateStr(prevWeekEnd) },
+    monthToDate: { start: toDateStr(monthStart), end: toDateStr(end) },
+    prevMonthToDate: { start: toDateStr(prevMonthStart), end: toDateStr(prevMonthEnd) },
+    ytd: { start: toDateStr(ytdStart), end: toDateStr(end) },
+    prevYtd: { start: toDateStr(prevYtdStart), end: toDateStr(prevYtdEnd) },
+  };
+};
