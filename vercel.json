@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npx esbuild server/reports/pdfGenerator.jsx --bundle=false --platform=node --format=esm --outfile=server/reports/pdfGenerator.js && npm run build",
+  "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
     {

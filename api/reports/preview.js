@@ -1,6 +1,6 @@
 /**
- * Preview endpoint for testing report PDF generation.
- * Returns the PDF directly in the browser.
+ * Preview endpoint for testing report generation.
+ * Returns the HTML report directly in the browser.
  *
  * Usage:
  *   GET /api/reports/preview?flag=orange
@@ -13,7 +13,7 @@
 import { getUserByFlag, getReportSettings } from '../../server/reports/config.js';
 import { fetchTransactions, aggregateByCategory, getWeekDateRange, getComparisonRanges, fetchBudgets } from '../../server/reports/reportData.js';
 import { compareCategories, generateRuleBasedInsights, generateGeminiSummary } from '../../server/reports/analyzer.js';
-import { generateReportPDF } from '../../server/reports/pdfGenerator.js';
+import { generateReportHTML } from '../../server/reports/htmlReportGenerator.js';
 
 export const config = {
   maxDuration: 60,
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     const insights = generateRuleBasedInsights(reportData, weekComparison, monthComparison, ytdComparison);
     const geminiSummary = await generateGeminiSummary(reportData, insights);
 
-    const pdfBuffer = await generateReportPDF({
+    const htmlString = generateReportHTML({
       reportData,
       userName: user.name,
       weekComparison,
@@ -114,11 +114,8 @@ export default async function handler(req, res) {
       geminiSummary,
     });
 
-    const fileName = `rapor-${user.name.toLowerCase()}-${weekStart}.pdf`;
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
-    res.setHeader('Content-Length', pdfBuffer.length);
-    res.status(200).end(pdfBuffer);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.status(200).send(htmlString);
   } catch (error) {
     console.error(`[Preview] Error generating preview for ${user.name}:`, error);
     res.status(500).json({ error: error.message });
