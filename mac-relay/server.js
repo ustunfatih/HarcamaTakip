@@ -1,19 +1,16 @@
 /**
  * MacBook iMessage Relay Server.
- * Receives webhooks from Vercel, downloads PDFs, and sends via iMessage.
+ * Receives webhooks from Vercel and sends report links via iMessage.
  *
  * Usage:
  *   RELAY_AUTH_TOKEN=your-secret node mac-relay/server.js
  *
  * Endpoints:
- *   POST /send-report  — Send a report via iMessage
+ *   POST /send-report  — Send a report link via iMessage
  *   GET  /health       — Health check
  */
 
 import { createServer } from 'node:http';
-import { writeFile, unlink, mkdtemp } from 'node:fs/promises';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 import { sendReport } from './imessage.js';
 
 const PORT = parseInt(process.env.RELAY_PORT || '3847', 10);
@@ -32,7 +29,6 @@ const RATE_LIMIT_MAX = 10;
 const checkRateLimit = () => {
   const now = Date.now();
   const cutoff = now - RATE_LIMIT_WINDOW_MS;
-  // Remove old entries
   while (requestLog.length > 0 && requestLog[0] < cutoff) {
     requestLog.shift();
   }
@@ -59,24 +55,6 @@ const parseBody = (req) =>
     });
     req.on('error', reject);
   });
-
-/**
- * Download a file from a URL and save it to a temp directory.
- */
-const downloadFile = async (url, fileName) => {
-  const tmpDir = await mkdtemp(join(tmpdir(), 'harcama-relay-'));
-  const filePath = join(tmpDir, fileName);
-
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Download failed: ${response.status}`);
-  }
-
-  const arrayBuffer = await response.arrayBuffer();
-  await writeFile(filePath, Buffer.from(arrayBuffer));
-
-  return filePath;
-};
 
 /**
  * Send JSON response.
@@ -126,33 +104,20 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    const { userName, phone, pdfUrl, summaryText } = body;
+    const { userName, phone, reportUrl, summaryText } = body;
 
-    if (!phone || !pdfUrl || !summaryText) {
-      sendJson(res, 400, { error: 'Missing required fields: phone, pdfUrl, summaryText' });
+    if (!phone || !reportUrl || !summaryText) {
+      sendJson(res, 400, { error: 'Missing required fields: phone, reportUrl, summaryText' });
       return;
     }
 
-    let pdfPath = null;
     try {
-      // Download PDF
-      const fileName = `rapor-${(userName || 'user').toLowerCase()}-${Date.now()}.pdf`;
-      pdfPath = await downloadFile(pdfUrl, fileName);
-      console.log(`[Relay] Downloaded PDF for ${userName}: ${pdfPath}`);
-
-      // Send via iMessage
-      await sendReport(phone, summaryText, pdfPath);
-      console.log(`[Relay] Report sent successfully to ${userName} (${phone})`);
-
+      await sendReport(phone, summaryText, reportUrl);
+      console.log(`[Relay] Report link sent to ${userName} (${phone})`);
       sendJson(res, 200, { success: true, userName, phone });
     } catch (error) {
       console.error(`[Relay] Failed to send report to ${userName}:`, error.message);
       sendJson(res, 500, { error: error.message });
-    } finally {
-      // Cleanup temp file
-      if (pdfPath) {
-        unlink(pdfPath).catch(() => {});
-      }
     }
     return;
   }
