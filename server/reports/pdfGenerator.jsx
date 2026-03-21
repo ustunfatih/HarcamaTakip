@@ -4,8 +4,26 @@
  */
 
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, renderToBuffer, Svg, G, Path } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, renderToBuffer, Svg, G, Path, Font } from '@react-pdf/renderer';
 import { aggregatePayees } from './reportData.js';
+
+// ── Font Registration (Turkish character support) ────────────────────────────
+Font.register({
+  family: 'Inter',
+  fonts: [
+    {
+      src: 'https://cdn.jsdelivr.net/npm/@fontsource/inter/files/inter-all-400-normal.woff',
+      fontWeight: 'normal',
+    },
+    {
+      src: 'https://cdn.jsdelivr.net/npm/@fontsource/inter/files/inter-all-700-normal.woff',
+      fontWeight: 'bold',
+    },
+  ],
+});
+
+// Disable hyphenation (causes issues with Turkish text)
+Font.registerHyphenationCallback(word => [word]);
 
 // ── Color Palette ──────────────────────────────────────────────────────────
 const COLORS = {
@@ -25,7 +43,7 @@ const COLORS = {
 const styles = StyleSheet.create({
   page: {
     padding: 40,
-    fontFamily: 'Helvetica',
+    fontFamily: 'Inter',
     backgroundColor: COLORS.white,
     fontSize: 10,
     color: COLORS.primary,
@@ -38,7 +56,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 22,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
     color: COLORS.primary,
     marginBottom: 4,
   },
@@ -74,7 +92,7 @@ const styles = StyleSheet.create({
   },
   summaryValue: {
     fontSize: 20,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
     color: COLORS.primary,
   },
   summarySubtext: {
@@ -86,7 +104,7 @@ const styles = StyleSheet.create({
   // Category table
   sectionTitle: {
     fontSize: 14,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
     color: COLORS.primary,
     marginBottom: 10,
     marginTop: 16,
@@ -113,7 +131,7 @@ const styles = StyleSheet.create({
   },
   categoryAmount: {
     fontSize: 10,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
     width: 80,
     textAlign: 'right',
   },
@@ -134,7 +152,7 @@ const styles = StyleSheet.create({
   },
   insightTitle: {
     fontSize: 10,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
     marginBottom: 2,
   },
   insightDesc: {
@@ -157,7 +175,7 @@ const styles = StyleSheet.create({
   },
   comparisonValue: {
     fontSize: 9,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
     width: 70,
     textAlign: 'right',
   },
@@ -178,7 +196,7 @@ const styles = StyleSheet.create({
   aiLabel: {
     fontSize: 9,
     color: COLORS.accent,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
     marginBottom: 4,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
@@ -201,11 +219,11 @@ const styles = StyleSheet.create({
   },
   txGroupName: {
     fontSize: 11,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
   },
   txGroupTotal: {
     fontSize: 11,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
     color: COLORS.accent,
   },
   txRow: {
@@ -220,7 +238,7 @@ const styles = StyleSheet.create({
   },
   txAmount: {
     fontSize: 9,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: 'Inter', fontWeight: 700,
     width: 70,
     textAlign: 'right',
   },
@@ -381,7 +399,7 @@ const SummaryPage = ({ reportData, userName }) => {
               <View key={i} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
                 <View style={[styles.categoryDot, { backgroundColor: COLORS.chartColors[i % COLORS.chartColors.length] }]} />
                 <Text style={{ flex: 1, fontSize: 9 }}>{cat.categoryName}</Text>
-                <Text style={{ fontSize: 9, fontFamily: 'Helvetica-Bold', marginRight: 8 }}>{formatTRY(cat.totalAmount)}</Text>
+                <Text style={{ fontSize: 9, fontFamily: 'Inter', fontWeight: 700, marginRight: 8 }}>{formatTRY(cat.totalAmount)}</Text>
                 <Text style={{ fontSize: 8, color: COLORS.muted }}>{pct.toFixed(1)}%</Text>
               </View>
             );
@@ -392,7 +410,7 @@ const SummaryPage = ({ reportData, userName }) => {
       {/* Category Table */}
       <Text style={styles.sectionTitle}>Kategori Detayları</Text>
       <View style={[styles.categoryRow, { backgroundColor: COLORS.primary, borderRadius: 4 }]}>
-        <Text style={[styles.categoryName, { color: COLORS.white, fontSize: 9, fontFamily: 'Helvetica-Bold' }]}>Kategori</Text>
+        <Text style={[styles.categoryName, { color: COLORS.white, fontSize: 9, fontFamily: 'Inter', fontWeight: 700 }]}>Kategori</Text>
         <Text style={[styles.categoryAmount, { color: COLORS.white, fontSize: 9 }]}>Tutar</Text>
         <Text style={[styles.categoryPct, { color: COLORS.white, fontSize: 9 }]}>Oran</Text>
       </View>
@@ -420,9 +438,9 @@ const AnalysisPage = ({ reportData, weekComparison, monthComparison, ytdComparis
     if (!comparison) return null;
     return (
       <View style={{ marginBottom: 14 }}>
-        <Text style={{ fontSize: 11, fontFamily: 'Helvetica-Bold', marginBottom: 6, color: COLORS.primary }}>{title}</Text>
+        <Text style={{ fontSize: 11, fontFamily: 'Inter', fontWeight: 700, marginBottom: 6, color: COLORS.primary }}>{title}</Text>
         <View style={[styles.comparisonRow, { backgroundColor: COLORS.bg, borderRadius: 4 }]}>
-          <Text style={[styles.comparisonLabel, { fontFamily: 'Helvetica-Bold', fontSize: 9 }]}>Toplam</Text>
+          <Text style={[styles.comparisonLabel, { fontFamily: 'Inter', fontWeight: 700, fontSize: 9 }]}>Toplam</Text>
           <Text style={styles.comparisonValue}>{formatTRY(comparison.previousTotal)}</Text>
           <Text style={styles.comparisonValue}>{formatTRY(comparison.currentTotal)}</Text>
           <Text style={[styles.comparisonChange, { color: getChangeColor(comparison.overallChange) }]}>
