@@ -13,7 +13,7 @@
 import { getUserByFlag, getReportSettings } from '../../server/reports/config.js';
 import { fetchTransactions, aggregateByCategory, getWeekDateRange, getComparisonRanges, fetchBudgets } from '../../server/reports/reportData.js';
 import { compareCategories, generateRuleBasedInsights, generateGeminiSummary } from '../../server/reports/analyzer.js';
-import { generateReportPDF } from '../../server/reports/pdfGenerator.jsx';
+import { generateReportPDF } from '../../server/reports/pdfGenerator.js';
 
 export const config = {
   maxDuration: 60,

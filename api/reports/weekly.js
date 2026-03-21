@@ -11,7 +11,7 @@
 import { getEnabledUsers, getReportSettings } from '../../server/reports/config.js';
 import { buildUserReport, getWeekDateRange, getComparisonRanges, fetchTransactions, aggregateByCategory, fetchBudgets } from '../../server/reports/reportData.js';
 import { compareCategories, generateRuleBasedInsights, generateGeminiSummary } from '../../server/reports/analyzer.js';
-import { generateReportPDF } from '../../server/reports/pdfGenerator.jsx';
+import { generateReportPDF } from '../../server/reports/pdfGenerator.js';
 import { deliverReport } from '../../server/reports/deliveryService.js';
 
 export const config = {
