@@ -20,14 +20,6 @@ export const config = {
 };
 
 export default async function handler(req, res) {
-  // Auth check
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = req.headers.authorization;
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-    res.status(401).json({ error: 'Unauthorized. Use: Authorization: Bearer <CRON_SECRET>' });
-    return;
-  }
-
   const url = new URL(req.url, `http://${req.headers.host}`);
   const flag = url.searchParams.get('flag');
 
