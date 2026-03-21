@@ -9,7 +9,7 @@
  */
 
 import { getEnabledUsers, getReportSettings } from '../../server/reports/config.js';
-import { buildUserReport, getWeekDateRange, getComparisonRanges, fetchTransactions, aggregateByCategory } from '../../server/reports/reportData.js';
+import { buildUserReport, getWeekDateRange, getComparisonRanges, fetchTransactions, aggregateByCategory, fetchBudgets } from '../../server/reports/reportData.js';
 import { compareCategories, generateRuleBasedInsights, generateGeminiSummary } from '../../server/reports/analyzer.js';
 import { generateReportPDF } from '../../server/reports/pdfGenerator.jsx';
 import { deliverReport } from '../../server/reports/deliveryService.js';
@@ -40,9 +40,14 @@ export default async function handler(req, res) {
     const users = getEnabledUsers();
     const settings = getReportSettings();
 
-    if (!settings.budgetId) {
-      res.status(500).json({ error: 'Budget ID not configured in config/users.json' });
-      return;
+    let budgetId = settings.budgetId;
+    if (!budgetId) {
+      const budgets = await fetchBudgets();
+      if (!budgets?.length) {
+        res.status(500).json({ error: 'No YNAB budgets found. Ensure YNAB_ACCESS_TOKEN is set.' });
+        return;
+      }
+      budgetId = budgets[0].id;
     }
 
     // Compute date ranges
@@ -72,7 +77,7 @@ export default async function handler(req, res) {
         console.log(`[Reports] Processing ${user.name} (flag: ${user.flag})...`);
 
         // Fetch all transactions for this user's flag across the superset range
-        const allTx = await fetchTransactions(settings.budgetId, supersetStart, supersetEnd, user.flag);
+        const allTx = await fetchTransactions(budgetId, supersetStart, supersetEnd, user.flag);
 
         // Filter into specific periods
         const filterByRange = (tx, start, end) => tx.filter(t => t.date >= start && t.date <= end);

@@ -11,7 +11,7 @@
  */
 
 import { getUserByFlag, getReportSettings } from '../../server/reports/config.js';
-import { fetchTransactions, aggregateByCategory, getWeekDateRange, getComparisonRanges } from '../../server/reports/reportData.js';
+import { fetchTransactions, aggregateByCategory, getWeekDateRange, getComparisonRanges, fetchBudgets } from '../../server/reports/reportData.js';
 import { compareCategories, generateRuleBasedInsights, generateGeminiSummary } from '../../server/reports/analyzer.js';
 import { generateReportPDF } from '../../server/reports/pdfGenerator.jsx';
 
@@ -47,12 +47,18 @@ export default async function handler(req, res) {
   }
 
   const settings = getReportSettings();
-  if (!settings.budgetId) {
-    res.status(500).json({ error: 'Budget ID not configured in config/users.json' });
-    return;
-  }
 
   try {
+    let budgetId = settings.budgetId;
+    if (!budgetId) {
+      const budgets = await fetchBudgets();
+      if (!budgets?.length) {
+        res.status(500).json({ error: 'No YNAB budgets found. Ensure YNAB_ACCESS_TOKEN is set.' });
+        return;
+      }
+      budgetId = budgets[0].id;
+    }
+
     const { weekStart, weekEnd } = getWeekDateRange();
     const comparisons = getComparisonRanges(weekStart, weekEnd);
 
@@ -69,7 +75,7 @@ export default async function handler(req, res) {
     const supersetStart = allRanges.reduce((min, r) => r.start < min ? r.start : min, allRanges[0].start);
     const supersetEnd = allRanges.reduce((max, r) => r.end > max ? r.end : max, allRanges[0].end);
 
-    const allTx = await fetchTransactions(settings.budgetId, supersetStart, supersetEnd, user.flag);
+    const allTx = await fetchTransactions(budgetId, supersetStart, supersetEnd, user.flag);
 
     const filterByRange = (tx, start, end) => tx.filter(t => t.date >= start && t.date <= end);
 
