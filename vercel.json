@@ -10,5 +10,11 @@
       "source": "/((?!api/|.*\\..*).*)",
       "destination": "/index.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/reports/weekly",
+      "schedule": "0 8 * * 1"
+    }
   ]
 }
