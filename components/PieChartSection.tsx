@@ -1,4 +1,8 @@
+<<<<<<< Updated upstream
 import React, { memo, useCallback, useMemo } from 'react';
+=======
+import React, { useMemo } from 'react';
+>>>>>>> Stashed changes
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
@@ -44,6 +48,22 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
       percentage: ((category.totalAmount / total) * 100).toFixed(1),
       categoryId: category.categoryId
     }));
+<<<<<<< Updated upstream
+=======
+
+    const otherTotal = sorted.slice(5).reduce((sum, category) => sum + category.totalAmount, 0);
+    if (otherTotal > 0) {
+      topCategories.push({
+        name: 'DİĞER',
+        value: otherTotal,
+        percentage: ((otherTotal / total) * 100).toFixed(1),
+        categoryId: 'other'
+      });
+    }
+
+    return topCategories;
+  }, [sorted, total]);
+>>>>>>> Stashed changes
 
     const otherTotal = sorted.slice(5).reduce((sum, category) => sum + category.totalAmount, 0);
     if (otherTotal > 0) {

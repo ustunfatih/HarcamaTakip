@@ -48,12 +48,21 @@ interface CategoryCardProps {
   spendPct?: number;
 }
 
+<<<<<<< Updated upstream
 // Budget status: left border color (4px — bolder accent)
 const getBudgetBorderStyle = (budgetUsedPct?: number) => {
   if (budgetUsedPct === undefined) return { borderLeft: '4px solid var(--theme-accent, #A855F7)' };
   if (budgetUsedPct > 100) return { borderLeft: '4px solid var(--neo-coral, #FF6B6B)' };
   if (budgetUsedPct > 80) return { borderLeft: '4px solid var(--neo-amber, #FFB547)' };
   return { borderLeft: '4px solid var(--neo-lime, #7CFF6B)' };
+=======
+// Budget status: left border color
+const getBudgetBorderStyle = (budgetUsedPct?: number) => {
+  if (budgetUsedPct === undefined) return {};
+  if (budgetUsedPct > 100) return { borderLeft: '3px solid var(--neo-coral, #FF6B6B)' };
+  if (budgetUsedPct > 80) return { borderLeft: '3px solid var(--neo-amber, #FFB547)' };
+  return { borderLeft: '3px solid var(--neo-lime, #7CFF6B)' };
+>>>>>>> Stashed changes
 };
 
 // Trend badge: only show if change is meaningful (> 5%)
@@ -77,7 +86,11 @@ const TrendBadge = ({ pct }: { pct: number }) => {
   );
 };
 
+<<<<<<< Updated upstream
 const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, spendPct }) => {
+=======
+const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex }) => {
+>>>>>>> Stashed changes
   const [isExpanded, setIsExpanded] = useState(false);
   const Icon = getIcon(category.categoryName);
   const color = ACCENT_COLORS[colorIndex % ACCENT_COLORS.length];
@@ -110,11 +123,15 @@ const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, 
       variant="regular"
       interactive
       className="overflow-hidden cursor-pointer neo-glass"
+<<<<<<< Updated upstream
       style={{
         ...budgetBorderStyle,
         /* Ambient glow behind card using category color */
         boxShadow: `0 2px 20px ${color.surface}, 0 1px 0 rgba(255,255,255,0.08) inset`,
       }}
+=======
+      style={budgetBorderStyle}
+>>>>>>> Stashed changes
       onClick={handleToggle}
       onKeyDown={handleKeyDown}
       role="button"
@@ -122,6 +139,7 @@ const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, 
       aria-expanded={isExpanded}
       aria-label={`${category.categoryName}: ${formatCurrency(category.totalAmount)}, ${category.transactions.length} işlem`}
     >
+<<<<<<< Updated upstream
       <div className="flex items-center px-4 pt-4 pb-3 gap-4">
       {/* Category Icon */}
       <div
@@ -130,6 +148,16 @@ const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, 
       >
         <AccessibleIcon label={category.categoryName} size={22}>
           <Icon size={22} color={color.ink} />
+=======
+      <div className="flex items-center p-4 gap-4">
+      {/* Category Icon */}
+      <div
+        className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 touch-target"
+        style={{ backgroundColor: color.surface }}
+      >
+        <AccessibleIcon label={category.categoryName} size={24}>
+          <Icon size={24} color={color.ink} />
+>>>>>>> Stashed changes
         </AccessibleIcon>
       </div>
 
@@ -158,7 +186,11 @@ const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, 
             value={category.totalAmount}
             format="currency"
             duration={500}
+<<<<<<< Updated upstream
             className="text-[19px] font-black tracking-tighter font-display"
+=======
+            className="text-[17px] font-bold tracking-tighter font-display"
+>>>>>>> Stashed changes
           />
           {category.trendPct !== undefined && <TrendBadge pct={category.trendPct} />}
         </div>
@@ -170,6 +202,7 @@ const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, 
       </div>
       </div>
 
+<<<<<<< Updated upstream
       {/* Spending bar */}
       {spendPct !== undefined && spendPct > 0 && (
         <div className="mx-4 mb-3 h-1 rounded-full bg-black/5 dark:bg-white/8 overflow-hidden">
@@ -184,6 +217,8 @@ const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, 
         </div>
       )}
 
+=======
+>>>>>>> Stashed changes
       {/* Expanded Payee List — CSS transition (no Framer Motion dep on critical path) */}
       <div
         style={{

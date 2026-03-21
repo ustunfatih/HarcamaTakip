@@ -4,9 +4,13 @@
   "version": "2.0.0-alpha.1",
   "description": "Expense Tracking App v2 - iOS 26 Design System with Liquid Glass",
   "type": "module",
+<<<<<<< Updated upstream
   "sideEffects": [
     "*.css"
   ],
+=======
+  "sideEffects": ["*.css"],
+>>>>>>> Stashed changes
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
