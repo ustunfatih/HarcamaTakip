@@ -8,7 +8,7 @@ import { Resend } from 'resend';
 const RELAY_URL = process.env.RELAY_URL;
 const RELAY_AUTH_TOKEN = process.env.RELAY_AUTH_TOKEN;
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
-const RESEND_FROM = process.env.RESEND_FROM || 'HarcamaTakip <noreply@ustunfatih.com>';
+const RESEND_FROM = process.env.RESEND_FROM || 'HarcamaTakip <mail@ustunfatih.com>';
 
 const MAX_RETRIES = 3;
 const RETRY_DELAYS_MS = [2000, 10000, 30000]; // 2s, 10s, 30s
