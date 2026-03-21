@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo } from 'framer-motion';
-import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw, Sparkles, FileText } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection, PIE_COLORS } from './PieChartSection';
@@ -391,6 +391,15 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 >
                                     <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
                                 </HapticButton>
+                                {selectedFlag && selectedFlag !== '' && (
+                                    <HapticButton
+                                        onClick={() => window.open(`/api/reports/preview?flag=${encodeURIComponent(selectedFlag)}`, '_blank')}
+                                        aria-label="Haftalık rapor oluştur"
+                                        className="w-10 h-10 flex items-center justify-center bg-blue-500/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 rounded-full transition-all"
+                                    >
+                                        <FileText size={16} />
+                                    </HapticButton>
+                                )}
                             </div>
                         ) : <div className="w-10" />}
 
