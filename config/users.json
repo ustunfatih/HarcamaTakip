@@ -4,30 +4,30 @@
       "flag": "orange",
       "name": "Barış",
       "phone": "+905XXXXXXXXX",
-      "email": "baris@example.com",
+      "email": "brsustun@gmail.com",
       "reportsEnabled": true,
-      "deliveryMethod": "imessage"
+      "deliveryMethod": "email"
     },
     {
       "flag": "purple",
       "name": "Şengül",
-      "phone": "+905XXXXXXXXX",
-      "email": "sengul@example.com",
+      "phone": "+905350559577",
+      "email": "sengulustun@gmail.com",
       "reportsEnabled": true,
-      "deliveryMethod": "imessage"
+      "deliveryMethod": "email"
     },
     {
       "flag": "fatih",
       "name": "Fatih",
       "phone": "+905XXXXXXXXX",
-      "email": "fatih@example.com",
+      "email": "ustunfa@gmail.com",
       "reportsEnabled": true,
-      "deliveryMethod": "imessage"
+      "deliveryMethod": "email"
     }
   ],
   "reportSettings": {
     "dayOfWeek": 1,
-    "budgetId": "",
+    "budgetId": "414eb43d-db3c-4678-8675-714543ef3db7",
     "timezone": "Europe/Istanbul"
   }
 }
