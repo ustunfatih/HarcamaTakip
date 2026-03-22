@@ -39,7 +39,7 @@ function computeHealth(reportData: ReportData): HealthMetrics {
   if (hasTrendData && compData) {
     const last = compData[compData.length - 1];
     if (last.previous > 0) {
-      trendPct = ((last.current - last.previous) / last.previous) * 100;
+      trendPct = (((last.current ?? 0) - last.previous) / last.previous) * 100;
     }
     // If no budget data, derive status from trend
     if (!hasBudgetData) {

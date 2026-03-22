@@ -26,16 +26,22 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
       const todayDay = new Date().getDate();
       const todayData = data.find(d => d.index === todayDay);
       if (todayData) {
-        currentTotal = todayData.current;
+        currentTotal = todayData.current ?? 0;
         prevTotal = todayData.previous;
       } else {
         const last = data[data.length - 1];
-        currentTotal = last?.current || 0;
+        currentTotal = last?.current ?? 0;
         prevTotal = last?.previous || 0;
+      }
+    } else if (chartType === 'monthly' && currentLabel === 'Bu Yıl') {
+      const lastNonNull = [...data].reverse().find(d => d.current !== null);
+      if (lastNonNull) {
+        currentTotal = lastNonNull.current ?? 0;
+        prevTotal = lastNonNull.previous;
       }
     } else {
       const lastPoint = data[data.length - 1];
-      currentTotal = lastPoint ? lastPoint.current : 0;
+      currentTotal = lastPoint ? lastPoint.current ?? 0 : 0;
       prevTotal = lastPoint ? lastPoint.previous : 0;
     }
   }
