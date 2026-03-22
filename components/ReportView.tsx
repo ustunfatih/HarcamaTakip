@@ -16,12 +16,11 @@ import { TransactionSearch } from './TransactionSearch';
 import { useTransactionSearch } from '../hooks/useTransactionSearch';
 import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
-import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adaptiveSurface';
+import { THEMES } from '../utils/themes';
 import { SkeletonReport, SkeletonQuickStats, SkeletonPieChart, SkeletonChart, SkeletonCategoryList } from './Skeleton';
 import { FinancialHealthCard } from './FinancialHealthCard';
 import { InsightTicker } from './InsightTicker';
 import { Aurora } from './ui/Aurora';
-import { AnimatedText } from './ui/AnimatedText';
 import { ThemePicker } from './ThemePicker';
 import { Hamburger } from './ui/Hamburger';
 import { Loader } from './ui';
@@ -206,6 +205,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             }, 60);
         }
     }, [isLiteMode, reportData?.categories]);
+    const activeTheme = THEMES[theme] || THEMES.light;
+    const heroGradient = activeTheme.heroGradient;
 
     if (isLoading || !reportData) return (
         <div className="min-h-screen flex flex-col items-center pb-32">
@@ -480,7 +481,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         {/* Gradient background */}
                         <div
                             className="absolute inset-0"
-                            style={{ background: 'var(--theme-hero-gradient, linear-gradient(135deg,#1A0533,#4C1D95,#7C3AED))' }}
+                            style={{ background: heroGradient }}
                         />
                         {/* Subtle noise texture overlay */}
                         <div className="absolute inset-0 opacity-20" style={{
@@ -513,6 +514,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                             {activeTab === 'ana' && <InsightTicker reportData={reportData} />}
                         </div>
+                        <InsightTicker reportData={reportData} />
                     </motion.div>
                 )}
 
@@ -774,7 +776,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </Suspense>
                             </motion.div>
                         )}
-
                         {activeTab === 'yapayzeka' && (
                             <motion.div
                                 id="panel-yapayzeka"
