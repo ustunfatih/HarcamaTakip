@@ -95,7 +95,7 @@ export interface SearchIndexEntry {
 export interface ComparisonDataPoint {
   index: number; // Day (1-31) or Month (0-11)
   label: string; // "1. Gün" or "Ocak"
-  current: number;
+  current: number | null;
   previous: number;
 }
 

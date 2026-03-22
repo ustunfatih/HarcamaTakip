@@ -539,12 +539,13 @@ export const useReportData = (): UseReportDataReturn => {
             prevM[month] = (prevM[month] || 0) + (-t.amount / 1000);
           }
         });
+        const currentMonth = new Date().getMonth();
         let rC = 0;
         let rP = 0;
         for (let i = 0; i < 12; i++) {
           rC += (monthly[i] || 0);
           rP += (prevM[i] || 0);
-          comparisonData.push({ index: i, label: MONTH_NAMES[i], current: rC, previous: rP });
+          comparisonData.push({ index: i, label: MONTH_NAMES[i], current: i <= currentMonth ? rC : null, previous: rP });
         }
       }
 
