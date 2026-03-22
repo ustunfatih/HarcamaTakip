@@ -1,6 +1,6 @@
 /**
  * AppleScript-based iMessage sender for macOS.
- * Sends text messages and file attachments via Messages.app.
+ * Sends text messages via Messages.app.
  */
 
 import { execFile } from 'node:child_process';
@@ -42,35 +42,16 @@ export const sendTextMessage = async (phone, text) => {
 };
 
 /**
- * Send a file attachment via iMessage.
+ * Send a report: summary text first, then the report link.
+ * iMessage will generate a link preview for the URL.
  */
-export const sendFileMessage = async (phone, filePath) => {
-  const escapedPhone = phone.replace(/"/g, '');
-  // Escape any special characters in the file path
-  const escapedPath = filePath.replace(/"/g, '\\"');
-
-  const script = `
-    tell application "Messages"
-      set targetService to 1st account whose service type = iMessage
-      set targetBuddy to participant "${escapedPhone}" of targetService
-      send (POSIX file "${escapedPath}") to targetBuddy
-    end tell
-  `;
-
-  await runAppleScript(script);
-  console.log(`[iMessage] File sent to ${phone}: ${filePath}`);
-};
-
-/**
- * Send a report: text summary first, then PDF file attachment.
- */
-export const sendReport = async (phone, summaryText, pdfFilePath) => {
+export const sendReport = async (phone, summaryText, reportUrl) => {
   // Send text summary first
   await sendTextMessage(phone, summaryText);
 
   // Small delay to ensure message order
   await new Promise(resolve => setTimeout(resolve, 1000));
 
-  // Send PDF attachment
-  await sendFileMessage(phone, pdfFilePath);
+  // Send report link (iMessage generates a link preview)
+  await sendTextMessage(phone, reportUrl);
 };

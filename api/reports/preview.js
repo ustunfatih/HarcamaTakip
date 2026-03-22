@@ -1,6 +1,6 @@
 /**
- * Preview endpoint for testing report PDF generation.
- * Returns the PDF directly in the browser.
+ * Preview endpoint for testing report generation.
+ * Returns the HTML report directly in the browser.
  *
  * Usage:
  *   GET /api/reports/preview?flag=orange
@@ -11,23 +11,15 @@
  */
 
 import { getUserByFlag, getReportSettings } from '../../server/reports/config.js';
-import { fetchTransactions, aggregateByCategory, getWeekDateRange, getComparisonRanges } from '../../server/reports/reportData.js';
+import { fetchTransactions, aggregateByCategory, getWeekDateRange, getComparisonRanges, fetchBudgets } from '../../server/reports/reportData.js';
 import { compareCategories, generateRuleBasedInsights, generateGeminiSummary } from '../../server/reports/analyzer.js';
-import { generateReportPDF } from '../../server/reports/pdfGenerator.jsx';
+import { generateReportHTML } from '../../server/reports/htmlReportGenerator.js';
 
 export const config = {
   maxDuration: 60,
 };
 
 export default async function handler(req, res) {
-  // Auth check
-  const cronSecret = process.env.CRON_SECRET;
-  const authHeader = req.headers.authorization;
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
-    res.status(401).json({ error: 'Unauthorized. Use: Authorization: Bearer <CRON_SECRET>' });
-    return;
-  }
-
   const url = new URL(req.url, `http://${req.headers.host}`);
   const flag = url.searchParams.get('flag');
 
@@ -47,12 +39,18 @@ export default async function handler(req, res) {
   }
 
   const settings = getReportSettings();
-  if (!settings.budgetId) {
-    res.status(500).json({ error: 'Budget ID not configured in config/users.json' });
-    return;
-  }
 
   try {
+    let budgetId = settings.budgetId;
+    if (!budgetId) {
+      const budgets = await fetchBudgets();
+      if (!budgets?.length) {
+        res.status(500).json({ error: 'No YNAB budgets found. Ensure YNAB_ACCESS_TOKEN is set.' });
+        return;
+      }
+      budgetId = budgets[0].id;
+    }
+
     const { weekStart, weekEnd } = getWeekDateRange();
     const comparisons = getComparisonRanges(weekStart, weekEnd);
 
@@ -69,7 +67,7 @@ export default async function handler(req, res) {
     const supersetStart = allRanges.reduce((min, r) => r.start < min ? r.start : min, allRanges[0].start);
     const supersetEnd = allRanges.reduce((max, r) => r.end > max ? r.end : max, allRanges[0].end);
 
-    const allTx = await fetchTransactions(settings.budgetId, supersetStart, supersetEnd, user.flag);
+    const allTx = await fetchTransactions(budgetId, supersetStart, supersetEnd, user.flag);
 
     const filterByRange = (tx, start, end) => tx.filter(t => t.date >= start && t.date <= end);
 
@@ -98,7 +96,7 @@ export default async function handler(req, res) {
     const insights = generateRuleBasedInsights(reportData, weekComparison, monthComparison, ytdComparison);
     const geminiSummary = await generateGeminiSummary(reportData, insights);
 
-    const pdfBuffer = await generateReportPDF({
+    const htmlString = generateReportHTML({
       reportData,
       userName: user.name,
       weekComparison,
@@ -108,11 +106,8 @@ export default async function handler(req, res) {
       geminiSummary,
     });
 
-    const fileName = `rapor-${user.name.toLowerCase()}-${weekStart}.pdf`;
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
-    res.setHeader('Content-Length', pdfBuffer.length);
-    res.status(200).end(pdfBuffer);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.status(200).send(htmlString);
   } catch (error) {
     console.error(`[Preview] Error generating preview for ${user.name}:`, error);
     res.status(500).json({ error: error.message });

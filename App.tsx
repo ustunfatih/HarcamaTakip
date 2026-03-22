@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useDeferredValue, useRef, useState } from 'react';
+import { inject } from '@vercel/analytics';
 import { compressData, downloadHtmlFile, persistStartupFatalDiagnostic } from './utils';
 import { THEMES, applyTheme } from './utils/themes';
 import { generateStandaloneHtml } from './services/htmlGenerator';
@@ -15,6 +16,9 @@ import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 import ReportConfig from './components/ReportConfig';
 // Lazy-loaded so Framer Motion (~120KB) is only bundled when a report is shown
 const ReportView = lazy(() => import('./components/ReportView'));
+
+// Initialize Vercel Analytics
+inject();
 
 /** Preload lazy tab chunks during browser idle time to eliminate first-switch latency */
 const preloadTabChunksOnIdle = () => {
