@@ -106,7 +106,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
 
   return (
     <div
-      className="grid grid-cols-2 gap-2"
+      className="grid grid-cols-2 gap-2 lg:grid-cols-2 xl:grid-cols-4"
       role="region"
       aria-label="Hızlı istatistikler"
     >
@@ -116,7 +116,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
           as="article"
           variant="regular"
           interactive
-          className="p-3 group neo-glass"
+          className="p-3 group neo-glass xl:p-4"
           aria-label={stat.ariaLabel}
         >
           {/* Icon */}

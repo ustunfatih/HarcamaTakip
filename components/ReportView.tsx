@@ -45,6 +45,12 @@ const DeneyselTab = lazy(() => import('./DeneyselTab'));
 const YapayZekaTab = lazy(() => import('./YapayZekaTab'));
 const INITIAL_CATEGORY_BATCH = 24;
 const CATEGORY_BATCH_SIZE = 20;
+const REPORT_TABS = [
+    { id: 'ana', Icon: PieChart, label: 'Özet', subtitle: 'Genel görünüm' },
+    { id: 'gelecek', Icon: Clock, label: 'Gelecek', subtitle: 'Yaklaşan akış' },
+    { id: 'deneysel', Icon: Beaker, label: 'Analiz', subtitle: 'Finansal lab' },
+    { id: 'yapayzeka', Icon: Sparkles, label: 'Yapay Zeka', subtitle: 'AI içgörüler' },
+] as const;
 
 interface ReportSearchPanelProps {
     reportData: ReportData;
@@ -237,6 +243,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         { id: 'lastYear', label: 'Son 1 Yıl', compact: '1Y' },
         { id: 'custom', label: 'Özel', compact: 'ÖZ' }
     ];
+    const activeTabMeta = REPORT_TABS.find((item) => item.id === activeTab) ?? REPORT_TABS[0];
+    const selectedFlagMeta = FLAGS.find((f) => f.value === selectedFlag);
 
     const stackVariants = {
         hidden: { opacity: 0 },
@@ -404,12 +412,15 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         )}
 
                         <div className="flex items-center gap-2">
-                            <ThemePicker currentTheme={theme} onThemeChange={toggleTheme} />
+                            <div className="xl:hidden">
+                                <ThemePicker currentTheme={theme} onThemeChange={toggleTheme} />
+                            </div>
                             {!isSharedView && isScrolled && (
                                 <Hamburger
                                     open={isCompactMenuOpen}
                                     onToggle={() => setIsCompactMenuOpen((prev) => !prev)}
                                     label="Hızlı filtre menüsünü aç/kapat"
+                                    className="md:hidden"
                                 />
                             )}
                         </div>
@@ -417,7 +428,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                     {/* Compact Selectors (Sticky Version) */}
                     {isScrolled && !isSharedView && isCompactMenuOpen && (
-                        <div className="flex items-center justify-between pb-2 animate-spring-in gap-3">
+                        <div className="flex items-center justify-between pb-2 animate-spring-in gap-3 md:hidden">
                             {/* Compact Flags */}
                             <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
                                 {FLAGS.map(f => (
@@ -459,7 +470,115 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="content-wrap pt-20 section-stack">
+            <main className="content-wrap pt-20 xl:pt-24">
+                <div className="dashboard-shell">
+                    {!isSharedView && (
+                        <aside className="dashboard-rail">
+                            <div className="dashboard-panel-stack">
+                                <div className="dashboard-panel p-4">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div>
+                                            <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400">Çalışma Alanı</div>
+                                            <div className="mt-1 text-xl font-black tracking-tight text-[#191919] dark:text-white">{activeTabMeta.label}</div>
+                                            <p className="mt-1 text-sm font-semibold text-gray-500 dark:text-gray-400">{activeTabMeta.subtitle}</p>
+                                        </div>
+                                        <ThemePicker currentTheme={theme} onThemeChange={toggleTheme} />
+                                    </div>
+                                </div>
+
+                                <div className="dashboard-panel p-3">
+                                    <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400 px-2 pb-2">Sekmeler</div>
+                                    <div className="space-y-1.5">
+                                        {REPORT_TABS.map((tab) => {
+                                            const isActive = activeTab === tab.id;
+                                            return (
+                                                <button
+                                                    key={tab.id}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if ('vibrate' in navigator) navigator.vibrate(10);
+                                                        startTabTransition(() => setActiveTab(tab.id));
+                                                        window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
+                                                    }}
+                                                    className={`w-full rounded-2xl px-4 py-3 text-left transition-all ${
+                                                        isActive
+                                                            ? 'text-white shadow-lg'
+                                                            : 'text-gray-500 hover:bg-black/5 dark:text-gray-400 dark:hover:bg-white/5'
+                                                    }`}
+                                                    style={isActive ? {
+                                                        background: 'linear-gradient(135deg, var(--theme-accent) 0%, color-mix(in srgb, var(--theme-accent) 70%, white 12%) 100%)',
+                                                        boxShadow: `0 12px 28px color-mix(in srgb, var(--theme-accent) 30%, transparent)`,
+                                                    } : undefined}
+                                                >
+                                                    <div className="flex items-center gap-3">
+                                                        <tab.Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
+                                                        <div className="min-w-0">
+                                                            <div className="text-[12px] font-black uppercase tracking-wider">{tab.label}</div>
+                                                            <div className={`text-[11px] font-semibold ${isActive ? 'text-white/70' : 'text-gray-400 dark:text-gray-500'}`}>
+                                                                {tab.subtitle}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                <div className="dashboard-panel p-3">
+                                    <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400 px-2 pb-2">Kullanıcı</div>
+                                    <div className="space-y-1.5">
+                                        {FLAGS.map((flag) => {
+                                            const isActive = selectedFlag === flag.value;
+                                            return (
+                                                <button
+                                                    key={flag.value}
+                                                    type="button"
+                                                    onClick={() => handleFlagChange(flag.value)}
+                                                    className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 transition-all ${
+                                                        isActive
+                                                            ? 'text-[color:var(--theme-text-primary)] bg-white/80 dark:bg-white/8 shadow-sm'
+                                                            : 'text-gray-500 hover:bg-black/5 dark:text-gray-400 dark:hover:bg-white/5'
+                                                    }`}
+                                                >
+                                                    <span className="text-base leading-none">{flag.icon}</span>
+                                                    <span className="text-[12px] font-black uppercase tracking-wider">{flag.label}</span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+
+                                <div className="dashboard-panel p-3">
+                                    <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400 px-2 pb-2">Tarih Aralığı</div>
+                                    <div className="space-y-1.5">
+                                        {dateOptions.map((option) => {
+                                            const isActive = selectedDatePreset === option.id;
+                                            return (
+                                                <button
+                                                    key={option.id}
+                                                    type="button"
+                                                    onClick={() => handleDatePreset(option.id)}
+                                                    className={`w-full rounded-2xl px-4 py-3 text-left transition-all ${
+                                                        isActive
+                                                            ? 'bg-white/80 dark:bg-white/8 text-blue-600 shadow-sm'
+                                                            : 'text-gray-500 hover:bg-black/5 dark:text-gray-400 dark:hover:bg-white/5'
+                                                    }`}
+                                                >
+                                                    <div className="text-[12px] font-black uppercase tracking-wider">{option.label}</div>
+                                                    <div className="text-[11px] font-semibold text-gray-400 dark:text-gray-500">
+                                                        {option.id === 'custom' ? 'Özel tarih alanı açılır' : 'Rapor anında güncellenir'}
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
+                        </aside>
+                    )}
+
+                    <div className="dashboard-main section-stack">
                 {/* ── Hero Section ── Bold gradient panel, always visible when not scrolled */}
                 {!isScrolled && (
                     <motion.div
@@ -479,10 +598,10 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             backgroundImage: 'radial-gradient(circle at 20% 80%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%)'
                         }} />
 
-                        <div className="relative z-10 px-6 pt-7 pb-6 flex flex-col items-center text-center">
+                        <div className="relative z-10 px-6 pt-7 pb-6 flex flex-col items-center text-center md:px-8 xl:min-h-[17rem] xl:items-start xl:justify-end xl:text-left">
                             {/* Person chip */}
                             {selectedFlag !== '' && (
-                                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm mb-3 border border-white/20">
+                                <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 backdrop-blur-sm">
                                     <span className="text-white/90 text-[11px] font-black uppercase tracking-widest">
                                         {FLAGS.find(f => f.value === selectedFlag)?.icon} {FLAGS.find(f => f.value === selectedFlag)?.label}
                                     </span>
@@ -503,14 +622,78 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 {selectedDatePreset === 'custom' ? `${startDate} – ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}
                             </span>
 
-                            {activeTab === 'ana' && <InsightTicker reportData={reportData} />}
+                            {activeTab === 'ana' && (
+                                <div className="mt-4 w-full xl:max-w-2xl">
+                                    <InsightTicker reportData={reportData} />
+                                </div>
+                            )}
                         </div>
-                        <InsightTicker reportData={reportData} />
                     </motion.div>
                 )}
 
                 {!isSharedView && (
-                    <div className={`space-y-4 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
+                    <>
+                        <div className="hidden md:block xl:hidden sticky top-[4.9rem] z-30">
+                            <div className="dashboard-panel mt-2 p-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    {REPORT_TABS.map((tab) => {
+                                        const isActive = activeTab === tab.id;
+                                        return (
+                                            <button
+                                                key={tab.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    if ('vibrate' in navigator) navigator.vibrate(10);
+                                                    startTabTransition(() => setActiveTab(tab.id));
+                                                    window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
+                                                }}
+                                                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[12px] font-black uppercase tracking-wider transition-all ${
+                                                    isActive
+                                                        ? 'text-white shadow-lg'
+                                                        : 'bg-black/5 text-gray-500 dark:bg-white/5 dark:text-gray-400'
+                                                }`}
+                                                style={isActive ? {
+                                                    background: 'var(--theme-accent)',
+                                                    boxShadow: `0 10px 24px color-mix(in srgb, var(--theme-accent) 30%, transparent)`,
+                                                } : undefined}
+                                            >
+                                                <tab.Icon size={14} strokeWidth={isActive ? 2.5 : 2} />
+                                                {tab.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <div className="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+                                    <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                                        {FLAGS.map((f) => {
+                                            const isActive = selectedFlag === f.value;
+                                            return (
+                                                <button
+                                                    key={f.value}
+                                                    onClick={() => handleFlagChange(f.value)}
+                                                    type="button"
+                                                    aria-pressed={isActive}
+                                                    className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-[12px] font-black uppercase tracking-wider transition-all ${
+                                                        isActive
+                                                            ? 'text-[color:var(--theme-text-primary)] shadow-sm'
+                                                            : 'bg-black/5 text-gray-500 dark:bg-white/5 dark:text-gray-400'
+                                                    }`}
+                                                    style={isActive ? { background: 'rgba(255,255,255,0.82)' } : undefined}
+                                                >
+                                                    <span>{f.icon}</span>
+                                                    {f.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                    <div className="rounded-full bg-black/5 p-1 dark:bg-white/5">
+                                        <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} ariaLabel="Tarih aralığı" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className={`space-y-4 transition-all duration-500 md:hidden ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
                         {/* ── Pill Carousel Flag Selector ── */}
                         <div className="flex gap-2 overflow-x-auto py-2 px-1 no-scrollbar">
                             {FLAGS.map((f) => {
@@ -541,7 +724,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                         {/* Date Preset Selector */}
                         <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} ariaLabel="Tarih aralığı" />
-                    </div>
+                        </div>
+                    </>
                 )}
 
                 {!isSharedView && (
@@ -562,13 +746,13 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 id="panel-ana"
                                 role="tabpanel"
                                 aria-labelledby="tab-ana"
-                                className="space-y-3"
+                                className="space-y-4 xl:space-y-5"
                                 variants={tabVariants}
                                 initial={false}
                                 animate="active"
                                 transition={isLiteMode ? { duration: 0 } : { duration: 0.25 }}
                             >
-                                <section className="pt-2 space-y-2 animate-fade-in">
+                                <section className="animate-fade-in space-y-4 pt-2 xl:space-y-5">
                                     {isSummaryShare && (
                                         <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-zinc-900/60 px-4 py-3 text-[11px] text-gray-500 dark:text-gray-400 font-semibold">
                                             Bu paylaşım özet modundadır. Mağaza ve işlem detayları gizlenmiştir.
@@ -582,7 +766,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     />
 
                                     <motion.div
-                                        className="space-y-3"
+                                        className="space-y-4 xl:space-y-5"
                                         variants={stackVariants}
                                         initial={false}
                                         animate="show"
@@ -599,123 +783,126 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                             </div>
                                         )}
 
-                                        {/* 0. Financial Health Summary */}
-                                        <motion.div variants={itemVariants}>
-                                            <FinancialHealthCard reportData={reportData} />
-                                        </motion.div>
-
-                                        {/* 1. Quick Stats */}
-                                        <motion.div variants={itemVariants}>
-                                            <LazyRender minHeight={140}>
-                                                <QuickStatsCards reportData={reportData} />
-                                            </LazyRender>
-                                        </motion.div>
-
-                                        {/* 2. Cumulative Comparison Chart */}
-                                        {reportData.comparisonData && reportData.comparisonData.length > 0 && (
-                                            <motion.div variants={itemVariants}>
-                                                <LazyRender minHeight={240}>
-                                                    <MonthComparisonChart
-                                                        data={reportData.comparisonData}
-                                                        config={reportData.comparisonConfig}
-                                                    />
-                                                </LazyRender>
-                                            </motion.div>
-                                        )}
-
-                                        {/* 3. Weekly Distribution */}
-                                        <motion.div variants={itemVariants}>
-                                            <LazyRender minHeight={200}>
-                                                <DayOfWeekChart reportData={reportData} />
-                                            </LazyRender>
-                                        </motion.div>
-
-                                        {/* 4. Breakdown Toggle */}
-                                        {groupBreakdown.length > 0 && (
-                                            <motion.div variants={itemVariants} className="flex items-center justify-between gap-3 px-1">
-                                                <div className="flex items-center gap-2 text-gray-400">
-                                                    <PieChart size={14} />
-                                                    <span className="text-[11px] font-black uppercase tracking-widest">DAĞILIM MODU</span>
-                                                </div>
-                                                <SegmentedControl
-                                                    options={[
-                                                        { id: 'category', label: 'Kategoriler' },
-                                                        { id: 'group', label: 'Gruplar' }
-                                                    ]}
-                                                    selectedId={breakdownModeSafe}
-                                                    onChange={(id) => setBreakdownMode(id as 'category' | 'group')}
-                                                    ariaLabel="Harcama dağılımı görüntüsü"
-                                                />
-                                            </motion.div>
-                                        )}
-
-                                        {/* 5. Pie Chart */}
-                                        <motion.div variants={itemVariants}>
-                                            <LazyRender minHeight={260}>
-                                                <PieChartSection
-                                                    categories={breakdownModeSafe === 'group' ? groupAsCategories : reportData.categories}
-                                                    onCategoryClick={breakdownModeSafe === 'category'
-                                                        ? (categoryName, categoryId) => {
-                                                            // Scroll to categories section and find the category card
-                                                            const categoryElement = document.getElementById(`category-${categoryId}`);
-                                                            if (categoryElement) {
-                                                                categoryElement.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'center' });
-                                                                // Trigger a visual highlight
-                                                                categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
-                                                                setTimeout(() => {
-                                                                    categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
-                                                                    // Click to expand
-                                                                    categoryElement.click();
-                                                                }, 500);
-                                                            }
-                                                        }
-                                                        : undefined}
-                                                />
-                                            </LazyRender>
-                                        </motion.div>
-
-                                        {/* 6. Categories / Groups */}
-                                        <motion.section variants={itemVariants} className="space-y-4" id="categories-section">
-                                            <div className="flex items-center gap-2 px-1 mb-2 text-gray-400">
-                                                <LayoutGrid size={14} />
-                                                <span className="text-[11px] font-black uppercase tracking-widest">
-                                                    {breakdownModeSafe === 'group'
-                                                        ? `GRUPLAR (${groupBreakdown.length})`
-                                                        : `KATEGORİLER (${reportData.categories.length})`}
-                                                </span>
-                                            </div>
-                                            <div className="space-y-2">
-                                                {breakdownModeSafe === 'group'
-                                                    ? groupBreakdown.map((group, index) => (
-                                                        <motion.div key={group.name} variants={itemVariants}>
-                                                            <GroupBreakdownCard
-                                                                name={group.name}
-                                                                amount={group.amount}
-                                                                percentage={group.percentage}
-                                                                accentColor={PIE_COLORS[index % PIE_COLORS.length]}
+                                        <div className="dashboard-content-grid">
+                                            <div className="space-y-4 xl:space-y-5">
+                                                {/* 2. Cumulative Comparison Chart */}
+                                                {reportData.comparisonData && reportData.comparisonData.length > 0 && (
+                                                    <motion.div variants={itemVariants}>
+                                                        <LazyRender minHeight={240}>
+                                                            <MonthComparisonChart
+                                                                data={reportData.comparisonData}
+                                                                config={reportData.comparisonConfig}
                                                             />
-                                                        </motion.div>
-                                                    ))
-                                                    : visibleCategories.map((c: any, i: number) => (
-                                                        <motion.div key={c.categoryId} variants={itemVariants} id={`category-${c.categoryId}`} className="transition-all duration-300">
-                                                            <CategoryCard
-                                                                category={c}
-                                                                colorIndex={i}
-                                                                spendPct={reportData.totalSpent > 0 ? (c.totalAmount / reportData.totalSpent) * 100 : 0}
-                                                            />
-                                                        </motion.div>
-                                                    ))}
+                                                        </LazyRender>
+                                                    </motion.div>
+                                                )}
+
+                                                {/* 4. Breakdown Toggle */}
+                                                {groupBreakdown.length > 0 && (
+                                                    <motion.div variants={itemVariants} className="flex items-center justify-between gap-3 px-1">
+                                                        <div className="flex items-center gap-2 text-gray-400">
+                                                            <PieChart size={14} />
+                                                            <span className="text-[11px] font-black uppercase tracking-widest">DAĞILIM MODU</span>
+                                                        </div>
+                                                        <SegmentedControl
+                                                            options={[
+                                                                { id: 'category', label: 'Kategoriler' },
+                                                                { id: 'group', label: 'Gruplar' }
+                                                            ]}
+                                                            selectedId={breakdownModeSafe}
+                                                            onChange={(id) => setBreakdownMode(id as 'category' | 'group')}
+                                                            ariaLabel="Harcama dağılımı görüntüsü"
+                                                        />
+                                                    </motion.div>
+                                                )}
+
+                                                {/* 5. Pie Chart */}
+                                                <motion.div variants={itemVariants}>
+                                                    <LazyRender minHeight={260}>
+                                                        <PieChartSection
+                                                            categories={breakdownModeSafe === 'group' ? groupAsCategories : reportData.categories}
+                                                            onCategoryClick={breakdownModeSafe === 'category'
+                                                                ? (_categoryName, categoryId) => {
+                                                                    const categoryElement = document.getElementById(`category-${categoryId}`);
+                                                                    if (categoryElement) {
+                                                                        categoryElement.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'center' });
+                                                                        categoryElement.classList.add('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                                        setTimeout(() => {
+                                                                            categoryElement.classList.remove('ring-2', 'ring-blue-500', 'ring-offset-2');
+                                                                            categoryElement.click();
+                                                                        }, 500);
+                                                                    }
+                                                                }
+                                                                : undefined}
+                                                        />
+                                                    </LazyRender>
+                                                </motion.div>
+
+                                                {/* 6. Categories / Groups */}
+                                                <motion.section variants={itemVariants} className="space-y-4 xl:max-w-4xl" id="categories-section">
+                                                    <div className="mb-2 flex items-center gap-2 px-1 text-gray-400">
+                                                        <LayoutGrid size={14} />
+                                                        <span className="text-[11px] font-black uppercase tracking-widest">
+                                                            {breakdownModeSafe === 'group'
+                                                                ? `GRUPLAR (${groupBreakdown.length})`
+                                                                : `KATEGORİLER (${reportData.categories.length})`}
+                                                        </span>
+                                                    </div>
+                                                    <div className="space-y-2">
+                                                        {breakdownModeSafe === 'group'
+                                                            ? groupBreakdown.map((group, index) => (
+                                                                <motion.div key={group.name} variants={itemVariants}>
+                                                                    <GroupBreakdownCard
+                                                                        name={group.name}
+                                                                        amount={group.amount}
+                                                                        percentage={group.percentage}
+                                                                        accentColor={PIE_COLORS[index % PIE_COLORS.length]}
+                                                                    />
+                                                                </motion.div>
+                                                            ))
+                                                            : visibleCategories.map((c: any, i: number) => (
+                                                                <motion.div key={c.categoryId} variants={itemVariants} id={`category-${c.categoryId}`} className="transition-all duration-300">
+                                                                    <CategoryCard
+                                                                        category={c}
+                                                                        colorIndex={i}
+                                                                        spendPct={reportData.totalSpent > 0 ? (c.totalAmount / reportData.totalSpent) * 100 : 0}
+                                                                    />
+                                                                </motion.div>
+                                                            ))}
+                                                    </div>
+                                                    {breakdownModeSafe === 'category' && reportData.categories.length > visibleCategories.length && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setVisibleCategoryCount((prev) => Math.min(prev + CATEGORY_BATCH_SIZE, reportData.categories.length))}
+                                                            className="w-full rounded-xl bg-gray-100 py-3 text-xs font-bold uppercase tracking-widest text-gray-600 transition-colors hover:bg-gray-200 dark:bg-zinc-800 dark:text-gray-300 dark:hover:bg-zinc-700"
+                                                        >
+                                                            {Math.min(CATEGORY_BATCH_SIZE, reportData.categories.length - visibleCategories.length)} kategori daha yükle
+                                                        </button>
+                                                    )}
+                                                </motion.section>
                                             </div>
-                                            {breakdownModeSafe === 'category' && reportData.categories.length > visibleCategories.length && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setVisibleCategoryCount((prev) => Math.min(prev + CATEGORY_BATCH_SIZE, reportData.categories.length))}
-                                                    className="w-full py-3 rounded-xl bg-gray-100 dark:bg-zinc-800 text-xs font-bold uppercase tracking-widest text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-zinc-700 transition-colors"
-                                                >
-                                                    {Math.min(CATEGORY_BATCH_SIZE, reportData.categories.length - visibleCategories.length)} kategori daha yükle
-                                                </button>
-                                            )}
-                                        </motion.section>
+
+                                            <div className="dashboard-panel-stack">
+                                                {/* 0. Financial Health Summary */}
+                                                <motion.div variants={itemVariants}>
+                                                    <FinancialHealthCard reportData={reportData} />
+                                                </motion.div>
+
+                                                {/* 1. Quick Stats */}
+                                                <motion.div variants={itemVariants}>
+                                                    <LazyRender minHeight={140}>
+                                                        <QuickStatsCards reportData={reportData} />
+                                                    </LazyRender>
+                                                </motion.div>
+
+                                                {/* 3. Weekly Distribution */}
+                                                <motion.div variants={itemVariants}>
+                                                    <LazyRender minHeight={200}>
+                                                        <DayOfWeekChart reportData={reportData} />
+                                                    </LazyRender>
+                                                </motion.div>
+                                            </div>
+                                        </div>
                                     </motion.div>
                                 </section>
                             </motion.div>
@@ -796,11 +983,13 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         )}
                     </motion.div>
                 )}
+                    </div>
+                </div>
             </main>
 
             {/* Footer Tab Bar — 4 tabs with accent highlight */}
             {!isSharedView && (
-                <div className="fixed bottom-6 left-0 right-0 z-50 px-4">
+                <div className="fixed bottom-6 left-0 right-0 z-50 px-4 md:hidden">
                     <nav
                         className="relative max-w-[400px] mx-auto bg-white/40 dark:bg-black/60 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/15 dark:shadow-black/50 border border-white/50 dark:border-white/8"
                         role="tablist"

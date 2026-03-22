@@ -92,8 +92,14 @@
 :root {
   --page-x: 1.1rem;
   --page-x-lg: 1.5rem;
+  --page-max: 36rem;
+  --page-max-md: 74rem;
+  --page-max-xl: 92rem;
   --section-gap: 1.75rem;
   --section-gap-tight: 1rem;
+  --shell-gap: 1.5rem;
+  --shell-rail-width: 17rem;
+  --shell-aside-width: 22rem;
 
   /* Semantic Colors - Light Mode */
   --hig-blue: #007AFF;
@@ -154,6 +160,22 @@
 @media (min-width: 640px) {
   :root {
     --page-x: var(--page-x-lg);
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-max: var(--page-max-md);
+    --section-gap: 2rem;
+    --shell-gap: 1.75rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --page-max: var(--page-max-xl);
+    --section-gap: 2.35rem;
+    --shell-gap: 2rem;
   }
 }
 
@@ -305,7 +327,8 @@ h6,
 }
 
 .content-wrap {
-  max-width: 36rem;
+  width: 100%;
+  max-width: var(--page-max);
   margin-left: auto;
   margin-right: auto;
   padding-left: var(--page-x);
@@ -322,6 +345,77 @@ h6,
   display: flex;
   flex-direction: column;
   gap: var(--section-gap-tight);
+}
+
+.dashboard-shell {
+  display: grid;
+  gap: var(--shell-gap);
+  align-items: start;
+}
+
+.dashboard-rail {
+  display: none;
+  min-width: 0;
+}
+
+.dashboard-main {
+  min-width: 0;
+}
+
+.dashboard-config-grid {
+  display: grid;
+  gap: var(--shell-gap);
+}
+
+.dashboard-content-grid,
+.dashboard-story-grid,
+.dashboard-split-grid {
+  display: grid;
+  gap: var(--shell-gap);
+  min-width: 0;
+}
+
+.dashboard-panel-stack {
+  display: grid;
+  gap: var(--section-gap-tight);
+}
+
+.dashboard-sticky {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 5.75rem);
+}
+
+@media (min-width: 768px) {
+  .dashboard-config-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.85fr);
+    align-items: start;
+  }
+
+  .dashboard-split-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard-story-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+    align-items: start;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dashboard-shell {
+    grid-template-columns: minmax(15rem, var(--shell-rail-width)) minmax(0, 1fr);
+  }
+
+  .dashboard-rail {
+    display: block;
+  }
+
+  .dashboard-content-grid {
+    grid-template-columns: minmax(0, 1.45fr) minmax(18rem, var(--shell-aside-width));
+    align-items: start;
+  }
 }
 
 :focus-visible {

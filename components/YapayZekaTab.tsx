@@ -190,83 +190,99 @@ const ApiKeySetup: React.FC<{ onSave: (key: string) => void }> = ({ onSave }) =>
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[400px] gap-6 px-4">
-      {/* Icon */}
-      <div
-        className="w-20 h-20 rounded-3xl flex items-center justify-center"
-        style={{
-          background:
-            'linear-gradient(135deg, var(--theme-accent) 0%, rgba(255,255,255,0.05) 100%)',
-          boxShadow: '0 0 40px var(--theme-accent, rgba(99,102,241,0.4))',
-        }}
-      >
-        <Key size={36} className="text-white" />
-      </div>
+    <div className="min-h-[420px] w-full px-1 lg:min-h-[520px]">
+      <div className="grid gap-5 md:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] md:items-center">
+        <div className="dashboard-panel overflow-hidden px-6 py-7 text-center md:px-7 md:py-8 md:text-left">
+          <div
+            className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl md:mx-0"
+            style={{
+              background:
+                'linear-gradient(135deg, var(--theme-accent) 0%, rgba(255,255,255,0.05) 100%)',
+              boxShadow: '0 0 40px var(--theme-accent, rgba(99,102,241,0.4))',
+            }}
+          >
+            <Key size={36} className="text-white" />
+          </div>
 
-      {/* Heading */}
-      <div className="text-center">
-        <h2 className="text-2xl font-black tracking-tight text-white mb-2">
-          GEMINI API ANAHTARI
-        </h2>
-        <p className="text-white/50 text-sm max-w-sm leading-relaxed">
-          Yapay zeka içgörülerini kullanmak için Google Gemini API anahtarınızı girin. Anahtar
-          yalnızca tarayıcınızda saklanır.
-        </p>
-      </div>
+          <div className="mt-5">
+            <h2 className="mb-2 text-2xl font-black tracking-tight text-white md:text-3xl">
+              GEMINI API ANAHTARI
+            </h2>
+            <p className="max-w-xl text-sm leading-relaxed text-white/55 md:text-base">
+              Yapay zeka içgörülerini kullanmak için Google Gemini API anahtarınızı girin. Anahtar
+              yalnızca tarayıcınızda saklanır ve bu ekranı geçtikten sonra size doğal dil analiz
+              paneli açılır.
+            </p>
+          </div>
+        </div>
 
-      {/* Input */}
-      <div className="w-full max-w-md space-y-3">
         <div
-          className="fintech-card neo-glass rounded-2xl p-1 flex items-center gap-2"
+          className="fintech-card neo-glass space-y-4 rounded-[28px] p-5 md:p-6"
           style={{
             border: '1px solid rgba(255,255,255,0.08)',
           }}
         >
-          <Key size={16} className="text-white/30 ml-3 flex-shrink-0" />
-          <input
-            type="password"
-            className="flex-1 bg-transparent text-white placeholder-white/25 text-sm py-3 pr-3 outline-none"
-            placeholder="AIza..."
-            value={inputKey}
-            onChange={(e) => {
-              setInputKey(e.target.value);
-              setError('');
+          <div className="space-y-1">
+            <div className="text-[11px] font-black uppercase tracking-[0.24em] text-white/40">
+              Kurulum
+            </div>
+            <p className="text-sm leading-relaxed text-white/55">
+              Anahtarı ekleyin, ardından AI özetleri ve soru-cevap paneli anında hazır olsun.
+            </p>
+          </div>
+
+          <div
+            className="fintech-card neo-glass flex items-center gap-2 rounded-2xl p-1"
+            style={{
+              border: '1px solid rgba(255,255,255,0.08)',
             }}
-            onKeyDown={(e) => e.key === 'Enter' && handleSave()}
-            autoComplete="off"
-            spellCheck={false}
-          />
-        </div>
-
-        {error && (
-          <p className="text-red-400 text-xs flex items-center gap-1.5 px-1">
-            <AlertCircle size={12} /> {error}
-          </p>
-        )}
-
-        <button
-          onClick={handleSave}
-          className="w-full py-3 rounded-xl font-black tracking-tight text-sm uppercase text-white transition-all hover:opacity-90 active:scale-95"
-          style={{
-            background:
-              'linear-gradient(135deg, var(--theme-accent) 0%, rgba(255,255,255,0.1) 100%)',
-          }}
-        >
-          Kaydet ve Başla
-        </button>
-
-        <p className="text-white/25 text-xs text-center">
-          Anahtarınızı{' '}
-          <a
-            href="https://aistudio.google.com/app/apikey"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline text-white/50 hover:text-white/80"
           >
-            Google AI Studio
-          </a>
-          'dan ücretsiz alabilirsiniz.
-        </p>
+            <Key size={16} className="ml-3 flex-shrink-0 text-white/30" />
+            <input
+              type="password"
+              className="flex-1 bg-transparent py-3 pr-3 text-sm text-white outline-none placeholder:text-white/25"
+              placeholder="AIza..."
+              value={inputKey}
+              onChange={(e) => {
+                setInputKey(e.target.value);
+                setError('');
+              }}
+              onKeyDown={(e) => e.key === 'Enter' && handleSave()}
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </div>
+
+          {error && (
+            <p className="flex items-center gap-1.5 px-1 text-xs text-red-400">
+              <AlertCircle size={12} /> {error}
+            </p>
+          )}
+
+          <button
+            onClick={handleSave}
+            className="w-full rounded-xl py-3 text-sm font-black uppercase tracking-tight text-white transition-all hover:opacity-90 active:scale-95"
+            style={{
+              background:
+                'linear-gradient(135deg, var(--theme-accent) 0%, rgba(255,255,255,0.1) 100%)',
+            }}
+          >
+            Kaydet ve Başla
+          </button>
+
+          <p className="text-center text-xs text-white/25 md:text-left">
+            Anahtarınızı{' '}
+            <a
+              href="https://aistudio.google.com/app/apikey"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-white/50 underline hover:text-white/80"
+            >
+              Google AI Studio
+            </a>
+            'dan ücretsiz alabilirsiniz.
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -408,9 +424,9 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
     // Render
     // ------------------------------------------------------------------
     return (
-      <div className="space-y-5 pb-8">
+      <div className="space-y-5 pb-8 lg:space-y-6">
         {/* ── Header bar ── */}
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
             <Sparkles
               size={18}
@@ -421,7 +437,6 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
             </span>
           </div>
           <div className="flex items-center gap-2">
-            {/* Change API key */}
             <button
               onClick={() => {
                 localStorage.removeItem('gemini-api-key');
@@ -436,7 +451,6 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
               <Key size={12} />
               <span className="hidden sm:inline">Anahtar</span>
             </button>
-            {/* Refresh */}
             <button
               onClick={() => generateInsights(true)}
               disabled={loading}
@@ -448,278 +462,275 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
           </div>
         </div>
 
-        {/* ── Error state ── */}
-        {error && !loading && (
-          <div
-            className="fintech-card neo-glass rounded-2xl p-5 flex items-start gap-3"
-            style={{ border: '1px solid rgba(239,68,68,0.3)' }}
-          >
-            <AlertCircle size={18} className="text-red-400 flex-shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <p className="text-red-300 text-sm font-semibold mb-1">Hata Oluştu</p>
-              <p className="text-red-400/70 text-xs leading-relaxed">{error}</p>
-            </div>
-            <button
-              onClick={() => generateInsights(true)}
-              className="text-red-400 hover:text-red-300 text-xs font-bold uppercase tracking-wide whitespace-nowrap transition-colors"
-            >
-              Tekrar Dene
-            </button>
-          </div>
-        )}
-
-        {/* ── Loading skeletons ── */}
-        {loading && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 text-white/40 text-xs">
-              <Sparkles size={13} className="animate-pulse" style={{ color: 'var(--theme-accent)' }} />
-              Gemini analiz ediyor…
-            </div>
-            <SkeletonCard lines={3} />
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <SkeletonCard lines={4} />
-              <SkeletonCard lines={4} />
-              <SkeletonCard lines={4} />
-            </div>
-            <SkeletonCard lines={2} />
-            <SkeletonCard lines={2} />
-          </div>
-        )}
-
-        {/* ── Insights ── */}
-        {!loading && insights && (
-          <>
-            {/* 1. Harcama Özeti */}
-            <div
-              className="fintech-card neo-glass rounded-2xl p-5"
-              style={{
-                border: '1px solid rgba(255,255,255,0.07)',
-                borderTop: '2px solid var(--theme-accent)',
-              }}
-            >
-              <SectionHeader
-                icon={<Brain size={16} className="text-white" />}
-                title="Harcama Özeti"
-                subtitle="AI tarafından oluşturuldu"
-              />
-              <p className="text-white/80 text-sm leading-relaxed">{insights.ozet}</p>
-            </div>
-
-            {/* 2. 3 Öneri */}
-            <div>
-              <div className="flex items-center gap-3 mb-3">
-                <div
-                  className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
-                  style={{ background: 'var(--theme-accent)', opacity: 0.9 }}
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(340px,0.92fr)] lg:items-start lg:gap-6">
+          <div className="space-y-5">
+            {/* ── Error state ── */}
+            {error && !loading && (
+              <div
+                className="fintech-card neo-glass rounded-2xl p-5 flex items-start gap-3"
+                style={{ border: '1px solid rgba(239,68,68,0.3)' }}
+              >
+                <AlertCircle size={18} className="text-red-400 flex-shrink-0 mt-0.5" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-red-300 text-sm font-semibold mb-1">Hata Oluştu</p>
+                  <p className="text-red-400/70 text-xs leading-relaxed">{error}</p>
+                </div>
+                <button
+                  onClick={() => generateInsights(true)}
+                  className="text-red-400 hover:text-red-300 text-xs font-bold uppercase tracking-wide whitespace-nowrap transition-colors"
                 >
-                  <Lightbulb size={16} className="text-white" />
-                </div>
-                <div>
-                  <h3 className="font-black tracking-tight text-white uppercase text-sm leading-tight">
-                    Tasarruf Önerileri
-                  </h3>
-                  <p className="text-white/40 text-xs mt-0.5">3 somut adım</p>
-                </div>
+                  Tekrar Dene
+                </button>
               </div>
+            )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {insights.oneriler.map((oneri, i) => (
-                  <div
-                    key={i}
-                    className="fintech-card neo-glass rounded-2xl p-4 flex flex-col gap-3 group hover:bg-white/5 transition-colors"
-                    style={{
-                      border: '1px solid rgba(255,255,255,0.06)',
-                    }}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span
-                        className="text-xs font-black uppercase tracking-tight leading-tight"
-                        style={{ color: 'var(--theme-accent)' }}
-                      >
-                        {oneri.baslik}
-                      </span>
-                      <ChevronRight
-                        size={14}
-                        className="text-white/20 flex-shrink-0 group-hover:text-white/50 transition-colors mt-0.5"
-                      />
-                    </div>
-                    <p className="text-white/60 text-xs leading-relaxed flex-1">
-                      {oneri.aciklama}
-                    </p>
+            {/* ── Loading skeletons ── */}
+            {loading && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-white/40 text-xs">
+                  <Sparkles size={13} className="animate-pulse" style={{ color: 'var(--theme-accent)' }} />
+                  Gemini analiz ediyor…
+                </div>
+                <SkeletonCard lines={3} />
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                  <SkeletonCard lines={4} />
+                  <SkeletonCard lines={4} />
+                  <SkeletonCard lines={4} />
+                </div>
+                <SkeletonCard lines={2} />
+                <SkeletonCard lines={2} />
+              </div>
+            )}
+
+            {/* ── Insights ── */}
+            {!loading && insights && (
+              <>
+                <div
+                  className="fintech-card neo-glass rounded-2xl p-5"
+                  style={{
+                    border: '1px solid rgba(255,255,255,0.07)',
+                    borderTop: '2px solid var(--theme-accent)',
+                  }}
+                >
+                  <SectionHeader
+                    icon={<Brain size={16} className="text-white" />}
+                    title="Harcama Özeti"
+                    subtitle="AI tarafından oluşturuldu"
+                  />
+                  <p className="text-white/80 text-sm leading-relaxed">{insights.ozet}</p>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-3 mb-3">
                     <div
-                      className="rounded-lg px-3 py-1.5 text-center"
-                      style={{
-                        background: 'rgba(255,255,255,0.04)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                      }}
+                      className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                      style={{ background: 'var(--theme-accent)', opacity: 0.9 }}
                     >
-                      <span className="text-white font-black text-sm">
-                        {oneri.tasarruf}
-                      </span>
-                      <span className="text-white/40 text-xs ml-1">tasarruf</span>
+                      <Lightbulb size={16} className="text-white" />
+                    </div>
+                    <div>
+                      <h3 className="font-black tracking-tight text-white uppercase text-sm leading-tight">
+                        Tasarruf Önerileri
+                      </h3>
+                      <p className="text-white/40 text-xs mt-0.5">3 somut adım</p>
                     </div>
                   </div>
-                ))}
-              </div>
-            </div>
 
-            {/* 3. Dikkat Çekici Hareketler */}
-            <div
-              className="fintech-card neo-glass rounded-2xl p-5"
-              style={{
-                border: '1px solid rgba(255,255,255,0.07)',
-                borderLeft: '3px solid #f59e0b',
-              }}
-            >
-              <SectionHeader
-                icon={<AlertCircle size={16} className="text-white" />}
-                title="Dikkat Çekici Hareketler"
-                subtitle="Alışılmadık örüntüler"
-              />
-              <p className="text-white/75 text-sm leading-relaxed">
-                {insights.dikkatCekici}
-              </p>
-            </div>
-
-            {/* 4. Aylık Yorum */}
-            <div
-              className="fintech-card neo-glass rounded-2xl p-5"
-              style={{
-                border: '1px solid rgba(255,255,255,0.07)',
-                borderLeft: '3px solid #34d399',
-              }}
-            >
-              <SectionHeader
-                icon={<TrendingUp size={16} className="text-white" />}
-                title="Aylık Yorum"
-                subtitle="Bu ayın finansal karakteri"
-              />
-              <p className="text-white/75 text-sm leading-relaxed">
-                {insights.aylikYorum}
-              </p>
-            </div>
-          </>
-        )}
-
-        {/* ── Doğal Dil Sorgu ── */}
-        {(insights || !loading) && (storedKey || apiKeyProp) && (
-          <div
-            className="fintech-card neo-glass rounded-2xl p-5"
-            style={{
-              border: '1px solid rgba(255,255,255,0.07)',
-            }}
-          >
-            <SectionHeader
-              icon={<MessageSquare size={16} className="text-white" />}
-              title="Doğal Dil Sorgu"
-              subtitle="Harcamalarınız hakkında soru sorun"
-            />
-
-            {/* Q&A history */}
-            {qaPairs.length > 0 && (
-              <div className="space-y-3 mb-4">
-                {qaPairs.map((pair, i) => (
-                  <div key={i} className="space-y-2">
-                    {/* Question bubble */}
-                    <div className="flex justify-end">
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
+                    {insights.oneriler.map((oneri, i) => (
                       <div
-                        className="max-w-[85%] rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm text-white font-medium"
+                        key={i}
+                        className="fintech-card neo-glass rounded-2xl p-4 flex flex-col gap-3 group hover:bg-white/5 transition-colors"
                         style={{
-                          background:
-                            'linear-gradient(135deg, var(--theme-accent) 0%, rgba(255,255,255,0.05) 100%)',
+                          border: '1px solid rgba(255,255,255,0.06)',
                         }}
                       >
-                        {pair.soru}
-                      </div>
-                    </div>
-                    {/* Answer bubble */}
-                    <div className="flex justify-start">
-                      <div
-                        className="max-w-[90%] rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm text-white/80 leading-relaxed"
-                        style={{
-                          background: 'rgba(255,255,255,0.06)',
-                          border: '1px solid rgba(255,255,255,0.08)',
-                        }}
-                      >
-                        <div className="flex items-center gap-1.5 mb-1.5">
-                          <Sparkles
-                            size={11}
-                            style={{ color: 'var(--theme-accent)' }}
-                          />
+                        <div className="flex items-start justify-between gap-2">
                           <span
-                            className="text-xs font-bold uppercase tracking-wide"
+                            className="text-xs font-black uppercase tracking-tight leading-tight"
                             style={{ color: 'var(--theme-accent)' }}
                           >
-                            Gemini
+                            {oneri.baslik}
                           </span>
+                          <ChevronRight
+                            size={14}
+                            className="text-white/20 flex-shrink-0 group-hover:text-white/50 transition-colors mt-0.5"
+                          />
                         </div>
-                        {pair.cevap}
+                        <p className="text-white/60 text-xs leading-relaxed flex-1">
+                          {oneri.aciklama}
+                        </p>
+                        <div
+                          className="rounded-lg px-3 py-1.5 text-center"
+                          style={{
+                            background: 'rgba(255,255,255,0.04)',
+                            border: '1px solid rgba(255,255,255,0.08)',
+                          }}
+                        >
+                          <span className="text-white font-black text-sm">
+                            {oneri.tasarruf}
+                          </span>
+                          <span className="text-white/40 text-xs ml-1">tasarruf</span>
+                        </div>
                       </div>
-                    </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
+
+                <div
+                  className="fintech-card neo-glass rounded-2xl p-5"
+                  style={{
+                    border: '1px solid rgba(255,255,255,0.07)',
+                    borderLeft: '3px solid #f59e0b',
+                  }}
+                >
+                  <SectionHeader
+                    icon={<AlertCircle size={16} className="text-white" />}
+                    title="Dikkat Çekici Hareketler"
+                    subtitle="Alışılmadık örüntüler"
+                  />
+                  <p className="text-white/75 text-sm leading-relaxed">
+                    {insights.dikkatCekici}
+                  </p>
+                </div>
+
+                <div
+                  className="fintech-card neo-glass rounded-2xl p-5"
+                  style={{
+                    border: '1px solid rgba(255,255,255,0.07)',
+                    borderLeft: '3px solid #34d399',
+                  }}
+                >
+                  <SectionHeader
+                    icon={<TrendingUp size={16} className="text-white" />}
+                    title="Aylık Yorum"
+                    subtitle="Bu ayın finansal karakteri"
+                  />
+                  <p className="text-white/75 text-sm leading-relaxed">
+                    {insights.aylikYorum}
+                  </p>
+                </div>
+              </>
             )}
+          </div>
 
-            {/* Input row */}
-            <div
-              className="flex items-center gap-2 rounded-xl p-1"
-              style={{
-                background: 'rgba(255,255,255,0.04)',
-                border: '1px solid rgba(255,255,255,0.08)',
-              }}
-            >
-              <input
-                type="text"
-                className="flex-1 bg-transparent text-white placeholder-white/25 text-sm py-2.5 pl-3 outline-none"
-                placeholder="Geçen aya göre ne kadar fazla harcadım?"
-                value={queryText}
-                onChange={(e) => setQueryText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleQuery();
-                  }
+          <div className="space-y-5 lg:sticky lg:top-6">
+            {(insights || !loading) && (storedKey || apiKeyProp) && (
+              <div
+                className="fintech-card neo-glass rounded-2xl p-5"
+                style={{
+                  border: '1px solid rgba(255,255,255,0.07)',
                 }}
-                disabled={queryLoading}
-              />
-              <button
-                onClick={handleQuery}
-                disabled={queryLoading || !queryText.trim()}
-                className="flex items-center justify-center w-9 h-9 rounded-lg flex-shrink-0 transition-all hover:opacity-90 active:scale-95 disabled:opacity-30"
-                style={{ background: 'var(--theme-accent)' }}
               >
-                {queryLoading ? (
-                  <RefreshCw size={15} className="text-white animate-spin" />
-                ) : (
-                  <Send size={15} className="text-white" />
-                )}
-              </button>
-            </div>
+                <SectionHeader
+                  icon={<MessageSquare size={16} className="text-white" />}
+                  title="Doğal Dil Sorgu"
+                  subtitle="Harcamalarınız hakkında soru sorun"
+                />
 
-            {qaPairs.length === 0 && !queryLoading && (
-              <div className="flex flex-wrap gap-2 mt-3">
-                {[
-                  'En çok harcadığım kategori hangisi?',
-                  'Geçen aya göre durumum nasıl?',
-                  'Nerede tasarruf edebilirim?',
-                ].map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    onClick={() => setQueryText(suggestion)}
-                    className="text-xs px-3 py-1.5 rounded-full text-white/50 hover:text-white/80 transition-colors"
-                    style={{
-                      background: 'rgba(255,255,255,0.04)',
-                      border: '1px solid rgba(255,255,255,0.07)',
+                {qaPairs.length > 0 && (
+                  <div className="mx-auto mb-4 max-w-2xl space-y-3 lg:max-w-none">
+                    {qaPairs.map((pair, i) => (
+                      <div key={i} className="space-y-2">
+                        <div className="flex justify-end">
+                          <div
+                            className="max-w-[92%] rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm font-medium text-white md:max-w-[88%]"
+                            style={{
+                              background:
+                                'linear-gradient(135deg, var(--theme-accent) 0%, rgba(255,255,255,0.05) 100%)',
+                            }}
+                          >
+                            {pair.soru}
+                          </div>
+                        </div>
+                        <div className="flex justify-start">
+                          <div
+                            className="max-w-[92%] rounded-2xl rounded-tl-sm px-4 py-2.5 text-sm leading-relaxed text-white/80 md:max-w-[88%]"
+                            style={{
+                              background: 'rgba(255,255,255,0.06)',
+                              border: '1px solid rgba(255,255,255,0.08)',
+                            }}
+                          >
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <Sparkles
+                                size={11}
+                                style={{ color: 'var(--theme-accent)' }}
+                              />
+                              <span
+                                className="text-xs font-bold uppercase tracking-wide"
+                                style={{ color: 'var(--theme-accent)' }}
+                              >
+                                Gemini
+                              </span>
+                            </div>
+                            {pair.cevap}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div
+                  className="flex items-center gap-2 rounded-xl p-1"
+                  style={{
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                  }}
+                >
+                  <input
+                    type="text"
+                    className="flex-1 bg-transparent text-white placeholder-white/25 text-sm py-2.5 pl-3 outline-none"
+                    placeholder="Geçen aya göre ne kadar fazla harcadım?"
+                    value={queryText}
+                    onChange={(e) => setQueryText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        handleQuery();
+                      }
                     }}
+                    disabled={queryLoading}
+                  />
+                  <button
+                    onClick={handleQuery}
+                    disabled={queryLoading || !queryText.trim()}
+                    className="flex items-center justify-center w-9 h-9 rounded-lg flex-shrink-0 transition-all hover:opacity-90 active:scale-95 disabled:opacity-30"
+                    style={{ background: 'var(--theme-accent)' }}
                   >
-                    {suggestion}
+                    {queryLoading ? (
+                      <RefreshCw size={15} className="text-white animate-spin" />
+                    ) : (
+                      <Send size={15} className="text-white" />
+                    )}
                   </button>
-                ))}
+                </div>
+
+                {qaPairs.length === 0 && !queryLoading && (
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    {[
+                      'En çok harcadığım kategori hangisi?',
+                      'Geçen aya göre durumum nasıl?',
+                      'Nerede tasarruf edebilirim?',
+                    ].map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        onClick={() => setQueryText(suggestion)}
+                        className="text-xs px-3 py-1.5 rounded-full text-white/50 hover:text-white/80 transition-colors"
+                        style={{
+                          background: 'rgba(255,255,255,0.04)',
+                          border: '1px solid rgba(255,255,255,0.07)',
+                        }}
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
-        )}
+        </div>
       </div>
     );
   }
