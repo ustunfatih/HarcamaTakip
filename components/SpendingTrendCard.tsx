@@ -45,7 +45,7 @@ export const SpendingTrendCard: React.FC<SpendingTrendCardProps> = ({ reportData
 
     const sparkValues = data
       .map((point) => point.current)
-      .filter((value) => typeof value === 'number' && !Number.isNaN(value));
+      .filter((value): value is number => typeof value === 'number' && !Number.isNaN(value));
 
     return {
       current,
