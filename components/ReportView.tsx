@@ -1,10 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo } from 'framer-motion';
-<<<<<<< Updated upstream
 import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw, Sparkles } from 'lucide-react';
-=======
-import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw } from 'lucide-react';
->>>>>>> Stashed changes
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection, PIE_COLORS } from './PieChartSection';
@@ -20,12 +16,11 @@ import { TransactionSearch } from './TransactionSearch';
 import { useTransactionSearch } from '../hooks/useTransactionSearch';
 import { ReportData } from '../types';
 import { formatDateRange } from '../utils';
-import { getAdaptiveSurfaceClasses, type AdaptiveTone } from '../utils/ui/adaptiveSurface';
+import { THEMES } from '../utils/themes';
 import { SkeletonReport, SkeletonQuickStats, SkeletonPieChart, SkeletonChart, SkeletonCategoryList } from './Skeleton';
 import { FinancialHealthCard } from './FinancialHealthCard';
 import { InsightTicker } from './InsightTicker';
 import { Aurora } from './ui/Aurora';
-import { AnimatedText } from './ui/AnimatedText';
 import { ThemePicker } from './ThemePicker';
 import { Hamburger } from './ui/Hamburger';
 import { Loader } from './ui';
@@ -95,11 +90,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const [isTabPending, startTabTransition] = useTransition();
     const prefersReducedMotion = useReducedMotion();
 
-<<<<<<< Updated upstream
     const TAB_ORDER: Array<'ana' | 'deneysel' | 'gelecek' | 'yapayzeka'> = ['ana', 'gelecek', 'deneysel', 'yapayzeka'];
-=======
-    const TAB_ORDER: Array<'ana' | 'deneysel' | 'gelecek'> = ['ana', 'deneysel', 'gelecek'];
->>>>>>> Stashed changes
     const handleTabSwipe = useCallback((_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
         const { velocity, offset } = info;
         // Only act on predominantly horizontal swipes (not inside scrollable charts)
@@ -214,6 +205,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             }, 60);
         }
     }, [isLiteMode, reportData?.categories]);
+    const activeTheme = THEMES[theme] || THEMES.light;
+    const heroGradient = activeTheme.heroGradient;
 
     if (isLoading || !reportData) return (
         <div className="min-h-screen flex flex-col items-center pb-32">
@@ -479,7 +472,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         {/* Gradient background */}
                         <div
                             className="absolute inset-0"
-                            style={{ background: 'var(--theme-hero-gradient, linear-gradient(135deg,#1A0533,#4C1D95,#7C3AED))' }}
+                            style={{ background: heroGradient }}
                         />
                         {/* Subtle noise texture overlay */}
                         <div className="absolute inset-0 opacity-20" style={{
@@ -516,7 +509,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     </motion.div>
                 )}
 
-<<<<<<< Updated upstream
                 {!isSharedView && (
                     <div className={`space-y-4 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
                         {/* ── Pill Carousel Flag Selector ── */}
@@ -545,32 +537,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     </button>
                                 );
                             })}
-=======
-                {!isSharedView && (activeTab === 'ana') && (
-                    <div className="space-y-6">
-                        {/* Flag Selector (Main) */}
-                        <div className={`flex justify-center gap-5 transition-all duration-500 ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : 'p-1'}`}>
-                            {FLAGS.map((f) => (
-                                <button
-                                    key={f.value}
-                                    onClick={() => { if ('vibrate' in navigator) navigator.vibrate(10); handleFlagChange(f.value); }}
-                                    type="button"
-                                    aria-pressed={selectedFlag === f.value}
-                                    aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
-                                    className="flex flex-col items-center gap-2 group outline-none"
-                                >
-                                    <div className={`w-14 h-14 rounded-full flex items-center justify-center text-2xl transition-all duration-500
-                                    ${selectedFlag === f.value
-                                            ? 'bg-blue-600 shadow-xl shadow-blue-500/40 scale-110 border-2 border-white dark:border-black'
-                                            : 'bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/5 opacity-40 grayscale group-hover:opacity-100 group-hover:grayscale-0'}`}>
-                                        {f.icon}
-                                    </div>
-                                    <span className={`text-[11px] font-black uppercase tracking-widest transition-colors ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
-                                        {f.label}
-                                    </span>
-                                </button>
-                            ))}
->>>>>>> Stashed changes
                         </div>
 
                         {/* Date Preset Selector */}
@@ -801,8 +767,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </Suspense>
                             </motion.div>
                         )}
-<<<<<<< Updated upstream
-
                         {activeTab === 'yapayzeka' && (
                             <motion.div
                                 id="panel-yapayzeka"
@@ -830,8 +794,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </Suspense>
                             </motion.div>
                         )}
-=======
->>>>>>> Stashed changes
                     </motion.div>
                 )}
             </main>
@@ -844,7 +806,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         role="tablist"
                         aria-label="Ana sekmeler"
                     >
-<<<<<<< Updated upstream
                         {([
                             { id: 'ana',        Icon: PieChart,  label: 'Özet'    },
                             { id: 'gelecek',    Icon: Clock,     label: 'Gelecek' },
@@ -886,59 +847,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </button>
                             );
                         })}
-=======
-
-                        {[
-                            {
-                                id: 'ana',
-                                i: PieChart,
-                                l: 'Özet',
-                                tone: 'blue' as AdaptiveTone,
-                            },
-                            {
-                                id: 'gelecek',
-                                i: Clock,
-                                l: 'Gelecek',
-                                tone: 'orange' as AdaptiveTone,
-                            },
-                            {
-                                id: 'deneysel',
-                                i: Beaker,
-                                l: 'Analiz',
-                                tone: 'purple' as AdaptiveTone,
-                            }
-                        ].map(t => (
-                            <button
-                                key={t.id}
-                                onClick={() => {
-                                    if ('vibrate' in navigator) navigator.vibrate(10);
-                                    startTabTransition(() => {
-                                        setActiveTab(t.id as any);
-                                    });
-                                    window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
-                                }}
-                                id={`tab-${t.id}`}
-                                type="button"
-                                role="tab"
-                                aria-selected={activeTab === t.id}
-                                aria-controls={`panel-${t.id}`}
-                                className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 border ${
-                                    activeTab === t.id
-                                        ? `scale-105 ${getAdaptiveSurfaceClasses(t.tone, 'soft')} shadow-lg`
-                                        : 'text-gray-400 dark:text-gray-500 border-transparent hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
-                                }`}
-                            >
-                                <t.i
-                                    size={20}
-                                    className={`relative z-10 transition-all duration-200 ${activeTab === t.id ? 'scale-110' : ''}`}
-                                    strokeWidth={activeTab === t.id ? 2.5 : 2}
-                                />
-                                <span className={`relative z-10 text-[11px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200 ${activeTab === t.id ? 'font-extrabold' : ''}`}>
-                                    {t.l}
-                                </span>
-                            </button>
-                        ))}
->>>>>>> Stashed changes
                     </nav>
                 </div>
             )}
