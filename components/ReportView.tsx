@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo, type Variants } from 'framer-motion';
 import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw, Sparkles } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
@@ -246,7 +246,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const activeTabMeta = REPORT_TABS.find((item) => item.id === activeTab) ?? REPORT_TABS[0];
     const selectedFlagMeta = FLAGS.find((f) => f.value === selectedFlag);
 
-    const stackVariants = {
+    const stackVariants: Variants = {
         hidden: { opacity: 0 },
         show: {
             opacity: 1,
@@ -256,14 +256,14 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         }
     };
 
-    const itemVariants = {
+    const itemVariants: Variants = {
         hidden: { opacity: 0, y: 12 },
         show: isLiteMode
             ? { opacity: 1, y: 0, transition: { duration: 0 } }
-            : { opacity: 1, y: 0, transition: { duration: 0.2, ease: 'easeOut' } }
+            : { opacity: 1, y: 0, transition: { duration: 0.2, ease: 'easeOut' as const } }
     };
 
-    const tabVariants = {
+    const tabVariants: Variants = {
         active: { opacity: 1, y: 0 },
         inactive: { opacity: 0, y: isLiteMode ? 0 : 10 }
     };
