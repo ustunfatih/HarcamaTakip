@@ -429,7 +429,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     open={isCompactMenuOpen}
                                     onToggle={() => setIsCompactMenuOpen((prev) => !prev)}
                                     label="Hızlı filtre menüsünü aç/kapat"
-                                    className="md:hidden"
+                                    className="xl:hidden"
                                 />
                             )}
                         </div>
@@ -437,41 +437,71 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                     {/* Compact Selectors (Sticky Version) */}
                     {isScrolled && !isSharedView && isCompactMenuOpen && (
-                        <div className="flex items-center justify-between pb-2 animate-spring-in gap-3 md:hidden">
-                            {/* Compact Flags */}
-                            <div className="flex p-1 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
-                                {FLAGS.map(f => (
-                                    <button
-                                        key={f.value}
-                                        onClick={() => { if ('vibrate' in navigator) navigator.vibrate(10); handleFlagChange(f.value); }}
-                                        type="button"
-                                        aria-pressed={selectedFlag === f.value}
-                                        aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
-                                        className={`w-7 h-7 flex items-center justify-center rounded-full text-sm transition-all
-                                        ${selectedFlag === f.value ? 'bg-blue-600 scale-110 shadow-lg shadow-blue-500/30' : 'opacity-40 grayscale'}
-                                        `}
-                                    >
-                                        {f.icon}
-                                    </button>
-                                ))}
+                        <div className="space-y-2 pb-2 animate-spring-in xl:hidden">
+                            <div className="flex flex-wrap gap-2">
+                                {REPORT_TABS.map((tab) => {
+                                    const isActive = activeTab === tab.id;
+                                    return (
+                                        <button
+                                            key={tab.id}
+                                            type="button"
+                                            onClick={() => {
+                                                if ('vibrate' in navigator) navigator.vibrate(10);
+                                                startTabTransition(() => setActiveTab(tab.id));
+                                                window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
+                                            }}
+                                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] transition-all ${
+                                                isActive
+                                                    ? 'bg-white text-blue-600 shadow-sm dark:bg-zinc-800'
+                                                    : 'bg-black/5 text-gray-400 dark:bg-white/5 dark:text-gray-500'
+                                            }`}
+                                        >
+                                            <tab.Icon size={12} strokeWidth={isActive ? 2.4 : 2} />
+                                            {tab.label}
+                                        </button>
+                                    );
+                                })}
                             </div>
 
-                            {/* Compact Dates */}
-                            <div className="flex p-0.5 bg-black/5 dark:bg-white/5 rounded-full shrink-0">
-                                {dateOptions.map(opt => (
-                                    <button
-                                        key={opt.id}
-                                        onClick={() => handleDatePreset(opt.id)}
-                                        type="button"
-                                        aria-pressed={selectedDatePreset === opt.id}
-                                        aria-label={`Tarih aralığı: ${opt.label}`}
-                                        className={`px-3 py-1 rounded-full text-[11px] font-black transition-all
-                                        ${selectedDatePreset === opt.id ? 'bg-white dark:bg-zinc-800 text-blue-600 shadow-sm' : 'text-gray-400 opacity-60'}
-                                        `}
-                                    >
-                                        {opt.compact}
-                                    </button>
-                                ))}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap gap-1.5 rounded-full bg-black/5 p-1 dark:bg-white/5">
+                                    {FLAGS.map(f => (
+                                        <button
+                                            key={f.value}
+                                            onClick={() => { if ('vibrate' in navigator) navigator.vibrate(10); handleFlagChange(f.value); }}
+                                            type="button"
+                                            aria-pressed={selectedFlag === f.value}
+                                            aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
+                                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] transition-all ${
+                                                selectedFlag === f.value
+                                                    ? 'bg-white text-blue-600 shadow-sm dark:bg-zinc-800'
+                                                    : 'text-gray-400 dark:text-gray-500'
+                                            }`}
+                                        >
+                                            <span>{f.icon}</span>
+                                            {f.label}
+                                        </button>
+                                    ))}
+                                </div>
+
+                                <div className="flex flex-wrap gap-1.5 rounded-full bg-black/5 p-1 dark:bg-white/5">
+                                    {dateOptions.map(opt => (
+                                        <button
+                                            key={opt.id}
+                                            onClick={() => handleDatePreset(opt.id)}
+                                            type="button"
+                                            aria-pressed={selectedDatePreset === opt.id}
+                                            aria-label={`Tarih aralığı: ${opt.label}`}
+                                            className={`rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] transition-all ${
+                                                selectedDatePreset === opt.id
+                                                    ? 'bg-white text-blue-600 shadow-sm dark:bg-zinc-800'
+                                                    : 'text-gray-400 dark:text-gray-500'
+                                            }`}
+                                        >
+                                            {opt.compact}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
                         </div>
                     )}
@@ -642,7 +672,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                 {!isSharedView && (
                     <>
-                        <div className="hidden md:block xl:hidden sticky top-[4.9rem] z-30">
+                        <div className={`hidden md:block xl:hidden transition-all duration-300 ${isScrolled ? 'pointer-events-none h-0 overflow-hidden opacity-0 -translate-y-3' : 'sticky top-[4.9rem] z-30 opacity-100'}`}>
                             <div className="dashboard-panel mt-2 p-3">
                                 <div className="flex flex-wrap items-center gap-2">
                                     {REPORT_TABS.map((tab) => {

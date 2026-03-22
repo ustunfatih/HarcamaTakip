@@ -110,7 +110,7 @@ export const InsightTicker: React.FC<InsightTickerProps> = ({ reportData }) => {
       aria-atomic="true"
       style={{ opacity: visible ? 1 : 0, transition: 'opacity 0.3s' }}
     >
-      <div className="w-1 h-1 rounded-full bg-blue-400 shrink-0" aria-hidden="true" />
+      <div className="w-1 h-1 rounded-full bg-white/70 shrink-0" aria-hidden="true" />
 
       {/* Measurement span — always in DOM so we can measure; hidden behind overflow */}
       <div className="overflow-hidden flex-1 min-w-0 relative">
@@ -126,7 +126,7 @@ export const InsightTicker: React.FC<InsightTickerProps> = ({ reportData }) => {
         {shouldScroll ? (
           /* Marquee: two copies separated by a gap; translate by -(textWidth+gap) to loop */
           <span
-            className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap inline-block"
+            className="text-[11px] font-semibold text-white/72 dark:text-white/60 uppercase tracking-wide whitespace-nowrap inline-block"
             style={{
               animation: `insight-marquee ${duration}s linear infinite`,
             }}
@@ -136,7 +136,7 @@ export const InsightTicker: React.FC<InsightTickerProps> = ({ reportData }) => {
             {text}
           </span>
         ) : (
-          <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide whitespace-nowrap inline-block">
+          <span className="text-[11px] font-semibold text-white/72 dark:text-white/60 uppercase tracking-wide whitespace-nowrap inline-block">
             {text}
           </span>
         )}
