@@ -86,7 +86,7 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
 
             {/* Date Presets */}
             <div className="px-6 mb-6">
-              <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3">
+              <p className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mb-3">
                 Dönem
               </p>
               <div className="grid grid-cols-3 gap-2">
@@ -114,7 +114,7 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
 
             {/* Flag Selector */}
             <div className="px-6 mb-8">
-              <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-3">
+              <p className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mb-3">
                 Kullanıcı
               </p>
               <div className="flex gap-4 justify-start flex-wrap">
@@ -138,7 +138,7 @@ export const FilterBottomSheet: React.FC<FilterBottomSheetProps> = ({
                     >
                       {f.icon}
                     </div>
-                    <span className={`text-[11px] font-black uppercase tracking-widest ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
+                    <span className={`text-hig-caption2 font-black uppercase tracking-widest ${selectedFlag === f.value ? 'text-blue-600' : 'text-gray-400'}`}>
                       {f.label}
                     </span>
                   </button>

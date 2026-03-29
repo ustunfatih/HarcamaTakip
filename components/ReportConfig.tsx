@@ -69,7 +69,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                     <div className="section-stack min-w-0">
                         <header className="max-w-2xl">
                             <HapticButton onClick={() => window.history.back()} aria-label="Geri" className="w-10 h-10 bg-black/5 dark:bg-white/10 rounded-full flex items-center justify-center mb-8 md:mb-10"><ArrowLeft size={18} /></HapticButton>
-                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 text-[11px] font-black uppercase tracking-[0.2em] text-gray-400 mb-5">
+                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 text-hig-caption2 font-black uppercase tracking-[0.2em] text-gray-400 mb-5">
                                 <Wallet size={12} />
                                 Finans Kokpiti
                             </div>
@@ -123,18 +123,18 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
 
                     <aside className="hidden md:grid dashboard-panel-stack dashboard-sticky md:pt-12 xl:pt-20">
                         <div className="fintech-card rounded-[28px] border border-white/60 bg-white/80 p-6 shadow-xl shadow-black/5 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70 dark:shadow-black/30">
-                            <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400">Hazır görünüm</div>
+                            <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-gray-400">Hazır görünüm</div>
                             <div className="mt-4 space-y-4">
                                 <div className="rounded-[22px] bg-black/5 dark:bg-white/5 p-4">
-                                    <div className="text-[11px] font-black uppercase tracking-widest text-gray-400">Bütçe</div>
+                                    <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">Bütçe</div>
                                     <div className="mt-1 text-lg font-black text-[#191919] dark:text-white">{currentBudget}</div>
                                 </div>
                                 <div className="rounded-[22px] bg-black/5 dark:bg-white/5 p-4">
-                                    <div className="text-[11px] font-black uppercase tracking-widest text-gray-400">Hesap</div>
+                                    <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">Hesap</div>
                                     <div className="mt-1 text-lg font-black text-[#191919] dark:text-white">{currentAccount}</div>
                                 </div>
                                 <div className="rounded-[22px] bg-black/5 dark:bg-white/5 p-4">
-                                    <div className="text-[11px] font-black uppercase tracking-widest text-gray-400">Kullanıcı</div>
+                                    <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">Kullanıcı</div>
                                     <div className="mt-1 text-lg font-black text-[#191919] dark:text-white">{currentFlagDisplay}</div>
                                 </div>
                             </div>
@@ -144,7 +144,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                         </div>
 
                         <div className="rounded-[28px] border border-black/5 bg-black/[0.03] p-5 dark:border-white/10 dark:bg-white/[0.04]">
-                            <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400">Son adım</div>
+                            <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-gray-400">Son adım</div>
                             <p className="mt-3 text-sm font-semibold leading-relaxed text-gray-600 dark:text-gray-300">
                                 Rapor açıldığında mobilde akış korunur, tablet ve masaüstünde ise daha geniş bir dashboard düzeni etkinleşir.
                             </p>
@@ -163,7 +163,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                                 >
                                     {isLoading ? <Loader size={24} /> : 'ANALİZİ BAŞLAT'}
                                 </HapticButton>
-                                <p className="text-center text-[11px] text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-40">YNAB CLOUD SYNC ACTIVE</p>
+                                <p className="text-center text-hig-caption2 text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-40">YNAB CLOUD SYNC ACTIVE</p>
                             </div>
                         </div>
                     </aside>
@@ -177,7 +177,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                     >
                         {isLoading ? <Loader size={24} /> : 'ANALİZİ BAŞLAT'}
                     </HapticButton>
-                    <p className="text-center text-[11px] text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-40">YNAB CLOUD SYNC ACTIVE</p>
+                    <p className="text-center text-hig-caption2 text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-40">YNAB CLOUD SYNC ACTIVE</p>
                 </div>
             </div>
         </div>

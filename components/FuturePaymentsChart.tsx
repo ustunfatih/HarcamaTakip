@@ -79,8 +79,8 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
         <div className="text-[13px] font-bold mb-2">{m.label}</div>
         <div className="space-y-1">
           {m.categories.slice(0, 5).map(c => (
-            <div key={c.categoryId} className="flex justify-between text-[11px]">
-              <div className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: 'var(--glass-tooltip-subtle)' }}>
+            <div key={c.categoryId} className="flex justify-between text-hig-caption2">
+              <div className="flex items-center gap-1.5 text-hig-caption2 font-medium" style={{ color: 'var(--glass-tooltip-subtle)' }}>
                 <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: cColorMap[c.categoryName] }} />
                 {c.categoryName}
               </div>
@@ -126,7 +126,7 @@ export const FuturePaymentsChart: React.FC<FuturePaymentsChartProps> = ({ monthl
       }}
     >
       <Calendar className="mx-auto text-gray-300 mb-2" size={32} />
-      <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">ÖDENECEK İŞLEM BULUNAMADI</p>
+      <p className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest">ÖDENECEK İŞLEM BULUNAMADI</p>
     </div>
   );
 
@@ -185,16 +185,16 @@ export const MonthDetail: React.FC<{ month: FuturePaymentMonth; categoryColorMap
     <div className="fintech-card overflow-hidden animate-spring-in bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-2xl">
       <div className="p-6 bg-orange-600 text-white flex justify-between items-center">
         <div>
-          <div className="text-[11px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">AY DETAYLARI</div>
+          <div className="text-hig-caption2 font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">AY DETAYLARI</div>
           <div className="text-xl font-black uppercase tracking-tight">{month.label}</div>
         </div>
         <div className="text-right">
-          <div className="text-[11px] font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">TOPLAM</div>
+          <div className="text-hig-caption2 font-black uppercase opacity-60 tracking-[0.2em] mb-0.5">TOPLAM</div>
           <div className="text-xl font-black tracking-tight font-financial">{formatCurrency(month.total)}</div>
         </div>
       </div>
 
-      <div className="p-4 max-h-[400px] overflow-y-auto space-y-2 no-scrollbar">
+      <div className="p-4 max-h-[min(400px,60vh)] overflow-y-auto space-y-2 no-scrollbar">
         {month.categories.map((c, i) => (
           <div key={c.categoryId} className="p-4 rounded-2xl bg-black/5 dark:bg-white/5 flex justify-between items-center transition-all">
             <div className="flex items-center gap-3">
@@ -205,7 +205,7 @@ export const MonthDetail: React.FC<{ month: FuturePaymentMonth; categoryColorMap
                   color: getAdaptiveTextColorForBackground(COLORS[i % COLORS.length]),
                 }}
               >
-                <span className="text-[11px] font-black">{c.categoryName.charAt(0)}</span>
+                <span className="text-hig-caption2 font-black">{c.categoryName.charAt(0)}</span>
               </div>
               <div className="text-[13px] font-black text-[#191919] dark:text-white uppercase truncate max-w-[150px] tracking-tight">{c.categoryName}</div>
             </div>

@@ -223,7 +223,7 @@ const ApiKeySetup: React.FC<{ onSave: (key: string) => void }> = ({ onSave }) =>
           }}
         >
           <div className="space-y-1">
-            <div className="text-[11px] font-black uppercase tracking-[0.24em] text-white/40">
+            <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-white/40">
               Kurulum
             </div>
             <p className="text-sm leading-relaxed text-white/55">

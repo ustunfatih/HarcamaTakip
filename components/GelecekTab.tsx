@@ -176,7 +176,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(300px,0.9fr)] lg:items-end">
           <div className="space-y-4 text-center lg:text-left">
             <div>
-              <span className="mb-2 inline-flex rounded-full bg-orange-500/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.22em] text-orange-600">
+              <span className="mb-2 inline-flex rounded-full bg-orange-500/10 px-3 py-1 text-hig-caption2 font-black uppercase tracking-[0.22em] text-orange-600">
                 Önümüzdeki {monthsAhead} Ay
               </span>
               <div className="text-5xl font-black tracking-tighter text-[#191919] dark:text-white md:text-6xl">
@@ -187,17 +187,17 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-              <span className="rounded-full bg-orange-500/10 px-3 py-1.5 text-[11px] font-black uppercase tracking-widest leading-none text-orange-600">
+              <span className="rounded-full bg-orange-500/10 px-3 py-1.5 text-hig-caption2 font-black uppercase tracking-widest leading-none text-orange-600">
                 {expanded.filter(t => t.amount < 0).length} ödeme bekleniyor
               </span>
-              <span className="rounded-full bg-black/5 px-3 py-1.5 text-[11px] font-black uppercase tracking-widest leading-none text-gray-500 dark:bg-white/5 dark:text-gray-400">
+              <span className="rounded-full bg-black/5 px-3 py-1.5 text-hig-caption2 font-black uppercase tracking-widest leading-none text-gray-500 dark:bg-white/5 dark:text-gray-400">
                 {stats.recurring} tekrar eden
               </span>
             </div>
           </div>
 
           <div className="space-y-3">
-            <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400 lg:text-right">Görünüm Aralığı</div>
+            <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-gray-400 lg:text-right">Görünüm Aralığı</div>
             <SegmentedControl
               options={[
                 { id: '3', label: '3 AY' },
@@ -216,28 +216,28 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
       <section className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] lg:items-start">
         <div className="grid gap-4 md:grid-cols-2">
           <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
-            <div className="text-[11px] font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">AYLIK ORTALAMA</div>
+            <div className="text-hig-caption2 font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">AYLIK ORTALAMA</div>
             <div className="text-xl font-black tracking-tight"><AnimatedCounter value={stats.avg} format="currency" smallDecimals={true} /></div>
           </div>
           <div className="fintech-card p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
-            <div className="text-[11px] font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">EN YÜKSEK AY</div>
+            <div className="text-hig-caption2 font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">EN YÜKSEK AY</div>
             <div className="text-xl font-black tracking-tight">{stats.max.label}</div>
-            <div className="text-orange-600 font-black text-[11px] mt-1 uppercase tracking-widest font-financial">{formatCurrency(stats.max.total)}</div>
+            <div className="text-orange-600 font-black text-hig-caption2 mt-1 uppercase tracking-widest font-financial">{formatCurrency(stats.max.total)}</div>
           </div>
         </div>
 
         <div className="space-y-4 lg:sticky lg:top-6">
           <div className="fintech-card p-5 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
-            <div className="text-[11px] font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">ÖNÜMÜZDEKİ 30 GÜN</div>
+            <div className="text-hig-caption2 font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">ÖNÜMÜZDEKİ 30 GÜN</div>
             <div className="text-2xl font-black tracking-tight font-financial">{formatCurrency(next30Total)}</div>
-            <p className="text-[11px] text-gray-400 font-semibold mt-2">
+            <p className="text-hig-caption2 text-gray-400 font-semibold mt-2">
               Yaklaşan {next30DaysTransactions.length} gideri bu rakamın içinde görebilirsiniz.
             </p>
           </div>
           <div className="fintech-card p-5 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
-            <div className="text-[11px] font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">PLAN DURUMU</div>
+            <div className="text-hig-caption2 font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">PLAN DURUMU</div>
             <div className="text-lg font-black tracking-tight">{expanded.length} zamanlanmış işlem</div>
-            <p className="text-[11px] text-gray-400 font-semibold mt-2">
+            <p className="text-hig-caption2 text-gray-400 font-semibold mt-2">
               Hesap ve kullanıcı filtresine göre projeksiyon güncelleniyor.
             </p>
           </div>
@@ -248,7 +248,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
       <section>
         <div className="flex items-center gap-2 mb-4 px-1 text-gray-400">
           <Clock size={14} />
-          <span className="text-[11px] font-black uppercase tracking-[0.15em]">NAKİT AKIŞI PROJEKSİYONU</span>
+          <span className="text-hig-caption2 font-black uppercase tracking-[0.15em]">NAKİT AKIŞI PROJEKSİYONU</span>
         </div>
         <div className="fintech-card p-2 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm overflow-hidden">
           <FuturePaymentsChart monthlyData={monthlyData} onMonthSelect={setSelected} selectedMonth={selected} />
@@ -268,9 +268,9 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
           <div className="flex justify-between items-center px-1">
             <div className="flex items-center gap-2 text-gray-400">
               <Calendar size={14} />
-              <span className="text-[11px] font-black uppercase tracking-[0.15em]">YAKLAŞAN İŞLEMLER</span>
+              <span className="text-hig-caption2 font-black uppercase tracking-[0.15em]">YAKLAŞAN İŞLEMLER</span>
             </div>
-            <span className="text-[11px] font-black text-orange-600 uppercase tracking-widest bg-orange-50 dark:bg-orange-900/30 px-2 py-1 rounded-md">
+            <span className="text-hig-caption2 font-black text-orange-600 uppercase tracking-widest bg-orange-50 dark:bg-orange-900/30 px-2 py-1 rounded-md">
               {expanded.length} TOPLAM
             </span>
           </div>
@@ -286,7 +286,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
                     <div className="max-w-[180px] truncate text-[14px] font-black uppercase text-[#191919] dark:text-white md:max-w-[280px] xl:max-w-none">
                       {t.payee_name || 'BİLINMEYEN'}
                     </div>
-                    <div className="text-[11px] font-black text-gray-400 uppercase tracking-tighter">
+                    <div className="text-hig-caption2 font-black text-gray-400 uppercase tracking-tighter">
                       {new Date(t.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }).toUpperCase()} • {t.category_name || 'KATEGORİSİZ'}
                     </div>
                   </div>
@@ -296,7 +296,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
                     -{formatCurrency(Math.abs(t.amount) / 1000)}
                   </div>
                   {t.isRecurring && (
-                    <div className="text-[11px] font-black text-orange-500 uppercase tracking-widest leading-none mt-0.5">TEKRARLAYAN</div>
+                    <div className="text-hig-caption2 font-black text-orange-500 uppercase tracking-widest leading-none mt-0.5">TEKRARLAYAN</div>
                   )}
                 </div>
               </div>
@@ -304,7 +304,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
 
             {next30DaysTransactions.length > 10 && (
               <div className="text-center py-4">
-                <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest">VE {next30DaysTransactions.length - 10} DİĞER ÖDEME</span>
+                <span className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest">VE {next30DaysTransactions.length - 10} DİĞER ÖDEME</span>
               </div>
             )}
           </div>
@@ -312,7 +312,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
 
         <div className="space-y-4 lg:sticky lg:top-6">
           <div className="fintech-card p-5 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
-            <div className="text-[11px] font-black uppercase text-gray-400 mb-2 leading-none tracking-widest">AY ÖZETİ</div>
+            <div className="text-hig-caption2 font-black uppercase text-gray-400 mb-2 leading-none tracking-widest">AY ÖZETİ</div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-2xl bg-black/5 dark:bg-white/5 p-3">
                 <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">TEKRARLAYAN</div>

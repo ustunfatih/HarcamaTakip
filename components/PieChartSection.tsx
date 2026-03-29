@@ -72,8 +72,8 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
 
       <div className="flex flex-col items-center">
         {/* Donut Chart Container */}
-        <div className="relative w-full h-64 -mt-4">
-          <LazyRender minHeight={256} fillParent>
+        <div className="relative w-full h-48 sm:h-64 -mt-4">
+          <LazyRender minHeight={192} fillParent>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -110,7 +110,7 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
             <span className="text-3xl font-black tracking-tighter text-[#191919] dark:text-white font-financial">
               {formatCurrency(total).split(',')[0]}
             </span>
-            <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest mt-0.5">TOPLAM HARCAMA</span>
+            <span className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mt-0.5">TOPLAM HARCAMA</span>
           </div>
         </div>
 

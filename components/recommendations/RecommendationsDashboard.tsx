@@ -41,10 +41,10 @@ const RecommendationCard: React.FC<{
               {recommendation.title}
             </h4>
             <div className="flex items-center gap-2">
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-widest ${difficultyColors.bg} ${difficultyColors.text}`}>
+              <span className={`px-2 py-0.5 rounded-full text-hig-caption2 font-black uppercase tracking-widest ${difficultyColors.bg} ${difficultyColors.text}`}>
                 {difficultyColors.label}
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-widest ${impactColors.bg} ${impactColors.text}`}>
+              <span className={`px-2 py-0.5 rounded-full text-hig-caption2 font-black uppercase tracking-widest ${impactColors.bg} ${impactColors.text}`}>
                 {impactColors.label} Etki
               </span>
             </div>
@@ -78,7 +78,7 @@ const RecommendationCard: React.FC<{
         {recommendation.actionSteps.map((step, idx) => (
           <div key={idx} className="flex items-start gap-2">
             <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="text-hig-caption2 font-bold text-emerald-600 dark:text-emerald-400">
                 {idx + 1}
               </span>
             </div>
@@ -150,7 +150,7 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
               <h3 className="text-lg font-black text-green-900 dark:text-green-100 uppercase tracking-tight">
                 Tasarruf Fırsatları
               </h3>
-              <p className="text-[11px] font-bold text-green-700 dark:text-green-300 uppercase tracking-widest">
+              <p className="text-hig-caption2 font-bold text-green-700 dark:text-green-300 uppercase tracking-widest">
                 {recommendations.length} ÖNERİ BULUNDU
               </p>
             </div>

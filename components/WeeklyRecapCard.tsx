@@ -50,23 +50,23 @@ export const WeeklyRecapCard: React.FC<WeeklyRecapCardProps> = ({ reportData }) 
 
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.25em] text-gray-400">
+          <div className="flex items-center gap-2 text-hig-caption2 font-black uppercase tracking-[0.25em] text-gray-400">
             <CalendarDays size={12} /> SON 7 GÜN
           </div>
           <div className="mt-2 text-2xl font-black text-[#191919] dark:text-white font-financial">
             {formatCurrency(recap.currentWeekSpend)}
           </div>
-          <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-1">
+          <div className="text-hig-caption2 font-semibold text-gray-500 dark:text-gray-400 mt-1">
             Günlük ortalama <span className="font-financial">{formatCurrency(recap.currentWeekSpend / recap.daysWindow)}</span>
           </div>
         </div>
-        <div className={`flex items-center gap-2 px-3 py-2 rounded-full border text-[11px] font-black ${isUp ? 'bg-rose-100/70 text-rose-600 border-rose-200/60 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800/50' : 'bg-emerald-100/70 text-emerald-700 border-emerald-200/60 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/50'}`}>
+        <div className={`flex items-center gap-2 px-3 py-2 rounded-full border text-hig-caption2 font-black ${isUp ? 'bg-rose-100/70 text-rose-600 border-rose-200/60 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800/50' : 'bg-emerald-100/70 text-emerald-700 border-emerald-200/60 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800/50'}`}>
           {isUp ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
           {recap.percent >= 0 ? '+' : ''}{recap.percent.toFixed(0)}%
         </div>
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
+      <div className="mt-4 flex items-center justify-between text-hig-caption2 text-gray-500 dark:text-gray-400">
         {recap.topDay ? (
           <span>En yoğun gün: <span className="font-semibold text-[#191919] dark:text-white">{recap.topDay}</span></span>
         ) : (

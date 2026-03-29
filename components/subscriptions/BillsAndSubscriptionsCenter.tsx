@@ -50,21 +50,21 @@ export const BillsAndSubscriptionsCenter: React.FC<BillsAndSubscriptionsCenterPr
       <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-3">
           <Repeat className="w-4 h-4 text-[color:var(--neo-blue)]" />
-          <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">
+          <span className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             ABONELIK & FATURA MERKEZI
           </span>
         </div>
         <div className="grid grid-cols-3 gap-3 text-center">
           <div className="rounded-xl bg-[color:var(--neo-blue)]/15 p-3">
-            <div className="text-[11px] font-bold text-[color:var(--neo-blue)] uppercase tracking-widest">Aktif</div>
+            <div className="text-hig-caption2 font-bold text-[color:var(--neo-blue)] uppercase tracking-widest">Aktif</div>
             <div className="text-lg font-black text-[color:var(--neo-blue)]">{activeSubscriptions.length}</div>
           </div>
           <div className="rounded-xl bg-[color:var(--neo-amber)]/15 p-3">
-            <div className="text-[11px] font-bold text-[color:var(--neo-amber)] uppercase tracking-widest">Aylik</div>
+            <div className="text-hig-caption2 font-bold text-[color:var(--neo-amber)] uppercase tracking-widest">Aylik</div>
             <div className="text-xs font-black text-[color:var(--neo-amber)] font-financial">{formatCurrency(monthlyTotal)}</div>
           </div>
           <div className="rounded-xl bg-[color:var(--neo-coral)]/15 p-3">
-            <div className="text-[11px] font-bold text-[color:var(--neo-coral)] uppercase tracking-widest">Yakinda</div>
+            <div className="text-hig-caption2 font-bold text-[color:var(--neo-coral)] uppercase tracking-widest">Yakinda</div>
             <div className="text-lg font-black text-[color:var(--neo-coral)]">{upcomingBills.length}</div>
           </div>
         </div>
@@ -74,7 +74,7 @@ export const BillsAndSubscriptionsCenter: React.FC<BillsAndSubscriptionsCenterPr
         <GlassEffect className="p-4 border border-black/5 dark:border-white/10 neo-glass">
           <div className="flex items-center gap-2 mb-3">
             <Repeat className="w-4 h-4 text-[color:var(--neo-magenta)]" />
-            <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">
+            <span className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
               TEKRARLAYAN HARCAMA ÖNERİSİ
             </span>
           </div>
@@ -84,8 +84,8 @@ export const BillsAndSubscriptionsCenter: React.FC<BillsAndSubscriptionsCenterPr
           <div className="space-y-2">
             {recurringHighlights.topRecurring.map((item) => (
               <div key={item.payee} className="flex items-center justify-between px-3 py-2 rounded-xl bg-black/5 dark:bg-white/5">
-                <div className="text-[11px] font-bold text-[#191919] dark:text-white truncate">{item.payee}</div>
-                <div className="text-[11px] font-black text-[#191919] dark:text-white font-financial">{formatCurrency(item.averageAmount)}</div>
+                <div className="text-hig-caption2 font-bold text-[#191919] dark:text-white truncate">{item.payee}</div>
+                <div className="text-hig-caption2 font-black text-[#191919] dark:text-white font-financial">{formatCurrency(item.averageAmount)}</div>
               </div>
             ))}
           </div>
@@ -95,7 +95,7 @@ export const BillsAndSubscriptionsCenter: React.FC<BillsAndSubscriptionsCenterPr
       <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-3">
           <Calendar className="w-4 h-4 text-[color:var(--neo-amber)]" />
-          <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">
+          <span className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             YAKLASAN FATURALAR
           </span>
         </div>
@@ -113,7 +113,7 @@ export const BillsAndSubscriptionsCenter: React.FC<BillsAndSubscriptionsCenterPr
                     <div className="text-xs font-bold text-gray-900 dark:text-white">
                       {(bill.payee_name || 'Bilinmeyen').toUpperCase()}
                     </div>
-                    <div className="text-[11px] text-gray-400 uppercase tracking-widest">
+                    <div className="text-hig-caption2 text-gray-400 uppercase tracking-widest">
                       {bill.date} • {bill.category_name || 'Kategorisiz'}
                     </div>
                   </div>

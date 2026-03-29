@@ -208,14 +208,14 @@ export const ShareWarningModal: React.FC<ShareWarningModalProps> = ({
 
         {reportData && (
           <div className="mb-6 rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-zinc-900/60 p-4 space-y-2">
-            <div className="text-[11px] font-black uppercase tracking-widest text-gray-400">Paylaşım Özeti</div>
+            <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">Paylaşım Özeti</div>
             <div className="text-lg font-black text-[#191919] dark:text-white font-financial">
               {formatCurrency(reportData.totalSpent)}
             </div>
             <div className="text-xs text-gray-500 dark:text-gray-400">
               {formatDateRange(reportData.startDate, reportData.endDate)} • {reportData.categories.length} kategori
             </div>
-            <div className="text-[11px] text-gray-400">
+            <div className="text-hig-caption2 text-gray-400">
               {shareMode === 'summary'
                 ? 'Özet modunda mağaza ve işlem detayları gizlenir.'
                 : 'Tam paylaşımda mağaza detayları görünür.'}

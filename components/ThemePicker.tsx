@@ -66,7 +66,7 @@ export const ThemePicker: React.FC<ThemePickerProps> = ({ currentTheme, onThemeC
               background: 'var(--theme-surface, rgba(255,255,255,0.85))',
             }}
           >
-            <div className="text-[11px] font-black uppercase tracking-widest mb-2 px-1" style={{ color: 'var(--theme-text-secondary)' }}>
+            <div className="text-hig-caption2 font-black uppercase tracking-widest mb-2 px-1" style={{ color: 'var(--theme-text-secondary)' }}>
               Tema
             </div>
             <div className="grid grid-cols-3 gap-2">

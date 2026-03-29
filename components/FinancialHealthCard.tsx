@@ -105,11 +105,11 @@ export const FinancialHealthCard: React.FC<FinancialHealthCardProps> = ({ report
     >
       {/* Header row */}
       <div className="flex items-center justify-between">
-        <span className={`text-[11px] font-black uppercase tracking-widest ${config.labelColor}`}>
+        <span className={`text-hig-caption2 font-black uppercase tracking-widest ${config.labelColor}`}>
           {config.label}
         </span>
         {metrics.daysLeft > 0 && (
-          <div className="flex items-center gap-1 text-gray-400 text-[11px] font-semibold">
+          <div className="flex items-center gap-1 text-gray-400 text-hig-caption2 font-semibold">
             <CalendarDays size={12} />
             <span>{metrics.daysLeft} gün kaldı</span>
           </div>
@@ -147,11 +147,11 @@ export const FinancialHealthCard: React.FC<FinancialHealthCardProps> = ({ report
       {metrics.hasTrendData && (
         <div className="flex items-center gap-1.5">
           <TrendIcon size={13} className={trendColor} aria-hidden="true" />
-          <span className={`text-[11px] font-bold ${trendColor}`}>
+          <span className={`text-hig-caption2 font-bold ${trendColor}`}>
             {metrics.trendPct > 0 ? '+' : ''}
             {metrics.trendPct.toFixed(1)}%
           </span>
-          <span className="text-[11px] text-gray-400 font-medium">
+          <span className="text-hig-caption2 text-gray-400 font-medium">
             önceki döneme göre
           </span>
         </div>

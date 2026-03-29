@@ -178,7 +178,7 @@ const AIInsightHero: React.FC<{ reportData: ReportData; personName?: string }> =
           <div className="w-10 h-10 rounded-2xl bg-white dark:bg-zinc-800 flex items-center justify-center shadow-sm">
             {insight.icon}
           </div>
-          <div className="text-[11px] font-black uppercase tracking-widest text-gray-400">
+          <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             <Zap size={10} className="inline mr-1" />AI ANALİZ
           </div>
         </div>
@@ -318,7 +318,7 @@ const BehavioralBadges: React.FC<{ reportData: ReportData }> = ({ reportData }) 
   return (
     <div className="flex flex-wrap gap-2">
       {badges.map((b, i) => (
-        <div key={i} className={`${b.color} px-3 py-1.5 rounded-full flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest animate-spring-in`} style={{ animationDelay: `${i * 100}ms` }}>
+        <div key={i} className={`${b.color} px-3 py-1.5 rounded-full flex items-center gap-1.5 text-hig-caption2 font-black uppercase tracking-widest animate-spring-in`} style={{ animationDelay: `${i * 100}ms` }}>
           {b.icon}
           {b.label}
         </div>
@@ -391,12 +391,12 @@ const InsightHighlights: React.FC<{ reportData: ReportData }> = ({ reportData })
     <div className="grid gap-3 sm:grid-cols-2">
       {highlights.map((item) => (
         <div key={item.title} className={`fintech-card p-5 bg-gradient-to-br ${item.tone} border`}>
-          <div className="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-2">{item.title}</div>
+          <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400 mb-2">{item.title}</div>
           <div className="text-lg font-black text-[#191919] dark:text-white">{item.category}</div>
           <div className="text-[12px] text-gray-500 dark:text-gray-400 mt-1">
             {item.change > 0 ? '+' : ''}{item.change.toFixed(0)}% • <span className="font-financial">{formatCurrency(item.delta)}</span> değişim
           </div>
-          <div className="text-[11px] text-gray-400 mt-2">
+          <div className="text-hig-caption2 text-gray-400 mt-2">
             {item.change > 0
               ? 'Bu kategorideki artış, bütçe dengesini etkileyebilir.'
               : 'Bu düşüş, tasarruf ivmesini artırmış olabilir.'}
@@ -476,7 +476,7 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
         </button>
         <div className="text-center">
           <div className="text-[14px] font-black text-[#191919] dark:text-white uppercase tracking-tight">{monthLabel}</div>
-          <div className="text-[11px] font-black text-gray-400 uppercase tracking-widest">HARCAMA YOĞUNLUĞU</div>
+          <div className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest">HARCAMA YOĞUNLUĞU</div>
         </div>
         <button
           onClick={() => setMonthOffset(o => Math.max(0, o - 1))}
@@ -490,7 +490,7 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
       {/* Day labels */}
       <div className="grid grid-cols-7 gap-1 mb-1">
         {daysOfWeek.map(d => (
-          <div key={d} className="text-[11px] font-black text-gray-400 text-center uppercase">{d}</div>
+          <div key={d} className="text-hig-caption2 font-black text-gray-400 text-center uppercase">{d}</div>
         ))}
       </div>
 
@@ -506,9 +506,9 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
             className={`aspect-square rounded-md ${getColor(d.intensity)} flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-blue-500/50 transition-all group relative`}
             title={`${d.day}: ${formatCurrency(d.amount)}`}
           >
-            <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400 opacity-60 group-hover:opacity-100">{d.day}</span>
+            <span className="text-hig-caption2 font-bold text-gray-500 dark:text-gray-400 opacity-60 group-hover:opacity-100">{d.day}</span>
             {d.amount > 0 && (
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#191919] dark:bg-white text-white dark:text-[#191919] px-2 py-1 rounded-lg text-[11px] font-black opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
+              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#191919] dark:bg-white text-white dark:text-[#191919] px-2 py-1 rounded-lg text-hig-caption2 font-black opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
                 <span className="font-financial">{formatCurrency(d.amount)}</span>
               </div>
             )}
@@ -518,13 +518,13 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
 
       {/* Legend */}
       <div className="flex items-center justify-center gap-1 mt-4">
-        <span className="text-[11px] font-bold text-gray-400 mr-2">AZ</span>
+        <span className="text-hig-caption2 font-bold text-gray-400 mr-2">AZ</span>
         <div className="w-3 h-3 rounded bg-gray-100 dark:bg-zinc-800" />
         <div className="w-3 h-3 rounded bg-blue-200 dark:bg-blue-900/40" />
         <div className="w-3 h-3 rounded bg-blue-400 dark:bg-blue-700/60" />
         <div className="w-3 h-3 rounded bg-blue-500 dark:bg-blue-600" />
         <div className="w-3 h-3 rounded bg-blue-600 dark:bg-blue-500" />
-        <span className="text-[11px] font-bold text-gray-400 ml-2">ÇOK</span>
+        <span className="text-hig-caption2 font-bold text-gray-400 ml-2">ÇOK</span>
       </div>
     </div>
   );
@@ -562,7 +562,7 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
       {/* Header */}
       <div className="px-1 pt-4">
         <h1 className="text-2xl font-black tracking-tight mb-1 font-display">Finansal Lab</h1>
-        <p className="text-gray-400 font-bold text-[11px] uppercase tracking-widest">{personName && personName !== 'Tümü' ? `${personName} ANALİZİ` : 'AKILLI ANALİZLER'}</p>
+        <p className="text-gray-400 font-bold text-hig-caption2 uppercase tracking-widest">{personName && personName !== 'Tümü' ? `${personName} ANALİZİ` : 'AKILLI ANALİZLER'}</p>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)] lg:items-start lg:gap-6">
