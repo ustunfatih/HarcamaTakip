@@ -205,7 +205,7 @@ const ApiKeySetup: React.FC<{ onSave: (key: string) => void }> = ({ onSave }) =>
           </div>
 
           <div className="mt-5">
-            <h2 className="mb-2 text-2xl font-black tracking-tight text-white md:text-3xl">
+            <h2 className="mb-2 text-lg sm:text-2xl font-black tracking-tight text-white md:text-3xl">
               GEMINI API ANAHTARI
             </h2>
             <p className="max-w-xl text-sm leading-relaxed text-white/55 md:text-base">

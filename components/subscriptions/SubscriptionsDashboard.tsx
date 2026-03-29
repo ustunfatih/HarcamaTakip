@@ -327,7 +327,7 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
               Aktif Abonelik
             </span>
           </div>
-          <div className="text-2xl font-black text-gray-900 dark:text-white">
+          <div className="text-lg sm:text-2xl font-black text-gray-900 dark:text-white">
             {activeSubscriptions.length}
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -342,7 +342,7 @@ export const SubscriptionsDashboard: React.FC<SubscriptionsDashboardProps> = ({ 
               Aylık Toplam
             </span>
           </div>
-          <div className="text-2xl font-black text-gray-900 dark:text-white font-financial">
+          <div className="text-lg sm:text-2xl font-black text-gray-900 dark:text-white font-financial">
             {formatCurrency(totalMonthlySpend)}
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">

@@ -73,7 +73,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                                 <Wallet size={12} />
                                 Finans Kokpiti
                             </div>
-                            <h1 className="text-4xl md:text-5xl font-black tracking-tighter mb-3 text-[#191919] dark:text-white uppercase leading-none">
+                            <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tighter mb-3 text-[#191919] dark:text-white uppercase leading-none">
                                 Analizi
                                 <br />
                                 Hazırlayın

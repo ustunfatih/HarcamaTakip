@@ -269,7 +269,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     };
 
     return (
-        <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700">
+        <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700 overflow-x-hidden">
             {!isLiteMode && (
                 <motion.div className="fixed inset-0 z-0" style={{ y: backgroundY, opacity: backgroundOpacity }}>
                     <Aurora />
@@ -414,7 +414,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                         {isScrolled && (
                             <div className="flex-1 flex items-center justify-center px-4 animate-spring-in">
-                                <div className="text-xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
+                                <div className="text-base sm:text-xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
                                     <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                                 </div>
                             </div>
@@ -627,7 +627,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             </span>
 
                             {/* Main amount — large & bold */}
-                            <div className="text-5xl sm:text-6xl font-black tracking-tighter text-white font-display leading-none mb-1">
+                            <div className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tighter text-white font-display leading-none mb-1">
                                 <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                             </div>
 

@@ -360,7 +360,7 @@ const App: React.FC = () => {
           </p>
         </div>
       </div>
-    ) : <div className="min-h-screen font-sans">
+    ) : <div className="min-h-screen font-sans overflow-x-hidden">
       {/* Offline Status Banner */}
       <OfflineBanner
         lastCachedAt={lastCachedAt}
