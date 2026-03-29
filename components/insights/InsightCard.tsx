@@ -92,7 +92,7 @@ export const InsightCard: React.FC<InsightCardProps> = ({ insight, index = 0 }) 
             </div>
             <div>
               <h3 className="text-base font-bold text-gray-900 dark:text-white">{insight.title}</h3>
-              <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-widest mt-1 ${badge.className}`}>
+              <span className={`inline-block px-2 py-0.5 rounded-full text-hig-caption2 font-black uppercase tracking-widest mt-1 ${badge.className}`}>
                 {badge.label}
               </span>
             </div>

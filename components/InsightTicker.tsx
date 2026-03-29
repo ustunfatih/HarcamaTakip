@@ -117,7 +117,7 @@ export const InsightTicker: React.FC<InsightTickerProps> = ({ reportData }) => {
         {/* Invisible measuring ghost — stays static, not scrolling */}
         <span
           ref={textRef}
-          className="text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap absolute opacity-0 pointer-events-none"
+          className="text-hig-caption2 font-semibold uppercase tracking-wide whitespace-nowrap absolute opacity-0 pointer-events-none"
           aria-hidden="true"
         >
           {text}
@@ -126,7 +126,7 @@ export const InsightTicker: React.FC<InsightTickerProps> = ({ reportData }) => {
         {shouldScroll ? (
           /* Marquee: two copies separated by a gap; translate by -(textWidth+gap) to loop */
           <span
-            className="text-[11px] font-semibold text-white/72 dark:text-white/60 uppercase tracking-wide whitespace-nowrap inline-block"
+            className="text-hig-caption2 font-semibold text-white/72 dark:text-white/60 uppercase tracking-wide whitespace-nowrap inline-block"
             style={{
               animation: `insight-marquee ${duration}s linear infinite`,
             }}
@@ -136,7 +136,7 @@ export const InsightTicker: React.FC<InsightTickerProps> = ({ reportData }) => {
             {text}
           </span>
         ) : (
-          <span className="text-[11px] font-semibold text-white/72 dark:text-white/60 uppercase tracking-wide whitespace-nowrap inline-block">
+          <span className="text-hig-caption2 font-semibold text-white/72 dark:text-white/60 uppercase tracking-wide whitespace-nowrap inline-block">
             {text}
           </span>
         )}

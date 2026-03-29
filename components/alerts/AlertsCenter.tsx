@@ -22,21 +22,21 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({ reportData, anomalie
       <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-3">
           <ShieldAlert className="w-4 h-4 text-rose-500" />
-          <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">
+          <span className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             UYARI MERKEZI
           </span>
         </div>
         <div className="grid grid-cols-3 gap-3 text-center">
           <div className="rounded-xl bg-rose-50 dark:bg-rose-900/20 p-3">
-            <div className="text-[11px] font-bold text-rose-600 uppercase tracking-widest">Anomali</div>
+            <div className="text-hig-caption2 font-bold text-rose-600 uppercase tracking-widest">Anomali</div>
             <div className="text-lg font-black text-rose-600">{anomalyCount}</div>
           </div>
           <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 p-3">
-            <div className="text-[11px] font-bold text-amber-600 uppercase tracking-widest">Tekrar</div>
+            <div className="text-hig-caption2 font-bold text-amber-600 uppercase tracking-widest">Tekrar</div>
             <div className="text-lg font-black text-amber-600">{duplicateCount}</div>
           </div>
           <div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 p-3">
-            <div className="text-[11px] font-bold text-blue-600 uppercase tracking-widest">Duzenli</div>
+            <div className="text-hig-caption2 font-bold text-blue-600 uppercase tracking-widest">Duzenli</div>
             <div className="text-lg font-black text-blue-600">{recurringCount}</div>
           </div>
         </div>
@@ -45,7 +45,7 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({ reportData, anomalie
       <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-3">
           <Bell className="w-4 h-4 text-blue-600" />
-          <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">
+          <span className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             AKILLI UYARILAR
           </span>
         </div>
@@ -55,7 +55,7 @@ export const AlertsCenter: React.FC<AlertsCenterProps> = ({ reportData, anomalie
       <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-3">
           <AlertCircle className="w-4 h-4 text-rose-500" />
-          <span className="text-[11px] font-black uppercase tracking-widest text-gray-400">
+          <span className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             ANOMALI TESPITI
           </span>
         </div>

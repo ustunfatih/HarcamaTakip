@@ -296,7 +296,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                         {/* Modal Sheet */}
                         <motion.div
-                            className="relative w-full max-w-md bg-white dark:bg-zinc-900 rounded-t-[32px] p-6 pb-10 shadow-2xl"
+                            className="relative w-full max-w-[min(28rem,calc(100vw-2rem))] bg-white dark:bg-zinc-900 rounded-t-[32px] p-6 pb-10 shadow-2xl"
                             initial={{ y: 30, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
                             exit={{ y: 40, opacity: 0 }}
@@ -321,7 +321,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         <div className="space-y-4">
                             {/* Start Date */}
                             <div>
-                                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                                <label className="block text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mb-2">
                                     Başlangıç Tarihi
                                 </label>
                                 <input
@@ -334,7 +334,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
                             {/* End Date */}
                             <div>
-                                <label className="block text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">
+                                <label className="block text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mb-2">
                                     Bitiş Tarihi
                                 </label>
                                 <input
@@ -435,34 +435,9 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         </div>
                     </div>
 
-                    {/* Compact Selectors (Sticky Version) */}
+                    {/* Compact Selectors (Sticky Version) — flags & dates only, tabs in bottom bar */}
                     {isScrolled && !isSharedView && isCompactMenuOpen && (
                         <div className="space-y-2 pb-2 animate-spring-in xl:hidden">
-                            <div className="flex flex-wrap gap-2">
-                                {REPORT_TABS.map((tab) => {
-                                    const isActive = activeTab === tab.id;
-                                    return (
-                                        <button
-                                            key={tab.id}
-                                            type="button"
-                                            onClick={() => {
-                                                if ('vibrate' in navigator) navigator.vibrate(10);
-                                                startTabTransition(() => setActiveTab(tab.id));
-                                                window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
-                                            }}
-                                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.18em] transition-all ${
-                                                isActive
-                                                    ? 'bg-white text-blue-600 shadow-sm dark:bg-zinc-800'
-                                                    : 'bg-black/5 text-gray-400 dark:bg-white/5 dark:text-gray-500'
-                                            }`}
-                                        >
-                                            <tab.Icon size={12} strokeWidth={isActive ? 2.4 : 2} />
-                                            {tab.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex flex-wrap gap-1.5 rounded-full bg-black/5 p-1 dark:bg-white/5">
                                     {FLAGS.map(f => (
@@ -472,7 +447,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                             type="button"
                                             aria-pressed={selectedFlag === f.value}
                                             aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
-                                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] transition-all ${
+                                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-hig-caption2 font-black uppercase tracking-[0.16em] transition-all ${
                                                 selectedFlag === f.value
                                                     ? 'bg-white text-blue-600 shadow-sm dark:bg-zinc-800'
                                                     : 'text-gray-400 dark:text-gray-500'
@@ -492,7 +467,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                             type="button"
                                             aria-pressed={selectedDatePreset === opt.id}
                                             aria-label={`Tarih aralığı: ${opt.label}`}
-                                            className={`rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] transition-all ${
+                                            className={`rounded-full px-3 py-1.5 text-hig-caption2 font-black uppercase tracking-[0.16em] transition-all ${
                                                 selectedDatePreset === opt.id
                                                     ? 'bg-white text-blue-600 shadow-sm dark:bg-zinc-800'
                                                     : 'text-gray-400 dark:text-gray-500'
@@ -509,7 +484,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="content-wrap pt-20 xl:pt-24">
+            <main className="content-wrap pt-20 xl:pt-24 pb-28 md:pb-8">
                 <div className="dashboard-shell">
                     {!isSharedView && (
                         <aside className="dashboard-rail">
@@ -517,7 +492,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 <div className="dashboard-panel p-4">
                                     <div className="flex items-center justify-between gap-3">
                                         <div>
-                                            <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400">Çalışma Alanı</div>
+                                            <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-gray-400">Çalışma Alanı</div>
                                             <div className="mt-1 text-xl font-black tracking-tight text-[#191919] dark:text-white">{activeTabMeta.label}</div>
                                             <p className="mt-1 text-sm font-semibold text-gray-500 dark:text-gray-400">{activeTabMeta.subtitle}</p>
                                         </div>
@@ -526,7 +501,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </div>
 
                                 <div className="dashboard-panel p-3">
-                                    <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400 px-2 pb-2">Sekmeler</div>
+                                    <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-gray-400 px-2 pb-2">Sekmeler</div>
                                     <div className="space-y-1.5">
                                         {REPORT_TABS.map((tab) => {
                                             const isActive = activeTab === tab.id;
@@ -553,7 +528,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                                         <tab.Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
                                                         <div className="min-w-0">
                                                             <div className="text-[12px] font-black uppercase tracking-wider">{tab.label}</div>
-                                                            <div className={`text-[11px] font-semibold ${isActive ? 'text-white/70' : 'text-gray-400 dark:text-gray-500'}`}>
+                                                            <div className={`text-hig-caption2 font-semibold ${isActive ? 'text-white/70' : 'text-gray-400 dark:text-gray-500'}`}>
                                                                 {tab.subtitle}
                                                             </div>
                                                         </div>
@@ -565,7 +540,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </div>
 
                                 <div className="dashboard-panel p-3">
-                                    <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400 px-2 pb-2">Kullanıcı</div>
+                                    <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-gray-400 px-2 pb-2">Kullanıcı</div>
                                     <div className="space-y-1.5">
                                         {FLAGS.map((flag) => {
                                             const isActive = selectedFlag === flag.value;
@@ -589,7 +564,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 </div>
 
                                 <div className="dashboard-panel p-3">
-                                    <div className="text-[11px] font-black uppercase tracking-[0.24em] text-gray-400 px-2 pb-2">Tarih Aralığı</div>
+                                    <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-gray-400 px-2 pb-2">Tarih Aralığı</div>
                                     <div className="space-y-1.5">
                                         {dateOptions.map((option) => {
                                             const isActive = selectedDatePreset === option.id;
@@ -605,7 +580,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                                     }`}
                                                 >
                                                     <div className="text-[12px] font-black uppercase tracking-wider">{option.label}</div>
-                                                    <div className="text-[11px] font-semibold text-gray-400 dark:text-gray-500">
+                                                    <div className="text-hig-caption2 font-semibold text-gray-400 dark:text-gray-500">
                                                         {option.id === 'custom' ? 'Özel tarih alanı açılır' : 'Rapor anında güncellenir'}
                                                     </div>
                                                 </button>
@@ -641,7 +616,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             {/* Person chip */}
                             {selectedFlag !== '' && (
                                 <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 backdrop-blur-sm">
-                                    <span className="text-white/90 text-[11px] font-black uppercase tracking-widest">
+                                    <span className="text-white/90 text-hig-caption2 font-black uppercase tracking-widest">
                                         {FLAGS.find(f => f.value === selectedFlag)?.icon} {FLAGS.find(f => f.value === selectedFlag)?.label}
                                     </span>
                                 </div>
@@ -657,7 +632,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             </div>
 
                             {/* Date range */}
-                            <span className="text-white/50 text-[11px] font-semibold mt-2">
+                            <span className="text-white/50 text-hig-caption2 font-semibold mt-2">
                                 {selectedDatePreset === 'custom' ? `${startDate} – ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}
                             </span>
 
@@ -793,7 +768,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             >
                                 <section className="animate-fade-in space-y-4 pt-2 xl:space-y-5">
                                     {isSummaryShare && (
-                                        <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-zinc-900/60 px-4 py-3 text-[11px] text-gray-500 dark:text-gray-400 font-semibold">
+                                        <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/70 dark:bg-zinc-900/60 px-4 py-3 text-hig-caption2 text-gray-500 dark:text-gray-400 font-semibold">
                                             Bu paylaşım özet modundadır. Mağaza ve işlem detayları gizlenmiştir.
                                         </div>
                                     )}
@@ -813,7 +788,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         {/* Background refresh banner */}
                                         {isBackgroundRefreshing && (
                                             <div
-                                                className="flex items-center gap-2 px-3 py-2 rounded-xl text-[11px] font-semibold uppercase tracking-wide text-blue-500 bg-blue-500/10"
+                                                className="flex items-center gap-2 px-3 py-2 rounded-xl text-hig-caption2 font-semibold uppercase tracking-wide text-blue-500 bg-blue-500/10"
                                                 role="status"
                                                 aria-live="polite"
                                             >
@@ -841,7 +816,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                                     <motion.div variants={itemVariants} className="flex items-center justify-between gap-3 px-1">
                                                         <div className="flex items-center gap-2 text-gray-400">
                                                             <PieChart size={14} />
-                                                            <span className="text-[11px] font-black uppercase tracking-widest">DAĞILIM MODU</span>
+                                                            <span className="text-hig-caption2 font-black uppercase tracking-widest">DAĞILIM MODU</span>
                                                         </div>
                                                         <SegmentedControl
                                                             options={[
@@ -881,7 +856,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                                 <motion.section variants={itemVariants} className="space-y-4 xl:max-w-4xl" id="categories-section">
                                                     <div className="mb-2 flex items-center gap-2 px-1 text-gray-400">
                                                         <LayoutGrid size={14} />
-                                                        <span className="text-[11px] font-black uppercase tracking-widest">
+                                                        <span className="text-hig-caption2 font-black uppercase tracking-widest">
                                                             {breakdownModeSafe === 'group'
                                                                 ? `GRUPLAR (${groupBreakdown.length})`
                                                                 : `KATEGORİLER (${reportData.categories.length})`}
@@ -1028,9 +1003,9 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
             {/* Footer Tab Bar — 4 tabs with accent highlight */}
             {!isSharedView && (
-                <div className="fixed bottom-6 left-0 right-0 z-50 px-4 md:hidden">
+                <div className="fixed bottom-[max(1.5rem,calc(0.5rem+env(safe-area-inset-bottom)))] left-0 right-0 z-50 px-4 md:hidden">
                     <nav
-                        className="relative max-w-[400px] mx-auto bg-white/40 dark:bg-black/60 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/15 dark:shadow-black/50 border border-white/50 dark:border-white/8"
+                        className="relative max-w-[min(400px,calc(100vw-2rem))] mx-auto bg-white/40 dark:bg-black/60 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/15 dark:shadow-black/50 border border-white/50 dark:border-white/8"
                         role="tablist"
                         aria-label="Ana sekmeler"
                     >
@@ -1069,7 +1044,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         className="transition-all duration-200"
                                         strokeWidth={isActive ? 2.5 : 2}
                                     />
-                                    <span className="text-[9px] font-black mt-0.5 uppercase tracking-wide leading-none">
+                                    <span className="text-hig-caption2 font-black mt-0.5 uppercase tracking-wide leading-none">
                                         {t.label}
                                     </span>
                                 </button>

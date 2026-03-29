@@ -50,11 +50,12 @@
   contain: layout style;
 }
 
-/* Cards that animate on hover/active */
+/* Cards animate on active press only — avoid will-change to prevent
+   compositing layer explosion on mobile Safari */
 .haptic-card,
 .haptic-press,
 .category-card {
-  will-change: transform;
+  transform: translateZ(0); /* single GPU layer, no persistent will-change */
 }
 
 /* Heavy blur elements - performance containment */
@@ -90,7 +91,7 @@
 }
 
 :root {
-  --page-x: 1.1rem;
+  --page-x: 1rem;
   --page-x-lg: 1.5rem;
   --page-max: 36rem;
   --page-max-md: 74rem;
@@ -328,7 +329,7 @@ h6,
 
 .content-wrap {
   width: 100%;
-  max-width: var(--page-max);
+  max-width: min(var(--page-max), 100%);
   margin-left: auto;
   margin-right: auto;
   padding-left: var(--page-x);
@@ -385,9 +386,9 @@ h6,
   top: calc(env(safe-area-inset-top, 0px) + 5.75rem);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 860px) {
   .dashboard-config-grid {
-    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.85fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.85fr);
     align-items: start;
   }
 
@@ -421,6 +422,12 @@ h6,
 :focus-visible {
   outline: 2px solid var(--hig-blue);
   outline-offset: 2px;
+}
+
+/* Scroll fade masks for horizontally scrollable containers */
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent);
+  mask-image: linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent);
 }
 
 /* ============================================

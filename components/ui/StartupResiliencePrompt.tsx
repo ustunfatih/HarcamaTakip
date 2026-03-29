@@ -40,7 +40,7 @@ export const AppUpdatePrompt: React.FC<AppUpdatePromptProps> = ({
   if (!isVisible) return null;
 
   return (
-    <div className="fixed inset-x-4 bottom-4 z-50 sm:inset-x-auto sm:right-4 sm:w-[360px]">
+    <div className="fixed inset-x-4 bottom-4 z-50 sm:inset-x-auto sm:right-4 sm:w-[min(360px,calc(100vw-2rem))]">
       <div className="rounded-xl border border-gray-200/80 dark:border-gray-700/70 bg-white/95 dark:bg-gray-900/95 p-4 shadow-xl backdrop-blur">
         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">Yeni surum hazir</p>
         <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">Guncelleme icin uygulamayi yeniden yukleyin.</p>

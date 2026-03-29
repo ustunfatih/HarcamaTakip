@@ -176,7 +176,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       >
         <div
           ref={modalRef}
-          className="relative w-full sm:max-w-lg max-h-[85vh] bg-white dark:bg-[#1C1C1E] rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-slide-up"
+          className="relative w-full sm:max-w-lg max-h-[85dvh] bg-white dark:bg-[#1C1C1E] rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-slide-up"
           role="dialog"
           aria-modal="true"
           aria-labelledby="modal-title"
@@ -231,7 +231,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           </div>
 
           {/* Transaction List */}
-          <div className="overflow-y-auto max-h-[calc(85vh-180px)] overscroll-contain">
+          <div className="overflow-y-auto max-h-[calc(85dvh-180px)] overscroll-contain pb-[env(safe-area-inset-bottom)]">
             <div className="p-4 space-y-2">
               {transactions.length === 0 ? (
                 <div className="text-center py-8">

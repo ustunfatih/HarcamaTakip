@@ -35,7 +35,7 @@ export const InsightsDashboard: React.FC<InsightsDashboardProps> = ({ reportData
             Akıllı İçgörüler
           </h2>
         </div>
-        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">
+        <p className="text-hig-caption2 font-bold text-gray-400 uppercase tracking-widest">
           AI TABANLI ANALİZ • {insights.length} İÇGÖRÜ
         </p>
       </div>

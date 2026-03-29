@@ -74,11 +74,11 @@ export const SpendingTrendCard: React.FC<SpendingTrendCardProps> = ({ reportData
 
       <div className="relative flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div>
-          <div className="text-[11px] font-black uppercase tracking-[0.25em] text-gray-400">HARCAMA TRENDİ</div>
+          <div className="text-hig-caption2 font-black uppercase tracking-[0.25em] text-gray-400">HARCAMA TRENDİ</div>
           <div className="mt-2 text-2xl font-black text-[#191919] dark:text-white font-financial">
             {formatCurrency(trend.current)}
           </div>
-          <div className="text-[11px] font-semibold text-gray-500 dark:text-gray-400 mt-1">
+          <div className="text-hig-caption2 font-semibold text-gray-500 dark:text-gray-400 mt-1">
             Önceki dönem: <span className="font-financial">{formatCurrency(trend.previous)}</span>
           </div>
         </div>
@@ -91,7 +91,7 @@ export const SpendingTrendCard: React.FC<SpendingTrendCardProps> = ({ reportData
       <div className="mt-4 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(220px,0.8fr)] lg:items-end">
         <div className="flex-1">
           {sparklinePoints ? (
-            <svg viewBox="0 0 140 48" className="h-16 w-full max-w-[240px] overflow-visible lg:max-w-none">
+            <svg viewBox="0 0 140 48" className="h-16 w-full overflow-visible">
               <polyline
                 points={sparklinePoints}
                 fill="none"
@@ -102,13 +102,13 @@ export const SpendingTrendCard: React.FC<SpendingTrendCardProps> = ({ reportData
               />
             </svg>
           ) : (
-            <div className="text-[11px] text-gray-400">Trend verisi yeterli değil.</div>
+            <div className="text-hig-caption2 text-gray-400">Trend verisi yeterli değil.</div>
           )}
         </div>
         <div className="space-y-2 text-left lg:text-right">
           {trend.increase && (
             <div>
-              <div className="text-[11px] uppercase tracking-widest text-gray-400">En hızlı artış</div>
+              <div className="text-hig-caption2 uppercase tracking-widest text-gray-400">En hızlı artış</div>
               <div className="text-[12px] font-black text-[#191919] dark:text-white">
                 {trend.increase.name}
               </div>
@@ -116,14 +116,14 @@ export const SpendingTrendCard: React.FC<SpendingTrendCardProps> = ({ reportData
           )}
           {trend.decrease && (
             <div>
-              <div className="text-[11px] uppercase tracking-widest text-gray-400">En hızlı düşüş</div>
+              <div className="text-hig-caption2 uppercase tracking-widest text-gray-400">En hızlı düşüş</div>
               <div className="text-[12px] font-black text-[#191919] dark:text-white">
                 {trend.decrease.name}
               </div>
             </div>
           )}
           {!trend.increase && !trend.decrease && (
-            <div className="flex items-center gap-2 text-[11px] text-gray-400">
+            <div className="flex items-center gap-2 text-hig-caption2 text-gray-400">
               <Sparkles size={12} /> Dengeli trend
             </div>
           )}

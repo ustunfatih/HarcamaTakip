@@ -201,7 +201,7 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
           >
             <Filter size={16} />
             {activeFilters.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-[11px] font-bold rounded-full flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-hig-caption2 font-bold rounded-full flex items-center justify-center">
                 {activeFilters.length}
               </span>
             )}
@@ -224,7 +224,7 @@ export const TransactionSearch: React.FC<TransactionSearchProps> = ({
       {/* Quick Filters */}
       {showFilters && (
         <div className="mt-2 p-3 bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl animate-fade-in">
-          <div className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-2">
+          <div className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mb-2">
             Hızlı Filtreler
           </div>
           <div className="flex flex-wrap gap-2">

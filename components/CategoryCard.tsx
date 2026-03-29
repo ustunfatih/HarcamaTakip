@@ -158,7 +158,7 @@ const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, 
             value={category.totalAmount}
             format="currency"
             duration={500}
-            className="text-[19px] font-black tracking-tighter font-display"
+            className="text-hig-title3 font-black tracking-tighter font-display"
           />
           {category.trendPct !== undefined && <TrendBadge pct={category.trendPct} />}
         </div>
