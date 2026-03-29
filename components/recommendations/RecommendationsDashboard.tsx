@@ -56,7 +56,7 @@ const RecommendationCard: React.FC<{
           <div className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">
             TAHMİNİ TASARRUF
           </div>
-          <div className="text-2xl font-black text-green-600 dark:text-green-400 font-financial">
+          <div className="text-lg sm:text-2xl font-black text-green-600 dark:text-green-400 font-financial">
             {formatCurrency(recommendation.potentialSavings)}
           </div>
         </div>
@@ -161,7 +161,7 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
           <span className="text-sm font-bold text-green-800 dark:text-green-200">
             Toplam Tasarruf Potansiyeli
           </span>
-          <span className="text-3xl font-black text-green-600 dark:text-green-400 font-financial">
+          <span className="text-xl sm:text-3xl font-black text-green-600 dark:text-green-400 font-financial">
             {formatCurrency(totalPotentialSavings)}
           </span>
         </div>

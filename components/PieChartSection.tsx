@@ -107,7 +107,7 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
 
           {/* Center Text (Revolut Style) */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <span className="text-3xl font-black tracking-tighter text-[#191919] dark:text-white font-financial">
+            <span className="text-xl sm:text-3xl font-black tracking-tighter text-[#191919] dark:text-white font-financial">
               {formatCurrency(total).split(',')[0]}
             </span>
             <span className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mt-0.5">TOPLAM HARCAMA</span>

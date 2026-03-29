@@ -561,7 +561,7 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
     >
       {/* Header */}
       <div className="px-1 pt-4">
-        <h1 className="text-2xl font-black tracking-tight mb-1 font-display">Finansal Lab</h1>
+        <h1 className="text-lg sm:text-2xl font-black tracking-tight mb-1 font-display">Finansal Lab</h1>
         <p className="text-gray-400 font-bold text-hig-caption2 uppercase tracking-widest">{personName && personName !== 'Tümü' ? `${personName} ANALİZİ` : 'AKILLI ANALİZLER'}</p>
       </div>
 

@@ -26,7 +26,7 @@ export const CashFlowSummaryCard: React.FC<CashFlowSummaryCardProps> = ({ report
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="text-hig-caption2 font-black uppercase tracking-[0.25em] text-gray-400">NAKİT AKIŞI</div>
-          <div className="mt-2 text-2xl font-black text-[#191919] dark:text-white font-financial">
+          <div className="mt-2 text-lg sm:text-2xl font-black text-[#191919] dark:text-white font-financial">
             {formatCurrency(net)}
           </div>
           <div className="text-hig-caption2 font-semibold text-gray-500 dark:text-gray-400 mt-1">

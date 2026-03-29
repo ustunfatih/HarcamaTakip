@@ -179,7 +179,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
               <span className="mb-2 inline-flex rounded-full bg-orange-500/10 px-3 py-1 text-hig-caption2 font-black uppercase tracking-[0.22em] text-orange-600">
                 Önümüzdeki {monthsAhead} Ay
               </span>
-              <div className="text-5xl font-black tracking-tighter text-[#191919] dark:text-white md:text-6xl">
+              <div className="text-3xl font-black tracking-tighter text-[#191919] dark:text-white sm:text-5xl md:text-6xl">
                 <AnimatedCounter value={stats.total} format="currency" smallDecimals={true} />
               </div>
               <p className="mt-2 text-sm font-semibold text-gray-500 dark:text-gray-400 lg:max-w-xl">
@@ -229,7 +229,7 @@ const GelecekTabComponent: React.FC<GelecekTabProps> = ({ budgetId, selectedFlag
         <div className="space-y-4 lg:sticky lg:top-6">
           <div className="fintech-card p-5 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
             <div className="text-hig-caption2 font-black uppercase text-gray-400 mb-1 leading-none tracking-widest">ÖNÜMÜZDEKİ 30 GÜN</div>
-            <div className="text-2xl font-black tracking-tight font-financial">{formatCurrency(next30Total)}</div>
+            <div className="text-lg sm:text-2xl font-black tracking-tight font-financial">{formatCurrency(next30Total)}</div>
             <p className="text-hig-caption2 text-gray-400 font-semibold mt-2">
               Yaklaşan {next30DaysTransactions.length} gideri bu rakamın içinde görebilirsiniz.
             </p>

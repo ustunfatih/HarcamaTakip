@@ -122,7 +122,7 @@ export const ShareWarningModal: React.FC<ShareWarningModalProps> = ({
             <GlassEffect
               ref={modalRef as React.RefObject<HTMLDivElement>}
               variant="prominent"
-              className={`relative w-full max-w-sm p-6 shadow-2xl ${animationClass}`}
+              className={`relative w-full max-w-[min(24rem,calc(100vw-2rem))] p-6 shadow-2xl ${animationClass}`}
               tabIndex={-1}
             >
         {/* Close button */}

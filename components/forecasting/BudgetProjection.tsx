@@ -109,7 +109,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
             <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 mb-1">
               Dönem Sonu Tahmini
             </h3>
-            <div className="text-3xl font-black text-gray-900 dark:text-white font-financial">
+            <div className="text-xl sm:text-3xl font-black text-gray-900 dark:text-white font-financial">
               {formatCurrency(forecast.projectedTotal)}
             </div>
           </div>
