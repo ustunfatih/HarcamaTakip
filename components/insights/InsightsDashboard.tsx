@@ -1,17 +1,18 @@
 import React, { useMemo } from 'react';
 import { ReportData } from '../../types';
-import { generateInsights } from '../../utils/insights/generateInsights';
+import { generateInsights, Insight } from '../../utils/insights/generateInsights';
 import { InsightCard } from './InsightCard';
 import { Sparkles } from 'lucide-react';
 
 interface InsightsDashboardProps {
   reportData: ReportData;
+  insights?: Insight[];
 }
 
-export const InsightsDashboard: React.FC<InsightsDashboardProps> = ({ reportData }) => {
+export const InsightsDashboard: React.FC<InsightsDashboardProps> = ({ reportData, insights: precomputedInsights }) => {
   const insights = useMemo(() => {
-    return generateInsights(reportData);
-  }, [reportData]);
+    return precomputedInsights ?? generateInsights(reportData);
+  }, [precomputedInsights, reportData]);
 
   if (insights.length === 0) {
     return (
@@ -34,7 +35,7 @@ export const InsightsDashboard: React.FC<InsightsDashboardProps> = ({ reportData
             Akıllı İçgörüler
           </h2>
         </div>
-        <p className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">
+        <p className="text-hig-caption2 font-bold text-gray-400 uppercase tracking-widest">
           AI TABANLI ANALİZ • {insights.length} İÇGÖRÜ
         </p>
       </div>

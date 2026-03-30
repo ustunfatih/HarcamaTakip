@@ -106,7 +106,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
 
   return (
     <div
-      className="grid grid-cols-2 gap-2"
+      className="grid grid-cols-2 gap-2 lg:grid-cols-2 xl:grid-cols-4"
       role="region"
       aria-label="Hızlı istatistikler"
     >
@@ -116,7 +116,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
           as="article"
           variant="regular"
           interactive
-          className="p-3 group neo-glass min-w-0 overflow-hidden"
+          className="p-3 group neo-glass min-w-0 overflow-hidden xl:p-4"
           aria-label={stat.ariaLabel}
         >
           {/* Icon */}
@@ -145,7 +145,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
               format={stat.format}
               prefix={stat.prefix || ''}
               delay={index * 100}
-              className="max-w-full text-[clamp(15px,4vw,18px)] font-black tracking-tighter text-gray-900 dark:text-white leading-none font-display"
+              className="max-w-full min-w-0 truncate text-[clamp(15px,4vw,18px)] font-black tracking-tighter text-gray-900 dark:text-white leading-none font-display tabular-nums"
             />
           </div>
         </GlassEffect>

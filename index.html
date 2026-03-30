@@ -18,16 +18,22 @@
   <meta property="og:description" content="Kişisel harcama takibi ve bütçe yönetimi uygulaması." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="tr_TR" />
+  <meta property="og:image" content="/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="/og-image.png" />
 
   <!-- Theme Color for Mobile Browsers -->
   <meta name="theme-color" id="theme-color-meta" content="#F7FAFF" />
   <meta name="color-scheme" id="color-scheme-meta" content="light" />
 
   <!-- Content Security Policy -->
-  <!-- Restricts resource loading to trusted sources for defense-in-depth against XSS -->
+  <!-- unsafe-eval removed: React production builds do not require it. -->
+  <!-- unsafe-inline removed from script-src: inline scripts extracted to /public/*.js -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self' 'unsafe-inline' 'unsafe-eval';
+    script-src 'self';
     style-src 'self' 'unsafe-inline';
     font-src 'self';
     img-src 'self' data: blob: https:;
@@ -50,108 +56,31 @@
   <!-- Custom CSS -->
   <link rel="stylesheet" href="./index.css">
 
-  <!-- Prevent Flash of Wrong Theme -->
-  <script>
-      (function () {
-        try {
-          const localTheme = localStorage.getItem('theme');
-          const supportDarkMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          const root = document.documentElement;
+  <!-- Prevent Flash of Wrong Theme (extracted to external file to satisfy CSP script-src 'self') -->
+  <script src="/theme-init.js"></script>
 
-          const themeColorMeta = document.getElementById('theme-color-meta');
-          const colorSchemeMeta = document.getElementById('color-scheme-meta');
-          const resolvedTheme = (localTheme === 'dark' || (!localTheme && supportDarkMode)) ? 'dark' : 'light';
-
-          if (resolvedTheme === 'dark') {
-            root.classList.add('dark');
-            root.setAttribute('data-theme', 'dark');
-          } else {
-            root.classList.remove('dark');
-            root.setAttribute('data-theme', 'light');
-          }
-
-          if (themeColorMeta) {
-            themeColorMeta.setAttribute('content', resolvedTheme === 'dark' ? '#1C1C1E' : '#F7FAFF');
-          }
-          if (colorSchemeMeta) {
-            colorSchemeMeta.setAttribute('content', resolvedTheme);
-          }
-        } catch (e) { }
-      })();
-  </script>
-
-  <!-- Dynamic Favicon -->
-  <script>
-    (function () {
-      const size = 180;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-
-      // Gradient Background
-      const grad = ctx.createLinearGradient(0, 0, size, size);
-      grad.addColorStop(0, '#38bdf8'); // Sky Blue
-      grad.addColorStop(1, '#4ade80'); // Emerald Green
-      ctx.fillStyle = grad;
-
-      // Rounded Rectangle (iOS style)
-      const radius = 40;
-      ctx.beginPath();
-      ctx.moveTo(radius, 0);
-      ctx.lineTo(size - radius, 0);
-      ctx.quadraticCurveTo(size, 0, size, radius);
-      ctx.lineTo(size, size - radius);
-      ctx.quadraticCurveTo(size, size, size - radius, size);
-      ctx.lineTo(radius, size);
-      ctx.quadraticCurveTo(0, size, 0, size - radius);
-      ctx.lineTo(0, radius);
-      ctx.quadraticCurveTo(0, 0, radius, 0);
-      ctx.closePath();
-      ctx.fill();
-
-      // TL Symbol
-      ctx.fillStyle = 'white';
-      ctx.font = 'bold 110px Arial';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('₺', size / 2, size / 1.85);
-
-      // Convert to PNG URL
-      const dataUrl = canvas.toDataURL('image/png');
-
-      // Update Links
-      const linkFavicon = document.createElement('link');
-      linkFavicon.rel = 'icon';
-      linkFavicon.href = dataUrl;
-      document.head.appendChild(linkFavicon);
-
-      const linkApple = document.createElement('link');
-      linkApple.rel = 'apple-touch-icon';
-      linkApple.href = dataUrl;
-      document.head.appendChild(linkApple);
-    })();
-  </script>
+  <!-- Dynamic Favicon (extracted to external file to satisfy CSP script-src 'self') -->
+  <script src="/favicon-init.js"></script>
 </head>
 
 <body
-  class="bg-dssBackground dark:bg-black text-dssLabel dark:text-white transition-colors duration-300 selection:bg-dssPrimary selection:text-white overscroll-none">
+  class="bg-dss-background dark:bg-black text-dss-label dark:text-white transition-colors duration-300 selection:bg-dss-primary selection:text-white overscroll-none">
   <!-- Skip to Main Content (Accessibility) -->
   <a href="#main-content" class="skip-link">İçeriğe Atla</a>
 
-  <!-- Ambient Background Blobs (Liquid Glass) - GPU Optimized -->
+  <!-- Ambient Background Blobs (Liquid Glass) - GPU Optimized, colors driven by active theme -->
   <div class="fixed inset-0 overflow-hidden pointer-events-none z-0" style="contain: strict;" aria-hidden="true">
     <div
       class="absolute w-96 h-96 rounded-full top-[-10%] left-[-10%] opacity-20 dark:opacity-10 blur-[100px] animate-blob gpu-accelerated"
-      style="background-color: #4A90E2;">
+      style="background-color: var(--theme-blob-1, #4A90E2);">
     </div>
     <div
       class="absolute w-96 h-96 rounded-full top-[-10%] right-[-10%] opacity-20 dark:opacity-10 blur-[100px] animate-blob animation-delay-2000 gpu-accelerated"
-      style="background-color: #FF6B6B;">
+      style="background-color: var(--theme-blob-2, #FF6B6B);">
     </div>
     <div
       class="absolute w-96 h-96 rounded-full bottom-[-10%] left-[20%] opacity-20 dark:opacity-10 blur-[100px] animate-blob animation-delay-4000 gpu-accelerated"
-      style="background-color: #51CF66;">
+      style="background-color: var(--theme-blob-3, #51CF66);">
     </div>
   </div>
 

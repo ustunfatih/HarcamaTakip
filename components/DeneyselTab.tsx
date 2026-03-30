@@ -17,6 +17,10 @@ import { RecommendationsDashboard } from './recommendations/RecommendationsDashb
 import { GoalsTracker } from './goals/GoalsTracker';
 import { WeeklyRecapCard } from './WeeklyRecapCard';
 import { useReducedMotion } from '../hooks/useAccessibility';
+import { detectAnomalies } from '../utils/anomalies/detectAnomalies';
+import { detectSubscriptions } from '../utils/subscriptions/detectSubscriptions';
+import { generateInsights } from '../utils/insights/generateInsights';
+import { generateRecommendations } from '../utils/recommendations/generateRecommendations';
 import {
   Bell, TrendingUp, Activity,
   Sparkles, Trophy, Flame, Utensils, Coins, Scale,
@@ -25,6 +29,59 @@ import {
 } from 'lucide-react';
 
 interface DeneyselTabProps { reportData: ReportData; personName?: string; onRulesChanged?: () => void; }
+
+const createReportAnalysisSignature = (reportData: ReportData): string => {
+  const parts: string[] = [];
+  const pushNumber = (value: number) => {
+    const normalized = Number.isFinite(value) ? Math.round(value * 100) : 0;
+    parts.push(`n:${normalized}`);
+  };
+  const pushString = (value?: string | null) => {
+    const text = value || '';
+    parts.push(`s:${text.length}:${text}`);
+  };
+
+  pushNumber(reportData.totalSpent || 0);
+  pushString(reportData.startDate);
+  pushString(reportData.endDate);
+  pushNumber(reportData.historicalMonthlyAverage || 0);
+
+  reportData.categories?.forEach((category) => {
+    pushString(category.categoryId);
+    pushString(category.categoryName);
+    pushNumber(category.totalAmount);
+    category.transactions?.forEach((tx) => {
+      pushString(tx.id);
+      pushString(tx.date);
+      pushNumber(tx.amount);
+      pushString(tx.payee_name);
+      pushString(tx.category_name);
+    });
+  });
+
+  reportData.recurringItems?.forEach((item) => {
+    pushString(item.payee);
+    pushNumber(item.averageAmount);
+    pushNumber(item.count);
+    pushString(item.lastDate);
+  });
+
+  reportData.potentialDuplicates?.forEach((duplicate) => {
+    pushString(duplicate.payee);
+    pushNumber(duplicate.amount);
+    pushString(duplicate.date);
+  });
+
+  if (reportData.categoryTrends) {
+    Object.entries(reportData.categoryTrends).forEach(([categoryName, trend]) => {
+      pushString(categoryName);
+      pushNumber(trend.previousAmount);
+      pushNumber(trend.changePercentage);
+    });
+  }
+
+  return parts.join('|');
+};
 
 /* =========================
    AI INSIGHT HERO CARD
@@ -114,14 +171,14 @@ const AIInsightHero: React.FC<{ reportData: ReportData; personName?: string }> =
   };
 
   return (
-    <div className={`fintech-card p-6 bg-gradient-to-br ${bgColors[insight.color]} border relative overflow-hidden`}>
+    <div className={`fintech-card p-4 sm:p-6 bg-gradient-to-br ${bgColors[insight.color]} border relative overflow-hidden`}>
       <div className="absolute top-0 right-0 p-6 opacity-10 transform scale-[4]">{insight.icon}</div>
       <div className="relative z-10">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-10 h-10 rounded-2xl bg-white dark:bg-zinc-800 flex items-center justify-center shadow-sm">
             {insight.icon}
           </div>
-          <div className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+          <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             <Zap size={10} className="inline mr-1" />AI ANALİZ
           </div>
         </div>
@@ -261,7 +318,7 @@ const BehavioralBadges: React.FC<{ reportData: ReportData }> = ({ reportData }) 
   return (
     <div className="flex flex-wrap gap-2">
       {badges.map((b, i) => (
-        <div key={i} className={`${b.color} px-3 py-1.5 rounded-full flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest animate-spring-in`} style={{ animationDelay: `${i * 100}ms` }}>
+        <div key={i} className={`${b.color} px-3 py-1.5 rounded-full flex items-center gap-1.5 text-hig-caption2 font-black uppercase tracking-widest animate-spring-in`} style={{ animationDelay: `${i * 100}ms` }}>
           {b.icon}
           {b.label}
         </div>
@@ -334,12 +391,12 @@ const InsightHighlights: React.FC<{ reportData: ReportData }> = ({ reportData })
     <div className="grid gap-3 sm:grid-cols-2">
       {highlights.map((item) => (
         <div key={item.title} className={`fintech-card p-5 bg-gradient-to-br ${item.tone} border`}>
-          <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-2">{item.title}</div>
+          <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400 mb-2">{item.title}</div>
           <div className="text-lg font-black text-[#191919] dark:text-white">{item.category}</div>
           <div className="text-[12px] text-gray-500 dark:text-gray-400 mt-1">
             {item.change > 0 ? '+' : ''}{item.change.toFixed(0)}% • <span className="font-financial">{formatCurrency(item.delta)}</span> değişim
           </div>
-          <div className="text-[11px] text-gray-400 mt-2">
+          <div className="text-hig-caption2 text-gray-400 mt-2">
             {item.change > 0
               ? 'Bu kategorideki artış, bütçe dengesini etkileyebilir.'
               : 'Bu düşüş, tasarruf ivmesini artırmış olabilir.'}
@@ -419,7 +476,7 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
         </button>
         <div className="text-center">
           <div className="text-[14px] font-black text-[#191919] dark:text-white uppercase tracking-tight">{monthLabel}</div>
-          <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest">HARCAMA YOĞUNLUĞU</div>
+          <div className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest">HARCAMA YOĞUNLUĞU</div>
         </div>
         <button
           onClick={() => setMonthOffset(o => Math.max(0, o - 1))}
@@ -433,7 +490,7 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
       {/* Day labels */}
       <div className="grid grid-cols-7 gap-1 mb-1">
         {daysOfWeek.map(d => (
-          <div key={d} className="text-[9px] font-black text-gray-400 text-center uppercase">{d}</div>
+          <div key={d} className="text-hig-caption2 font-black text-gray-400 text-center uppercase">{d}</div>
         ))}
       </div>
 
@@ -449,9 +506,9 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
             className={`aspect-square rounded-md ${getColor(d.intensity)} flex items-center justify-center cursor-pointer hover:ring-2 hover:ring-blue-500/50 transition-all group relative`}
             title={`${d.day}: ${formatCurrency(d.amount)}`}
           >
-            <span className="text-[9px] font-bold text-gray-500 dark:text-gray-400 opacity-60 group-hover:opacity-100">{d.day}</span>
+            <span className="text-hig-caption2 font-bold text-gray-500 dark:text-gray-400 opacity-60 group-hover:opacity-100">{d.day}</span>
             {d.amount > 0 && (
-              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#191919] dark:bg-white text-white dark:text-[#191919] px-2 py-1 rounded-lg text-[10px] font-black opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
+              <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-[#191919] dark:bg-white text-white dark:text-[#191919] px-2 py-1 rounded-lg text-hig-caption2 font-black opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none z-10">
                 <span className="font-financial">{formatCurrency(d.amount)}</span>
               </div>
             )}
@@ -461,13 +518,13 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
 
       {/* Legend */}
       <div className="flex items-center justify-center gap-1 mt-4">
-        <span className="text-[9px] font-bold text-gray-400 mr-2">AZ</span>
+        <span className="text-hig-caption2 font-bold text-gray-400 mr-2">AZ</span>
         <div className="w-3 h-3 rounded bg-gray-100 dark:bg-zinc-800" />
         <div className="w-3 h-3 rounded bg-blue-200 dark:bg-blue-900/40" />
         <div className="w-3 h-3 rounded bg-blue-400 dark:bg-blue-700/60" />
         <div className="w-3 h-3 rounded bg-blue-500 dark:bg-blue-600" />
         <div className="w-3 h-3 rounded bg-blue-600 dark:bg-blue-500" />
-        <span className="text-[9px] font-bold text-gray-400 ml-2">ÇOK</span>
+        <span className="text-hig-caption2 font-bold text-gray-400 ml-2">ÇOK</span>
       </div>
     </div>
   );
@@ -479,83 +536,103 @@ const MonthlyHeatmap: React.FC<{ reportData: ReportData }> = ({ reportData }) =>
 const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personName, onRulesChanged }) => {
   if (!reportData) return null;
   const prefersReducedMotion = useReducedMotion();
+  const reportAnalysisSignature = useMemo(() => createReportAnalysisSignature(reportData), [reportData]);
+
+  const sharedAnalysis = useMemo(() => {
+    const anomalies = detectAnomalies(reportData);
+    const subscriptions = detectSubscriptions(reportData);
+    const insights = generateInsights(reportData);
+    const recommendations = generateRecommendations(reportData);
+
+    return {
+      anomalies,
+      subscriptions,
+      insights,
+      recommendations,
+    };
+  }, [reportAnalysisSignature]);
 
   return (
     <motion.div
-      className="space-y-5 pb-20"
+      className="space-y-5 pb-20 lg:space-y-6"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 240, damping: 24 }}
     >
       {/* Header */}
       <div className="px-1 pt-4">
-        <h1 className="text-2xl font-black tracking-tight mb-1 font-display">Finansal Lab</h1>
-        <p className="text-gray-400 font-bold text-[10px] uppercase tracking-widest">{personName && personName !== 'Tümü' ? `${personName} ANALİZİ` : 'AKILLI ANALİZLER'}</p>
+        <h1 className="text-lg sm:text-2xl font-black tracking-tight mb-1 font-display">Finansal Lab</h1>
+        <p className="text-gray-400 font-bold text-hig-caption2 uppercase tracking-widest">{personName && personName !== 'Tümü' ? `${personName} ANALİZİ` : 'AKILLI ANALİZLER'}</p>
       </div>
 
-      {/* AI Insight Hero */}
-      <AIInsightHero reportData={reportData} personName={personName} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)] lg:items-start lg:gap-6">
+        <div className="space-y-5">
+          {/* AI Insight Hero */}
+          <AIInsightHero reportData={reportData} personName={personName} />
 
-      {/* Weekly Recap */}
-      <WeeklyRecapCard reportData={reportData} />
+          {/* Weekly Recap */}
+          <WeeklyRecapCard reportData={reportData} />
 
-      {/* Insight Highlights */}
-      <InsightHighlights reportData={reportData} />
+          {/* Insight Highlights */}
+          <InsightHighlights reportData={reportData} />
 
-      {/* Smart Insights Dashboard */}
-      <InsightsDashboard reportData={reportData} />
+          {/* Smart Insights Dashboard */}
+          <InsightsDashboard reportData={reportData} insights={sharedAnalysis.insights} />
 
-      {/* Recommendations */}
-      <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations" unmountWhenCollapsed={true}>
-        <RecommendationsDashboard reportData={reportData} />
-      </CollapsibleSection>
+          {/* Recommendations */}
+          <CollapsibleSection title="Tasarruf Önerileri" subtitle="Kişisel öneriler" icon={<Sparkles size={14} />} defaultExpanded={true} storageKey="recommendations" unmountWhenCollapsed={true}>
+            <RecommendationsDashboard reportData={reportData} recommendations={sharedAnalysis.recommendations} />
+          </CollapsibleSection>
 
-      {/* Behavioral Badges */}
-      <BehavioralBadges reportData={reportData} />
+          {/* Spending Forecast */}
+          <CollapsibleSection title="Harcama Tahmini" subtitle="Dönem sonu projeksiyon" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="forecast" unmountWhenCollapsed={true}>
+            <div className="space-y-4">
+              <BudgetProjection reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
+              <ForecastChart reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
+            </div>
+          </CollapsibleSection>
 
-      {/* Monthly Heatmap */}
-      <MonthlyHeatmap reportData={reportData} />
-
-      {/* Cash Flow */}
-      <CollapsibleSection title="Nakit Akisi & Guvenli Harcama" subtitle="Gunluk bakiye projeksiyonu" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="cashflow" unmountWhenCollapsed={true}>
-        <CashFlowTimeline forecast={reportData.cashFlowForecast} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Net Deger & Hesap Sagligi" subtitle="Hesap ozeti ve durum" icon={<Activity size={14} />} defaultExpanded={false} storageKey="networth" unmountWhenCollapsed={true}>
-        <NetWorthPanel netWorth={reportData.netWorth} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Butce vs Gerceklesen" subtitle="Aylik butce gorunumu" icon={<AlertCircle size={14} />} defaultExpanded={false} storageKey="budget" unmountWhenCollapsed={true}>
-        <BudgetVsActual budgetOverview={reportData.budgetOverview} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Abonelik & Fatura Merkezi" subtitle="Duzenli odeme ve planlama" icon={<TrendingDown size={14} />} defaultExpanded={false} storageKey="subscriptions-center" unmountWhenCollapsed={true}>
-        <BillsAndSubscriptionsCenter reportData={reportData} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Uyari & Anomali Merkezi" subtitle="Akilli risk kontrolu" icon={<Bell size={14} />} defaultExpanded={false} storageKey="alerts-center" unmountWhenCollapsed={true}>
-        <AlertsCenter reportData={reportData} />
-      </CollapsibleSection>
-
-      <CollapsibleSection title="Merchant Zeka & Kurallar" subtitle="Kategorilendirme ve analiz" icon={<Coins size={14} />} defaultExpanded={false} storageKey="merchant-intel" unmountWhenCollapsed={true}>
-        <MerchantIntelligence reportData={reportData} onRulesChanged={onRulesChanged} />
-      </CollapsibleSection>
-
-      {/* Spending Forecast */}
-      <CollapsibleSection title="Harcama Tahmini" subtitle="Dönem sonu projeksiyon" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="forecast" unmountWhenCollapsed={true}>
-        <div className="space-y-4">
-          <BudgetProjection reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
-          <ForecastChart reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
+          <CollapsibleSection title="Tasarruf Hedefleri" subtitle="Aktif hedefleriniz" icon={<Trophy size={14} />} defaultExpanded={false} storageKey="goals" unmountWhenCollapsed={true}>
+            <GoalsTracker />
+          </CollapsibleSection>
         </div>
-      </CollapsibleSection>
 
-      <CollapsibleSection title="Harcama Hızı" icon={<TrendingUp size={14} />} defaultExpanded={false} storageKey="velo" unmountWhenCollapsed={true}>
-        <SpendingVelocityMeter reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage || 50000} />
-      </CollapsibleSection>
+        <div className="space-y-5 lg:sticky lg:top-6">
+          {/* Behavioral Badges */}
+          <BehavioralBadges reportData={reportData} />
 
-      <CollapsibleSection title="Tasarruf Hedefleri" subtitle="Aktif hedefleriniz" icon={<Trophy size={14} />} defaultExpanded={false} storageKey="goals" unmountWhenCollapsed={true}>
-        <GoalsTracker />
-      </CollapsibleSection>
+          {/* Monthly Heatmap */}
+          <MonthlyHeatmap reportData={reportData} />
+
+          <CollapsibleSection title="Nakit Akisi & Guvenli Harcama" subtitle="Gunluk bakiye projeksiyonu" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="cashflow" unmountWhenCollapsed={true}>
+            <CashFlowTimeline forecast={reportData.cashFlowForecast} />
+          </CollapsibleSection>
+
+          <CollapsibleSection title="Net Deger & Hesap Sagligi" subtitle="Hesap ozeti ve durum" icon={<Activity size={14} />} defaultExpanded={false} storageKey="networth" unmountWhenCollapsed={true}>
+            <NetWorthPanel netWorth={reportData.netWorth} />
+          </CollapsibleSection>
+
+          <CollapsibleSection title="Butce vs Gerceklesen" subtitle="Aylik butce gorunumu" icon={<AlertCircle size={14} />} defaultExpanded={false} storageKey="budget" unmountWhenCollapsed={true}>
+            <BudgetVsActual budgetOverview={reportData.budgetOverview} />
+          </CollapsibleSection>
+
+          <CollapsibleSection title="Abonelik & Fatura Merkezi" subtitle="Duzenli odeme ve planlama" icon={<TrendingDown size={14} />} defaultExpanded={false} storageKey="subscriptions-center" unmountWhenCollapsed={true}>
+            <BillsAndSubscriptionsCenter reportData={reportData} subscriptions={sharedAnalysis.subscriptions} />
+          </CollapsibleSection>
+
+          <CollapsibleSection title="Uyari & Anomali Merkezi" subtitle="Akilli risk kontrolu" icon={<Bell size={14} />} defaultExpanded={false} storageKey="alerts-center" unmountWhenCollapsed={true}>
+            <AlertsCenter reportData={reportData} anomalies={sharedAnalysis.anomalies} />
+          </CollapsibleSection>
+
+          <CollapsibleSection title="Merchant Zeka & Kurallar" subtitle="Kategorilendirme ve analiz" icon={<Coins size={14} />} defaultExpanded={false} storageKey="merchant-intel" unmountWhenCollapsed={true}>
+            <MerchantIntelligence reportData={reportData} onRulesChanged={onRulesChanged} />
+          </CollapsibleSection>
+
+          <CollapsibleSection title="Harcama Hızı" icon={<TrendingUp size={14} />} defaultExpanded={false} storageKey="velo" unmountWhenCollapsed={true}>
+            <SpendingVelocityMeter reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage || 50000} />
+          </CollapsibleSection>
+        </div>
+      </div>
     </motion.div>
   );
 };

@@ -40,7 +40,7 @@ export const MerchantIntelligence: React.FC<MerchantIntelligenceProps> = ({ repo
       <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-3">
           <ShoppingBag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-          <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+          <span className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             MERCHANT ZEKA
           </span>
         </div>
@@ -49,13 +49,13 @@ export const MerchantIntelligence: React.FC<MerchantIntelligenceProps> = ({ repo
             <div className="text-xs font-bold text-gray-900 dark:text-white">
               En buyuk pay
             </div>
-            <div className="text-[10px] text-gray-400 uppercase tracking-widest">
+            <div className="text-hig-caption2 text-gray-400 uppercase tracking-widest">
               {merchantStats.top?.name || '-'}
             </div>
           </div>
           <div className="text-right">
             <div className="text-lg font-black text-blue-600">{topShare.toFixed(0)}%</div>
-            <div className="text-[10px] text-gray-400 uppercase tracking-widest">
+            <div className="text-hig-caption2 text-gray-400 uppercase tracking-widest">
               {merchantStats.top ? <span className="font-financial">{formatCurrency(merchantStats.top.total)}</span> : '-'}
             </div>
           </div>
@@ -65,14 +65,14 @@ export const MerchantIntelligence: React.FC<MerchantIntelligenceProps> = ({ repo
       <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-3">
           <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-          <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+          <span className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             EN COK HARCANANLAR
           </span>
         </div>
         <div className="space-y-2">
           {merchantStats.list.map((merchant, index) => (
             <div key={merchant.name} className="flex items-center gap-3 p-2.5 rounded-xl bg-black/5 dark:bg-white/5">
-              <div className="w-7 h-7 rounded-full bg-white dark:bg-zinc-800 flex items-center justify-center text-[11px] font-black">
+              <div className="w-7 h-7 rounded-full bg-white dark:bg-zinc-800 flex items-center justify-center text-hig-caption2 font-black">
                 {index + 1}
               </div>
               <div className="flex-1 min-w-0">
@@ -80,7 +80,7 @@ export const MerchantIntelligence: React.FC<MerchantIntelligenceProps> = ({ repo
                   <span className="truncate">{merchant.name.toUpperCase()}</span>
                   <span className="font-financial">{formatCurrency(merchant.total)}</span>
                 </div>
-                <div className="text-[10px] text-gray-400 font-bold">
+                <div className="text-hig-caption2 text-gray-400 font-bold">
                   {merchant.count} islem
                 </div>
               </div>

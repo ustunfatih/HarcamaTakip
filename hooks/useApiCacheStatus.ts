@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 const API_CACHE_PREFIX = 'harcama-takip-api-';
 
-export const useApiCacheStatus = () => {
+export const useApiCacheStatus = (onSwUpdated?: () => void) => {
   const [lastCachedAt, setLastCachedAt] = useState<Date | null>(null);
+  const [swUpdatedAt, setSwUpdatedAt] = useState<Date | null>(null);
+  const onSwUpdatedRef = useRef(onSwUpdated);
+  onSwUpdatedRef.current = onSwUpdated;
 
   const refresh = useCallback(async () => {
     if (typeof window === 'undefined' || !('caches' in window)) return;
@@ -44,8 +47,23 @@ export const useApiCacheStatus = () => {
     refresh();
   }, [refresh]);
 
+  // Listen for SW_API_UPDATED messages from the service worker
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const handler = (event: MessageEvent) => {
+      if (event.data?.type === 'SW_API_UPDATED') {
+        setSwUpdatedAt(new Date());
+        refresh();
+        onSwUpdatedRef.current?.();
+      }
+    };
+    navigator.serviceWorker.addEventListener('message', handler);
+    return () => navigator.serviceWorker.removeEventListener('message', handler);
+  }, [refresh]);
+
   return {
     lastCachedAt,
+    swUpdatedAt,
     refresh,
   };
 };

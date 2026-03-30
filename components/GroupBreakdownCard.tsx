@@ -26,7 +26,7 @@ export const GroupBreakdownCard: React.FC<GroupBreakdownCardProps> = ({ name, am
           <div className="text-[15px] font-black text-[#191919] dark:text-white font-financial">
             {formatCurrency(amount)}
           </div>
-          <div className="text-[11px] font-black text-gray-400">%{percentage.toFixed(1)}</div>
+          <div className="text-hig-caption2 font-black text-gray-400">%{percentage.toFixed(1)}</div>
         </div>
       </div>
     </GlassEffect>

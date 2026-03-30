@@ -29,4 +29,10 @@ describe('Service worker reliability contract', () => {
     assertContains('return buildReloadResponseForMissingScript();');
     assertContains('return buildEmptyStyleResponse();');
   });
+
+  it('applies stale-if-error API fallback only for transient/server failures', () => {
+    assertContains('const STALE_IF_ERROR_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);');
+    assertContains("STALE_IF_ERROR_STATUS_CODES.has(networkResponse.status)");
+    assertContains("cloneCachedResponseWithMeta(cachedResponse, 'stale-error-hit')");
+  });
 });

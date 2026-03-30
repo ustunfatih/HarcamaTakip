@@ -56,11 +56,12 @@
   contain: layout style;
 }
 
-/* Cards that animate on hover/active */
+/* Cards animate on active press only — avoid will-change to prevent
+   compositing layer explosion on mobile Safari */
 .haptic-card,
 .haptic-press,
 .category-card {
-  will-change: transform;
+  transform: translateZ(0); /* single GPU layer, no persistent will-change */
 }
 
 /* Heavy blur elements - performance containment */
@@ -98,12 +99,18 @@
 :root {
   --page-x: 1rem;
   --page-x-lg: 1.5rem;
-  --section-gap: 2rem;
+  --page-max: 36rem;
+  --page-max-md: 74rem;
+  --page-max-xl: 92rem;
+  --section-gap: 1.75rem;
   --section-gap-tight: 1rem;
+  --shell-gap: 1.5rem;
+  --shell-rail-width: 17rem;
+  --shell-aside-width: 22rem;
 
-  /* Revolut Semantic Colors - Light Mode */
-  --hig-blue: #0075FF;
-  /* Revolut Primary Blue */
+  /* Semantic Colors - Light Mode */
+  --hig-blue: #007AFF;
+  /* iOS HIG standard blue (standardized) */
   --hig-label: #191919;
   /* Deep Charcoal */
   --hig-secondaryLabel: #8E8E93;
@@ -163,9 +170,25 @@
   }
 }
 
+@media (min-width: 768px) {
+  :root {
+    --page-max: var(--page-max-md);
+    --section-gap: 2rem;
+    --shell-gap: 1.75rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --page-max: var(--page-max-xl);
+    --section-gap: 2.35rem;
+    --shell-gap: 2rem;
+  }
+}
+
 .dark {
-  /* Revolut Semantic Colors - Dark Mode */
-  --hig-blue: #0075FF;
+  /* Semantic Colors - Dark Mode */
+  --hig-blue: #0A84FF;
   --hig-label: #FFFFFF;
   --hig-secondaryLabel: #8E8E93;
   --hig-tertiaryLabel: #48484A;
@@ -203,11 +226,12 @@
 body {
   font-family: var(--font-body);
   line-height: 1.45;
-  background-color: var(--neo-surface);
-  color: var(--neo-ink);
+  background-color: var(--theme-bg, var(--neo-surface));
+  color: var(--theme-text-primary, var(--neo-ink));
   -webkit-tap-highlight-color: transparent;
   min-height: 100vh;
-  overscroll-behavior-y: none;
+  overflow-x: hidden;
+  overscroll-behavior-y: auto;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -215,6 +239,11 @@ body {
 
 html {
   background-color: var(--neo-surface);
+  overflow-x: hidden;
+}
+
+#root {
+  overflow-x: hidden;
 }
 
 body::before {
@@ -225,6 +254,21 @@ body::before {
   opacity: 0.7;
   pointer-events: none;
   z-index: -1;
+}
+
+/* ============================================
+   Aurora CSS Keyframes (compositor-thread only)
+   Replaces Framer Motion aurora for better perf
+   ============================================ */
+@keyframes aurora-rotate {
+  from { transform: rotate(0deg) scale(1); }
+  50%  { transform: rotate(180deg) scale(1.05); }
+  to   { transform: rotate(360deg) scale(1); }
+}
+
+@keyframes aurora-pulse {
+  0%, 100% { opacity: 0.45; }
+  50%       { opacity: 0.70; }
 }
 
 h1,
@@ -255,9 +299,30 @@ h6,
   letter-spacing: -0.02em;
 }
 
-.font-financial {
-  font-family: var(--font-financial);
-  font-variant-numeric: tabular-nums lining-nums;
+/* Ensure font-financial always applies tabular-nums for aligned digit columns.
+   Placed in @layer utilities so it merges with Tailwind's generated .font-financial utility. */
+@layer utilities {
+  .font-financial {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* Hide scrollbar (pill filter carousel etc.) */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ============================================
+   Bold Theme Hero Section
+   ============================================ */
+.theme-hero {
+  background: var(--theme-hero-gradient, linear-gradient(135deg, #1A0533, #4C1D95, #7C3AED));
+  border-radius: 1.5rem;
+  overflow: hidden;
 }
 
 .neo-glass {
@@ -276,17 +341,20 @@ h6,
 
 .content-wrap {
   width: 100%;
-  max-width: 36rem;
+  max-width: min(var(--page-max), 100%);
   margin-left: auto;
   margin-right: auto;
-  padding-left: var(--page-x);
-  padding-right: var(--page-x);
+  padding-left: max(var(--page-x), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--page-x), env(safe-area-inset-right, 0px));
+  box-sizing: border-box;
 }
 
 .section-stack {
   display: flex;
   flex-direction: column;
   gap: var(--section-gap);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .section-stack-tight {
@@ -295,9 +363,90 @@ h6,
   gap: var(--section-gap-tight);
 }
 
+.dashboard-shell {
+  display: grid;
+  gap: var(--shell-gap);
+  align-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dashboard-rail {
+  display: none;
+  min-width: 0;
+}
+
+.dashboard-main {
+  min-width: 0;
+}
+
+.dashboard-config-grid {
+  display: grid;
+  gap: var(--shell-gap);
+}
+
+.dashboard-content-grid,
+.dashboard-story-grid,
+.dashboard-split-grid {
+  display: grid;
+  gap: var(--shell-gap);
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.dashboard-panel-stack {
+  display: grid;
+  gap: var(--section-gap-tight);
+}
+
+.dashboard-sticky {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 5.75rem);
+}
+
+@media (min-width: 860px) {
+  .dashboard-config-grid {
+    grid-template-columns: minmax(0, 1.2fr) minmax(16rem, 0.85fr);
+    align-items: start;
+  }
+
+  .dashboard-split-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .dashboard-story-grid {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+    align-items: start;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dashboard-shell {
+    grid-template-columns: minmax(15rem, var(--shell-rail-width)) minmax(0, 1fr);
+  }
+
+  .dashboard-rail {
+    display: block;
+  }
+
+  .dashboard-content-grid {
+    grid-template-columns: minmax(0, 1.45fr) minmax(18rem, var(--shell-aside-width));
+    align-items: start;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--hig-blue);
   outline-offset: 2px;
+}
+
+/* Scroll fade masks for horizontally scrollable containers */
+.scroll-fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent);
+  mask-image: linear-gradient(to right, transparent, black 8px, black calc(100% - 8px), transparent);
 }
 
 /* ============================================
@@ -1575,7 +1724,7 @@ select:focus:not(:focus-visible) {
 .hig-modal {
   position: relative;
   width: 100%;
-  max-width: 400px;
+  max-width: min(400px, calc(100vw - 2rem));
   max-height: 90vh;
   background: var(--glass-bg-elevated);
   backdrop-filter: blur(40px) saturate(200%);
@@ -2463,4 +2612,90 @@ textarea::placeholder {
   to {
     transform: translateX(130%);
   }
+}
+
+/* ============================================
+   Ambient Blob Animation
+   ============================================ */
+
+@keyframes blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(20px, -20px) scale(1.05); }
+  66% { transform: translate(-15px, 15px) scale(0.97); }
+}
+
+.animate-blob {
+  animation: blob 8s ease-in-out infinite;
+}
+
+/* ============================================
+   Light-theme: Readable text inside glass cards
+   Overrides hard-coded text-white classes so
+   content is legible on white/light surfaces.
+   ============================================ */
+[data-theme="light"] .fintech-card .text-white,
+[data-theme="light"] .neo-glass .text-white,
+[data-theme="light"] .glass-panel .text-white {
+  color: var(--theme-text-primary, #1C0A00) !important;
+}
+
+[data-theme="light"] .fintech-card .text-white\/80,
+[data-theme="light"] .neo-glass .text-white\/80,
+[data-theme="light"] .glass-panel .text-white\/80 {
+  color: var(--theme-text-primary, #1C0A00) !important;
+  opacity: 0.85;
+}
+
+[data-theme="light"] .fintech-card .text-white\/75,
+[data-theme="light"] .neo-glass .text-white\/75 {
+  color: var(--theme-text-primary, #1C0A00) !important;
+  opacity: 0.8;
+}
+
+[data-theme="light"] .fintech-card .text-white\/60,
+[data-theme="light"] .neo-glass .text-white\/60 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+}
+
+[data-theme="light"] .fintech-card .text-white\/50,
+[data-theme="light"] .neo-glass .text-white\/50 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+}
+
+[data-theme="light"] .fintech-card .text-white\/40,
+[data-theme="light"] .neo-glass .text-white\/40 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+  opacity: 0.8;
+}
+
+[data-theme="light"] .fintech-card .text-white\/30,
+[data-theme="light"] .neo-glass .text-white\/30,
+[data-theme="light"] .fintech-card .text-white\/25,
+[data-theme="light"] .neo-glass .text-white\/25 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+  opacity: 0.65;
+}
+
+[data-theme="light"] .fintech-card .text-white\/20,
+[data-theme="light"] .neo-glass .text-white\/20 {
+  color: var(--theme-text-secondary, #6B8896) !important;
+  opacity: 0.5;
+}
+
+/* Placeholder text */
+[data-theme="light"] .fintech-card .placeholder-white\/25::placeholder,
+[data-theme="light"] .neo-glass .placeholder-white\/25::placeholder {
+  color: var(--theme-text-secondary, #6B8896);
+  opacity: 0.5;
+}
+
+/* Hover states inside light-mode glass cards */
+[data-theme="light"] .fintech-card .hover\:text-white:hover,
+[data-theme="light"] .neo-glass .hover\:text-white:hover {
+  color: var(--theme-text-primary, #1C0A00) !important;
+}
+
+[data-theme="light"] .fintech-card .hover\:bg-white\/5:hover,
+[data-theme="light"] .neo-glass .hover\:bg-white\/5:hover {
+  background-color: rgba(0, 0, 0, 0.05) !important;
 }

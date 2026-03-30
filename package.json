@@ -4,13 +4,20 @@
   "version": "2.0.0-alpha.1",
   "description": "Expense Tracking App v2 - iOS 26 Design System with Liquid Glass",
   "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "build:budget": "npm run build && npm run perf:budget",
+    "build:analyze": "ANALYZE=true tsc && ANALYZE=true vite build",
     "preview": "vite preview",
     "start": "node server/index.js",
     "test": "node ./scripts/run-tests.cjs",
+    "perf:baseline": "node ./scripts/perf-baseline.cjs",
+    "perf:compare": "node ./scripts/perf-compare.cjs",
+    "perf:ci": "npm run build && npm run perf:baseline && npm run perf:compare && npm run perf:budget",
     "perf:snapshot": "node ./scripts/perf-snapshot.cjs",
     "perf:budget": "node ./scripts/check-bundle-budget.cjs",
     "a11y:contrast-audit": "node ./scripts/contrast-audit.cjs",
@@ -18,26 +25,34 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@vercel/analytics": "^2.0.1",
+    "@vercel/blob": "^2.3.1",
     "dotenv": "^17.2.4",
     "framer-motion": "^11.18.2",
     "geist": "^1.7.0",
-    "lucide-react": "^0.563.0",
+    "lucide-react": "^0.577.0",
     "lz-string": "^1.5.0",
     "pino": "^10.3.1",
     "pino-pretty": "^13.1.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "recharts": "^3.7.0"
+    "recharts": "^3.7.0",
+    "resend": "^6.9.4"
+  },
+  "overrides": {
+    "next": ">=16.2.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.1.18",
-    "@types/react": "^19.2.13",
+    "@tailwindcss/postcss": "^4.2.1",
+    "@types/node": "^25.5.0",
+    "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.4",
-    "autoprefixer": "^10.4.24",
-    "postcss": "^8.5.6",
+    "autoprefixer": "^10.4.27",
+    "postcss": "^8.5.8",
+    "rollup-plugin-visualizer": "^7.0.1",
     "tailwindcss": "^4.1.18",
     "typescript": "^5.9.3",
-    "vite": "^7.3.1"
+    "vite": "^8.0.1"
   }
 }

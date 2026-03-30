@@ -109,7 +109,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
             <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 mb-1">
               Dönem Sonu Tahmini
             </h3>
-            <div className="text-3xl font-black text-gray-900 dark:text-white font-financial">
+            <div className="text-xl sm:text-3xl font-black text-gray-900 dark:text-white font-financial">
               {formatCurrency(forecast.projectedTotal)}
             </div>
           </div>
@@ -124,7 +124,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
         {/* Stats Grid */}
         <div className="grid grid-cols-3 gap-3">
           <div className="text-center p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
-            <div className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mb-1">
+            <div className="text-hig-caption2 font-bold text-gray-500 dark:text-gray-400 mb-1">
               GÜNLÜK ORT.
             </div>
             <div className="text-lg font-black text-gray-900 dark:text-white font-financial">
@@ -132,7 +132,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
             </div>
           </div>
           <div className="text-center p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
-            <div className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mb-1">
+            <div className="text-hig-caption2 font-bold text-gray-500 dark:text-gray-400 mb-1">
               GEÇİRİLEN
             </div>
             <div className="text-lg font-black text-gray-900 dark:text-white">
@@ -140,7 +140,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
             </div>
           </div>
           <div className="text-center p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
-            <div className="text-[10px] font-bold text-gray-500 dark:text-gray-400 mb-1">
+            <div className="text-hig-caption2 font-bold text-gray-500 dark:text-gray-400 mb-1">
               KALAN
             </div>
             <div className="text-lg font-black text-gray-900 dark:text-white">
@@ -160,7 +160,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
               {confidenceInfo.label}
             </span>
           </div>
-          <span className="text-[10px] text-gray-400">
+          <span className="text-hig-caption2 text-gray-400">
             {confidenceInfo.description}
           </span>
         </div>

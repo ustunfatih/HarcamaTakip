@@ -94,7 +94,7 @@ export const ContextMenu: React.FC<ContextMenuProps> = ({
             {/* Menu */}
             <div
                 ref={menuRef}
-                className="absolute min-w-[200px] max-w-[280px] rounded-2xl overflow-hidden shadow-2xl"
+                className="absolute min-w-[200px] max-w-[min(280px,calc(100vw-2rem))] rounded-2xl overflow-hidden shadow-2xl"
                 style={{
                     left: adjustedPosition.x,
                     top: adjustedPosition.y,

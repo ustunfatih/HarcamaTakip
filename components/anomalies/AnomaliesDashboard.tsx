@@ -7,6 +7,7 @@ import { AlertCircle, AlertTriangle, Info, ShieldAlert } from 'lucide-react';
 
 interface AnomaliesDashboardProps {
   reportData: ReportData;
+  anomalies?: Anomaly[];
 }
 
 const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, index }) => {
@@ -41,7 +42,7 @@ const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, i
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between mb-1">
             <h4 className="text-sm font-bold text-gray-900 dark:text-white">{anomaly.title}</h4>
-            <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${colors.bg} ${colors.text}`}>
+            <span className={`px-2 py-0.5 rounded-full text-hig-caption2 font-black uppercase tracking-widest ${colors.bg} ${colors.text}`}>
               {severityLabels[anomaly.severity]}
             </span>
           </div>
@@ -51,7 +52,7 @@ const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, i
           </p>
 
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 text-[10px] text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-3 text-hig-caption2 text-gray-500 dark:text-gray-400">
               {anomaly.amount && (
                 <span className="font-bold font-financial">{formatCurrency(anomaly.amount)}</span>
               )}
@@ -91,10 +92,10 @@ const AnomalyCard: React.FC<{ anomaly: Anomaly; index: number }> = ({ anomaly, i
   );
 };
 
-export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportData }) => {
+export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportData, anomalies: precomputedAnomalies }) => {
   const anomalies = useMemo(() => {
-    return detectAnomalies(reportData);
-  }, [reportData]);
+    return precomputedAnomalies ?? detectAnomalies(reportData);
+  }, [precomputedAnomalies, reportData]);
 
   if (anomalies.length === 0) {
     return (
@@ -121,7 +122,7 @@ export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportDa
           <h3 className="text-base font-black text-gray-900 dark:text-white uppercase tracking-tight">
             Anomali Tespiti
           </h3>
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+          <p className="text-hig-caption2 font-bold text-gray-400 uppercase tracking-widest">
             {anomalies.length} UYARI BULUNDU
           </p>
         </div>
@@ -131,13 +132,13 @@ export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportDa
             {criticalCount > 0 && (
               <div className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400">
                 <span className="text-xs font-black">{criticalCount}</span>
-                <span className="text-[9px] font-bold ml-1">KRİTİK</span>
+                <span className="text-hig-caption2 font-bold ml-1">KRİTİK</span>
               </div>
             )}
             {highCount > 0 && (
               <div className="px-2 py-1 rounded-lg bg-orange-50 dark:bg-orange-900/20 text-orange-600 dark:text-orange-400">
                 <span className="text-xs font-black">{highCount}</span>
-                <span className="text-[9px] font-bold ml-1">YÜKSEK</span>
+                <span className="text-hig-caption2 font-bold ml-1">YÜKSEK</span>
               </div>
             )}
           </div>

@@ -31,6 +31,8 @@ const API_PATTERNS = [
   '/api/ynab',
 ];
 
+const STALE_IF_ERROR_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);
+
 // Install event - cache static assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -103,7 +105,14 @@ const isNavigationRequest = (request) => {
   return accept.includes('text/html');
 };
 
+// Detect Vite-generated immutable hashed assets (e.g. framework.abc12345.js)
+// These can be cached indefinitely since the hash changes when content changes.
+const HASHED_ASSET_PATTERN = /\.[a-f0-9]{8,}\.(js|css)$/i;
+const isImmutableHashedAsset = (url) => HASHED_ASSET_PATTERN.test(url.pathname);
+
 const isNetworkFirstStaticAsset = (request, url) => {
+  // Immutable hashed assets use cache-first strategy instead
+  if (isImmutableHashedAsset(url)) return false;
   return request.destination === 'script' ||
          request.destination === 'style' ||
          url.pathname.endsWith('.js') ||
@@ -249,50 +258,59 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // API requests: Network first, cache fallback
+  // API requests: Stale-while-revalidate
+  // Serve cached response immediately if available; always revalidate in background.
   if (isApiRequest(url)) {
     event.respondWith(
       (async () => {
         const now = Date.now();
-        try {
-          const cache = await caches.open(API_CACHE_NAME);
-          const cachedResponse = await cache.match(request);
-          const cachedAtMs = cachedResponse ? parseCachedAtMs(cachedResponse) : null;
-          const isFresh = Boolean(cachedAtMs && now - cachedAtMs <= API_CACHE_SOFT_TTL_MS);
+        const cache = await caches.open(API_CACHE_NAME);
+        const cachedResponse = await cache.match(request);
+        const cachedAtMs = cachedResponse ? parseCachedAtMs(cachedResponse) : null;
+        const isWithinHardTTL = Boolean(cachedResponse && cachedAtMs && now - cachedAtMs <= API_CACHE_HARD_TTL_MS);
+        const isWithinSoftTTL = Boolean(cachedResponse && cachedAtMs && now - cachedAtMs <= API_CACHE_SOFT_TTL_MS);
 
-          if (cachedResponse && isFresh) {
-            // Stale-while-revalidate for fresh cache entries.
-            event.waitUntil(
-              fetch(request)
-                .then((response) => cacheApiResponse(request, response))
-                .catch(() => {})
-            );
-            return cloneCachedResponseWithMeta(cachedResponse, 'fresh-hit');
+        // Evict entries older than hard TTL
+        if (cachedResponse && cachedAtMs && now - cachedAtMs > API_CACHE_HARD_TTL_MS) {
+          await cache.delete(request);
+        }
+
+        // Background revalidation helper
+        const revalidateInBackground = () => {
+          fetch(request.clone()).then(async (networkResponse) => {
+            if (networkResponse.ok) {
+              await cacheApiResponse(request, networkResponse);
+              // Notify all clients that fresh API data is available
+              const clients = await self.clients.matchAll({ type: 'window' });
+              clients.forEach((client) =>
+                client.postMessage({ type: 'SW_API_UPDATED', url: url.pathname })
+              );
+            }
+          }).catch(() => { /* background revalidation best-effort */ });
+        };
+
+        // Serve stale immediately if we have a cached response within hard TTL
+        if (isWithinHardTTL) {
+          const label = isWithinSoftTTL ? 'fresh-hit' : 'stale-while-revalidate';
+          // Revalidate in background if stale
+          if (!isWithinSoftTTL) {
+            revalidateInBackground();
           }
+          return cloneCachedResponseWithMeta(cachedResponse, label);
+        }
 
+        // No usable cache — fetch from network
+        try {
           const networkResponse = await fetch(request);
-          cacheApiResponse(request, networkResponse).catch((error) => {
+          if (!networkResponse.ok && isWithinHardTTL && STALE_IF_ERROR_STATUS_CODES.has(networkResponse.status)) {
+            return cloneCachedResponseWithMeta(cachedResponse, 'stale-error-hit');
+          }
+          cacheApiResponse(request, networkResponse.clone()).catch((error) => {
             console.warn('[SW] Failed to cache API response:', error);
           });
           return networkResponse;
         } catch {
-          // Network failed, try cache
-          const cache = await caches.open(API_CACHE_NAME);
-          const cachedResponse = await cache.match(request);
-          if (cachedResponse) {
-            const cachedAtMs = parseCachedAtMs(cachedResponse);
-            if (cachedAtMs && now - cachedAtMs > API_CACHE_HARD_TTL_MS) {
-              await cache.delete(request);
-            } else {
-              console.log('[SW] Serving API from cache:', url.pathname);
-              return cloneCachedResponseWithMeta(
-                cachedResponse,
-                cachedAtMs && now - cachedAtMs > API_CACHE_SOFT_TTL_MS ? 'stale-offline-hit' : 'fresh-offline-hit'
-              );
-            }
-          }
-
-          // Return offline error response
+          // Network failed, return offline error
           return new Response(
             JSON.stringify({
               error: {

@@ -142,7 +142,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
               </Text>
               {badge && (
                 <span
-                  className={`px-2 py-0.5 text-[10px] font-bold rounded-full ${badgeClasses}`}
+                  className={`px-2 py-0.5 text-hig-caption2 font-bold rounded-full ${badgeClasses}`}
                   aria-label={`${badge} yeni`}
                 >
                   {badge}

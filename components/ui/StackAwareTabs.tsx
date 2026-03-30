@@ -55,7 +55,7 @@ export function StackAwareTabs<T extends string>({
   const activeIndex = useMemo(() => items.findIndex((item) => item.id === activeTab), [activeTab, items]);
 
   return (
-    <nav className={`relative max-w-[340px] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10 ${className}`} role="tablist" aria-label="Ana sekmeler">
+    <nav className={`relative max-w-[min(340px,calc(100vw-2rem))] mx-auto bg-white/40 dark:bg-white/5 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/10 dark:shadow-black/40 border border-white/50 dark:border-white/10 ${className}`} role="tablist" aria-label="Ana sekmeler">
       {items.map((tab, index) => {
         const Icon = tab.icon;
         const active = activeTab === tab.id;
@@ -70,8 +70,8 @@ export function StackAwareTabs<T extends string>({
             onClick={() => onChange(tab.id)}
             className={`relative z-10 flex-1 flex flex-col items-center py-3 rounded-[26px] transition-all duration-200 ${
               active
-                ? `text-white scale-105 ${tab.activeClassName ?? ''}`
-                : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400 hover:scale-102'
+                ? `text-white ${tab.activeClassName ?? ''}`
+                : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-400'
             }`}
           >
             {active && (
@@ -86,7 +86,7 @@ export function StackAwareTabs<T extends string>({
               className={`relative z-10 transition-all duration-200 ${active ? 'scale-110' : ''}`}
               strokeWidth={active ? 2.5 : 2}
             />
-            <span className="relative z-10 text-[10px] font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200">
+            <span className="relative z-10 text-hig-caption2 font-black mt-1 uppercase tracking-widest leading-none transition-all duration-200">
               {tab.label}
             </span>
           </button>

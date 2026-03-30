@@ -14,9 +14,10 @@ export const SpendingAlerts: React.FC<{ reportData: ReportData }> = ({ reportDat
 
     if (comparisonData?.length) {
       const last = comparisonData[comparisonData.length - 1];
-      const change = last.previous > 0 ? ((last.current - last.previous) / last.previous) * 100 : 0;
-      if (change > 20) list.push({ type: 'danger', title: 'Artış', msg: `%${change.toFixed(0)} artış`, icon: TrendingUp, val: `+${formatCurrency(last.current - last.previous)}` });
-      else if (change < -10) list.push({ type: 'success', title: 'Tasarruf', msg: `%${Math.abs(change).toFixed(0)} tasarruf`, icon: TrendingDown, val: formatCurrency(last.previous - last.current) });
+      const lastCurrent = last.current ?? 0;
+      const change = last.previous > 0 ? ((lastCurrent - last.previous) / last.previous) * 100 : 0;
+      if (change > 20) list.push({ type: 'danger', title: 'Artış', msg: `%${change.toFixed(0)} artış`, icon: TrendingUp, val: `+${formatCurrency(lastCurrent - last.previous)}` });
+      else if (change < -10) list.push({ type: 'success', title: 'Tasarruf', msg: `%${Math.abs(change).toFixed(0)} tasarruf`, icon: TrendingDown, val: formatCurrency(last.previous - lastCurrent) });
     }
     if (categories.length && (categories[0].totalAmount / totalSpent) > 0.4) {
       list.push({ type: 'warning', title: 'Yoğunluk', msg: `"${categories[0].categoryName}" %${((categories[0].totalAmount / totalSpent) * 100).toFixed(0)}`, icon: Target, val: formatCurrency(categories[0].totalAmount) });

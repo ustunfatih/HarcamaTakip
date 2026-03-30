@@ -14,6 +14,7 @@ import { GoalCreationModal } from '../goals/GoalCreationModal';
 
 interface RecommendationsDashboardProps {
   reportData: ReportData;
+  recommendations?: Recommendation[];
 }
 
 const RecommendationCard: React.FC<{
@@ -40,10 +41,10 @@ const RecommendationCard: React.FC<{
               {recommendation.title}
             </h4>
             <div className="flex items-center gap-2">
-              <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${difficultyColors.bg} ${difficultyColors.text}`}>
+              <span className={`px-2 py-0.5 rounded-full text-hig-caption2 font-black uppercase tracking-widest ${difficultyColors.bg} ${difficultyColors.text}`}>
                 {difficultyColors.label}
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest ${impactColors.bg} ${impactColors.text}`}>
+              <span className={`px-2 py-0.5 rounded-full text-hig-caption2 font-black uppercase tracking-widest ${impactColors.bg} ${impactColors.text}`}>
                 {impactColors.label} Etki
               </span>
             </div>
@@ -55,7 +56,7 @@ const RecommendationCard: React.FC<{
           <div className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">
             TAHMİNİ TASARRUF
           </div>
-          <div className="text-2xl font-black text-green-600 dark:text-green-400 font-financial">
+          <div className="text-lg sm:text-2xl font-black text-green-600 dark:text-green-400 font-financial">
             {formatCurrency(recommendation.potentialSavings)}
           </div>
         </div>
@@ -77,7 +78,7 @@ const RecommendationCard: React.FC<{
         {recommendation.actionSteps.map((step, idx) => (
           <div key={idx} className="flex items-start gap-2">
             <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center flex-shrink-0 mt-0.5">
-              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+              <span className="text-hig-caption2 font-bold text-emerald-600 dark:text-emerald-400">
                 {idx + 1}
               </span>
             </div>
@@ -100,13 +101,13 @@ const RecommendationCard: React.FC<{
   );
 };
 
-export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> = ({ reportData }) => {
+export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> = ({ reportData, recommendations: precomputedRecommendations }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedRecommendation, setSelectedRecommendation] = useState<Recommendation | null>(null);
 
   const recommendations = useMemo(() => {
-    return generateRecommendations(reportData);
-  }, [reportData]);
+    return precomputedRecommendations ?? generateRecommendations(reportData);
+  }, [precomputedRecommendations, reportData]);
 
   const totalPotentialSavings = useMemo(() => {
     return recommendations.reduce((sum, rec) => sum + rec.potentialSavings, 0);
@@ -149,7 +150,7 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
               <h3 className="text-lg font-black text-green-900 dark:text-green-100 uppercase tracking-tight">
                 Tasarruf Fırsatları
               </h3>
-              <p className="text-[10px] font-bold text-green-700 dark:text-green-300 uppercase tracking-widest">
+              <p className="text-hig-caption2 font-bold text-green-700 dark:text-green-300 uppercase tracking-widest">
                 {recommendations.length} ÖNERİ BULUNDU
               </p>
             </div>
@@ -160,7 +161,7 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
           <span className="text-sm font-bold text-green-800 dark:text-green-200">
             Toplam Tasarruf Potansiyeli
           </span>
-          <span className="text-3xl font-black text-green-600 dark:text-green-400 font-financial">
+          <span className="text-xl sm:text-3xl font-black text-green-600 dark:text-green-400 font-financial">
             {formatCurrency(totalPotentialSavings)}
           </span>
         </div>

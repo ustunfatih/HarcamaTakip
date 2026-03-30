@@ -91,7 +91,7 @@ export const MerchantRulesPanel: React.FC<MerchantRulesPanelProps> = ({ reportDa
       <GlassEffect className="p-4 border border-black/5 dark:border-white/10">
         <div className="flex items-center gap-2 mb-3">
           <Filter className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-          <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
+          <span className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">
             KURAL EKLE
           </span>
         </div>
@@ -160,24 +160,24 @@ export const MerchantRulesPanel: React.FC<MerchantRulesPanelProps> = ({ reportDa
                 <div className="text-xs font-bold text-gray-900 dark:text-white">
                   "{rule.match}"
                 </div>
-                <div className="text-[10px] text-gray-400 uppercase tracking-widest">
+                <div className="text-hig-caption2 text-gray-400 uppercase tracking-widest">
                   {rule.matchType} • {rule.categoryName || 'Kategori yok'}
                 </div>
                 {rule.merchantAlias && (
-                  <div className="text-[10px] text-gray-500">
+                  <div className="text-hig-caption2 text-gray-500">
                     Gorunen: {rule.merchantAlias}
                   </div>
                 )}
               </div>
               <div className="text-right">
-                <div className="text-[10px] font-bold text-gray-400">
+                <div className="text-hig-caption2 font-bold text-gray-400">
                   Eslesen: {ruleMatches[rule.id] || 0}
                 </div>
                 <div className="flex items-center gap-2 mt-2 justify-end">
                   <button
                     type="button"
                     onClick={() => handleToggleRule(rule.id)}
-                    className={`px-2 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${
+                    className={`px-2 py-1 rounded-full text-hig-caption2 font-black uppercase tracking-widest ${
                       rule.enabled ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-400'
                     }`}
                   >

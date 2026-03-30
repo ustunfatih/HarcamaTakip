@@ -1,5 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useDeferredValue, useRef, useState } from 'react';
+import { inject } from '@vercel/analytics';
 import { compressData, downloadHtmlFile, persistStartupFatalDiagnostic } from './utils';
+import { THEMES, applyTheme } from './utils/themes';
 import { generateStandaloneHtml } from './services/htmlGenerator';
 import { ShareWarningModal } from './components/ShareWarningModal';
 import { OfflineBanner } from './components/OfflineBanner';
@@ -12,7 +14,25 @@ import { AppUpdatePrompt, LazyLoadRecoveryCard } from './components/ui/StartupRe
 import { useReportData } from './hooks/useReportData';
 import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 import ReportConfig from './components/ReportConfig';
-import ReportView from './components/ReportView';
+// Lazy-loaded so Framer Motion (~120KB) is only bundled when a report is shown
+const ReportView = lazy(() => import('./components/ReportView'));
+
+// Initialize Vercel Analytics
+inject();
+
+/** Preload lazy tab chunks during browser idle time to eliminate first-switch latency */
+const preloadTabChunksOnIdle = () => {
+  const preload = () => {
+    import('./components/GelecekTab').catch(() => {});
+    import('./components/DeneyselTab').catch(() => {});
+    import('./components/YapayZekaTab').catch(() => {});
+  };
+  if (typeof requestIdleCallback !== 'undefined') {
+    requestIdleCallback(preload, { timeout: 3000 });
+  } else {
+    setTimeout(preload, 2000);
+  }
+};
 
 const FLAGS = [
   { value: '', label: 'Tümü', color: 'filter-gradient-all', icon: '👥' },
@@ -135,6 +155,7 @@ const App: React.FC = () => {
     setStep,
     isLoading,
     isBootstrapping,
+    isBackgroundRefreshing,
     error,
     lastError,
     isSharedView,
@@ -168,16 +189,19 @@ const App: React.FC = () => {
   const [isPulling, setIsPulling] = useState(false);
   const [pullStartY, setPullStartY] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [activeTab, setActiveTab] = useState<'ana' | 'deneysel' | 'gelecek'>('ana');
+  const [activeTab, setActiveTab] = useState<'ana' | 'deneysel' | 'gelecek' | 'yapayzeka'>('ana');
+  // useDeferredValue lets React keep the current filter UI responsive while
+  // the heavy report recomputation runs in the background.
+  const deferredFlag = useDeferredValue(selectedFlag);
   const hasMountedThemeRef = useRef(false);
   const startupStartedAtRef = useRef(Date.now());
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
   const [isUpdatePromptDismissed, setIsUpdatePromptDismissed] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+  const [theme, setTheme] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       try {
         const saved = localStorage.getItem('theme');
-        if (saved === 'dark' || saved === 'light') return saved;
+        if (saved && THEMES[saved]) return saved;
       } catch (e) {
         console.warn('Unable to access localStorage for theme preference');
       }
@@ -187,7 +211,11 @@ const App: React.FC = () => {
   });
 
   useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 20);
+    let prev = window.scrollY > 20;
+    const onScroll = () => {
+      const next = window.scrollY > 20;
+      if (next !== prev) { prev = next; setIsScrolled(next); }
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
@@ -198,24 +226,21 @@ const App: React.FC = () => {
     }
   }, [step]);
 
+  // Preload lazy tab chunks during browser idle after report is shown
+  useEffect(() => {
+    if (step === 3) {
+      preloadTabChunksOnIdle();
+    }
+  }, [step]);
+
   useEffect(() => {
     const root = window.document.documentElement;
-    const themeColorMeta = window.document.querySelector('meta[name="theme-color"]');
-    const colorSchemeMeta = window.document.querySelector('meta[name="color-scheme"]');
     let timer: number | null = null;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-    root.dataset.theme = theme;
-    root.style.colorScheme = theme;
-    if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', theme === 'dark' ? '#1C1C1E' : '#F7FAFF');
-    }
-    if (colorSchemeMeta) {
-      colorSchemeMeta.setAttribute('content', theme);
-    }
+
+    // Apply all theme CSS variables + dark/light class
+    applyTheme(theme);
+    root.style.colorScheme = (THEMES[theme] || THEMES.light).isDark ? 'dark' : 'light';
+
     if (hasMountedThemeRef.current) {
       root.classList.add('theme-transition');
       timer = window.setTimeout(() => root.classList.remove('theme-transition'), 260);
@@ -312,13 +337,30 @@ const App: React.FC = () => {
 
   return (
     isBootstrapping ? (
-      <div className="min-h-screen flex items-center justify-center bg-[#F5F5F7] dark:bg-black">
-        <div className="text-center flex flex-col items-center">
-          <Loader size={64} />
-          <p className="mt-8 text-sm font-bold text-gray-500">Veriler yükleniyor...</p>
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F5F5F7] via-[#EEF2FF] to-[#F0FDF4] dark:from-black dark:via-[#0a0a1a] dark:to-black">
+        <div className="text-center flex flex-col items-center gap-4">
+          {/* App name */}
+          <div className="text-3xl font-black tracking-tighter text-gray-900 dark:text-white">
+            Harcama<span className="text-blue-500">Takip</span>
+          </div>
+          {/* Animated progress dots */}
+          <div className="flex items-center gap-2 mt-2" aria-label="Yükleniyor" role="status">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="w-2 h-2 rounded-full bg-blue-400"
+                style={{
+                  animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite`,
+                }}
+              />
+            ))}
+          </div>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest">
+            Bütçeniz yükleniyor...
+          </p>
         </div>
       </div>
-    ) : <div className="min-h-screen font-sans">
+    ) : <div className="min-h-screen font-sans overflow-x-hidden">
       {/* Offline Status Banner */}
       <OfflineBanner
         lastCachedAt={lastCachedAt}
@@ -385,9 +427,15 @@ const App: React.FC = () => {
           onChunkLoadError={handleChunkLoadError}
           fallback={renderLazyLoadFallback}
         >
+          <Suspense fallback={
+            <div className="flex items-center justify-center p-12">
+              <div className="w-8 h-8 border-2 border-blue-400 border-t-transparent rounded-full animate-spin" />
+            </div>
+          }>
           <ReportView
             reportData={reportData}
             isLoading={isLoading}
+            isBackgroundRefreshing={isBackgroundRefreshing}
             error={error}
             isSharedView={isSharedView}
             copySuccess={copySuccess}
@@ -431,10 +479,10 @@ const App: React.FC = () => {
             }}
             isScrolled={isScrolled}
             setStep={setStep}
-            selectedFlag={selectedFlag}
+            selectedFlag={deferredFlag}
             handleFlagChange={(f) => {
               setSelectedFlag(f);
-              generateReport(startDate, endDate, f);
+              generateReport(startDate, endDate, f, undefined, undefined, undefined, true);
             }}
             activeTab={activeTab}
             setActiveTab={setActiveTab}
@@ -446,7 +494,7 @@ const App: React.FC = () => {
             setStartDate={setStartDate}
             setEndDate={setEndDate}
             onGenerateReport={() => generateReport()}
-            toggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            toggleTheme={setTheme}
             theme={theme}
             selectedBudget={selectedBudget}
             selectedAccount={selectedAccount}
@@ -457,6 +505,7 @@ const App: React.FC = () => {
               });
             }}
           />
+          </Suspense>
         </LazyImportErrorBoundary>
       )}
       {step !== 2 && step !== 3 && !lastError && (

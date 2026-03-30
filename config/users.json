@@ -1,0 +1,33 @@
+{
+  "users": [
+    {
+      "flag": "orange",
+      "name": "Barış",
+      "phone": "+905XXXXXXXXX",
+      "email": "brsustun@gmail.com",
+      "reportsEnabled": true,
+      "deliveryMethod": "email"
+    },
+    {
+      "flag": "purple",
+      "name": "Şengül",
+      "phone": "+905350559577",
+      "email": "sengulustun@gmail.com",
+      "reportsEnabled": true,
+      "deliveryMethod": "email"
+    },
+    {
+      "flag": "fatih",
+      "name": "Fatih",
+      "phone": "+905XXXXXXXXX",
+      "email": "ustunfa@gmail.com",
+      "reportsEnabled": true,
+      "deliveryMethod": "email"
+    }
+  ],
+  "reportSettings": {
+    "dayOfWeek": 1,
+    "budgetId": "414eb43d-db3c-4678-8675-714543ef3db7",
+    "timezone": "Europe/Istanbul"
+  }
+}

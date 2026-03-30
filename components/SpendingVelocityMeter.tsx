@@ -19,16 +19,16 @@ export const SpendingVelocityMeter: React.FC<{ reportData: ReportData; monthlyBu
 
   return (
     <div className="liquid-glass p-5">
-      <div className="flex justify-between mb-4"><span className="text-[10px] uppercase font-bold text-gray-500">Harcama Hızı</span><div className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${cfg.b} ${cfg.c} text-[10px] font-bold`}><cfg.i size={12} />{cfg.l}</div></div>
+      <div className="flex justify-between mb-4"><span className="text-hig-caption2 uppercase font-bold text-gray-500">Harcama Hızı</span><div className={`flex items-center gap-1 px-2 py-0.5 rounded-full ${cfg.b} ${cfg.c} text-hig-caption2 font-bold`}><cfg.i size={12} />{cfg.l}</div></div>
       <div className="h-1.5 bg-gray-100 dark:bg-zinc-800 rounded-full relative mb-6"><div className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-blue-500 shadow-lg transition-all`} style={{ left: `${Math.min(Math.max((d.r - 0.5) * 100, 0), 100)}%` }} /></div>
       <div className="grid grid-cols-2 gap-3">
         <div className="p-3 bg-gray-50 dark:bg-zinc-800 rounded-xl">
-          <div className="text-[10px] uppercase font-bold text-gray-500">Günlük</div><div className="font-bold font-financial">{formatCurrency(d.aR)}</div>
-          <div className="text-[10px] text-gray-400">İdeal: <span className="font-financial">{formatCurrency(d.iR)}</span></div>
+          <div className="text-hig-caption2 uppercase font-bold text-gray-500">Günlük</div><div className="font-bold font-financial">{formatCurrency(d.aR)}</div>
+          <div className="text-hig-caption2 text-gray-400">İdeal: <span className="font-financial">{formatCurrency(d.iR)}</span></div>
         </div>
         <div className="p-3 bg-gray-50 dark:bg-zinc-800 rounded-xl">
-          <div className="text-[10px] uppercase font-bold text-gray-500">Tahmini</div><div className={`font-bold font-financial ${d.pT > monthlyBudget ? 'text-red-500' : 'text-green-500'}`}>{formatCurrency(d.pT)}</div>
-          <div className="text-[10px] text-gray-400">{d.pT > monthlyBudget ? '+' : ''}<span className="font-financial">{formatCurrency(d.pT - monthlyBudget)}</span> fark</div>
+          <div className="text-hig-caption2 uppercase font-bold text-gray-500">Tahmini</div><div className={`font-bold font-financial ${d.pT > monthlyBudget ? 'text-red-500' : 'text-green-500'}`}>{formatCurrency(d.pT)}</div>
+          <div className="text-hig-caption2 text-gray-400">{d.pT > monthlyBudget ? '+' : ''}<span className="font-financial">{formatCurrency(d.pT - monthlyBudget)}</span> fark</div>
         </div>
       </div>
     </div>

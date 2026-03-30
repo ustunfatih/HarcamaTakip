@@ -68,4 +68,54 @@ export const SkeletonReport = () => (
     </div>
 );
 
+/** Skeleton for the 2×2 QuickStats card grid */
+export const SkeletonQuickStats = () => (
+    <div className="grid grid-cols-2 gap-2" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="rounded-[24px] bg-white/60 dark:bg-white/5 p-3 space-y-2 border border-black/5 dark:border-white/5">
+                <Skeleton variant="circular" width={32} height={32} />
+                <Skeleton variant="text" width="45%" height={9} />
+                <Skeleton variant="text" width="70%" height={22} />
+            </div>
+        ))}
+    </div>
+);
+
+/** Skeleton for a single pie/donut chart section */
+export const SkeletonPieChart = () => (
+    <div className="rounded-[24px] bg-white/60 dark:bg-white/5 p-4 border border-black/5 dark:border-white/5" aria-hidden="true">
+        <div className="flex flex-col items-center py-4 gap-4">
+            <Skeleton variant="circular" width={160} height={160} />
+            <div className="w-full space-y-2 mt-2">
+                {[0, 1, 2, 3].map((i) => (
+                    <div key={i} className="flex items-center gap-3">
+                        <Skeleton variant="circular" width={12} height={12} />
+                        <Skeleton variant="text" width={`${55 + i * 5}%`} height={11} />
+                        <Skeleton variant="text" width={50} height={11} className="ml-auto" />
+                    </div>
+                ))}
+            </div>
+        </div>
+    </div>
+);
+
+/** Skeleton for a horizontal bar/line chart section */
+export const SkeletonChart = () => (
+    <div className="rounded-[24px] bg-white/60 dark:bg-white/5 p-4 border border-black/5 dark:border-white/5" aria-hidden="true">
+        <div className="space-y-3">
+            <Skeleton variant="text" width={120} height={12} />
+            <Skeleton variant="rectangular" width="100%" height={160} className="rounded-xl" />
+        </div>
+    </div>
+);
+
+/** Skeleton for a list of category cards */
+export const SkeletonCategoryList = ({ count = 5 }: { count?: number }) => (
+    <div className="space-y-2" aria-hidden="true">
+        {Array.from({ length: count }, (_, i) => (
+            <SkeletonCategoryCard key={i} />
+        ))}
+    </div>
+);
+
 export default Skeleton;

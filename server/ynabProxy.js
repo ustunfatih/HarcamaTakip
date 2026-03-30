@@ -20,6 +20,13 @@ const cacheStore = new Map();
 const inflightStore = new Map();
 const rateLimitStore = new Map();
 
+const MAX_CACHE_SIZE = 500;
+const evictOldest = (map) => {
+  if (map.size > MAX_CACHE_SIZE) {
+    map.delete(map.keys().next().value);
+  }
+};
+
 const buildCacheKey = (path, search) => `${path}${search}`;
 
 const getClientId = (headers, fallback) => {
@@ -35,6 +42,7 @@ const checkRateLimit = (clientId) => {
   const entry = rateLimitStore.get(clientId);
   if (!entry || now >= entry.resetAt) {
     rateLimitStore.set(clientId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    evictOldest(rateLimitStore);
     return { allowed: true, retryAfter: 0 };
   }
 
@@ -141,6 +149,7 @@ async function proxyRequest({ method, url, headers, clientId }) {
 
       if (response.ok) {
         cacheStore.set(cacheKey, { timestamp: Date.now(), payload });
+        evictOldest(cacheStore);
       }
 
       const responseHeaders = {

@@ -17,7 +17,7 @@ export const ListSelector: React.FC<ListSelectorProps> = ({ label, value, displa
 
     return (
         <div className="space-y-2">
-            <div className="px-1 flex items-center gap-2 text-gray-400 font-black text-[10px] uppercase tracking-widest">
+            <div className="px-1 flex items-center gap-2 text-gray-400 font-black text-hig-caption2 uppercase tracking-widest">
                 {icon} <span>{label}</span>
             </div>
 
@@ -46,7 +46,7 @@ export const ListSelector: React.FC<ListSelectorProps> = ({ label, value, displa
                         >
                             <div className="flex flex-col items-start">
                                 <span className={`text-sm font-black uppercase tracking-tight ${value === opt.id ? '' : 'text-[#191919] dark:text-white'}`}>{opt.label}</span>
-                                {opt.sublabel && <span className={`text-[10px] font-bold ${value === opt.id ? getAdaptiveMutedTextClasses('blue', 'soft') : 'text-gray-400'}`}>{opt.sublabel}</span>}
+                                {opt.sublabel && <span className={`text-hig-caption2 font-bold ${value === opt.id ? getAdaptiveMutedTextClasses('blue', 'soft') : 'text-gray-400'}`}>{opt.sublabel}</span>}
                             </div>
                             {value === opt.id && <Check size={18} />}
                         </button>

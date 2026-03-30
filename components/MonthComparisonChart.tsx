@@ -26,16 +26,22 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
       const todayDay = new Date().getDate();
       const todayData = data.find(d => d.index === todayDay);
       if (todayData) {
-        currentTotal = todayData.current;
+        currentTotal = todayData.current ?? 0;
         prevTotal = todayData.previous;
       } else {
         const last = data[data.length - 1];
-        currentTotal = last?.current || 0;
+        currentTotal = last?.current ?? 0;
         prevTotal = last?.previous || 0;
+      }
+    } else if (chartType === 'monthly' && currentLabel === 'Bu Yıl') {
+      const lastNonNull = [...data].reverse().find(d => d.current !== null);
+      if (lastNonNull) {
+        currentTotal = lastNonNull.current ?? 0;
+        prevTotal = lastNonNull.previous;
       }
     } else {
       const lastPoint = data[data.length - 1];
-      currentTotal = lastPoint ? lastPoint.current : 0;
+      currentTotal = lastPoint ? lastPoint.current ?? 0 : 0;
       prevTotal = lastPoint ? lastPoint.previous : 0;
     }
   }
@@ -97,13 +103,13 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
   };
 
   return (
-    <div className="fintech-card p-6 relative overflow-hidden border border-black/5 dark:border-white/10 shadow-sm mb-4">
+    <div className="fintech-card p-4 sm:p-6 relative overflow-hidden border border-black/5 dark:border-white/10 shadow-sm mb-4">
       {/* Dynamic Background Blob */}
       <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none transition-colors duration-500 ${isLess ? 'bg-green-500/10' : 'bg-red-500/10'}`}></div>
 
       <div className="flex justify-between items-end mb-6 relative z-10">
         <div>
-          <div className="text-[11px] font-black text-gray-400 uppercase tracking-widest mb-1">{title}</div>
+          <div className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mb-1">{title}</div>
           <div className="text-[15px] font-black text-[#191919] dark:text-white uppercase font-display">{subtitle}</div>
         </div>
         <div className={`text-[12px] font-bold px-2 py-1 rounded-[8px] backdrop-blur-md border ${isLess ? 'bg-green-100/50 dark:bg-green-900/30 text-green-700 dark:text-green-400 border-green-200/50 dark:border-green-800' : 'bg-red-100/50 dark:bg-red-900/30 text-red-700 dark:text-red-400 border-red-200/50 dark:border-red-800'}`}>
@@ -127,13 +133,13 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
             <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--chart-axis, #8E8E93)" strokeOpacity={0.14} />
             <XAxis
               dataKey="label" axisLine={false} tickLine={false}
-              tick={{ fontSize: 10, fill: 'var(--chart-axis, #8E8E93)' }}
+              tick={{ fontSize: 11, fill: 'var(--chart-axis, #8E8E93)' }}
               interval={chartType === 'daily' ? 4 : 0}
               padding={{ right: 12 }}
             />
             <YAxis
               axisLine={false} tickLine={false}
-              tick={{ fontSize: 10, fill: 'var(--chart-axis, #8E8E93)' }}
+              tick={{ fontSize: 11, fill: 'var(--chart-axis, #8E8E93)' }}
               tickFormatter={(val) => `₺${val / 1000}k`}
             />
             <Tooltip
