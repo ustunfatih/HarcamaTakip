@@ -44,7 +44,7 @@ export const WeeklyRecapCard: React.FC<WeeklyRecapCardProps> = ({ reportData }) 
   const isUp = recap.delta >= 0;
 
   return (
-    <div className="fintech-card p-6 relative overflow-hidden">
+    <div className="fintech-card p-4 sm:p-6 relative overflow-hidden">
       <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full blur-3xl bg-[color:var(--neo-amber)]/20" />
       <div className="absolute -bottom-16 -left-10 w-40 h-40 rounded-full blur-3xl bg-[color:var(--neo-cyan)]/20" />
 

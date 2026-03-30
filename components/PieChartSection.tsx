@@ -65,7 +65,7 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
   }, [onCategoryClick]);
 
   return (
-    <div className="fintech-card p-6 bg-white/70 dark:bg-zinc-900/70 border border-white/60 dark:border-white/10 shadow-sm">
+    <div className="fintech-card p-4 sm:p-6 bg-white/70 dark:bg-zinc-900/70 border border-white/60 dark:border-white/10 shadow-sm">
       <div className="flex justify-between items-center mb-6 px-1">
         <h3 className="text-[17px] font-black tracking-tight text-[#191919] dark:text-white uppercase font-display">HARCAMA DAĞILIMI</h3>
       </div>

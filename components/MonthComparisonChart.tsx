@@ -103,7 +103,7 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
   };
 
   return (
-    <div className="fintech-card p-6 relative overflow-hidden border border-black/5 dark:border-white/10 shadow-sm mb-4">
+    <div className="fintech-card p-4 sm:p-6 relative overflow-hidden border border-black/5 dark:border-white/10 shadow-sm mb-4">
       {/* Dynamic Background Blob */}
       <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none transition-colors duration-500 ${isLess ? 'bg-green-500/10' : 'bg-red-500/10'}`}></div>
 
