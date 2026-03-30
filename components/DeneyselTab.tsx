@@ -171,7 +171,7 @@ const AIInsightHero: React.FC<{ reportData: ReportData; personName?: string }> =
   };
 
   return (
-    <div className={`fintech-card p-6 bg-gradient-to-br ${bgColors[insight.color]} border relative overflow-hidden`}>
+    <div className={`fintech-card p-4 sm:p-6 bg-gradient-to-br ${bgColors[insight.color]} border relative overflow-hidden`}>
       <div className="absolute top-0 right-0 p-6 opacity-10 transform scale-[4]">{insight.icon}</div>
       <div className="relative z-10">
         <div className="flex items-center gap-3 mb-3">

@@ -234,12 +234,10 @@ body {
 html {
   background-color: var(--neo-surface);
   overflow-x: hidden;
-  max-width: 100vw;
 }
 
 #root {
   overflow-x: hidden;
-  max-width: 100vw;
 }
 
 body::before {
@@ -337,7 +335,7 @@ h6,
 
 .content-wrap {
   width: 100%;
-  max-width: min(var(--page-max), calc(100vw));
+  max-width: min(var(--page-max), 100%);
   margin-left: auto;
   margin-right: auto;
   padding-left: var(--page-x);

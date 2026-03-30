@@ -53,7 +53,7 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
   };
 
   return (
-    <div className="fintech-card p-6 border border-black/5 dark:border-white/10">
+    <div className="fintech-card p-4 sm:p-6 border border-black/5 dark:border-white/10">
       <div className="flex justify-between items-center mb-8 px-1">
         <div className="flex flex-col">
           <h3 className="text-[17px] font-black tracking-tight text-[#191919] dark:text-white uppercase font-display">HAFTALIK DAĞILIM</h3>
