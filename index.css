@@ -225,7 +225,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   min-height: 100vh;
   overflow-x: hidden;
-  overscroll-behavior-y: none;
+  overscroll-behavior-y: auto;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -338,8 +338,8 @@ h6,
   max-width: min(var(--page-max), 100%);
   margin-left: auto;
   margin-right: auto;
-  padding-left: var(--page-x);
-  padding-right: var(--page-x);
+  padding-left: max(var(--page-x), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--page-x), env(safe-area-inset-right, 0px));
   box-sizing: border-box;
 }
 
@@ -386,7 +386,7 @@ h6,
   gap: var(--shell-gap);
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .dashboard-panel-stack {

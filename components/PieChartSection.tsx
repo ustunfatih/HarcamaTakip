@@ -129,8 +129,8 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
                 ></div>
                 <span className="text-[14px] font-black text-[#191919] dark:text-white uppercase truncate tracking-tight">{e.name}</span>
               </div>
-              <div className="flex items-center gap-4">
-                <span className="text-[14px] font-black text-gray-400 tabular-nums">%{e.percentage}</span>
+              <div className="flex items-center gap-4 shrink-0 pl-3">
+                <span className="min-w-[4.2rem] text-right text-[14px] font-black text-gray-400 tabular-nums">%{e.percentage}</span>
                 <span className="text-[14px] font-black text-[#191919] dark:text-white tabular-nums hidden sm:inline-block font-financial">
                   {formatCurrency(e.value)}
                 </span>

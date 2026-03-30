@@ -724,6 +724,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     <motion.div
                         className="relative"
                         drag={isLiteMode ? false : "x"}
+                        style={{ touchAction: 'pan-y' }}
                         dragConstraints={{ left: 0, right: 0 }}
                         dragElastic={0.08}
                         onDragEnd={handleTabSwipe}
@@ -809,7 +810,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                                 )}
 
                                                 {/* 5. Pie Chart */}
-                                                <motion.div variants={itemVariants}>
+                                                <motion.div variants={itemVariants} className="w-full xl:max-w-4xl xl:mx-auto">
                                                     <LazyRender minHeight={260}>
                                                         <PieChartSection
                                                             categories={breakdownModeSafe === 'group' ? groupAsCategories : reportData.categories}
@@ -831,7 +832,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                                 </motion.div>
 
                                                 {/* 6. Categories / Groups */}
-                                                <motion.section variants={itemVariants} className="space-y-4 xl:max-w-4xl" id="categories-section">
+                                                <motion.section variants={itemVariants} className="w-full space-y-4 xl:max-w-4xl xl:mx-auto" id="categories-section">
                                                     <div className="mb-2 flex items-center gap-2 px-1 text-gray-400">
                                                         <LayoutGrid size={14} />
                                                         <span className="text-hig-caption2 font-black uppercase tracking-widest">
