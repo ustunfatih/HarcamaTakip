@@ -447,7 +447,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                             type="button"
                                             aria-pressed={selectedFlag === f.value}
                                             aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
-                                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-hig-caption2 font-black uppercase tracking-[0.16em] transition-all ${
+                                            className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold uppercase tracking-[0.16em] transition-all ${
                                                 selectedFlag === f.value
                                                     ? 'bg-white text-blue-600 shadow-sm dark:bg-zinc-800'
                                                     : 'text-gray-400 dark:text-gray-500'
@@ -467,7 +467,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                             type="button"
                                             aria-pressed={selectedDatePreset === opt.id}
                                             aria-label={`Tarih aralığı: ${opt.label}`}
-                                            className={`rounded-full px-3 py-1.5 text-hig-caption2 font-black uppercase tracking-[0.16em] transition-all ${
+                                            className={`rounded-full px-2 py-1 text-[9px] font-bold uppercase tracking-[0.16em] transition-all ${
                                                 selectedDatePreset === opt.id
                                                     ? 'bg-white text-blue-600 shadow-sm dark:bg-zinc-800'
                                                     : 'text-gray-400 dark:text-gray-500'
@@ -484,7 +484,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="content-wrap pt-20 xl:pt-24 pb-28 md:pb-8">
+            <main className="content-wrap pt-14 sm:pt-20 xl:pt-24 pb-28 md:pb-8">
                 <div className="dashboard-shell">
                     {!isSharedView && (
                         <aside className="dashboard-rail">
@@ -719,7 +719,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         type="button"
                                         aria-pressed={isActive}
                                         aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
-                                        className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl shrink-0 transition-all duration-300 border font-black text-[13px] uppercase tracking-wider
+                                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl shrink-0 transition-all duration-300 border font-bold text-[10px] uppercase tracking-wider
                                         ${isActive
                                             ? 'dark:text-white text-[color:var(--theme-text-primary)] border-transparent shadow-lg scale-105'
                                             : 'bg-black/5 dark:bg-white/8 border-black/8 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:scale-102'
@@ -729,7 +729,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                             boxShadow: `0 4px 20px color-mix(in srgb, var(--theme-accent) 40%, transparent)`,
                                         } : {}}
                                     >
-                                        <span className="text-base leading-none">{f.icon}</span>
+                                        <span className="text-sm leading-none">{f.icon}</span>
                                         <span>{f.label}</span>
                                     </button>
                                 );
@@ -1029,7 +1029,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     role="tab"
                                     aria-selected={isActive}
                                     aria-controls={`panel-${t.id}`}
-                                    className={`relative z-10 flex-1 flex flex-col items-center py-2.5 rounded-[26px] transition-all duration-200 border ${
+                                    className={`relative z-10 flex-1 flex flex-col items-center justify-center py-2 rounded-[26px] transition-all duration-200 border ${
                                         isActive
                                             ? 'border-transparent shadow-lg scale-105 text-white'
                                             : 'text-gray-400 dark:text-gray-500 border-transparent hover:text-gray-600 dark:hover:text-gray-400'
@@ -1040,11 +1040,11 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     } : {}}
                                 >
                                     <t.Icon
-                                        size={18}
+                                        size={16}
                                         className="transition-all duration-200"
                                         strokeWidth={isActive ? 2.5 : 2}
                                     />
-                                    <span className="text-hig-caption2 font-black mt-0.5 uppercase tracking-wide leading-none">
+                                    <span className="text-[9px] font-bold mt-0.5 uppercase tracking-wide leading-none">
                                         {t.label}
                                     </span>
                                 </button>
