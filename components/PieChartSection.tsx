@@ -77,7 +77,12 @@ export const PieChartSection: React.FC<PieChartSectionProps> = ({ categories, on
                   endAngle={450}
                   isAnimationActive={!prefersReducedMotion}
                   animationDuration={600}
-                  onClick={(data) => handleCategoryClick(data.name, data.categoryId)}
+                  onClick={(_, index) => {
+                    const entry = chartData[index];
+                    if (entry) {
+                      handleCategoryClick(entry.name, entry.categoryId);
+                    }
+                  }}
                   style={{ cursor: onCategoryClick ? 'pointer' : 'default' }}
                 >
                   {chartData.map((_, i) => (

@@ -23,6 +23,12 @@
   font-style: normal;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 /* ============================================
    Performance Layer - GPU Acceleration Hints
    ============================================ */
@@ -269,6 +275,7 @@ h6,
 }
 
 .content-wrap {
+  width: 100%;
   max-width: 36rem;
   margin-left: auto;
   margin-right: auto;
