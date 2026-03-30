@@ -271,7 +271,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     return (
         <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700 overflow-x-hidden">
             {!isLiteMode && (
-                <motion.div className="fixed inset-0 z-0" style={{ y: backgroundY, opacity: backgroundOpacity }}>
+                <motion.div className="fixed inset-0 z-0 pointer-events-none" style={{ y: backgroundY, opacity: backgroundOpacity }}>
                     <Aurora />
                 </motion.div>
             )}
@@ -484,7 +484,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             </header>
 
             {/* Content Layer (Standard backgrounds) */}
-            <main className="content-wrap pt-14 sm:pt-20 xl:pt-24 pb-28 md:pb-8">
+            <main className="content-wrap relative z-10 pt-14 sm:pt-20 xl:pt-24 pb-28 md:pb-8">
                 <div className="dashboard-shell">
                     {!isSharedView && (
                         <aside className="dashboard-rail">
