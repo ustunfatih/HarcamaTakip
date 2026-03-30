@@ -20,7 +20,6 @@ import { THEMES } from '../utils/themes';
 import { SkeletonReport, SkeletonQuickStats, SkeletonPieChart, SkeletonChart, SkeletonCategoryList } from './Skeleton';
 import { FinancialHealthCard } from './FinancialHealthCard';
 import { InsightTicker } from './InsightTicker';
-import { Aurora } from './ui/Aurora';
 import { ThemePicker } from './ThemePicker';
 import { Hamburger } from './ui/Hamburger';
 import { Loader } from './ui';
@@ -122,9 +121,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const { scrollYProgress, scrollY } = useScroll();
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
-    const backgroundY = useTransform(scrollY, [0, 600], [0, -40]);
-    const backgroundOpacity = useTransform(scrollY, [0, 600], [1, 0.7]);
-    const headerGlowOpacity = useTransform(scrollY, [0, 240], [0, 0.35]);
     const progressScale = isLiteMode ? 0 : scrollYProgress;
 
     useEffect(() => {
@@ -270,11 +266,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
 
     return (
         <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700 overflow-x-hidden">
-            {!isLiteMode && (
-                <motion.div className="fixed inset-0 z-0" style={{ y: backgroundY, opacity: backgroundOpacity }}>
-                    <Aurora />
-                </motion.div>
-            )}
             {/* Custom Date Modal */}
             <AnimatePresence>
                 {showCustomDateInput && (
@@ -369,19 +360,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         ? 'pb-2 bg-white/85 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
                         : ''}`}
             >
-                {!isLiteMode && (
-                    <motion.div
-                        className="absolute inset-0 pointer-events-none"
-                        style={{ opacity: headerGlowOpacity }}
-                    >
-                        <div
-                            className="absolute inset-0"
-                            style={{
-                                background: 'radial-gradient(circle at 50% -40%, rgba(47, 107, 255, 0.55), transparent 65%)'
-                            }}
-                        />
-                    </motion.div>
-                )}
                 <motion.div
                     className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[color:var(--neo-blue)] via-[color:var(--neo-cyan)] to-[color:var(--neo-magenta)] origin-left"
                     style={{ scaleX: progressScale }}

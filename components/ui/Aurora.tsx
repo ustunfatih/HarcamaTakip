@@ -38,12 +38,15 @@ export const Aurora: React.FC<AuroraProps> = ({ className = '' }) => {
           animation: 'aurora-rotate 34s linear infinite',
         }}
       />
-      {/* Pulse overlay */}
+      {/* Pulse overlay — uses blur filter on element itself, not backdropFilter which
+           forces expensive recomposition of underlying layers on every scroll frame */}
       <div
         className="absolute inset-0"
         style={{
-          backdropFilter: 'blur(28px)',
+          background: 'inherit',
+          filter: 'blur(28px)',
           animation: 'aurora-pulse 6s ease-in-out infinite',
+          willChange: 'opacity',
         }}
       />
     </div>
