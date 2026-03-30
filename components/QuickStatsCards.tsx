@@ -116,7 +116,7 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
           as="article"
           variant="regular"
           interactive
-          className="p-3 group neo-glass xl:p-4"
+          className="p-3 group neo-glass min-w-0 overflow-hidden xl:p-4"
           aria-label={stat.ariaLabel}
         >
           {/* Icon */}
@@ -133,19 +133,19 @@ export const QuickStatsCards: React.FC<QuickStatsCardsProps> = ({ reportData }) 
           <Text
             variant="caption2"
             color="tertiary"
-            className="block mb-0.5 tracking-widest truncate uppercase leading-none font-bold"
+            className="block min-w-0 mb-0.5 tracking-widest truncate uppercase leading-none font-bold"
           >
             {stat.label}
           </Text>
 
           {/* Value */}
-          <div className="h-7 flex items-end">
+          <div className="h-7 min-w-0 overflow-hidden flex items-end">
             <AnimatedCounter
               value={stat.value}
               format={stat.format}
               prefix={stat.prefix || ''}
               delay={index * 100}
-              className="text-hig-headline font-black tracking-tighter text-gray-900 dark:text-white leading-none font-display tabular-nums truncate"
+              className="max-w-full min-w-0 truncate text-[clamp(15px,4vw,18px)] font-black tracking-tighter text-gray-900 dark:text-white leading-none font-display tabular-nums"
             />
           </div>
         </GlassEffect>
