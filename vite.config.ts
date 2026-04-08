@@ -80,7 +80,8 @@ export default defineConfig({
         return deps.filter(
           (dep) =>
             !dep.includes('/tab-deneysel-') &&
-            !dep.includes('/tab-gelecek-'),
+            !dep.includes('/tab-gelecek-') &&
+            !dep.includes('/tab-yapayzeka-'),
         )
       },
     },
@@ -89,6 +90,7 @@ export default defineConfig({
         manualChunks(id) {
           if (id.includes('/components/DeneyselTab')) return 'tab-deneysel'
           if (id.includes('/components/GelecekTab')) return 'tab-gelecek'
+          if (id.includes('/components/YapayZekaTab')) return 'tab-yapayzeka'
 
           const packageName = getNodeModulePackageName(id)
           if (packageName) {

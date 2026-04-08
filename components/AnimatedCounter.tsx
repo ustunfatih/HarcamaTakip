@@ -127,12 +127,23 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
 
     observer.observe(node);
 
-    // iOS WKWebView can throttle observers; start after a short fallback delay
-    const fallback = window.setTimeout(() => setIsVisible(true), 900 + delay);
+    // iOS WKWebView can throttle observers; start after a short fallback delay.
+    // Use requestIdleCallback where available so all 15+ counter fallbacks are
+    // scheduled cooperatively during idle time instead of firing as a burst.
+    let fallback: number;
+    if (typeof requestIdleCallback !== 'undefined') {
+      fallback = requestIdleCallback(() => setIsVisible(true), { timeout: 900 + delay });
+    } else {
+      fallback = window.setTimeout(() => setIsVisible(true), 900 + delay);
+    }
 
     return () => {
       observer.disconnect();
-      window.clearTimeout(fallback);
+      if (typeof cancelIdleCallback !== 'undefined') {
+        cancelIdleCallback(fallback);
+      } else {
+        window.clearTimeout(fallback);
+      }
     };
   }, [delay]);
 

@@ -20,9 +20,11 @@ export const PIE_COLORS = [
 interface PieChartSectionProps {
   categories: CategorySpending[];
   onCategoryClick?: (categoryName: string, categoryId: string) => void;
+  chartColors?: string[];
 }
 
-const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCategoryClick }) => {
+const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCategoryClick, chartColors }) => {
+  const colors = chartColors && chartColors.length > 0 ? chartColors : PIE_COLORS;
   const prefersReducedMotion = useReducedMotion();
   const total = useMemo(
     () => (categories?.reduce((sum, category) => sum + category.totalAmount, 0) || 0),
@@ -101,7 +103,7 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
                   {chartData.map((_, i) => (
                     <Cell
                       key={`cell-${i}`}
-                      fill={PIE_COLORS[i % PIE_COLORS.length]}
+                      fill={colors[i % colors.length]}
                       className="hover:opacity-80 transition-opacity outline-none"
                     />
                   ))}
@@ -130,7 +132,7 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
               <div className="flex items-center min-w-0 flex-1">
                 <div
                   className="w-3 h-3 rounded-full mr-4 shrink-0 transition-transform group-hover:scale-125"
-                  style={{ backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }}
+                  style={{ backgroundColor: colors[i % colors.length] }}
                 ></div>
                 <span className="text-[14px] font-black text-[#191919] dark:text-white uppercase truncate tracking-tight">{e.name}</span>
               </div>

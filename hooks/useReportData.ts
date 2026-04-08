@@ -78,6 +78,21 @@ const getValidScheduledCacheEntry = (key: string): ScheduledCacheEntry | null =>
   return entry;
 };
 
+/**
+ * Apply YNAB flag filter client-side — mirrors the logic in ynabService.getTransactions.
+ * Used to avoid a round-trip when only the flag changes (transactions are already cached).
+ */
+const applyFlagFilter = (transactions: YNABTransaction[], flagFilter: string | null): YNABTransaction[] => {
+  if (!flagFilter) return transactions;
+  return transactions.filter((t) => {
+    if (flagFilter === 'fatih') {
+      const fName = t.flag_name ? t.flag_name.toLowerCase() : '';
+      return ['bonus', 'mastercard', 'amex'].includes(fName);
+    }
+    return t.flag_color === flagFilter;
+  });
+};
+
 const setScheduledCacheEntry = (key: string, scheduled: YNABScheduledTransaction[]): ScheduledCacheEntry => {
   const nextEntry: ScheduledCacheEntry = {
     cachedAt: Date.now(),
@@ -276,6 +291,10 @@ export const useReportData = (): UseReportDataReturn => {
   const reportSnapshotRef = useRef<ReportSnapshot | null>(null);
   const forceGenerateRef = useRef(false);
   const preferLocalSnapshotRef = useRef(false);
+  /** Caches the full unfiltered transaction superset so flag changes skip the network. */
+  const rawUnfilteredTxCacheRef = useRef<{ key: string; transactions: YNABTransaction[] } | null>(null);
+  /** Stable identity map for category.transactions arrays — prevents cascade useMemo in CategoryCards. */
+  const stableCategoryTxRef = useRef<Map<string, YNABTransaction[]>>(new Map());
 
   const [step, setStep] = useState<number>(2);
   const [isLoading, setIsLoading] = useState(false);
@@ -472,18 +491,22 @@ export const useReportData = (): UseReportDataReturn => {
       }
       const supersetStart = minDateString(dateStarts);
       const supersetEnd = maxDateString(dateEnds);
+      // Cache key covers everything except the flag — when only the flag changes we can
+      // re-filter the already-downloaded transactions without a network round-trip.
+      const txCacheKey = `${useBudget}:${useAccount}:${supersetStart}:${supersetEnd}`;
 
       const requiredRequests = await Promise.allSettled([
         canUseLocalSnapshot && localSnapshot
           ? Promise.resolve(localSnapshot.rawTransactions)
-          : service.getTransactions(
-            useBudget,
-            useAccount,
-            supersetStart,
-            supersetEnd,
-            useFlag || null,
-            { signal: abortController.signal }
-          ),
+          : rawUnfilteredTxCacheRef.current?.key === txCacheKey
+            // Cache hit: apply flag filter in memory — no API call needed
+            ? Promise.resolve(applyFlagFilter(rawUnfilteredTxCacheRef.current.transactions, useFlag || null))
+            // Cache miss: fetch without flag filter, store full set, then filter
+            : service.getTransactions(useBudget, useAccount, supersetStart, supersetEnd, null, { signal: abortController.signal })
+                .then((all) => {
+                  rawUnfilteredTxCacheRef.current = { key: txCacheKey, transactions: all };
+                  return applyFlagFilter(all, useFlag || null);
+                }),
       ]);
       const rawSupersetResult = requiredRequests[0];
       if (rawSupersetResult.status === 'rejected') {
@@ -555,19 +578,25 @@ export const useReportData = (): UseReportDataReturn => {
       let recurringItems: any[] = [];
       let potentialDuplicates: any[] = [];
       let histExp = 0;
-      histTx.forEach((t) => {
-        if (t.amount < 0 && !t.transfer_account_id) histExp += (-t.amount / 1000);
-      });
-      historicalMonthlyAverage = histExp / 3;
-      const all = [...histTx, ...transactions].filter((t) => t.amount < 0 && !t.transfer_account_id && t.category_name !== 'Split');
+      // Single pass over histTx: compute historical expense total AND payee grouping simultaneously
       const pG: Record<string, number[]> = {};
       const pD: Record<string, string[]> = {};
-      all.forEach((t) => {
-        if (!t.payee_name) return;
-        if (!pG[t.payee_name]) pG[t.payee_name] = [];
-        if (!pD[t.payee_name]) pD[t.payee_name] = [];
-        pG[t.payee_name].push(Math.abs(t.amount / 1000));
-        pD[t.payee_name].push(t.date);
+      histTx.forEach((t) => {
+        if (t.amount >= 0 || t.transfer_account_id) return;
+        histExp += (-t.amount / 1000);
+        if (t.payee_name && t.category_name !== 'Split') {
+          (pG[t.payee_name] ??= []).push(Math.abs(t.amount / 1000));
+          (pD[t.payee_name] ??= []).push(t.date);
+        }
+      });
+      historicalMonthlyAverage = histExp / 3;
+      // Single pass over current transactions for payee grouping (avoids spread + filter allocation)
+      transactions.forEach((t) => {
+        if (t.amount >= 0 || t.transfer_account_id || t.category_name === 'Split') return;
+        if (t.payee_name) {
+          (pG[t.payee_name] ??= []).push(Math.abs(t.amount / 1000));
+          (pD[t.payee_name] ??= []).push(t.date);
+        }
       });
       Object.entries(pG).forEach(([p, ams]) => {
         if (ams.length >= 3) {
@@ -766,11 +795,28 @@ export const useReportData = (): UseReportDataReturn => {
           };
         });
 
+      // P5: Stabilize transaction array references. If a category's transaction list
+      // is identical (same IDs in same order) to the previous run, reuse the exact
+      // same array object. This prevents cascade useMemo invalidation in all mounted
+      // CategoryCards on every background refresh.
+      const stableCategories = enrichedCategories.map((c) => {
+        const prev = stableCategoryTxRef.current.get(c.categoryId);
+        if (
+          prev &&
+          prev.length === c.transactions.length &&
+          prev.every((t, i) => t.id === c.transactions[i].id)
+        ) {
+          return { ...c, transactions: prev };
+        }
+        stableCategoryTxRef.current.set(c.categoryId, c.transactions);
+        return c;
+      });
+
       const nextReportData: ReportData = {
-        totalSpent: enrichedCategories.reduce((s, c) => s + c.totalAmount, 0),
+        totalSpent: stableCategories.reduce((s, c) => s + c.totalAmount, 0),
         startDate: useStart,
         endDate: useEnd,
-        categories: enrichedCategories,
+        categories: stableCategories,
         comparisonData: comparisonData.length > 0 ? comparisonData : undefined,
         comparisonConfig,
         comparisonType: comparisonConfig?.type || 'daily',
