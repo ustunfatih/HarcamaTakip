@@ -95,8 +95,8 @@
   --color-warning: var(--hig-orange);
 
   /* === Typography (HIG Scale) === */
-  --font-system: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  --font-system: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
 
   /* Font Sizes */
   --text-largeTitle: 34px;

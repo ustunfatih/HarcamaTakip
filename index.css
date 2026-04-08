@@ -141,9 +141,9 @@
   --neo-glow: radial-gradient(circle at 20% 20%, rgba(47, 107, 255, 0.18), transparent 45%),
     radial-gradient(circle at 80% 0%, rgba(32, 217, 255, 0.18), transparent 40%),
     radial-gradient(circle at 90% 80%, rgba(255, 107, 107, 0.15), transparent 45%);
-  --font-title: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-financial: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  --font-title: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-financial: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
 
   --chart-current: var(--theme-accent);
   --chart-previous: rgba(15, 23, 42, 0.35);
