@@ -113,7 +113,17 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             startTabTransition(() => setActiveTab(TAB_ORDER[current - 1]));
         }
     }, [activeTab, setActiveTab, startTabTransition]);
-    const [isLiteMode, setIsLiteMode] = useState(prefersReducedMotion);
+    const isLiteMode = useMemo(() => {
+        if (typeof window === 'undefined') return prefersReducedMotion;
+        const nav = window.navigator as Navigator & {
+            connection?: { saveData?: boolean };
+            deviceMemory?: number;
+        };
+        const lowCpu = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
+        const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
+        const saveData = Boolean(nav.connection?.saveData);
+        return prefersReducedMotion || lowCpu || lowMemory || saveData;
+    }, [prefersReducedMotion]);
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
     const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
     const [visibleCategoryCount, setVisibleCategoryCount] = useState(INITIAL_CATEGORY_BATCH);
@@ -122,24 +132,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
     const progressScale = isLiteMode ? 0 : scrollYProgress;
-
-    useEffect(() => {
-        if (typeof window === 'undefined') {
-            setIsLiteMode(prefersReducedMotion);
-            return;
-        }
-
-        const nav = window.navigator as Navigator & {
-            connection?: { saveData?: boolean };
-            deviceMemory?: number;
-        };
-
-        const lowCpu = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
-        const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
-        const saveData = Boolean(nav.connection?.saveData);
-
-        setIsLiteMode(prefersReducedMotion || lowCpu || lowMemory || saveData);
-    }, [prefersReducedMotion]);
 
     const groupBreakdown = useMemo(() => {
         const budgetCategories = reportData?.budgetOverview?.categories || [];

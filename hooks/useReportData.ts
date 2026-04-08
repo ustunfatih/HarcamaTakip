@@ -555,19 +555,25 @@ export const useReportData = (): UseReportDataReturn => {
       let recurringItems: any[] = [];
       let potentialDuplicates: any[] = [];
       let histExp = 0;
-      histTx.forEach((t) => {
-        if (t.amount < 0 && !t.transfer_account_id) histExp += (-t.amount / 1000);
-      });
-      historicalMonthlyAverage = histExp / 3;
-      const all = [...histTx, ...transactions].filter((t) => t.amount < 0 && !t.transfer_account_id && t.category_name !== 'Split');
+      // Single pass over histTx: compute historical expense total AND payee grouping simultaneously
       const pG: Record<string, number[]> = {};
       const pD: Record<string, string[]> = {};
-      all.forEach((t) => {
-        if (!t.payee_name) return;
-        if (!pG[t.payee_name]) pG[t.payee_name] = [];
-        if (!pD[t.payee_name]) pD[t.payee_name] = [];
-        pG[t.payee_name].push(Math.abs(t.amount / 1000));
-        pD[t.payee_name].push(t.date);
+      histTx.forEach((t) => {
+        if (t.amount >= 0 || t.transfer_account_id) return;
+        histExp += (-t.amount / 1000);
+        if (t.payee_name && t.category_name !== 'Split') {
+          (pG[t.payee_name] ??= []).push(Math.abs(t.amount / 1000));
+          (pD[t.payee_name] ??= []).push(t.date);
+        }
+      });
+      historicalMonthlyAverage = histExp / 3;
+      // Single pass over current transactions for payee grouping (avoids spread + filter allocation)
+      transactions.forEach((t) => {
+        if (t.amount >= 0 || t.transfer_account_id || t.category_name === 'Split') return;
+        if (t.payee_name) {
+          (pG[t.payee_name] ??= []).push(Math.abs(t.amount / 1000));
+          (pD[t.payee_name] ??= []).push(t.date);
+        }
       });
       Object.entries(pG).forEach(([p, ams]) => {
         if (ams.length >= 3) {

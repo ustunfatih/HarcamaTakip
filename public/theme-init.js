@@ -3,95 +3,80 @@
     // Keep the first paint in sync with utils/themes.ts so hero surfaces
     // have their gradients before React effects run.
     var THEMES = {
-      nebula: {
+      dusk: {
         isDark: true,
-        accent: '#A855F7',
-        accentRgb: '168, 85, 247',
-        background: '#0D0016',
-        surface: 'rgba(26, 5, 51, 0.75)',
-        textPrimary: '#F3E8FF',
-        textSecondary: '#C084FC',
-        blob1: '#7C3AED',
-        blob2: '#A855F7',
-        blob3: '#EC4899',
-        metaThemeColor: '#0D0016',
-        gradient: 'linear-gradient(135deg, #0D0016, #1A0533)',
-        heroGradient: 'linear-gradient(135deg, #1A0533 0%, #4C1D95 50%, #7C3AED 100%)'
+        accent: '#E8855A',
+        accentRgb: '232, 133, 90',
+        background: '#0E0A06',
+        surface: 'rgba(26, 18, 10, 0.75)',
+        textPrimary: '#FFF3EC',
+        textSecondary: '#FDBA8A',
+        blob1: '#C2541E',
+        blob2: '#E8855A',
+        blob3: '#F9A870',
+        metaThemeColor: '#0E0A06',
+        gradient: 'linear-gradient(135deg, #0E0A06, #1C1208)',
+        heroGradient: 'linear-gradient(135deg, #1C1208 0%, #7A3415 50%, #C2541E 100%)'
       },
-      arctic: {
+      void: {
         isDark: true,
-        accent: '#22D3EE',
-        accentRgb: '34, 211, 238',
-        background: '#03091A',
-        surface: 'rgba(10, 22, 40, 0.75)',
-        textPrimary: '#ECFEFF',
-        textSecondary: '#67E8F9',
-        blob1: '#0284C7',
-        blob2: '#22D3EE',
-        blob3: '#818CF8',
-        metaThemeColor: '#03091A',
-        gradient: 'linear-gradient(135deg, #03091A, #0A1628)',
-        heroGradient: 'linear-gradient(135deg, #0A1628 0%, #0E4E7A 50%, #0891B2 100%)'
+        accent: '#BAFF29',
+        accentRgb: '186, 255, 41',
+        background: '#060606',
+        surface: 'rgba(12, 14, 10, 0.82)',
+        textPrimary: '#F0FFD4',
+        textSecondary: '#8ECC1F',
+        blob1: '#5A8A00',
+        blob2: '#BAFF29',
+        blob3: '#88CC00',
+        metaThemeColor: '#060606',
+        gradient: 'linear-gradient(135deg, #060606, #0C0E0A)',
+        heroGradient: 'linear-gradient(135deg, #0C0E0A 0%, #1E3300 50%, #3A6600 100%)'
       },
-      ember: {
+      midnightRose: {
         isDark: true,
-        accent: '#F97316',
-        accentRgb: '249, 115, 22',
-        background: '#0D0500',
-        surface: 'rgba(26, 10, 0, 0.75)',
-        textPrimary: '#FFF7ED',
-        textSecondary: '#FDBA74',
-        blob1: '#C2410C',
-        blob2: '#F97316',
-        blob3: '#FB923C',
-        metaThemeColor: '#0D0500',
-        gradient: 'linear-gradient(135deg, #0D0500, #1A0A00)',
-        heroGradient: 'linear-gradient(135deg, #1A0A00 0%, #7C2D12 50%, #C2410C 100%)'
+        accent: '#D4628A',
+        accentRgb: '212, 98, 138',
+        background: '#0A0510',
+        surface: 'rgba(20, 10, 28, 0.78)',
+        textPrimary: '#FFE8F0',
+        textSecondary: '#D490B0',
+        blob1: '#801848',
+        blob2: '#D4628A',
+        blob3: '#9B3060',
+        metaThemeColor: '#0A0510',
+        gradient: 'linear-gradient(135deg, #0A0510, #160818)',
+        heroGradient: 'linear-gradient(135deg, #160818 0%, #620830 50%, #A01858 100%)'
       },
-      jade: {
-        isDark: true,
-        accent: '#34D399',
-        accentRgb: '52, 211, 153',
-        background: '#011008',
-        surface: 'rgba(3, 26, 15, 0.75)',
-        textPrimary: '#ECFDF5',
-        textSecondary: '#6EE7B7',
-        blob1: '#059669',
-        blob2: '#34D399',
-        blob3: '#10B981',
-        metaThemeColor: '#011008',
-        gradient: 'linear-gradient(135deg, #011008, #041A0A)',
-        heroGradient: 'linear-gradient(135deg, #041A0A 0%, #065F46 50%, #059669 100%)'
-      },
-      crimson: {
-        isDark: true,
-        accent: '#F43F5E',
-        accentRgb: '244, 63, 94',
-        background: '#0D0005',
-        surface: 'rgba(26, 0, 8, 0.75)',
-        textPrimary: '#FFF1F2',
-        textSecondary: '#FDA4AF',
-        blob1: '#9F1239',
-        blob2: '#F43F5E',
-        blob3: '#FB7185',
-        metaThemeColor: '#0D0005',
-        gradient: 'linear-gradient(135deg, #0D0005, #1A0008)',
-        heroGradient: 'linear-gradient(135deg, #1A0008 0%, #881337 50%, #BE123C 100%)'
-      },
-      solar: {
+      sakura: {
         isDark: false,
-        accent: '#D97706',
-        accentRgb: '217, 119, 6',
-        background: '#FFFBF5',
-        surface: 'rgba(255, 251, 245, 0.85)',
-        textPrimary: '#1C0A00',
-        textSecondary: '#92400E',
-        blob1: '#F59E0B',
-        blob2: '#FBBF24',
-        blob3: '#D97706',
-        metaThemeColor: '#FFFBF5',
-        gradient: 'linear-gradient(135deg, #FFFBF5, #FEF3C7)',
-        heroGradient: 'linear-gradient(135deg, #78350F 0%, #B45309 50%, #D97706 100%)'
+        accent: '#C2678D',
+        accentRgb: '194, 103, 141',
+        background: '#FDF4F7',
+        surface: 'rgba(253, 244, 247, 0.88)',
+        textPrimary: '#3A1020',
+        textSecondary: '#9B4870',
+        blob1: '#F0A0C0',
+        blob2: '#F4BDD0',
+        blob3: '#F7D4A8',
+        metaThemeColor: '#FDF4F7',
+        gradient: 'linear-gradient(135deg, #FDF4F7, #FAEEF4)',
+        heroGradient: 'linear-gradient(135deg, #7A1840 0%, #B04070 50%, #C2678D 100%)'
+      },
+      glacier: {
+        isDark: false,
+        accent: '#4A9EBA',
+        accentRgb: '74, 158, 186',
+        background: '#F5F9FC',
+        surface: 'rgba(245, 249, 252, 0.90)',
+        textPrimary: '#0E2836',
+        textSecondary: '#3A7A96',
+        blob1: '#8EC8DB',
+        blob2: '#B8E0EA',
+        blob3: '#D0ECEE',
+        metaThemeColor: '#F5F9FC',
+        gradient: 'linear-gradient(135deg, #F5F9FC, #EBF4F8)',
+        heroGradient: 'linear-gradient(135deg, #1A5870 0%, #2E7FA0 50%, #4A9EBA 100%)'
       },
       serenity: {
         isDark: false,
@@ -108,147 +93,23 @@
         gradient: 'linear-gradient(135deg, #F0F4F7, #E8EFF5)',
         heroGradient: 'linear-gradient(135deg, #4D8AB0 0%, #6BAED4 50%, #7BAFD4 100%)'
       },
-      light: {
-        isDark: false,
-        accent: '#D97706',
-        accentRgb: '217, 119, 6',
-        background: '#FFFBF5',
-        surface: 'rgba(255,251,245,0.85)',
-        textPrimary: '#1C0A00',
-        textSecondary: '#92400E',
-        blob1: '#F59E0B',
-        blob2: '#FBBF24',
-        blob3: '#D97706',
-        metaThemeColor: '#FFFBF5',
-        gradient: 'linear-gradient(135deg,#FFFBF5,#FEF3C7)',
-        heroGradient: 'linear-gradient(135deg,#78350F,#B45309,#D97706)'
-      },
-      dark: {
-        isDark: true,
-        accent: '#A855F7',
-        accentRgb: '168, 85, 247',
-        background: '#0D0016',
-        surface: 'rgba(26,5,51,0.75)',
-        textPrimary: '#F3E8FF',
-        textSecondary: '#C084FC',
-        blob1: '#7C3AED',
-        blob2: '#A855F7',
-        blob3: '#EC4899',
-        metaThemeColor: '#0D0016',
-        gradient: 'linear-gradient(135deg,#0D0016,#1A0533)',
-        heroGradient: 'linear-gradient(135deg,#1A0533,#4C1D95,#7C3AED)'
-      },
-      blue: {
-        isDark: true,
-        accent: '#22D3EE',
-        accentRgb: '34, 211, 238',
-        background: '#03091A',
-        surface: 'rgba(10,22,40,0.75)',
-        textPrimary: '#ECFEFF',
-        textSecondary: '#67E8F9',
-        blob1: '#0284C7',
-        blob2: '#22D3EE',
-        blob3: '#818CF8',
-        metaThemeColor: '#03091A',
-        gradient: 'linear-gradient(135deg,#03091A,#0A1628)',
-        heroGradient: 'linear-gradient(135deg,#0A1628,#0E4E7A,#0891B2)'
-      },
-      red: {
-        isDark: true,
-        accent: '#F43F5E',
-        accentRgb: '244, 63, 94',
-        background: '#0D0005',
-        surface: 'rgba(26,0,8,0.75)',
-        textPrimary: '#FFF1F2',
-        textSecondary: '#FDA4AF',
-        blob1: '#9F1239',
-        blob2: '#F43F5E',
-        blob3: '#FB7185',
-        metaThemeColor: '#0D0005',
-        gradient: 'linear-gradient(135deg,#0D0005,#1A0008)',
-        heroGradient: 'linear-gradient(135deg,#1A0008,#881337,#BE123C)'
-      },
-      yellow: {
-        isDark: false,
-        accent: '#D97706',
-        accentRgb: '217, 119, 6',
-        background: '#FFFBF5',
-        surface: 'rgba(255,251,245,0.85)',
-        textPrimary: '#1C0A00',
-        textSecondary: '#92400E',
-        blob1: '#F59E0B',
-        blob2: '#FBBF24',
-        blob3: '#D97706',
-        metaThemeColor: '#FFFBF5',
-        gradient: 'linear-gradient(135deg,#FFFBF5,#FEF3C7)',
-        heroGradient: 'linear-gradient(135deg,#78350F,#B45309,#D97706)'
-      },
-      orange: {
-        isDark: true,
-        accent: '#F97316',
-        accentRgb: '249, 115, 22',
-        background: '#0D0500',
-        surface: 'rgba(26,10,0,0.75)',
-        textPrimary: '#FFF7ED',
-        textSecondary: '#FDBA74',
-        blob1: '#C2410C',
-        blob2: '#F97316',
-        blob3: '#FB923C',
-        metaThemeColor: '#0D0500',
-        gradient: 'linear-gradient(135deg,#0D0500,#1A0A00)',
-        heroGradient: 'linear-gradient(135deg,#1A0A00,#7C2D12,#C2410C)'
-      },
-      green: {
-        isDark: true,
-        accent: '#34D399',
-        accentRgb: '52, 211, 153',
-        background: '#011008',
-        surface: 'rgba(3,26,15,0.75)',
-        textPrimary: '#ECFDF5',
-        textSecondary: '#6EE7B7',
-        blob1: '#059669',
-        blob2: '#34D399',
-        blob3: '#10B981',
-        metaThemeColor: '#011008',
-        gradient: 'linear-gradient(135deg,#011008,#041A0A)',
-        heroGradient: 'linear-gradient(135deg,#041A0A,#065F46,#059669)'
-      },
-      turquoise: {
-        isDark: true,
-        accent: '#22D3EE',
-        accentRgb: '34, 211, 238',
-        background: '#03091A',
-        surface: 'rgba(10,22,40,0.75)',
-        textPrimary: '#ECFEFF',
-        textSecondary: '#67E8F9',
-        blob1: '#0284C7',
-        blob2: '#22D3EE',
-        blob3: '#818CF8',
-        metaThemeColor: '#03091A',
-        gradient: 'linear-gradient(135deg,#03091A,#0A1628)',
-        heroGradient: 'linear-gradient(135deg,#0A1628,#0E4E7A,#0891B2)'
-      },
-      navy: {
-        isDark: true,
-        accent: '#A855F7',
-        accentRgb: '168, 85, 247',
-        background: '#0D0016',
-        surface: 'rgba(26,5,51,0.75)',
-        textPrimary: '#F3E8FF',
-        textSecondary: '#C084FC',
-        blob1: '#7C3AED',
-        blob2: '#A855F7',
-        blob3: '#EC4899',
-        metaThemeColor: '#0D0016',
-        gradient: 'linear-gradient(135deg,#0D0016,#1A0533)',
-        heroGradient: 'linear-gradient(135deg,#1A0533,#4C1D95,#7C3AED)'
-      }
+      // Backwards-compat aliases
+      light:     { isDark: false, accent: '#7BAFD4', accentRgb: '123, 175, 212', background: '#F0F4F7', surface: 'rgba(240,246,250,0.88)', textPrimary: '#2A3C50', textSecondary: '#6B90AB', blob1: '#A5CCDF', blob2: '#A8D5B2', blob3: '#F5E0A0', metaThemeColor: '#F0F4F7', gradient: 'linear-gradient(135deg,#F0F4F7,#E8EFF5)', heroGradient: 'linear-gradient(135deg,#4D8AB0,#6BAED4,#7BAFD4)' },
+      dark:      { isDark: true,  accent: '#D4628A', accentRgb: '212, 98, 138',  background: '#0A0510', surface: 'rgba(20,10,28,0.78)',    textPrimary: '#FFE8F0', textSecondary: '#D490B0', blob1: '#801848', blob2: '#D4628A', blob3: '#9B3060', metaThemeColor: '#0A0510', gradient: 'linear-gradient(135deg,#0A0510,#160818)',  heroGradient: 'linear-gradient(135deg,#160818,#620830,#A01858)' },
+      blue:      { isDark: false, accent: '#4A9EBA', accentRgb: '74, 158, 186',  background: '#F5F9FC', surface: 'rgba(245,249,252,0.90)', textPrimary: '#0E2836', textSecondary: '#3A7A96', blob1: '#8EC8DB', blob2: '#B8E0EA', blob3: '#D0ECEE', metaThemeColor: '#F5F9FC', gradient: 'linear-gradient(135deg,#F5F9FC,#EBF4F8)',  heroGradient: 'linear-gradient(135deg,#1A5870,#2E7FA0,#4A9EBA)' },
+      red:       { isDark: true,  accent: '#D4628A', accentRgb: '212, 98, 138',  background: '#0A0510', surface: 'rgba(20,10,28,0.78)',    textPrimary: '#FFE8F0', textSecondary: '#D490B0', blob1: '#801848', blob2: '#D4628A', blob3: '#9B3060', metaThemeColor: '#0A0510', gradient: 'linear-gradient(135deg,#0A0510,#160818)',  heroGradient: 'linear-gradient(135deg,#160818,#620830,#A01858)' },
+      yellow:    { isDark: true,  accent: '#E8855A', accentRgb: '232, 133, 90',  background: '#0E0A06', surface: 'rgba(26,18,10,0.75)',    textPrimary: '#FFF3EC', textSecondary: '#FDBA8A', blob1: '#C2541E', blob2: '#E8855A', blob3: '#F9A870', metaThemeColor: '#0E0A06', gradient: 'linear-gradient(135deg,#0E0A06,#1C1208)',  heroGradient: 'linear-gradient(135deg,#1C1208,#7A3415,#C2541E)' },
+      orange:    { isDark: true,  accent: '#E8855A', accentRgb: '232, 133, 90',  background: '#0E0A06', surface: 'rgba(26,18,10,0.75)',    textPrimary: '#FFF3EC', textSecondary: '#FDBA8A', blob1: '#C2541E', blob2: '#E8855A', blob3: '#F9A870', metaThemeColor: '#0E0A06', gradient: 'linear-gradient(135deg,#0E0A06,#1C1208)',  heroGradient: 'linear-gradient(135deg,#1C1208,#7A3415,#C2541E)' },
+      green:     { isDark: true,  accent: '#BAFF29', accentRgb: '186, 255, 41',  background: '#060606', surface: 'rgba(12,14,10,0.82)',    textPrimary: '#F0FFD4', textSecondary: '#8ECC1F', blob1: '#5A8A00', blob2: '#BAFF29', blob3: '#88CC00', metaThemeColor: '#060606', gradient: 'linear-gradient(135deg,#060606,#0C0E0A)',  heroGradient: 'linear-gradient(135deg,#0C0E0A,#1E3300,#3A6600)' },
+      turquoise: { isDark: false, accent: '#4A9EBA', accentRgb: '74, 158, 186',  background: '#F5F9FC', surface: 'rgba(245,249,252,0.90)', textPrimary: '#0E2836', textSecondary: '#3A7A96', blob1: '#8EC8DB', blob2: '#B8E0EA', blob3: '#D0ECEE', metaThemeColor: '#F5F9FC', gradient: 'linear-gradient(135deg,#F5F9FC,#EBF4F8)',  heroGradient: 'linear-gradient(135deg,#1A5870,#2E7FA0,#4A9EBA)' },
+      navy:      { isDark: true,  accent: '#D4628A', accentRgb: '212, 98, 138',  background: '#0A0510', surface: 'rgba(20,10,28,0.78)',    textPrimary: '#FFE8F0', textSecondary: '#D490B0', blob1: '#801848', blob2: '#D4628A', blob3: '#9B3060', metaThemeColor: '#0A0510', gradient: 'linear-gradient(135deg,#0A0510,#160818)',  heroGradient: 'linear-gradient(135deg,#160818,#620830,#A01858)' },
+      nebula:    { isDark: true,  accent: '#D4628A', accentRgb: '212, 98, 138',  background: '#0A0510', surface: 'rgba(20,10,28,0.78)',    textPrimary: '#FFE8F0', textSecondary: '#D490B0', blob1: '#801848', blob2: '#D4628A', blob3: '#9B3060', metaThemeColor: '#0A0510', gradient: 'linear-gradient(135deg,#0A0510,#160818)',  heroGradient: 'linear-gradient(135deg,#160818,#620830,#A01858)' }
     };
 
     var saved = localStorage.getItem('theme');
     var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var theme = (saved && THEMES[saved]) ? saved : (systemDark ? 'dark' : 'light');
-    var themeDef = THEMES[theme] || THEMES[systemDark ? 'dark' : 'light'];
+    var theme = (saved && THEMES[saved]) ? saved : (systemDark ? 'midnightRose' : 'serenity');
+    var themeDef = THEMES[theme] || THEMES[systemDark ? 'midnightRose' : 'serenity'];
 
     var root = document.documentElement;
     var isDark = !!themeDef.isDark;
@@ -276,7 +137,7 @@
 
     var meta = document.getElementById('theme-color-meta');
     var scheme = document.getElementById('color-scheme-meta');
-    if (meta) meta.setAttribute('content', themeDef.metaThemeColor || '#F7FAFF');
+    if (meta) meta.setAttribute('content', themeDef.metaThemeColor || '#F5F9FC');
     if (scheme) scheme.setAttribute('content', isDark ? 'dark' : 'light');
   } catch (e) {}
 })();

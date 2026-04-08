@@ -34,8 +34,8 @@
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
     script-src 'self';
-    style-src 'self' 'unsafe-inline';
-    font-src 'self';
+    style-src 'self' 'unsafe-inline' https://fonts.bunny.net;
+    font-src 'self' https://fonts.bunny.net;
     img-src 'self' data: blob: https:;
     connect-src 'self' https://api.ynab.com https://generativelanguage.googleapis.com;
     frame-src 'none';
@@ -52,6 +52,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Harcama Takip" />
   <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- Fonts: Syne (display/body) + Space Mono (financial/code) via Bunny Fonts -->
+  <link rel="preconnect" href="https://fonts.bunny.net">
+  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=syne:400,500,600,700,800|space-mono:400,700&display=swap">
 
   <!-- Custom CSS -->
   <link rel="stylesheet" href="./index.css">
