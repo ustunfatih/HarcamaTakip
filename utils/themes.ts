@@ -18,6 +18,8 @@ export interface ThemeDefinition {
   heroGradient: string;
   /** Optional subtle animated gradient for the background */
   animatedGradient?: string;
+  /** 8-color palette for pie/donut charts, harmonised with the theme accent */
+  chartPalette?: string[];
 }
 
 export const THEMES: Record<string, ThemeDefinition> = {
@@ -40,6 +42,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
     gradient: 'linear-gradient(135deg, #0E0A06, #1C1208)',
     heroGradient: 'linear-gradient(135deg, #1C1208 0%, #7A3415 50%, #C2541E 100%)',
     animatedGradient: 'linear-gradient(135deg, #0E0A06, #1C1208, #2E1B0C, #0E0A06)',
+    chartPalette: ['#E8855A', '#F9A870', '#C2541E', '#FFD18A', '#FF9A5C', '#D4785A', '#A85040', '#E8B090'],
   },
 
   /** Void — True black, acid lime. Maximum contrast. Cyberpunk-lite. */
@@ -61,6 +64,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
     gradient: 'linear-gradient(135deg, #060606, #0C0E0A)',
     heroGradient: 'linear-gradient(135deg, #0C0E0A 0%, #1E3300 50%, #3A6600 100%)',
     animatedGradient: 'linear-gradient(135deg, #060606, #0C0E0A, #101805, #060606)',
+    chartPalette: ['#BAFF29', '#88CC00', '#D4FF80', '#FFFFFF', '#5A8A00', '#EEFC99', '#A8E820', '#3A6600'],
   },
 
   /** Midnight Rose — Deep night purple, rose gold. Luxurious and dramatic. */
@@ -82,6 +86,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
     gradient: 'linear-gradient(135deg, #0A0510, #160818)',
     heroGradient: 'linear-gradient(135deg, #160818 0%, #620830 50%, #A01858 100%)',
     animatedGradient: 'linear-gradient(135deg, #0A0510, #160818, #200C26, #0A0510)',
+    chartPalette: ['#D4628A', '#F090B0', '#801848', '#A03060', '#E890B8', '#C04878', '#9B3060', '#FFB8D0'],
   },
 
   /** Sakura — Warm blush white, cherry pink. Soft and seasonal. */
@@ -103,6 +108,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
     gradient: 'linear-gradient(135deg, #FDF4F7, #FAEEF4)',
     heroGradient: 'linear-gradient(135deg, #7A1840 0%, #B04070 50%, #C2678D 100%)',
     animatedGradient: 'linear-gradient(135deg, #FDF4F7, #FAEEF4, #FFF4EC, #FDF4F7)',
+    chartPalette: ['#C2678D', '#E89AB4', '#9B4870', '#F0C0D8', '#D4829E', '#EF6F9A', '#7A3058', '#FFD0E8'],
   },
 
   /** Glacier — Cool white, ice blue. Clinical precision. Icy calm. */
@@ -124,6 +130,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
     gradient: 'linear-gradient(135deg, #F5F9FC, #EBF4F8)',
     heroGradient: 'linear-gradient(135deg, #1A5870 0%, #2E7FA0 50%, #4A9EBA 100%)',
     animatedGradient: 'linear-gradient(135deg, #F5F9FC, #EBF4F8, #EAF5F0, #F5F9FC)',
+    chartPalette: ['#4A9EBA', '#2E7A9A', '#8EC8DB', '#3A7A96', '#B8E0EA', '#6AB5D0', '#1A5870', '#D0ECEE'],
   },
 
   /** Serenity — Off-white, muted pastel blue. Light, airy & calm. (Huzur) */
@@ -145,6 +152,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
     gradient: 'linear-gradient(135deg, #F0F4F7, #E8EFF5)',
     heroGradient: 'linear-gradient(135deg, #4D8AB0 0%, #6BAED4 50%, #7BAFD4 100%)',
     animatedGradient: 'linear-gradient(135deg, #F0F4F7, #E8EFF5, #EAF4EC, #F0F4F7)',
+    chartPalette: ['#7BAFD4', '#A5CCDF', '#6B90AB', '#A8D5B2', '#4D8AB0', '#F5E0A0', '#8BBEC8', '#5A9890'],
   },
 
   // Backwards-compat aliases so saved localStorage values still resolve

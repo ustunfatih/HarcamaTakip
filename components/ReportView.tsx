@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState, useTransition } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo, type Variants } from 'framer-motion';
 import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw, Sparkles, FileText } from 'lucide-react';
 import HapticButton from './HapticButton';
@@ -82,6 +82,47 @@ const ReportSearchPanel = React.memo<ReportSearchPanelProps>(({ reportData, disa
 
 ReportSearchPanel.displayName = 'ReportSearchPanel';
 
+/** Unmounts CategoryCard content when far from viewport to reduce DOM nodes and memo work. */
+const VirtualCategoryCard = React.memo(function VirtualCategoryCard({
+    category, colorIndex, spendPct,
+}: { category: any; colorIndex: number; spendPct: number }) {
+    const [isNear, setIsNear] = useState(true);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const heightRef = useRef(0);
+
+    // Snapshot height whenever card content is visible (before potential unmount)
+    useEffect(() => {
+        if (isNear && containerRef.current) {
+            const h = containerRef.current.offsetHeight;
+            if (h > 0) heightRef.current = h;
+        }
+    });
+
+    useEffect(() => {
+        const el = containerRef.current;
+        if (!el) return;
+        const obs = new IntersectionObserver(([e]) => {
+            if (e.isIntersecting) setIsNear(true);
+            else if (heightRef.current > 0) setIsNear(false);
+        }, { rootMargin: '600px 0px' });
+        obs.observe(el);
+        return () => obs.disconnect();
+    }, []);
+
+    return (
+        <div
+            ref={containerRef}
+            id={`category-${category.categoryId}`}
+            className="transition-all duration-300"
+            style={isNear ? undefined : { height: heightRef.current }}
+        >
+            {isNear && (
+                <CategoryCard category={category} colorIndex={colorIndex} spendPct={spendPct} />
+            )}
+        </div>
+    );
+});
+
 export const ReportView: React.FC<ReportViewProps> = (props) => {
     const {
         reportData, isLoading, isBackgroundRefreshing, error, isSharedView, isScrolled, setStep,
@@ -155,15 +196,16 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     }, [reportData?.budgetOverview]);
 
     const breakdownModeSafe = groupBreakdown.length > 0 ? breakdownMode : 'category';
-    const groupAsCategories = useMemo(() => (
-        groupBreakdown.map((group, index) => ({
+    const groupAsCategories = useMemo(() => {
+        const chartColors = THEMES[theme]?.chartPalette ?? PIE_COLORS;
+        return groupBreakdown.map((group, index) => ({
             categoryId: `group-${index}`,
             categoryName: group.name,
             totalAmount: group.amount,
             transactions: [],
-            color: PIE_COLORS[index % PIE_COLORS.length],
-        }))
-    ), [groupBreakdown]);
+            color: chartColors[index % chartColors.length],
+        }));
+    }, [groupBreakdown, theme]);
     const visibleCategories = useMemo(
         () => reportData?.categories?.slice(0, visibleCategoryCount) ?? [],
         [reportData?.categories, visibleCategoryCount]
@@ -806,6 +848,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                                     <LazyRender minHeight={260}>
                                                         <PieChartSection
                                                             categories={breakdownModeSafe === 'group' ? groupAsCategories : reportData.categories}
+                                                            chartColors={activeTheme.chartPalette}
                                                             onCategoryClick={breakdownModeSafe === 'category'
                                                                 ? (_categoryName, categoryId) => {
                                                                     const categoryElement = document.getElementById(`category-${categoryId}`);
@@ -841,13 +884,13 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                                                         name={group.name}
                                                                         amount={group.amount}
                                                                         percentage={group.percentage}
-                                                                        accentColor={PIE_COLORS[index % PIE_COLORS.length]}
+                                                                        accentColor={(activeTheme.chartPalette ?? PIE_COLORS)[index % (activeTheme.chartPalette ?? PIE_COLORS).length]}
                                                                     />
                                                                 </motion.div>
                                                             ))
                                                             : visibleCategories.map((c: any, i: number) => (
-                                                                <motion.div key={c.categoryId} variants={itemVariants} id={`category-${c.categoryId}`} className="transition-all duration-300">
-                                                                    <CategoryCard
+                                                                <motion.div key={c.categoryId} variants={itemVariants}>
+                                                                    <VirtualCategoryCard
                                                                         category={c}
                                                                         colorIndex={i}
                                                                         spendPct={reportData.totalSpent > 0 ? (c.totalAmount / reportData.totalSpent) * 100 : 0}

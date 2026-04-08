@@ -145,7 +145,7 @@
   --font-body: 'Syne', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-financial: 'Space Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
 
-  --chart-current: var(--neo-blue);
+  --chart-current: var(--theme-accent);
   --chart-previous: rgba(15, 23, 42, 0.35);
 }
 
@@ -182,7 +182,7 @@
   --neo-ink: #F5F7FF;
   --neo-surface: #0A0B10;
   --neo-glass: rgba(16, 16, 20, 0.7);
-  --chart-current: var(--neo-blue);
+  --chart-current: var(--theme-accent);
   --chart-previous: rgba(226, 232, 240, 0.35);
 
   --hig-systemBackground: #000000;
