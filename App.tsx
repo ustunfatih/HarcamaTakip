@@ -1,9 +1,7 @@
 import React, { lazy, Suspense, useEffect, useDeferredValue, useRef, useState } from 'react';
 import { inject } from '@vercel/analytics';
-import { compressData, downloadHtmlFile, persistStartupFatalDiagnostic } from './utils';
+import { persistStartupFatalDiagnostic } from './utils';
 import { THEMES, applyTheme } from './utils/themes';
-import { generateStandaloneHtml } from './services/htmlGenerator';
-import { ShareWarningModal } from './components/ShareWarningModal';
 import { OfflineBanner } from './components/OfflineBanner';
 import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
@@ -165,6 +163,7 @@ const App: React.FC = () => {
     selectedAccount,
     selectedFlag,
     reportData,
+    reportBrief,
     selectedDatePreset,
     showCustomDateInput,
     startDate,
@@ -182,8 +181,6 @@ const App: React.FC = () => {
   } = useReportData();
   const { lastCachedAt, refresh: refreshCacheStatus } = useApiCacheStatus();
 
-  const [copySuccess, setCopySuccess] = useState(false);
-  const [showShareWarning, setShowShareWarning] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [pullDistance, setPullDistance] = useState(0);
   const [isPulling, setIsPulling] = useState(false);
@@ -322,19 +319,6 @@ const App: React.FC = () => {
     />
   );
 
-  const performShare = async (mode: 'full' | 'summary') => {
-    if (!reportData) return;
-    try {
-      await navigator.clipboard.writeText(
-        `${window.location.origin}${window.location.pathname}?data=${compressData(reportData, { summaryOnly: mode === 'summary' })}`
-      );
-      setCopySuccess(true);
-      setTimeout(() => setCopySuccess(false), 2000);
-    } catch (e) {
-      console.error('Failed to copy share link:', e);
-    }
-  };
-
   return (
     isBootstrapping ? (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#F5F5F7] via-[#EEF2FF] to-[#F0FDF4] dark:from-black dark:via-[#0a0a1a] dark:to-black">
@@ -368,14 +352,6 @@ const App: React.FC = () => {
           await generateReport();
           refreshCacheStatus();
         }}
-      />
-
-      {/* Share Warning Modal */}
-      <ShareWarningModal
-        isOpen={showShareWarning}
-        onClose={() => setShowShareWarning(false)}
-        onConfirm={performShare}
-        reportData={reportData}
       />
 
       {/* iOS Install Prompt */}
@@ -434,19 +410,11 @@ const App: React.FC = () => {
           }>
           <ReportView
             reportData={reportData}
+            reportBrief={reportBrief}
             isLoading={isLoading}
             isBackgroundRefreshing={isBackgroundRefreshing}
             error={error}
             isSharedView={isSharedView}
-            copySuccess={copySuccess}
-            handleShare={() => {
-              if (!reportData) return;
-              setShowShareWarning(true);
-            }}
-            handleDownload={() => reportData && downloadHtmlFile(
-              `harcama-${reportData.endDate}.html`,
-              generateStandaloneHtml(reportData)
-            )}
             handleRefresh={async () => {
               if (isRefreshing || isLoading || isSharedView) return;
               setIsRefreshing(true);

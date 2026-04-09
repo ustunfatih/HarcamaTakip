@@ -2,24 +2,46 @@
  * Vercel Cron endpoint for weekly report generation.
  *
  * Triggered every Monday at 8:00 AM UTC (11:00 AM Turkey time).
- * Generates PDF reports for each user and delivers via iMessage/email.
+ * Generates HTML reports for each user and delivers via iMessage/email.
  *
  * Manual trigger (for testing):
  *   curl -H "Authorization: Bearer $CRON_SECRET" https://your-app.vercel.app/api/reports/weekly
  */
 
 import { getEnabledUsers, getReportSettings } from '../../server/reports/config.js';
-import { buildUserReport, getWeekDateRange, getComparisonRanges, fetchTransactions, aggregateByCategory, fetchBudgets } from '../../server/reports/reportData.js';
-import { compareCategories, generateRuleBasedInsights, generateGeminiSummary } from '../../server/reports/analyzer.js';
+import {
+  fetchTransactions,
+  fetchBudgetCategories,
+  fetchBudgets,
+  getWeekDateRange,
+  getReportRangePlan,
+  aggregateByCategory,
+} from '../../server/reports/reportData.js';
+import { generateGeminiSummary } from '../../server/reports/analyzer.js';
+import { buildReportBrief } from '../../server/reports/reportBrief.js';
 import { generateReportHTML } from '../../server/reports/htmlReportGenerator.js';
 import { deliverReport } from '../../server/reports/deliveryService.js';
 
 export const config = {
-  maxDuration: 60, // Maximum allowed on Vercel free tier
+  maxDuration: 60,
+};
+
+const buildReportData = (transactions, startDate, endDate) => {
+  const categories = aggregateByCategory(transactions);
+  const totalSpent = categories.reduce((sum, category) => sum + category.totalAmount, 0);
+
+  return {
+    totalSpent,
+    startDate,
+    endDate,
+    categories,
+    transactions,
+    currencySymbol: '₺',
+    currencyCode: 'TRY',
+  };
 };
 
 export default async function handler(req, res) {
-  // Verify cron secret (Vercel sends this header for cron jobs)
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = req.headers.authorization;
 
@@ -50,91 +72,44 @@ export default async function handler(req, res) {
       budgetId = budgets[0].id;
     }
 
-    // Compute date ranges
-    const { weekStart, weekEnd } = getWeekDateRange();
-    const comparisons = getComparisonRanges(weekStart, weekEnd);
+    const selectedRange = getWeekDateRange();
+    const rangePlan = getReportRangePlan(selectedRange.start, selectedRange.end);
+    const monthKey = rangePlan.selected.end.slice(0, 7);
+    const budgetMonthCategories = await fetchBudgetCategories(budgetId, monthKey);
 
-    console.log(`[Reports] Generating weekly reports for ${weekStart} — ${weekEnd}`);
+    console.log(`[Reports] Generating weekly reports for ${selectedRange.start} — ${selectedRange.end}`);
     console.log(`[Reports] ${users.length} users to process`);
 
-    // Fetch all transactions once for the superset date range (optimization)
-    // We need: current week, previous week, month-to-date, prev month-to-date, YTD, prev YTD
-    const allRanges = [
-      { start: weekStart, end: weekEnd },
-      comparisons.prevWeek,
-      comparisons.monthToDate,
-      comparisons.prevMonthToDate,
-      comparisons.ytd,
-      comparisons.prevYtd,
-    ];
-
-    const supersetStart = allRanges.reduce((min, r) => r.start < min ? r.start : min, allRanges[0].start);
-    const supersetEnd = allRanges.reduce((max, r) => r.end > max ? r.end : max, allRanges[0].end);
-
-    // Process each user sequentially (to stay within timeout)
     for (const user of users) {
       try {
         console.log(`[Reports] Processing ${user.name} (flag: ${user.flag})...`);
 
-        // Fetch all transactions for this user's flag across the superset range
-        const allTx = await fetchTransactions(budgetId, supersetStart, supersetEnd, user.flag);
+        const allTx = await fetchTransactions(budgetId, rangePlan.superset.start, rangePlan.superset.end, user.flag);
+        const currentTx = allTx.filter(t => t.date >= rangePlan.selected.start && t.date <= rangePlan.selected.end);
+        const reportData = buildReportData(currentTx, rangePlan.selected.start, rangePlan.selected.end);
 
-        // Filter into specific periods
-        const filterByRange = (tx, start, end) => tx.filter(t => t.date >= start && t.date <= end);
+        const brief = buildReportBrief({
+          reportData,
+          allTransactions: allTx,
+          rangePlan,
+          budgetMonthCategories,
+        });
 
-        const currentWeekTx = filterByRange(allTx, weekStart, weekEnd);
-        const prevWeekTx = filterByRange(allTx, comparisons.prevWeek.start, comparisons.prevWeek.end);
-        const monthToDateTx = filterByRange(allTx, comparisons.monthToDate.start, comparisons.monthToDate.end);
-        const prevMonthTx = filterByRange(allTx, comparisons.prevMonthToDate.start, comparisons.prevMonthToDate.end);
-        const ytdTx = filterByRange(allTx, comparisons.ytd.start, comparisons.ytd.end);
-        const prevYtdTx = filterByRange(allTx, comparisons.prevYtd.start, comparisons.prevYtd.end);
-
-        // Aggregate categories for each period
-        const currentCats = aggregateByCategory(currentWeekTx);
-        const prevWeekCats = aggregateByCategory(prevWeekTx);
-        const monthCats = aggregateByCategory(monthToDateTx);
-        const prevMonthCats = aggregateByCategory(prevMonthTx);
-        const ytdCats = aggregateByCategory(ytdTx);
-        const prevYtdCats = aggregateByCategory(prevYtdTx);
-
-        // Build report data
-        const totalSpent = currentCats.reduce((s, c) => s + c.totalAmount, 0);
-        const reportData = {
-          totalSpent,
-          startDate: weekStart,
-          endDate: weekEnd,
-          categories: currentCats,
-          transactions: currentWeekTx,
-          currencySymbol: '₺',
-          currencyCode: 'TRY',
+        const geminiSummary = await generateGeminiSummary(reportData, brief, { timeoutMs: 4000 });
+        brief.aiSummary = {
+          status: geminiSummary ? 'ready' : 'pending',
+          text: geminiSummary || 'Yorum hazırlanıyor.',
         };
 
-        // Compute comparisons
-        const weekComparison = compareCategories(currentCats, prevWeekCats);
-        const monthComparison = compareCategories(monthCats, prevMonthCats);
-        const ytdComparison = compareCategories(ytdCats, prevYtdCats);
-
-        // Generate insights
-        const insights = generateRuleBasedInsights(reportData, weekComparison, monthComparison, ytdComparison);
-
-        // Gemini AI summary (best-effort, non-blocking timeout)
-        const geminiSummary = await generateGeminiSummary(reportData, insights);
-
-        // Generate HTML report
         const htmlString = generateReportHTML({
           reportData,
           userName: user.name,
-          weekComparison,
-          monthComparison,
-          ytdComparison,
-          insights,
-          geminiSummary,
+          brief,
         });
 
         console.log(`[Reports] HTML report generated for ${user.name}: ${htmlString.length} chars`);
 
-        // Deliver
-        const deliveryResult = await deliverReport(user, htmlString, reportData);
+        const deliveryResult = await deliverReport(user, htmlString, reportData, brief);
         results.push(deliveryResult);
       } catch (error) {
         console.error(`[Reports] Failed to process ${user.name}:`, error);
@@ -150,7 +125,7 @@ export default async function handler(req, res) {
     const duration = Date.now() - startTime;
     const summary = {
       status: 'completed',
-      weekRange: `${weekStart} — ${weekEnd}`,
+      weekRange: `${selectedRange.start} — ${selectedRange.end}`,
       usersProcessed: results.length,
       successful: results.filter(r => r.success).length,
       failed: results.filter(r => !r.success).length,
@@ -170,3 +145,4 @@ export default async function handler(req, res) {
     });
   }
 }
+

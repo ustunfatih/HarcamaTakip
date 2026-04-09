@@ -6,17 +6,37 @@
  *   GET /api/reports/preview?flag=orange
  *   GET /api/reports/preview?flag=purple
  *   GET /api/reports/preview?flag=fatih
+ *   GET /api/reports/preview?flag=orange&startDate=2026-04-01&endDate=2026-04-30
  *
  * Requires CRON_SECRET for authentication.
  */
 
 import { getUserByFlag, getReportSettings } from '../../server/reports/config.js';
-import { fetchTransactions, aggregateByCategory, getWeekDateRange, getComparisonRanges, fetchBudgets } from '../../server/reports/reportData.js';
-import { compareCategories, generateRuleBasedInsights, generateGeminiSummary } from '../../server/reports/analyzer.js';
+import {
+  fetchTransactions,
+  fetchBudgetCategories,
+  fetchBudgets,
+  getWeekDateRange,
+  getReportRangePlan,
+  aggregateByCategory,
+} from '../../server/reports/reportData.js';
+import { generateGeminiSummary } from '../../server/reports/analyzer.js';
+import { buildReportBrief } from '../../server/reports/reportBrief.js';
 import { generateReportHTML } from '../../server/reports/htmlReportGenerator.js';
 
 export const config = {
   maxDuration: 60,
+};
+
+const getSelectedRange = (url) => {
+  const startDate = url.searchParams.get('startDate');
+  const endDate = url.searchParams.get('endDate');
+
+  if (startDate && endDate) {
+    return { start: startDate, end: endDate };
+  }
+
+  return getWeekDateRange();
 };
 
 export default async function handler(req, res) {
@@ -39,6 +59,7 @@ export default async function handler(req, res) {
   }
 
   const settings = getReportSettings();
+  const selectedRange = getSelectedRange(url);
 
   try {
     let budgetId = settings.budgetId;
@@ -51,59 +72,40 @@ export default async function handler(req, res) {
       budgetId = budgets[0].id;
     }
 
-    const { weekStart, weekEnd } = getWeekDateRange();
-    const comparisons = getComparisonRanges(weekStart, weekEnd);
+    const rangePlan = getReportRangePlan(selectedRange.start, selectedRange.end);
+    const allTx = await fetchTransactions(budgetId, rangePlan.superset.start, rangePlan.superset.end, user.flag);
+    const currentTx = allTx.filter(t => t.date >= rangePlan.selected.start && t.date <= rangePlan.selected.end);
+    const categories = aggregateByCategory(currentTx);
 
-    // Fetch all transactions for this user
-    const allRanges = [
-      { start: weekStart, end: weekEnd },
-      comparisons.prevWeek,
-      comparisons.monthToDate,
-      comparisons.prevMonthToDate,
-      comparisons.ytd,
-      comparisons.prevYtd,
-    ];
-
-    const supersetStart = allRanges.reduce((min, r) => r.start < min ? r.start : min, allRanges[0].start);
-    const supersetEnd = allRanges.reduce((max, r) => r.end > max ? r.end : max, allRanges[0].end);
-
-    const allTx = await fetchTransactions(budgetId, supersetStart, supersetEnd, user.flag);
-
-    const filterByRange = (tx, start, end) => tx.filter(t => t.date >= start && t.date <= end);
-
-    const currentCats = aggregateByCategory(filterByRange(allTx, weekStart, weekEnd));
-    const prevWeekCats = aggregateByCategory(filterByRange(allTx, comparisons.prevWeek.start, comparisons.prevWeek.end));
-    const monthCats = aggregateByCategory(filterByRange(allTx, comparisons.monthToDate.start, comparisons.monthToDate.end));
-    const prevMonthCats = aggregateByCategory(filterByRange(allTx, comparisons.prevMonthToDate.start, comparisons.prevMonthToDate.end));
-    const ytdCats = aggregateByCategory(filterByRange(allTx, comparisons.ytd.start, comparisons.ytd.end));
-    const prevYtdCats = aggregateByCategory(filterByRange(allTx, comparisons.prevYtd.start, comparisons.prevYtd.end));
-
-    const totalSpent = currentCats.reduce((s, c) => s + c.totalAmount, 0);
     const reportData = {
-      totalSpent,
-      startDate: weekStart,
-      endDate: weekEnd,
-      categories: currentCats,
-      transactions: filterByRange(allTx, weekStart, weekEnd),
+      totalSpent: categories.reduce((sum, category) => sum + category.totalAmount, 0),
+      startDate: rangePlan.selected.start,
+      endDate: rangePlan.selected.end,
+      categories,
+      transactions: currentTx,
       currencySymbol: '₺',
       currencyCode: 'TRY',
     };
 
-    const weekComparison = compareCategories(currentCats, prevWeekCats);
-    const monthComparison = compareCategories(monthCats, prevMonthCats);
-    const ytdComparison = compareCategories(ytdCats, prevYtdCats);
+    const monthKey = rangePlan.selected.end.slice(0, 7);
+    const budgetMonthCategories = await fetchBudgetCategories(budgetId, monthKey);
+    const brief = buildReportBrief({
+      reportData,
+      allTransactions: allTx,
+      rangePlan,
+      budgetMonthCategories,
+    });
 
-    const insights = generateRuleBasedInsights(reportData, weekComparison, monthComparison, ytdComparison);
-    const geminiSummary = await generateGeminiSummary(reportData, insights);
+    const geminiSummary = await generateGeminiSummary(reportData, brief, { timeoutMs: 2500 });
+    brief.aiSummary = {
+      status: geminiSummary ? 'ready' : 'pending',
+      text: geminiSummary || 'Yorum hazırlanıyor.',
+    };
 
     const htmlString = generateReportHTML({
       reportData,
       userName: user.name,
-      weekComparison,
-      monthComparison,
-      ytdComparison,
-      insights,
-      geminiSummary,
+      brief,
     });
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');

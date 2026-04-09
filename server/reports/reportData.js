@@ -5,6 +5,8 @@
 
 const YNAB_BASE_URL = 'https://api.ynab.com/v1';
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
 const getHeaders = () => ({
   'Authorization': `Bearer ${process.env.YNAB_ACCESS_TOKEN}`,
   'Content-Type': 'application/json',
@@ -106,6 +108,142 @@ export const aggregatePayees = (transactions) => {
     .map(([name, total]) => ({ name, total }))
     .sort((a, b) => b.total - a.total);
 };
+
+/**
+ * Aggregate transactions by payee with transaction counts.
+ */
+export const aggregateByPayee = (transactions) => {
+  const payeeMap = {};
+
+  for (const t of transactions) {
+    if (t.amount >= 0) continue;
+
+    const payeeName = t.payee_name || 'Bilinmeyen Satıcı';
+    const key = t.payee_id || payeeName;
+
+    if (!payeeMap[key]) {
+      payeeMap[key] = {
+        payeeId: t.payee_id || key,
+        payeeName,
+        totalAmount: 0,
+        transactionCount: 0,
+        transactions: [],
+      };
+    }
+
+    payeeMap[key].totalAmount += Math.abs(t.amount) / 1000;
+    payeeMap[key].transactionCount += 1;
+    payeeMap[key].transactions.push(t);
+  }
+
+  return Object.values(payeeMap).sort((a, b) => b.totalAmount - a.totalAmount);
+};
+
+const toDate = (dateStr) => {
+  const [year, month, day] = dateStr.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
+const dateToStr = (date) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+};
+
+const addDays = (date, days) => {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+};
+
+const getDaysInMonth = (year, monthIndex) => new Date(year, monthIndex + 1, 0).getDate();
+
+const getRangeLength = (startDate, endDate) => {
+  const start = toDate(startDate);
+  const end = toDate(endDate);
+  return Math.floor((end - start) / MS_PER_DAY) + 1;
+};
+
+const getPreviousRange = (startDate, endDate) => {
+  const days = getRangeLength(startDate, endDate);
+  const previousEnd = addDays(toDate(startDate), -1);
+  const previousStart = addDays(previousEnd, -(days - 1));
+
+  return {
+    start: dateToStr(previousStart),
+    end: dateToStr(previousEnd),
+  };
+};
+
+const getTrailingRange = (referenceDate, daysCount) => {
+  const end = toDate(referenceDate);
+  const start = addDays(end, -(daysCount - 1));
+
+  return {
+    start: dateToStr(start),
+    end: dateToStr(end),
+  };
+};
+
+const getMonthToDateRange = (referenceDate) => {
+  const end = toDate(referenceDate);
+  const monthStart = new Date(end.getFullYear(), end.getMonth(), 1);
+  const currentDay = end.getDate();
+  const prevMonthIndex = end.getMonth() - 1;
+  const prevMonthYear = prevMonthIndex < 0 ? end.getFullYear() - 1 : end.getFullYear();
+  const normalizedPrevMonthIndex = (prevMonthIndex + 12) % 12;
+  const prevMonthDays = getDaysInMonth(prevMonthYear, normalizedPrevMonthIndex);
+  const prevDay = Math.min(currentDay, prevMonthDays);
+  const previousMonthStart = new Date(prevMonthYear, normalizedPrevMonthIndex, 1);
+  const previousMonthEnd = new Date(prevMonthYear, normalizedPrevMonthIndex, prevDay);
+
+  return {
+    current: {
+      start: dateToStr(monthStart),
+      end: dateToStr(end),
+    },
+    previous: {
+      start: dateToStr(previousMonthStart),
+      end: dateToStr(previousMonthEnd),
+    },
+  };
+};
+
+/**
+ * Build the range plan for a selected report window.
+ */
+export const getReportRangePlan = (selectedStart, selectedEnd) => {
+  const selected = { start: selectedStart, end: selectedEnd };
+  const previousSelected = getPreviousRange(selectedStart, selectedEnd);
+  const fixedWeeklyCurrent = getTrailingRange(selectedEnd, 7);
+  const fixedWeeklyPrevious = getPreviousRange(fixedWeeklyCurrent.start, fixedWeeklyCurrent.end);
+  const monthToDate = getMonthToDateRange(selectedEnd);
+
+  const ranges = [
+    selected,
+    previousSelected,
+    fixedWeeklyCurrent,
+    fixedWeeklyPrevious,
+    monthToDate.current,
+    monthToDate.previous,
+  ];
+
+  return {
+    selected,
+    previousSelected,
+    fixedWeeklyCurrent,
+    fixedWeeklyPrevious,
+    fixedMonthlyCurrent: monthToDate.current,
+    fixedMonthlyPrevious: monthToDate.previous,
+    superset: {
+      start: ranges.reduce((min, range) => (range.start < min ? range.start : min), ranges[0].start),
+      end: ranges.reduce((max, range) => (range.end > max ? range.end : max), ranges[0].end),
+    },
+  };
+};
+
+export const getRangeLengthInclusive = getRangeLength;
 
 /**
  * Build a complete report data object for a single user.

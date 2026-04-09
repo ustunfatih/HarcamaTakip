@@ -107,6 +107,126 @@ export interface ComparisonConfig {
   previousLabel: string;
 }
 
+export interface ReportBriefRange {
+  startDate: string;
+  endDate: string;
+  label: string;
+  shortLabel: string;
+}
+
+export type ReportBriefDirection = 'up' | 'down' | 'flat' | 'new';
+
+export interface ReportBriefTrendPoint {
+  label: string;
+  value: number;
+}
+
+export interface ReportBriefDriver {
+  id: string;
+  label: string;
+  scope: 'category' | 'merchant';
+  amountDelta: number;
+  currentAmount: number;
+  previousAmount: number;
+  direction: 'up' | 'down';
+  reason: string;
+}
+
+export interface ReportBriefComparison {
+  id: 'weekly' | 'monthly';
+  title: string;
+  comparisonLabel: string;
+  currentRange: ReportBriefRange;
+  previousRange: ReportBriefRange;
+  currentTotal: number;
+  previousTotal: number;
+  deltaAmount: number;
+  deltaPct: number | null;
+  direction: ReportBriefDirection;
+  summaryText: string;
+  driverSummary: string;
+  actionText: string;
+  topDrivers: ReportBriefDriver[];
+  chart: Array<{
+    label: string;
+    value: number;
+    tone: 'current' | 'previous';
+  }>;
+}
+
+export interface ReportBriefSelectedRangeSummary {
+  title: string;
+  periodLabel: string;
+  totalSpent: number;
+  dailyAverage: number;
+  transactionCount: number;
+  topCategoryName: string | null;
+  topCategoryAmount: number;
+  comparisonLabel: string;
+  comparisonAmount: number;
+  comparisonPct: number | null;
+  comparisonDirection: ReportBriefDirection;
+  summaryText: string;
+  dailyTrend: ReportBriefTrendPoint[];
+}
+
+export interface ReportBriefSmallLeak {
+  id: string;
+  merchantName: string;
+  categoryName: string;
+  occurrenceCount: number;
+  averageAmount: number;
+  totalAmount: number;
+  monthlyImpact: number;
+  frequencyLabel: string;
+  actionText: string;
+}
+
+export interface ReportBriefBudgetRiskCategory {
+  id: string;
+  categoryName: string;
+  budgetedAmount: number;
+  spentAmount: number;
+  currentUsagePct: number;
+  projectedAmount: number;
+  projectedUsagePct: number;
+  riskLevel: 'safe' | 'watch' | 'high';
+  actionText: string;
+}
+
+export interface ReportBriefHighlight {
+  id: string;
+  tone: 'success' | 'info';
+  title: string;
+  description: string;
+  amount?: number;
+}
+
+export interface ReportBriefPdfSection {
+  id: string;
+  title: string;
+  eyebrow: string;
+  summary: string;
+  bullets: string[];
+}
+
+export interface ReportBrief {
+  generatedAt: string;
+  cacheKey: string;
+  selectedRangeSummary: ReportBriefSelectedRangeSummary;
+  fixedWeeklyComparison: ReportBriefComparison;
+  fixedMonthlyComparison: ReportBriefComparison;
+  growthDrivers: ReportBriefDriver[];
+  smallLeaks: ReportBriefSmallLeak[];
+  budgetRiskCategories: ReportBriefBudgetRiskCategory[];
+  positiveHighlights: ReportBriefHighlight[];
+  aiSummary: {
+    cacheKey: string;
+    fallbackText: string;
+  };
+  pdfSections: ReportBriefPdfSection[];
+}
+
 export interface ReportData {
   totalSpent: number;
   startDate: string;

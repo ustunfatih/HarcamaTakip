@@ -9,6 +9,7 @@ import {
   ComparisonDataPoint,
   ExpandedScheduledTransaction,
   NetWorthSnapshot,
+  ReportBrief,
   ReportData,
   SearchIndexEntry,
   YNABAccount,
@@ -27,6 +28,13 @@ import {
 } from '../utils';
 import { applyMerchantRules, loadMerchantRules } from '../utils/merchantRules';
 import { logPerf, isPerfEnabled } from '../utils/perf';
+import {
+  buildReportBrief,
+  buildPreviousEqualRange,
+  getFixedMonthlyComparisonRange,
+  getFixedWeeklyComparisonRange,
+  normalizeTransactionsForReport,
+} from '../utils/reportBrief';
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const LOADING_TIMEOUT_MS = 15000;
@@ -239,6 +247,7 @@ interface UseReportDataReturn {
   selectedAccount: string;
   selectedFlag: string;
   reportData: ReportData | null;
+  reportBrief: ReportBrief | null;
   selectedDatePreset: string;
   showCustomDateInput: boolean;
   startDate: string;
@@ -291,6 +300,7 @@ export const useReportData = (): UseReportDataReturn => {
   const [selectedAccount, setSelectedAccount] = useState<string>('all');
   const [selectedFlag, setSelectedFlag] = useState<string>('');
   const [reportData, setReportData] = useState<ReportData | null>(null);
+  const [reportBrief, setReportBrief] = useState<ReportBrief | null>(null);
   const [showCustomDateInput, setShowCustomDateInput] = useState(false);
   const [selectedDatePreset, setSelectedDatePreset] = useState<string>('thisMonth');
 
@@ -329,6 +339,7 @@ export const useReportData = (): UseReportDataReturn => {
     setSelectedBudget('');
     setSelectedAccount('all');
     setReportData(null);
+    setReportBrief(null);
     setIsSharedView(false);
     setError(message || null);
     setLastError(null);
@@ -430,6 +441,9 @@ export const useReportData = (): UseReportDataReturn => {
       historyEnd.setDate(historyEnd.getDate() - 1);
       const historyStartStr = toLocalDateString(historyStart);
       const historyEndStr = toLocalDateString(historyEnd);
+      const selectedPreviousRange = buildPreviousEqualRange(useStart, useEnd);
+      const fixedWeeklyComparisonRange = getFixedWeeklyComparisonRange();
+      const fixedMonthlyComparisonRange = getFixedMonthlyComparisonRange();
 
       let prevRange: { start: string; end: string } | null = null;
       let comparisonConfig: ComparisonConfig | undefined;
@@ -466,6 +480,20 @@ export const useReportData = (): UseReportDataReturn => {
 
       const dateStarts = [useStart, historyStartStr];
       const dateEnds = [useEnd, historyEndStr];
+      dateStarts.push(
+        selectedPreviousRange.startDate,
+        fixedWeeklyComparisonRange.current.startDate,
+        fixedWeeklyComparisonRange.previous.startDate,
+        fixedMonthlyComparisonRange.current.startDate,
+        fixedMonthlyComparisonRange.previous.startDate
+      );
+      dateEnds.push(
+        selectedPreviousRange.endDate,
+        fixedWeeklyComparisonRange.current.endDate,
+        fixedWeeklyComparisonRange.previous.endDate,
+        fixedMonthlyComparisonRange.current.endDate,
+        fixedMonthlyComparisonRange.previous.endDate
+      );
       if (prevRange) {
         dateStarts.push(prevRange.start);
         dateEnds.push(prevRange.end);
@@ -491,6 +519,8 @@ export const useReportData = (): UseReportDataReturn => {
       }
 
       const rawSupersetTransactions = rawSupersetResult.value;
+      const processedSupersetTransactions = applyMerchantRules(rawSupersetTransactions, merchantRules);
+      const normalizedSupersetTransactions = normalizeTransactionsForReport(processedSupersetTransactions);
       const rawTransactions = filterTransactionsByDateRange(rawSupersetTransactions, useStart, useEnd);
       const prevTransactionsRaw = prevRange
         ? filterTransactionsByDateRange(rawSupersetTransactions, prevRange.start, prevRange.end)
@@ -798,7 +828,16 @@ export const useReportData = (): UseReportDataReturn => {
       };
 
       if (!isActiveRequest()) return;
+      const nextReportBrief = buildReportBrief({
+        reportData: nextReportData,
+        normalizedTransactions: normalizedSupersetTransactions,
+        fixedWeeklyRange: fixedWeeklyComparisonRange,
+        fixedMonthlyRange: fixedMonthlyComparisonRange,
+      });
+
+      if (!isActiveRequest()) return;
       setReportData(nextReportData);
+      setReportBrief(nextReportBrief);
       try {
         const serialized = compressData(nextReportData);
         const writeSnapshot = () => {
@@ -828,9 +867,9 @@ export const useReportData = (): UseReportDataReturn => {
         logPerf('report:generate', {
           ms: Math.round(performance.now() - perfStart),
           transactions: transactions.length,
-          categories: Object.keys(categoryMap).length,
-          scheduled: upcomingScheduled?.length || 0,
-        });
+        categories: Object.keys(categoryMap).length,
+        scheduled: upcomingScheduled?.length || 0,
+      });
       }
       if (isActiveRequest()) {
         setStep(3);
@@ -961,6 +1000,7 @@ export const useReportData = (): UseReportDataReturn => {
           setCurrency(symbol, code);
         }
         setReportData(data);
+        setReportBrief(null);
         setIsSharedView(true);
         setStep(3);
       } else {
@@ -1068,6 +1108,7 @@ export const useReportData = (): UseReportDataReturn => {
     selectedAccount,
     selectedFlag,
     reportData,
+    reportBrief,
     selectedDatePreset,
     showCustomDateInput,
     startDate,
