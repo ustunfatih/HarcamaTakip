@@ -1,5 +1,8 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { GoogleGenerativeAI } from '@google/generative-ai';
+
+// Build-time env key — set VITE_GEMINI_API_KEY in Vercel / .env to avoid per-user setup
+const ENV_GEMINI_KEY: string = import.meta.env.VITE_GEMINI_API_KEY ?? '';
 import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
 import {
@@ -298,7 +301,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
     // State
     // ------------------------------------------------------------------
     const [storedKey, setStoredKey] = useState<string>(
-      () => apiKeyProp ?? localStorage.getItem('gemini-api-key') ?? ''
+      () => apiKeyProp ?? ENV_GEMINI_KEY ?? localStorage.getItem('gemini-api-key') ?? ''
     );
     const [insights, setInsights] = useState<AIInsights | null>(null);
     const [loading, setLoading] = useState(false);
@@ -318,7 +321,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
     // Gemini helper
     // ------------------------------------------------------------------
     const getModel = useCallback(() => {
-      const key = apiKeyProp ?? storedKey;
+      const key = apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey;
       if (!key) throw new Error('API anahtarı bulunamadı.');
       const genAI = new GoogleGenerativeAI(key);
       return genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
@@ -329,7 +332,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
     // ------------------------------------------------------------------
     const generateInsights = useCallback(
       async (force = false) => {
-        const key = apiKeyProp ?? storedKey;
+        const key = apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey;
         if (!key) return;
 
         if (!force && cache.current[cacheKey]) {
@@ -362,7 +365,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
 
     // Auto-generate on mount / flag / data change
     useEffect(() => {
-      const key = apiKeyProp ?? storedKey;
+      const key = apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey;
       if (key) {
         generateInsights(false);
       }
@@ -410,7 +413,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
     // ------------------------------------------------------------------
     // No API key — show setup
     // ------------------------------------------------------------------
-    if (!storedKey && !apiKeyProp) {
+    if (!storedKey && !apiKeyProp && !ENV_GEMINI_KEY) {
       return (
         <ApiKeySetup
           onSave={(key) => {
@@ -437,20 +440,22 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                localStorage.removeItem('gemini-api-key');
-                setStoredKey('');
-                setInsights(null);
-                setError(null);
-                setQaPairs([]);
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-white/40 hover:text-white/70 text-xs font-semibold transition-colors"
-              title="API Anahtarını Değiştir"
-            >
-              <Key size={12} />
-              <span className="hidden sm:inline">Anahtar</span>
-            </button>
+            {!ENV_GEMINI_KEY && (
+              <button
+                onClick={() => {
+                  localStorage.removeItem('gemini-api-key');
+                  setStoredKey('');
+                  setInsights(null);
+                  setError(null);
+                  setQaPairs([]);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-white/40 hover:text-white/70 text-xs font-semibold transition-colors"
+                title="API Anahtarını Değiştir"
+              >
+                <Key size={12} />
+                <span className="hidden sm:inline">Anahtar</span>
+              </button>
+            )}
             <button
               onClick={() => generateInsights(true)}
               disabled={loading}
