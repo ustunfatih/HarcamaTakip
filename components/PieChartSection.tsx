@@ -67,7 +67,7 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
   }, [onCategoryClick]);
 
   return (
-    <div className="fintech-card p-4 sm:p-6 bg-white/70 dark:bg-zinc-900/70 border border-white/60 dark:border-white/10 shadow-sm">
+    <div className="fintech-card p-4 sm:p-6 bg-white dark:bg-zinc-900 border border-black/5 dark:border-white/10 shadow-sm">
       <div className="flex justify-between items-center mb-6 px-1">
         <h3 className="text-[17px] font-black tracking-tight text-[#191919] dark:text-white uppercase font-display">HARCAMA DAĞILIMI</h3>
       </div>
@@ -114,10 +114,12 @@ const PieChartSectionInner: React.FC<PieChartSectionProps> = ({ categories, onCa
 
           {/* Center Text (Revolut Style) */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <span className="text-xl sm:text-3xl font-black tracking-tighter text-[#191919] dark:text-white font-financial">
+            <span className="text-base sm:text-xl font-black tracking-tighter text-[#191919] dark:text-white font-financial leading-none">
               {formatCurrency(total).split(',')[0]}
             </span>
-            <span className="text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mt-0.5">TOPLAM HARCAMA</span>
+            <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider mt-1 text-center leading-tight">
+              TOPLAM<br/>HARCAMA
+            </span>
           </div>
         </div>
 

@@ -273,6 +273,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
         { id: 'lastYear', label: 'Son 1 Yıl', compact: '1Y' },
         { id: 'custom', label: 'Özel', compact: 'ÖZ' }
     ];
+    const compactDateOptions = dateOptions.map(o => ({ id: o.id, label: o.compact }));
     const activeTabMeta = REPORT_TABS.find((item) => item.id === activeTab) ?? REPORT_TABS[0];
     const selectedFlagMeta = FLAGS.find((f) => f.value === selectedFlag);
 
@@ -749,7 +750,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                         </div>
 
                         {/* Date Preset Selector */}
-                        <SegmentedControl options={dateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} ariaLabel="Tarih aralığı" />
+                        <SegmentedControl options={compactDateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} ariaLabel="Tarih aralığı" />
                         </div>
                     </>
                 )}
