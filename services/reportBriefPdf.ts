@@ -309,13 +309,16 @@ const openPdfBlob = (blob: Blob, fileName: string, targetWindow?: Window | null)
   const supportsAnchorDownload = typeof HTMLAnchorElement !== 'undefined' && 'download' in HTMLAnchorElement.prototype;
 
   if (targetWindow && !targetWindow.closed) {
-    targetWindow.location.replace(url);
+    targetWindow.location.href = url;
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     return 'opened';
   }
 
   if (isIOS || !supportsAnchorDownload) {
-    window.location.assign(url);
+    const opened = window.open(url, '_blank');
+    if (!opened) {
+      window.location.assign(url);
+    }
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     return 'opened';
   }
@@ -352,6 +355,7 @@ export const shareReportBriefPdf = async (brief: ReportBrief, fallbackWindow?: W
           title: 'Harcama Özeti',
           text: brief.selectedRangeSummary.summaryText,
         });
+        fallbackWindow?.close();
         return 'shared';
       }
     } catch (error) {
