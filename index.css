@@ -831,6 +831,53 @@ select {
   padding-right: env(safe-area-inset-right);
 }
 
+/* Progressive Header Blur (Web equivalent of iOS progressive bar material) */
+.progressive-blur-header {
+  contain: paint;
+  isolation: isolate;
+}
+
+.progressive-blur-header__layer {
+  will-change: opacity;
+}
+
+.progressive-blur-header__layer--strong {
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0.58) 56%, rgba(0, 0, 0, 0));
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1), rgba(0, 0, 0, 0.58) 56%, rgba(0, 0, 0, 0));
+}
+
+.progressive-blur-header__layer--mid {
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.16) 70%, rgba(0, 0, 0, 0));
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.16) 70%, rgba(0, 0, 0, 0));
+}
+
+.progressive-blur-header__tint {
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(255, 255, 255, 0.62) 48%,
+    rgba(255, 255, 255, 0.18) 78%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+.dark .progressive-blur-header__tint {
+  background: linear-gradient(
+    to bottom,
+    rgba(12, 12, 14, 0.9) 0%,
+    rgba(12, 12, 14, 0.68) 48%,
+    rgba(12, 12, 14, 0.2) 78%,
+    rgba(12, 12, 14, 0) 100%
+  );
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .progressive-blur-header__layer {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 /* ============================================
    Enhanced Fintech Design System
    ============================================ */

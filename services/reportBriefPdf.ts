@@ -273,16 +273,35 @@ const buildDocDefinition = (brief: ReportBrief) => {
 
 const loadPdfMake = async () => {
   const [{ default: pdfMake }, vfsModule] = await Promise.all([
-    import('pdfmake/build/pdfmake'),
-    import('pdfmake/build/vfs_fonts'),
+    import('pdfmake/build/pdfmake.js'),
+    import('pdfmake/build/vfs_fonts.js'),
   ]);
 
-  const vfs =
+  const legacyVfs =
     (vfsModule as { default?: { pdfMake?: { vfs?: Record<string, string> } }; pdfMake?: { vfs?: Record<string, string> } }).default?.pdfMake?.vfs
     || (vfsModule as { pdfMake?: { vfs?: Record<string, string> } }).pdfMake?.vfs;
+  const modernVfs =
+    (vfsModule as unknown as { default?: Record<string, string>; ['module.exports']?: Record<string, string> }).default
+    || (vfsModule as unknown as { ['module.exports']?: Record<string, string> })['module.exports'];
+  const vfs = legacyVfs || modernVfs;
 
   if (vfs) {
-    pdfMake.vfs = vfs;
+    if (typeof (pdfMake as { addVirtualFileSystem?: (files: Record<string, string>) => void }).addVirtualFileSystem === 'function') {
+      (pdfMake as { addVirtualFileSystem: (files: Record<string, string>) => void }).addVirtualFileSystem(vfs);
+    } else {
+      (pdfMake as { vfs?: Record<string, string> }).vfs = vfs;
+    }
+  }
+
+  if (typeof (pdfMake as { addFonts?: (fonts: Record<string, unknown>) => void }).addFonts === 'function') {
+    (pdfMake as { addFonts: (fonts: Record<string, unknown>) => void }).addFonts({
+      Roboto: {
+        normal: 'Roboto-Regular.ttf',
+        bold: 'Roboto-Medium.ttf',
+        italics: 'Roboto-Italic.ttf',
+        bolditalics: 'Roboto-MediumItalic.ttf',
+      },
+    });
   }
 
   return pdfMake;
