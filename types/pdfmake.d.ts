@@ -1,6 +1,6 @@
 declare module 'pdfmake/build/pdfmake' {
   interface PdfBlobBuilder {
-    getBlob(callback: (blob: Blob) => void): void;
+    getBlob(): Promise<Blob>;
   }
 
   interface PdfMakeClient {
@@ -17,7 +17,7 @@ declare module 'pdfmake/build/pdfmake' {
 
 declare module 'pdfmake/build/pdfmake.js' {
   interface PdfBlobBuilder {
-    getBlob(callback: (blob: Blob) => void): void;
+    getBlob(): Promise<Blob>;
   }
 
   interface PdfMakeClient {

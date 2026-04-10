@@ -310,14 +310,7 @@ const loadPdfMake = async () => {
 export const createReportBriefPdfBlob = async (brief: ReportBrief): Promise<Blob> => {
   const pdfMake = await loadPdfMake();
   const docDefinition = buildDocDefinition(brief);
-
-  return new Promise((resolve, reject) => {
-    try {
-      pdfMake.createPdf(docDefinition).getBlob((blob: Blob) => resolve(blob));
-    } catch (error) {
-      reject(error);
-    }
-  });
+  return pdfMake.createPdf(docDefinition).getBlob();
 };
 
 type PdfOpenResult = 'downloaded' | 'opened';
