@@ -54,6 +54,6 @@
     "rollup-plugin-visualizer": "^7.0.1",
     "tailwindcss": "^4.1.18",
     "typescript": "^6.0.2",
-    "vite": "^8.0.1"
+    "vite": "^8.0.8"
   }
 }
