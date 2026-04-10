@@ -98,8 +98,8 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
  * Deliver a report to a user.
  * Uploads HTML to Blob, then tries iMessage relay first, falls back to email.
  */
-export const deliverReport = async (user, htmlString, reportData) => {
-  const weekRange = `${reportData.startDate} — ${reportData.endDate}`;
+export const deliverReport = async (user, htmlString, reportData, brief = null) => {
+  const weekRange = brief?.selectedRangeSummary?.dateRangeLabel || `${reportData.startDate} — ${reportData.endDate}`;
   const fileName = `rapor-${user.name.toLowerCase()}-${reportData.startDate}.html`;
 
   const formatTRY = (amount) => {
@@ -110,7 +110,9 @@ export const deliverReport = async (user, htmlString, reportData) => {
     return `₺${formatted}`;
   };
 
-  const summaryText = `Haftalık harcama raporun hazır! ${weekRange} dönemi için toplam ${formatTRY(reportData.totalSpent)} harcadın. ${reportData.categories.length} farklı kategoride ${reportData.categories.reduce((s, c) => s + c.transactions.length, 0)} işlem yapıldı.`;
+  const summaryText = brief?.selectedRangeSummary
+    ? `${weekRange} için özet hazır. Toplam harcama ${formatTRY(brief.selectedRangeSummary.metrics.totalSpent)}. ${brief.selectedRangeSummary.comparisonText} ${brief.selectedRangeSummary.support}`
+    : `Harcama özeti hazır! ${weekRange} dönemi için toplam ${formatTRY(reportData.totalSpent)} harcadın. ${reportData.categories.length} farklı kategoride ${reportData.categories.reduce((s, c) => s + c.transactions.length, 0)} işlem yapıldı.`;
 
   const result = {
     user: user.name,

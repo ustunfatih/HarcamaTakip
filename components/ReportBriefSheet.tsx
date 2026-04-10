@@ -1,0 +1,576 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowUpRight,
+  Brain,
+  CalendarRange,
+  CheckCircle2,
+  Download,
+  FileSearch,
+  ShieldAlert,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+  X,
+} from 'lucide-react';
+import { ReportBrief, ReportBriefComparison, ReportBriefDriver, ReportBriefSmallLeak } from '../types';
+import { GlassButton } from './ui/GlassButton';
+import { GlassEffect } from './ui/GlassEffect';
+import { Heading, Text } from './ui/Typography';
+
+const aiSummaryCache = new Map<string, string>();
+
+type ReportBriefSheetProps = {
+  brief: ReportBrief | null;
+  isOpen: boolean;
+  onClose: () => void;
+};
+
+type ReportBriefEntryCardProps = {
+  brief: ReportBrief | null;
+  onOpen: () => void;
+};
+
+const moneyFormatter = new Intl.NumberFormat('tr-TR', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+const formatMoney = (amount: number) => `₺${moneyFormatter.format(Math.round(amount))}`;
+
+const toneLabel = {
+  category: 'Kategori',
+  merchant: 'Satıcı',
+};
+
+const directionCopy = (comparison: ReportBriefComparison) => {
+  if (comparison.direction === 'flat') return 'Değişim çok sınırlı';
+  if (comparison.direction === 'new') return 'Yeni harcama oluştu';
+  return comparison.direction === 'up' ? 'Toplam harcama yükseldi' : 'Toplam harcama gevşedi';
+};
+
+const Sparkline: React.FC<{ values: Array<{ label: string; value: number }> }> = ({ values }) => {
+  const points = useMemo(() => {
+    if (!values.length) return '';
+    const width = 220;
+    const height = 54;
+    const maxValue = Math.max(...values.map((value) => value.value), 1);
+    const step = values.length === 1 ? 0 : width / (values.length - 1);
+    return values
+      .map((value, index) => {
+        const x = index * step;
+        const y = height - (value.value / maxValue) * height;
+        return `${x},${y}`;
+      })
+      .join(' ');
+  }, [values]);
+
+  if (!values.length) return null;
+
+  return (
+    <svg viewBox="0 0 220 56" className="h-14 w-full overflow-visible" preserveAspectRatio="none" aria-hidden="true">
+      <polyline
+        fill="none"
+        stroke="rgba(59,130,246,0.25)"
+        strokeWidth="8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+      <polyline
+        fill="none"
+        stroke="rgb(37,99,235)"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        points={points}
+      />
+    </svg>
+  );
+};
+
+const ComparisonBars: React.FC<{ comparison: ReportBriefComparison }> = ({ comparison }) => {
+  const maxValue = Math.max(
+    comparison.previousTotal,
+    comparison.currentTotal,
+    1
+  );
+
+  return (
+    <div className="space-y-3">
+      {comparison.chart.map((bar) => (
+        <div key={bar.label} className="space-y-1.5">
+          <div className="flex items-center justify-between gap-3 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+            <span>{bar.label}</span>
+            <span className="font-financial">{formatMoney(bar.value)}</span>
+          </div>
+          <div className="h-2 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
+            <div
+              className={`h-full rounded-full ${bar.tone === 'current' ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-600'}`}
+              style={{ width: `${Math.max(8, (bar.value / maxValue) * 100)}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const DriverRow: React.FC<{ driver: ReportBriefDriver }> = ({ driver }) => (
+  <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/75 dark:bg-zinc-900/60 p-3">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-400">{toneLabel[driver.scope]}</span>
+          <span className="text-[10px] font-black uppercase tracking-[0.18em] text-red-500">Artış Sürücüsü</span>
+        </div>
+        <div className="mt-1 text-sm font-black text-[#191919] dark:text-white">{driver.label}</div>
+        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{driver.reason}</div>
+      </div>
+      <div className="shrink-0 text-right">
+        <div className="text-sm font-black text-red-500 font-financial">+{formatMoney(driver.amountDelta)}</div>
+        <div className="text-[11px] text-gray-400">önce {formatMoney(driver.previousAmount)}</div>
+      </div>
+    </div>
+  </div>
+);
+
+const SmallLeakRow: React.FC<{ leak: ReportBriefSmallLeak }> = ({ leak }) => (
+  <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/75 dark:bg-zinc-900/60 p-3">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <div className="text-sm font-black text-[#191919] dark:text-white">{leak.merchantName}</div>
+        <div className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-gray-400">{leak.categoryName}</div>
+        <div className="mt-2 text-xs text-gray-500 dark:text-gray-400">{leak.frequencyLabel} · {leak.occurrenceCount} işlem</div>
+        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{leak.actionText}</div>
+      </div>
+      <div className="shrink-0 text-right">
+        <div className="text-sm font-black text-amber-500 font-financial">{formatMoney(leak.monthlyImpact)}</div>
+        <div className="text-[11px] text-gray-400">aylık etki</div>
+      </div>
+    </div>
+  </div>
+);
+
+export const ReportBriefEntryCard: React.FC<ReportBriefEntryCardProps> = ({ brief, onOpen }) => (
+  <GlassEffect variant="prominent" className="p-4 rounded-[28px] border border-black/5 dark:border-white/10 shadow-sm">
+    <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="space-y-2 min-w-0">
+        <div className="inline-flex items-center gap-2 rounded-full bg-blue-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-[0.22em] text-blue-600 dark:text-blue-300">
+          <FileSearch size={12} />
+          Rapor Özeti
+        </div>
+        <div>
+          <Heading level={2} variant="title3" className="font-black tracking-tight">
+            Harcama hikayesini tek akışta gör
+          </Heading>
+          <Text as="p" variant="subheadline" color="secondary" className="mt-1 leading-relaxed">
+            Yönetici özeti, sabit haftalık ve aylık karşılaştırmalar, küçük kaçaklar ve bütçe riski aynı yerde.
+          </Text>
+        </div>
+        {brief ? (
+          <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+            <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{brief.selectedRangeSummary.periodLabel}</span>
+            <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{formatMoney(brief.selectedRangeSummary.totalSpent)} toplam</span>
+            <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{brief.growthDrivers.length} artış sürücüsü</span>
+          </div>
+        ) : (
+          <div className="text-xs font-semibold text-gray-400">Rapor özeti hazırlanıyor...</div>
+        )}
+      </div>
+      <GlassButton
+        variant="primary"
+        icon={<ArrowUpRight size={16} />}
+        onClick={onOpen}
+        className="md:min-w-[180px]"
+      >
+        Özeti Aç
+      </GlassButton>
+    </div>
+  </GlassEffect>
+);
+
+export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpen, onClose }) => {
+  const [aiSummary, setAiSummary] = useState<string | null>(null);
+  const [aiStatus, setAiStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [pdfStatus, setPdfStatus] = useState<'idle' | 'previewing' | 'sharing'>('idle');
+  const [pdfFeedback, setPdfFeedback] = useState<string>('');
+  const previousActiveElement = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    previousActiveElement.current = document.activeElement as HTMLElement;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = '';
+      previousActiveElement.current?.focus();
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !brief) return undefined;
+
+    const cachedSummary = aiSummaryCache.get(brief.aiSummary.cacheKey);
+    if (cachedSummary) {
+      setAiSummary(cachedSummary);
+      setAiStatus('ready');
+      return undefined;
+    }
+
+    setAiSummary(null);
+    const controller = new AbortController();
+    setAiStatus('loading');
+
+    fetch('/api/reports/ai-summary', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ brief }),
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw new Error(`AI summary request failed: ${response.status}`);
+        }
+        return response.json() as Promise<{ summary?: string | null }>;
+      })
+      .then((payload) => {
+        if (!payload.summary) {
+          throw new Error('AI summary unavailable');
+        }
+        aiSummaryCache.set(brief.aiSummary.cacheKey, payload.summary);
+        setAiSummary(payload.summary);
+        setAiStatus('ready');
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.warn('[ReportBrief] AI summary unavailable', error);
+        setAiStatus('error');
+      });
+
+    return () => controller.abort();
+  }, [brief, isOpen]);
+
+  const handlePreviewPdf = async () => {
+    if (!brief || pdfStatus !== 'idle') return;
+    setPdfFeedback('');
+    setPdfStatus('previewing');
+    try {
+      const { previewReportBriefPdf } = await import('../services/reportBriefPdf');
+      await previewReportBriefPdf(brief);
+      setPdfFeedback('PDF önizlemesi yeni sekmede açıldı.');
+    } catch (error) {
+      console.error('[ReportBrief] Failed to preview PDF', error);
+      setPdfFeedback('PDF önizlemesi açılamadı.');
+    } finally {
+      setPdfStatus('idle');
+    }
+  };
+
+  const handleSharePdf = async () => {
+    if (!brief || pdfStatus !== 'idle') return;
+    setPdfFeedback('');
+    setPdfStatus('sharing');
+    try {
+      const { shareReportBriefPdf } = await import('../services/reportBriefPdf');
+      const result = await shareReportBriefPdf(brief);
+      setPdfFeedback(result === 'shared' ? 'PDF paylaşım sheet’i açıldı.' : 'PDF indirildi.');
+    } catch (error) {
+      console.error('[ReportBrief] Failed to share PDF', error);
+      setPdfFeedback('PDF paylaşımı başarısız oldu.');
+    } finally {
+      setPdfStatus('idle');
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          className="fixed inset-0 z-[110] flex items-end justify-center md:items-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <motion.button
+            type="button"
+            aria-label="Rapor özetini kapat"
+            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+            onClick={onClose}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          />
+          <motion.div
+            initial={{ y: 24, opacity: 0, scale: 0.98 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 24, opacity: 0, scale: 0.98 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+            className="relative w-full max-w-[min(56rem,calc(100vw-1rem))] max-h-[92dvh] overflow-hidden rounded-t-[32px] md:rounded-[32px]"
+          >
+            <GlassEffect variant="prominent" className="h-full rounded-inherit border border-white/15 bg-white/90 dark:bg-zinc-950/92">
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-black/5 dark:border-white/10 bg-white/85 px-5 py-4 backdrop-blur-xl dark:bg-zinc-950/85">
+                <div className="min-w-0">
+                  <Text variant="caption2" color="tertiary" className="font-black uppercase tracking-[0.24em]">
+                    Rapor Özeti
+                  </Text>
+                  <Heading level={2} variant="title3" className="mt-1 truncate font-black tracking-tight">
+                    {brief?.selectedRangeSummary.periodLabel || 'Rapor hazırlanıyor'}
+                  </Heading>
+                </div>
+                <GlassButton
+                  variant="secondary"
+                  iconOnly
+                  icon={<X size={16} />}
+                  aria-label="Rapor özetini kapat"
+                  onClick={onClose}
+                />
+              </div>
+
+              <div className="overflow-y-auto px-4 pb-8 pt-4 md:px-6">
+                {!brief ? (
+                  <div className="rounded-3xl border border-black/5 dark:border-white/10 bg-white/80 dark:bg-zinc-900/60 p-6 text-center">
+                    <div className="text-sm font-semibold text-gray-500 dark:text-gray-400">Rapor özeti hazırlanıyor...</div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,0.9fr)]">
+                      <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <Text variant="caption2" color="tertiary" className="font-black uppercase tracking-[0.24em]">
+                              Yönetici Özeti
+                            </Text>
+                            <div className="mt-2 text-4xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
+                              {formatMoney(brief.selectedRangeSummary.totalSpent)}
+                            </div>
+                            <Text as="p" variant="subheadline" color="secondary" className="mt-2 max-w-2xl leading-relaxed">
+                              {brief.selectedRangeSummary.summaryText}
+                            </Text>
+                          </div>
+                          <div className="grid min-w-[180px] gap-2 sm:grid-cols-2 xl:grid-cols-1">
+                            <div className="rounded-2xl bg-black/5 dark:bg-white/8 p-3">
+                              <div className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-400">Günlük ortalama</div>
+                              <div className="mt-1 text-lg font-black text-[#191919] dark:text-white font-financial">{formatMoney(brief.selectedRangeSummary.dailyAverage)}</div>
+                            </div>
+                            <div className="rounded-2xl bg-black/5 dark:bg-white/8 p-3">
+                              <div className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-400">İşlem sayısı</div>
+                              <div className="mt-1 text-lg font-black text-[#191919] dark:text-white">{brief.selectedRangeSummary.transactionCount}</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="mt-5 rounded-2xl bg-blue-50/70 p-4 dark:bg-blue-500/10">
+                          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300">
+                            <CalendarRange size={13} />
+                            Seçili dönem eğilimi
+                          </div>
+                          <div className="mt-3">
+                            <Sparkline values={brief.selectedRangeSummary.dailyTrend} />
+                          </div>
+                        </div>
+                      </GlassEffect>
+
+                      <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
+                        <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-violet-500">
+                          <Brain size={14} />
+                          AI Yorumu
+                        </div>
+                        <div className="mt-3 rounded-2xl bg-black/5 p-4 dark:bg-white/8 min-h-[180px]">
+                          {aiStatus === 'ready' && aiSummary ? (
+                            <Text as="p" variant="body" className="leading-relaxed">
+                              {aiSummary}
+                            </Text>
+                          ) : (
+                            <>
+                              <Text as="p" variant="body" color="secondary" className="leading-relaxed">
+                                {brief.aiSummary.fallbackText}
+                              </Text>
+                              <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-gray-400">
+                                <Sparkles size={14} className={aiStatus === 'loading' ? 'animate-pulse' : ''} />
+                                {aiStatus === 'error' ? 'AI yorumu şu an üretilemedi.' : 'AI yorumu arka planda hazırlanıyor.'}
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </GlassEffect>
+                    </div>
+
+                    <div className="grid gap-4 xl:grid-cols-2">
+                      {[brief.fixedWeeklyComparison, brief.fixedMonthlyComparison].map((comparison) => (
+                        <GlassEffect key={comparison.id} variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <Text variant="caption2" color="tertiary" className="font-black uppercase tracking-[0.24em]">
+                                {comparison.id === 'weekly' ? 'Sabit haftalık görünüm' : 'Sabit aylık görünüm'}
+                              </Text>
+                              <Heading level={3} variant="title3" className="mt-1 font-black tracking-tight">
+                                {directionCopy(comparison)}
+                              </Heading>
+                            </div>
+                            <div className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black ${
+                              comparison.direction === 'down'
+                                ? 'bg-green-500/10 text-green-600 dark:text-green-300'
+                                : comparison.direction === 'up'
+                                  ? 'bg-red-500/10 text-red-500'
+                                  : 'bg-black/5 text-gray-500 dark:bg-white/10 dark:text-gray-300'
+                            }`}>
+                              {comparison.direction === 'down' ? <TrendingDown size={13} /> : <TrendingUp size={13} />}
+                              {comparison.deltaPct !== null ? `${comparison.deltaPct > 0 ? '+' : ''}%${comparison.deltaPct.toFixed(0)}` : 'Yeni'}
+                            </div>
+                          </div>
+                          <Text as="p" variant="caption1" color="secondary" className="mt-3 leading-relaxed">
+                            {comparison.comparisonLabel}
+                          </Text>
+                          <div className="mt-4">
+                            <ComparisonBars comparison={comparison} />
+                          </div>
+                          <div className="mt-4 rounded-2xl bg-black/5 p-4 dark:bg-white/8 space-y-2">
+                            <div className="text-[11px] font-black uppercase tracking-[0.18em] text-gray-400">Bu farkın ana nedenleri</div>
+                            <Text as="p" variant="caption1" className="leading-relaxed">{comparison.driverSummary}</Text>
+                            <div className="text-[11px] font-black uppercase tracking-[0.18em] text-gray-400 pt-2">Ne yapmak mantıklı?</div>
+                            <Text as="p" variant="caption1" className="leading-relaxed">{comparison.actionText}</Text>
+                          </div>
+                        </GlassEffect>
+                      ))}
+                    </div>
+
+                    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+                      <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
+                        <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-red-500">
+                          <TrendingUp size={14} />
+                          En Büyük Artış Sürücüleri
+                        </div>
+                        <div className="mt-4 space-y-3">
+                          {brief.growthDrivers.length ? (
+                            brief.growthDrivers.slice(0, 5).map((driver) => (
+                              <DriverRow key={driver.id} driver={driver} />
+                            ))
+                          ) : (
+                            <div className="rounded-2xl bg-black/5 p-4 text-sm text-gray-500 dark:bg-white/8 dark:text-gray-400">
+                              Belirgin bir artış sürücüsü görünmüyor.
+                            </div>
+                          )}
+                        </div>
+                      </GlassEffect>
+
+                      <div className="space-y-4">
+                        <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
+                          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-500">
+                            <Wallet size={14} />
+                            Küçük Kaçaklar
+                          </div>
+                          <div className="mt-4 space-y-3">
+                            {brief.smallLeaks.length ? (
+                              brief.smallLeaks.slice(0, 3).map((leak) => (
+                                <SmallLeakRow key={leak.id} leak={leak} />
+                              ))
+                            ) : (
+                              <div className="rounded-2xl bg-black/5 p-4 text-sm text-gray-500 dark:bg-white/8 dark:text-gray-400">
+                                Belirgin bir küçük kaçak görünmüyor.
+                              </div>
+                            )}
+                          </div>
+                        </GlassEffect>
+
+                        <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
+                          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-orange-500">
+                            <ShieldAlert size={14} />
+                            Bütçe Aşım Riski
+                          </div>
+                          <div className="mt-4 space-y-3">
+                            {brief.budgetRiskCategories.length ? (
+                              brief.budgetRiskCategories.map((risk) => (
+                                <div key={risk.id} className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/75 dark:bg-zinc-900/60 p-3">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                      <div className="text-sm font-black text-[#191919] dark:text-white">{risk.categoryName}</div>
+                                      <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{risk.actionText}</div>
+                                    </div>
+                                    <div className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black ${
+                                      risk.riskLevel === 'high'
+                                        ? 'bg-red-500/10 text-red-500'
+                                        : risk.riskLevel === 'watch'
+                                          ? 'bg-amber-500/10 text-amber-500'
+                                          : 'bg-green-500/10 text-green-600 dark:text-green-300'
+                                    }`}>
+                                      %{Math.round(risk.projectedUsagePct)}
+                                    </div>
+                                  </div>
+                                </div>
+                              ))
+                            ) : (
+                              <div className="rounded-2xl bg-black/5 p-4 text-sm text-gray-500 dark:bg-white/8 dark:text-gray-400">
+                                Bütçe riski görünmüyor.
+                              </div>
+                            )}
+                          </div>
+                        </GlassEffect>
+
+                        <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
+                          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-green-600 dark:text-green-300">
+                            <CheckCircle2 size={14} />
+                            Olumlu Gelişmeler
+                          </div>
+                          <div className="mt-4 space-y-3">
+                            {brief.positiveHighlights.map((highlight) => (
+                              <div key={highlight.id} className="rounded-2xl bg-green-500/5 p-3">
+                                <div className="text-sm font-black text-[#191919] dark:text-white">{highlight.title}</div>
+                                <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{highlight.description}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </GlassEffect>
+                      </div>
+                    </div>
+
+                    <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
+                      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                        <div className="space-y-2 min-w-0">
+                          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300">
+                            <Download size={14} />
+                            PDF Paylaşımı
+                          </div>
+                          <Heading level={3} variant="title3" className="font-black tracking-tight">
+                            Mobil için optimize edilmiş PDF oluştur
+                          </Heading>
+                          <Text as="p" variant="subheadline" color="secondary" className="leading-relaxed">
+                            İlk sayfada kısa yönetici özeti, devamında detay analiz yer alır. PDF mobil ekranlarda rahat okunacak dar sayfa oranıyla üretilir.
+                          </Text>
+                          {pdfFeedback && (
+                            <div className="text-xs font-semibold text-gray-500 dark:text-gray-400">{pdfFeedback}</div>
+                          )}
+                        </div>
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <GlassButton
+                            variant="secondary"
+                            onClick={handlePreviewPdf}
+                            loading={pdfStatus === 'previewing'}
+                            icon={<FileSearch size={16} />}
+                          >
+                            PDF Önizle
+                          </GlassButton>
+                          <GlassButton
+                            variant="primary"
+                            onClick={handleSharePdf}
+                            loading={pdfStatus === 'sharing'}
+                            icon={<Download size={16} />}
+                          >
+                            PDF Paylaş
+                          </GlassButton>
+                        </div>
+                      </div>
+                    </GlassEffect>
+                  </div>
+                )}
+              </div>
+            </GlassEffect>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
+
+export default ReportBriefSheet;

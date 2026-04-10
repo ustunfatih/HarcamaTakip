@@ -1,0 +1,339 @@
+import { ReportBrief } from '../types';
+
+const moneyFormatter = new Intl.NumberFormat('tr-TR', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+const formatMoney = (value: number) => `₺${moneyFormatter.format(Math.round(value))}`;
+
+const maxBarWidth = 180;
+
+const tonePalette = {
+  previous: '#CBD5E1',
+  current: '#2563EB',
+  success: '#16A34A',
+  warning: '#F59E0B',
+  danger: '#DC2626',
+  text: '#0F172A',
+  muted: '#64748B',
+  card: '#F8FAFC',
+  border: '#E2E8F0',
+};
+
+const buildComparisonBar = (label: string, value: number, maxValue: number, color: string) => ({
+  margin: [0, 0, 0, 8],
+  stack: [
+    {
+      columns: [
+        { text: label, style: 'metricLabel' },
+        { text: formatMoney(value), style: 'metricValue', alignment: 'right' },
+      ],
+    },
+    {
+      margin: [0, 6, 0, 0],
+      canvas: [
+        { type: 'rect', x: 0, y: 0, w: maxBarWidth, h: 8, r: 4, color: '#E2E8F0' },
+        { type: 'rect', x: 0, y: 0, w: Math.max(8, (value / Math.max(maxValue, 1)) * maxBarWidth), h: 8, r: 4, color },
+      ],
+    },
+  ],
+});
+
+const buildSparkline = (values: number[]) => {
+  if (!values.length) return [];
+  const chartWidth = 260;
+  const chartHeight = 52;
+  const maxValue = Math.max(...values, 1);
+  const step = values.length === 1 ? 0 : chartWidth / (values.length - 1);
+  const points = values.map((value, index) => ({
+    x: index * step,
+    y: chartHeight - (value / maxValue) * chartHeight,
+  }));
+
+  return [
+    {
+      type: 'polyline',
+      lineWidth: 2,
+      lineColor: '#2563EB',
+      points,
+      closePath: false,
+    },
+  ];
+};
+
+const buildDocDefinition = (brief: ReportBrief) => {
+  const weeklyMax = Math.max(
+    brief.fixedWeeklyComparison.currentTotal,
+    brief.fixedWeeklyComparison.previousTotal,
+    1
+  );
+  const monthlyMax = Math.max(
+    brief.fixedMonthlyComparison.currentTotal,
+    brief.fixedMonthlyComparison.previousTotal,
+    1
+  );
+  const trendValues = brief.selectedRangeSummary.dailyTrend.map((point) => point.value);
+
+  return {
+    pageSize: { width: 430, height: 820 },
+    pageMargins: [24, 28, 24, 28],
+    background: () => ({
+      canvas: [{ type: 'rect', x: 0, y: 0, w: 430, h: 820, color: '#FFFFFF' }],
+    }),
+    content: [
+      {
+        text: 'Harcama Özeti',
+        style: 'heroTitle',
+      },
+      {
+        text: brief.selectedRangeSummary.periodLabel,
+        style: 'eyebrow',
+        margin: [0, 4, 0, 18],
+      },
+      {
+        margin: [0, 0, 0, 18],
+        table: {
+          widths: ['*'],
+          body: [[{
+            stack: [
+              { text: 'Yönetici Özeti', style: 'cardTitle' },
+              { text: formatMoney(brief.selectedRangeSummary.totalSpent), style: 'bigNumber' },
+              { text: brief.selectedRangeSummary.summaryText, style: 'bodyText' },
+              { text: brief.aiSummary.fallbackText, style: 'mutedText', margin: [0, 12, 0, 0] },
+            ],
+            fillColor: tonePalette.card,
+            margin: [16, 16, 16, 16],
+          }]],
+        },
+        layout: {
+          hLineWidth: () => 0,
+          vLineWidth: () => 0,
+        },
+      },
+      {
+        text: 'Dönem Eğilimi',
+        style: 'sectionTitle',
+      },
+      {
+        canvas: buildSparkline(trendValues),
+        margin: [0, 4, 0, 18],
+      },
+      {
+        text: 'Sabit Haftalık Karşılaştırma',
+        style: 'sectionTitle',
+      },
+      {
+        text: brief.fixedWeeklyComparison.comparisonLabel,
+        style: 'mutedText',
+        margin: [0, 0, 0, 10],
+      },
+      buildComparisonBar('Önceki 7 gün', brief.fixedWeeklyComparison.previousTotal, weeklyMax, tonePalette.previous),
+      buildComparisonBar('Son 7 gün', brief.fixedWeeklyComparison.currentTotal, weeklyMax, tonePalette.current),
+      { text: brief.fixedWeeklyComparison.driverSummary, style: 'bodyText', margin: [0, 6, 0, 14] },
+      {
+        text: 'Sabit Aylık Karşılaştırma',
+        style: 'sectionTitle',
+      },
+      {
+        text: brief.fixedMonthlyComparison.comparisonLabel,
+        style: 'mutedText',
+        margin: [0, 0, 0, 10],
+      },
+      buildComparisonBar('Geçen ay', brief.fixedMonthlyComparison.previousTotal, monthlyMax, tonePalette.previous),
+      buildComparisonBar('Bu ay', brief.fixedMonthlyComparison.currentTotal, monthlyMax, tonePalette.current),
+      { text: brief.fixedMonthlyComparison.driverSummary, style: 'bodyText', margin: [0, 6, 0, 16], pageBreak: 'after' },
+      {
+        text: 'En Büyük Artış Sürücüleri',
+        style: 'sectionTitle',
+      },
+      ...(brief.growthDrivers.length
+        ? brief.growthDrivers.slice(0, 5).map((driver) => ({
+            columns: [
+              {
+                width: '*',
+                stack: [
+                  { text: driver.label, style: 'cardTitle' },
+                  { text: driver.reason, style: 'mutedText' },
+                ],
+              },
+              {
+                width: 'auto',
+                text: formatMoney(driver.amountDelta),
+                style: 'metricValue',
+                color: tonePalette.danger,
+              },
+            ],
+            margin: [0, 0, 0, 12],
+          }))
+        : [{ text: 'Belirgin artış sürücüsü görünmüyor.', style: 'bodyText', margin: [0, 0, 0, 12] }]),
+      {
+        text: 'Küçük Kaçaklar',
+        style: 'sectionTitle',
+      },
+      ...(brief.smallLeaks.length
+        ? brief.smallLeaks.slice(0, 4).map((leak) => ({
+            margin: [0, 0, 0, 12],
+            stack: [
+              { text: `${leak.merchantName} · ${leak.categoryName}`, style: 'cardTitle' },
+              { text: `${leak.frequencyLabel} · aylık yaklaşık ${formatMoney(leak.monthlyImpact)}`, style: 'mutedText' },
+              { text: leak.actionText, style: 'bodyText' },
+            ],
+          }))
+        : [{ text: 'Belirgin küçük kaçak görünmüyor.', style: 'bodyText', margin: [0, 0, 0, 12] }]),
+      {
+        text: 'Bütçe Aşım Riski',
+        style: 'sectionTitle',
+      },
+      ...(brief.budgetRiskCategories.length
+        ? brief.budgetRiskCategories.slice(0, 4).map((risk) => ({
+            columns: [
+              {
+                width: '*',
+                stack: [
+                  { text: risk.categoryName, style: 'cardTitle' },
+                  { text: risk.actionText, style: 'mutedText' },
+                ],
+              },
+              {
+                width: 'auto',
+                text: `%${Math.round(risk.projectedUsagePct)}`,
+                style: 'metricValue',
+                color: risk.riskLevel === 'high' ? tonePalette.danger : risk.riskLevel === 'watch' ? tonePalette.warning : tonePalette.success,
+              },
+            ],
+            margin: [0, 0, 0, 12],
+          }))
+        : [{ text: 'Belirgin bir bütçe riski görünmüyor.', style: 'bodyText', margin: [0, 0, 0, 12] }]),
+      {
+        text: 'Olumlu Gelişmeler',
+        style: 'sectionTitle',
+      },
+      ...brief.positiveHighlights.map((highlight) => ({
+        margin: [0, 0, 0, 12],
+        stack: [
+          { text: highlight.title, style: 'cardTitle', color: highlight.tone === 'success' ? tonePalette.success : tonePalette.text },
+          { text: highlight.description, style: 'bodyText' },
+        ],
+      })),
+    ],
+    styles: {
+      heroTitle: {
+        fontSize: 24,
+        bold: true,
+        color: tonePalette.text,
+      },
+      eyebrow: {
+        fontSize: 11,
+        color: tonePalette.muted,
+      },
+      cardTitle: {
+        fontSize: 13,
+        bold: true,
+        color: tonePalette.text,
+      },
+      bigNumber: {
+        fontSize: 28,
+        bold: true,
+        color: tonePalette.text,
+        margin: [0, 6, 0, 8],
+      },
+      sectionTitle: {
+        fontSize: 15,
+        bold: true,
+        color: tonePalette.text,
+        margin: [0, 4, 0, 8],
+      },
+      metricLabel: {
+        fontSize: 11,
+        color: tonePalette.muted,
+      },
+      metricValue: {
+        fontSize: 12,
+        bold: true,
+        color: tonePalette.text,
+      },
+      bodyText: {
+        fontSize: 11,
+        color: tonePalette.text,
+        lineHeight: 1.4,
+      },
+      mutedText: {
+        fontSize: 10,
+        color: tonePalette.muted,
+        lineHeight: 1.35,
+      },
+    },
+    defaultStyle: {
+      fontSize: 11,
+      color: tonePalette.text,
+    },
+  };
+};
+
+const loadPdfMake = async () => {
+  const [{ default: pdfMake }, vfsModule] = await Promise.all([
+    import('pdfmake/build/pdfmake'),
+    import('pdfmake/build/vfs_fonts'),
+  ]);
+
+  const vfs =
+    (vfsModule as { default?: { pdfMake?: { vfs?: Record<string, string> } }; pdfMake?: { vfs?: Record<string, string> } }).default?.pdfMake?.vfs
+    || (vfsModule as { pdfMake?: { vfs?: Record<string, string> } }).pdfMake?.vfs;
+
+  if (vfs) {
+    pdfMake.vfs = vfs;
+  }
+
+  return pdfMake;
+};
+
+export const createReportBriefPdfBlob = async (brief: ReportBrief): Promise<Blob> => {
+  const pdfMake = await loadPdfMake();
+  const docDefinition = buildDocDefinition(brief);
+
+  return new Promise((resolve, reject) => {
+    try {
+      pdfMake.createPdf(docDefinition).getBlob((blob: Blob) => resolve(blob));
+    } catch (error) {
+      reject(error);
+    }
+  });
+};
+
+export const previewReportBriefPdf = async (brief: ReportBrief): Promise<void> => {
+  const blob = await createReportBriefPdfBlob(brief);
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank', 'noopener,noreferrer');
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+};
+
+export const shareReportBriefPdf = async (brief: ReportBrief): Promise<'shared' | 'downloaded'> => {
+  const blob = await createReportBriefPdfBlob(brief);
+  const fileName = `harcama-ozeti-${brief.selectedRangeSummary.periodLabel.replace(/\s+/g, '-').toLowerCase()}.pdf`;
+  const file = new File([blob], fileName, { type: 'application/pdf' });
+
+  if (
+    typeof navigator !== 'undefined' &&
+    'share' in navigator &&
+    typeof navigator.canShare === 'function' &&
+    navigator.canShare({ files: [file] })
+  ) {
+    await navigator.share({
+      files: [file],
+      title: 'Harcama Özeti',
+      text: brief.selectedRangeSummary.summaryText,
+    });
+    return 'shared';
+  }
+
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return 'downloaded';
+};

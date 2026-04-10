@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform, type PanInfo, type Variants } from 'framer-motion';
-import { ArrowLeft, TrendingUp, LayoutGrid, Clock, Beaker, Calendar, ArrowRight, PieChart, User, CalendarDays, X, Check, RefreshCw, Sparkles, FileText } from 'lucide-react';
+import { ArrowLeft, LayoutGrid, Clock, Beaker, PieChart, X, Check, RefreshCw, Sparkles } from 'lucide-react';
 import HapticButton from './HapticButton';
 import { CategoryCard } from './CategoryCard';
 import { PieChartSection, PIE_COLORS } from './PieChartSection';
@@ -13,8 +13,9 @@ import { SpendingTrendCard } from './SpendingTrendCard';
 import { CashFlowSummaryCard } from './CashFlowSummaryCard';
 import { SegmentedControl } from './SegmentedControl';
 import { TransactionSearch } from './TransactionSearch';
+import { ReportBriefEntryCard, ReportBriefSheet } from './ReportBriefSheet';
 import { useTransactionSearch } from '../hooks/useTransactionSearch';
-import { ReportData } from '../types';
+import { ReportBrief, ReportData } from '../types';
 import { formatDateRange } from '../utils';
 import { THEMES } from '../utils/themes';
 import { SkeletonReport, SkeletonQuickStats, SkeletonPieChart, SkeletonChart, SkeletonCategoryList } from './Skeleton';
@@ -26,8 +27,8 @@ import { Loader } from './ui';
 import { LazyRender } from './ui/LazyRender';
 
 interface ReportViewProps {
-    reportData: ReportData | null; isLoading: boolean; isBackgroundRefreshing?: boolean; error: string | null; isSharedView: boolean; copySuccess: boolean;
-    handleShare: () => void; handleDownload: () => void; handleRefresh: () => void; isRefreshing: boolean;
+    reportData: ReportData | null; reportBrief: ReportBrief | null; isLoading: boolean; isBackgroundRefreshing?: boolean; error: string | null; isSharedView: boolean;
+    handleRefresh: () => void; isRefreshing: boolean;
     pullDistance: number; handleTouchStart: (e: React.TouchEvent) => void; handleTouchMove: (e: React.TouchEvent) => void; handleTouchEnd: () => void;
     isScrolled: boolean; setStep: (step: number) => void; selectedFlag: string; handleFlagChange: (flag: string) => void;
     activeTab: 'ana' | 'deneysel' | 'gelecek' | 'yapayzeka'; setActiveTab: (tab: 'ana' | 'deneysel' | 'gelecek' | 'yapayzeka') => void;
@@ -125,7 +126,7 @@ const VirtualCategoryCard = React.memo(function VirtualCategoryCard({
 
 export const ReportView: React.FC<ReportViewProps> = (props) => {
     const {
-        reportData, isLoading, isBackgroundRefreshing, error, isSharedView, isScrolled, setStep,
+        reportData, reportBrief, isLoading, isBackgroundRefreshing, error, isSharedView, isScrolled, setStep,
         selectedFlag, handleFlagChange, activeTab, setActiveTab,
         selectedDatePreset, handleDatePreset, showCustomDateInput,
         startDate, endDate, setStartDate, setEndDate, onGenerateReport,
@@ -154,17 +155,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             startTabTransition(() => setActiveTab(TAB_ORDER[current - 1]));
         }
     }, [activeTab, setActiveTab, startTabTransition]);
-    const isLiteMode = useMemo(() => {
-        if (typeof window === 'undefined') return prefersReducedMotion;
-        const nav = window.navigator as Navigator & {
-            connection?: { saveData?: boolean };
-            deviceMemory?: number;
-        };
-        const lowCpu = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
-        const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
-        const saveData = Boolean(nav.connection?.saveData);
-        return prefersReducedMotion || lowCpu || lowMemory || saveData;
-    }, [prefersReducedMotion]);
+    const [isLiteMode, setIsLiteMode] = useState(prefersReducedMotion);
+    const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
     const isSummaryShare = Boolean(isSharedView && reportData?.sharedMode === 'summary');
     const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
     const [visibleCategoryCount, setVisibleCategoryCount] = useState(INITIAL_CATEGORY_BATCH);
@@ -173,6 +165,30 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
     const progressScale = isLiteMode ? 0 : scrollYProgress;
+
+    useEffect(() => {
+        const shouldUseLiteMode = (() => {
+            if (typeof window === 'undefined') {
+                return Boolean(prefersReducedMotion);
+            }
+
+            const nav = window.navigator as Navigator & {
+                connection?: { saveData?: boolean };
+                deviceMemory?: number;
+            };
+            const lowCpu = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
+            const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
+            const saveData = Boolean(nav.connection?.saveData);
+
+            return Boolean(prefersReducedMotion || lowCpu || lowMemory || saveData);
+        })();
+
+        setIsLiteMode(shouldUseLiteMode);
+
+        if (typeof window === 'undefined') {
+            return;
+        }
+    }, [prefersReducedMotion]);
 
     const groupBreakdown = useMemo(() => {
         const budgetCategories = reportData?.budgetOverview?.categories || [];
@@ -413,15 +429,6 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                 >
                                     <RefreshCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
                                 </HapticButton>
-                                {selectedFlag && selectedFlag !== '' && (
-                                    <HapticButton
-                                        onClick={() => window.open(`/api/reports/preview?flag=${encodeURIComponent(selectedFlag)}`, '_blank')}
-                                        aria-label="Haftalık rapor oluştur"
-                                        className="w-10 h-10 flex items-center justify-center bg-blue-500/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-400 rounded-full transition-all"
-                                    >
-                                        <FileText size={16} />
-                                    </HapticButton>
-                                )}
                             </div>
                         ) : <div className="w-10" />}
 
@@ -793,6 +800,13 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         onTransactionClick={handleSearchResultClick}
                                     />
 
+                                    {!isSummaryShare && (
+                                        <ReportBriefEntryCard
+                                            brief={reportBrief}
+                                            onOpen={() => setIsReportBriefOpen(true)}
+                                        />
+                                    )}
+
                                     <motion.div
                                         className="space-y-4 xl:space-y-5"
                                         variants={stackVariants}
@@ -1068,6 +1082,12 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     </nav>
                 </div>
             )}
+
+            <ReportBriefSheet
+                brief={reportBrief}
+                isOpen={isReportBriefOpen}
+                onClose={() => setIsReportBriefOpen(false)}
+            />
         </div>
     );
 };

@@ -26,16 +26,19 @@ export const compareCategories = (currentCategories, previousCategories) => {
 
   const prevMap = {};
   for (const c of previousCategories) {
+    prevMap[c.categoryId || c.categoryName] = c.totalAmount;
     prevMap[c.categoryName] = c.totalAmount;
   }
 
   const categoryChanges = currentCategories.map(c => {
-    const prevAmount = prevMap[c.categoryName] || 0;
+    const prevAmount = prevMap[c.categoryId || c.categoryName] || 0;
     const change = prevAmount > 0 ? ((c.totalAmount - prevAmount) / prevAmount) * 100 : null;
     return {
+      categoryId: c.categoryId || c.categoryName,
       categoryName: c.categoryName,
       currentAmount: c.totalAmount,
       previousAmount: prevAmount,
+      differenceAmount: c.totalAmount - prevAmount,
       changePercent: change,
       direction: change === null ? 'new' : change > 0 ? 'up' : change < 0 ? 'down' : 'same',
     };
@@ -49,7 +52,8 @@ export const compareCategories = (currentCategories, previousCategories) => {
     currentTotal,
     previousTotal,
     overallChange,
-    categoryChanges: categoryChanges.sort((a, b) => Math.abs(b.changePercent || 0) - Math.abs(a.changePercent || 0)),
+    differenceAmount: currentTotal - previousTotal,
+    categoryChanges: categoryChanges.sort((a, b) => Math.abs(b.differenceAmount || 0) - Math.abs(a.differenceAmount || 0)),
   };
 };
 
@@ -182,7 +186,7 @@ export const generateRuleBasedInsights = (reportData, weekComparison, monthCompa
  * Generate Gemini AI summary (best-effort).
  * Falls back gracefully if Gemini is unavailable.
  */
-export const generateGeminiSummary = async (reportData, insights) => {
+export const generateGeminiSummary = async (reportData, briefOrInsights, options = {}) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
 
@@ -190,33 +194,63 @@ export const generateGeminiSummary = async (reportData, insights) => {
     const { GoogleGenerativeAI } = await import('@google/generative-ai');
     const genAI = new GoogleGenerativeAI(apiKey);
     const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const timeoutMs = options.timeoutMs || 12000;
+    const isBrief = briefOrInsights && !Array.isArray(briefOrInsights);
 
-    const categoryBreakdown = reportData.categories
-      .slice(0, 10)
-      .map(c => `- ${c.categoryName}: ₺${c.totalAmount.toFixed(0)}`)
-      .join('\n');
+    const prompt = isBrief
+      ? `Sen kişisel finans odaklı, net ve samimi bir Türkçe özet asistanısın. Aşağıdaki rapor brief'ini 3-4 kısa cümleyle özetle. Şunları özellikle belirt: toplam harcama, hangi alanların arttığı, küçük kaçaklar, bütçe riski ve olumlu gelişmeler. Gereksiz süsleme yapma, sade ve anlaşılır konuş.
 
-    const insightSummary = insights
-      .slice(0, 5)
-      .map(i => `- ${i.title}: ${i.description}`)
-      .join('\n');
+Seçili Dönem: ${briefOrInsights.selectedRangeSummary?.dateRangeLabel || `${reportData.startDate} - ${reportData.endDate}`}
+Toplam Harcama: ${briefOrInsights.selectedRangeSummary ? `₺${Math.round(briefOrInsights.selectedRangeSummary.metrics.totalSpent)}` : `₺${Math.round(reportData.totalSpent)}`}
 
-    const prompt = `Sen bir kişisel finans danışmanısın. Aşağıdaki haftalık harcama verisini analiz et ve Türkçe kısa bir özet yaz (3-4 cümle). Samimi ve yapıcı bir ton kullan. Tasarruf fırsatlarından bahset.
+Seçili dönem özeti:
+${briefOrInsights.selectedRangeSummary?.headline || ''}
+${briefOrInsights.selectedRangeSummary?.comparisonText || ''}
+${briefOrInsights.selectedRangeSummary?.support || ''}
+
+Son 7 gün karşılaştırması:
+${briefOrInsights.fixedWeeklyComparison?.totalDifferenceText || ''}
+${briefOrInsights.fixedWeeklyComparison?.explanation || ''}
+
+Bu ay karşılaştırması:
+${briefOrInsights.fixedMonthlyComparison?.totalDifferenceText || ''}
+${briefOrInsights.fixedMonthlyComparison?.explanation || ''}
+
+En büyük artış sürücüleri:
+${(briefOrInsights.growthDrivers?.combined || []).map(item => `- ${item.label}: ${item.kind === 'merchant' ? 'satıcı' : 'kategori'} bazında +₺${Math.round(item.amount || item.differenceAmount || 0)}`).join('\n')}
+
+Küçük kaçaklar:
+${(briefOrInsights.smallLeaks?.items || []).map(item => `- ${item.label}: aylık etki ₺${Math.round(item.monthlyProjection)}`).join('\n')}
+
+Bütçe riski:
+${(briefOrInsights.budgetRiskCategories || []).map(item => `- ${item.categoryName}: tahmini ay sonu ₺${Math.round(item.projectedMonthSpend)} / bütçe ₺${Math.round(item.budgetedAmount)}`).join('\n')}
+
+Olumlu gelişmeler:
+${(briefOrInsights.positiveHighlights || []).map(item => `- ${item.title}: ${item.description}`).join('\n')}
+
+Kısa, karar vermeyi kolaylaştıran bir özet yaz.`
+      : `Sen bir kişisel finans danışmanısın. Aşağıdaki harcama verisini analiz et ve Türkçe kısa bir özet yaz (3-4 cümle). Samimi ve yapıcı bir ton kullan. Tasarruf fırsatlarından bahset.
 
 Dönem: ${reportData.startDate} — ${reportData.endDate}
 Toplam Harcama: ₺${reportData.totalSpent.toFixed(0)}
 
 Kategori Dağılımı:
-${categoryBreakdown}
+${reportData.categories
+      .slice(0, 10)
+      .map(c => `- ${c.categoryName}: ₺${c.totalAmount.toFixed(0)}`)
+      .join('\n')}
 
 Öne Çıkan Bulgular:
-${insightSummary}
+${(Array.isArray(briefOrInsights) ? briefOrInsights : [])
+      .slice(0, 5)
+      .map(i => `- ${i.title}: ${i.description}`)
+      .join('\n')}
 
 Lütfen kısa, öz ve aksiyon odaklı bir özet yaz.`;
 
     const result = await Promise.race([
       model.generateContent(prompt),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Gemini timeout')), 15000)),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Gemini timeout')), timeoutMs)),
     ]);
 
     return result.response.text();
