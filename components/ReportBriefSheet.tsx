@@ -308,9 +308,9 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 24, opacity: 0, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="relative w-full max-w-[min(56rem,calc(100vw-1rem))] max-h-[92dvh] overflow-hidden rounded-t-[32px] md:rounded-[32px]"
+            className="relative flex w-full max-w-[min(56rem,calc(100vw-1rem))] max-h-[92dvh] min-h-0 flex-col overflow-hidden rounded-t-[32px] md:rounded-[32px]"
           >
-            <GlassEffect variant="prominent" className="h-full rounded-inherit border border-white/15 bg-white/90 dark:bg-zinc-950/92">
+            <GlassEffect variant="prominent" className="flex h-full min-h-0 flex-1 flex-col rounded-inherit border border-white/15 bg-white/90 dark:bg-zinc-950/92">
               <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-black/5 dark:border-white/10 bg-white/85 px-5 py-4 backdrop-blur-xl dark:bg-zinc-950/85">
                 <div className="min-w-0">
                   <Text variant="caption2" color="tertiary" className="font-black uppercase tracking-[0.24em]">
@@ -329,7 +329,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                 />
               </div>
 
-              <div className="overflow-y-auto px-4 pb-8 pt-4 md:px-6">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-4 [touch-action:pan-y] [-webkit-overflow-scrolling:touch] md:px-6">
                 {!brief ? (
                   <div className="rounded-3xl border border-black/5 dark:border-white/10 bg-white/80 dark:bg-zinc-900/60 p-6 text-center">
                     <div className="text-sm font-semibold text-gray-500 dark:text-gray-400">Rapor özeti hazırlanıyor...</div>
