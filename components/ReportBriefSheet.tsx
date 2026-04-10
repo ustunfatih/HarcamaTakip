@@ -20,6 +20,7 @@ import { GlassEffect } from './ui/GlassEffect';
 import { Heading, Text } from './ui/Typography';
 
 const aiSummaryCache = new Map<string, string>();
+const ENV_GEMINI_KEY: string = import.meta.env.VITE_GEMINI_API_KEY ?? '';
 
 type ReportBriefSheetProps = {
   brief: ReportBrief | null;
@@ -42,6 +43,79 @@ const formatMoney = (amount: number) => `₺${moneyFormatter.format(Math.round(a
 const toneLabel = {
   category: 'Kategori',
   merchant: 'Satıcı',
+};
+
+const getClientGeminiKey = (): string => {
+  if (ENV_GEMINI_KEY) return ENV_GEMINI_KEY;
+  if (typeof window === 'undefined') return '';
+  return window.localStorage.getItem('gemini-api-key') ?? '';
+};
+
+const buildClientAiPrompt = (brief: ReportBrief): string => {
+  const growthDrivers = brief.growthDrivers
+    .slice(0, 4)
+    .map((driver) => `- ${driver.label}: ₺${Math.round(driver.amountDelta)}`)
+    .join('\n');
+  const smallLeaks = brief.smallLeaks
+    .slice(0, 3)
+    .map((leak) => `- ${leak.merchantName}: aylık yaklaşık ₺${Math.round(leak.monthlyImpact)}`)
+    .join('\n');
+  const budgetRisks = brief.budgetRiskCategories
+    .slice(0, 3)
+    .map((risk) => `- ${risk.categoryName}: tahmini kullanım %${Math.round(risk.projectedUsagePct)}`)
+    .join('\n');
+  const positiveHighlights = brief.positiveHighlights
+    .slice(0, 3)
+    .map((highlight) => `- ${highlight.title}: ${highlight.description}`)
+    .join('\n');
+
+  return `Sen kişisel finans koçusun. Aşağıdaki harcama özeti için Türkçe 3 kısa cümlelik bir yönetici yorumu yaz.
+Kurallar:
+- Dil sade ve anlaşılır olsun.
+- İlk cümle mevcut durumu anlatsın.
+- İkinci cümle en büyük baskıyı veya fırsatı söylesin.
+- Üçüncü cümle tek bir net aksiyon önerisi versin.
+
+Seçili dönem: ${brief.selectedRangeSummary.periodLabel}
+Toplam harcama: ₺${Math.round(brief.selectedRangeSummary.totalSpent)}
+Günlük ortalama: ₺${Math.round(brief.selectedRangeSummary.dailyAverage)}
+
+Haftalık karşılaştırma:
+- ${brief.fixedWeeklyComparison.summaryText}
+- ${brief.fixedWeeklyComparison.driverSummary}
+
+Aylık karşılaştırma:
+- ${brief.fixedMonthlyComparison.summaryText}
+- ${brief.fixedMonthlyComparison.driverSummary}
+
+En büyük artış sürücüleri:
+${growthDrivers || '- Belirgin artış sürücüsü yok'}
+
+Küçük kaçaklar:
+${smallLeaks || '- Belirgin küçük kaçak görünmüyor'}
+
+Bütçe riski:
+${budgetRisks || '- Belirgin bütçe riski görünmüyor'}
+
+Olumlu gelişmeler:
+${positiveHighlights || '- Belirgin olumlu gelişme görünmüyor'}`;
+};
+
+const generateClientAiSummary = async (brief: ReportBrief, signal: AbortSignal): Promise<string | null> => {
+  const apiKey = getClientGeminiKey();
+  if (!apiKey || signal.aborted) return null;
+
+  const { GoogleGenerativeAI } = await import('@google/generative-ai');
+  if (signal.aborted) return null;
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+  const result = await model.generateContent(buildClientAiPrompt(brief));
+
+  if (signal.aborted) return null;
+
+  const text = result.response.text().trim();
+  return text || null;
 };
 
 const directionCopy = (comparison: ReportBriefComparison) => {
@@ -224,45 +298,72 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
     const controller = new AbortController();
     setAiStatus('loading');
 
-    fetch('/api/reports/ai-summary', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ brief }),
-      signal: controller.signal,
-    })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`AI summary request failed: ${response.status}`);
+    (async () => {
+      let summary: string | null = null;
+
+      try {
+        const response = await fetch('/api/reports/ai-summary', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ brief }),
+          signal: controller.signal,
+        });
+
+        if (response.ok) {
+          const payload = await response.json() as { summary?: string | null };
+          summary = payload.summary?.trim() || null;
         }
-        return response.json() as Promise<{ summary?: string | null }>;
-      })
-      .then((payload) => {
-        if (!payload.summary) {
-          throw new Error('AI summary unavailable');
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.warn('[ReportBrief] Server AI summary unavailable', error);
         }
-        aiSummaryCache.set(brief.aiSummary.cacheKey, payload.summary);
-        setAiSummary(payload.summary);
+      }
+
+      if (!summary && !controller.signal.aborted) {
+        try {
+          summary = await generateClientAiSummary(brief, controller.signal);
+        } catch (error) {
+          if (!controller.signal.aborted) {
+            console.warn('[ReportBrief] Client AI summary unavailable', error);
+          }
+        }
+      }
+
+      if (controller.signal.aborted) return;
+
+      if (summary) {
+        aiSummaryCache.set(brief.aiSummary.cacheKey, summary);
+        setAiSummary(summary);
         setAiStatus('ready');
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        console.warn('[ReportBrief] AI summary unavailable', error);
-        setAiStatus('error');
-      });
+        return;
+      }
+
+      setAiStatus('error');
+    })();
 
     return () => controller.abort();
   }, [brief, isOpen]);
 
   const handlePreviewPdf = async () => {
     if (!brief || pdfStatus !== 'idle') return;
-    setPdfFeedback('');
+    setPdfFeedback('PDF hazırlanıyor...');
     setPdfStatus('previewing');
+    const previewWindow = typeof window !== 'undefined'
+      ? window.open('', '_blank', 'noopener,noreferrer')
+      : null;
+
+    if (previewWindow) {
+      previewWindow.document.title = 'PDF hazırlanıyor';
+      previewWindow.document.body.innerHTML = '<div style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 24px; color: #0f172a;">PDF hazırlanıyor...</div>';
+    }
+
     try {
       const { previewReportBriefPdf } = await import('../services/reportBriefPdf');
-      await previewReportBriefPdf(brief);
-      setPdfFeedback('PDF önizlemesi yeni sekmede açıldı.');
+      await previewReportBriefPdf(brief, previewWindow);
+      setPdfFeedback('PDF önizlemesi açıldı.');
     } catch (error) {
       console.error('[ReportBrief] Failed to preview PDF', error);
+      previewWindow?.close();
       setPdfFeedback('PDF önizlemesi açılamadı.');
     } finally {
       setPdfStatus('idle');
@@ -271,15 +372,25 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
 
   const handleSharePdf = async () => {
     if (!brief || pdfStatus !== 'idle') return;
-    setPdfFeedback('');
+    setPdfFeedback('PDF hazırlanıyor...');
     setPdfStatus('sharing');
     try {
       const { shareReportBriefPdf } = await import('../services/reportBriefPdf');
       const result = await shareReportBriefPdf(brief);
-      setPdfFeedback(result === 'shared' ? 'PDF paylaşım sheet’i açıldı.' : 'PDF indirildi.');
+      setPdfFeedback(
+        result === 'shared'
+          ? 'PDF paylaşım sheet’i açıldı.'
+          : result === 'downloaded'
+            ? 'PDF indirildi.'
+            : 'PDF açıldı.'
+      );
     } catch (error) {
-      console.error('[ReportBrief] Failed to share PDF', error);
-      setPdfFeedback('PDF paylaşımı başarısız oldu.');
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setPdfFeedback('PDF paylaşımı iptal edildi.');
+      } else {
+        console.error('[ReportBrief] Failed to share PDF', error);
+        setPdfFeedback('PDF paylaşımı başarısız oldu.');
+      }
     } finally {
       setPdfStatus('idle');
     }
