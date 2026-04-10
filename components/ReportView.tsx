@@ -25,6 +25,7 @@ import { ThemePicker } from './ThemePicker';
 import { Hamburger } from './ui/Hamburger';
 import { Loader } from './ui';
 import { LazyRender } from './ui/LazyRender';
+import { ProgressiveBlurHeaderLayer } from './ui/ProgressiveBlurHeaderLayer';
 
 interface ReportViewProps {
     reportData: ReportData | null; reportBrief: ReportBrief | null; isLoading: boolean; isBackgroundRefreshing?: boolean; error: string | null; isSharedView: boolean;
@@ -164,6 +165,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     const { scrollYProgress, scrollY } = useScroll();
     const heroY = useTransform(scrollY, [0, 180], [0, -18]);
     const heroOpacity = useTransform(scrollY, [0, 180], [1, 0.6]);
+    const headerProgress = useTransform(scrollY, [0, 160], [0, 1]);
     const progressScale = isLiteMode ? 0 : scrollYProgress;
 
     useEffect(() => {
@@ -408,14 +410,15 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
             <header
                 className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-spring pt-safe
                 ${isScrolled
-                        ? 'pb-2 bg-white/85 dark:bg-black/70 backdrop-blur-3xl border-b border-black/5 dark:border-white/5 shadow-sm'
+                        ? 'pb-2 border-b border-black/5 dark:border-white/5 shadow-sm'
                         : ''}`}
             >
+                <ProgressiveBlurHeaderLayer progress={headerProgress} isActive={isScrolled} isLiteMode={Boolean(isLiteMode)} />
                 <motion.div
                     className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[color:var(--neo-blue)] via-[color:var(--neo-cyan)] to-[color:var(--neo-magenta)] origin-left"
                     style={{ scaleX: progressScale }}
                 />
-                <div className="content-wrap">
+                <div className="content-wrap relative">
                     {/* Navigation Row */}
                     <div className="flex justify-between items-center py-2 h-12 gap-2">
                         {!isSharedView ? (
