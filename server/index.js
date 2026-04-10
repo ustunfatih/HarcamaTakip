@@ -7,6 +7,7 @@ import { proxyRequest, writeNodeResponse, getClientId } from './ynabProxy.js';
 import { applySecurityMiddleware, generateNonce } from './securityMiddleware.js';
 import logger, { requestLoggingMiddleware } from './logger.js';
 import { apiRateLimiter } from './rateLimiter.js';
+import aiSummaryHandler from '../api/reports/ai-summary.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -92,6 +93,39 @@ const handleProxy = async (req, res) => {
   writeNodeResponse(res, response);
 };
 
+const readRequestBody = (req) => new Promise((resolve, reject) => {
+  let body = '';
+
+  req.on('data', (chunk) => {
+    body += chunk;
+  });
+
+  req.on('end', () => resolve(body));
+  req.on('error', reject);
+});
+
+const decorateResponse = (res) => {
+  res.status = (statusCode) => {
+    res.statusCode = statusCode;
+    return res;
+  };
+
+  res.json = (payload) => {
+    if (!res.headersSent) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    }
+    res.end(JSON.stringify(payload));
+    return res;
+  };
+
+  return res;
+};
+
+const handleAiSummary = async (req, res) => {
+  req.body = req.method === 'POST' ? await readRequestBody(req) : undefined;
+  await aiSummaryHandler(req, decorateResponse(res));
+};
+
 const server = createServer((req, res) => {
   if (!req.url) {
     sendNotFound(res);
@@ -107,6 +141,18 @@ const server = createServer((req, res) => {
   if (handled) return; // Preflight request was handled
 
   // API routes - rate limited but no auth required
+  if (req.url.startsWith('/api/reports/ai-summary')) {
+    handleAiSummary(req, res).catch((error) => {
+      logger.error({ err: error }, 'AI summary route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ summary: null }));
+    });
+    return;
+  }
+
   if (req.url.startsWith('/api/ynab')) {
     // Apply rate limiting to API (100 req/min)
     let allowed = false;

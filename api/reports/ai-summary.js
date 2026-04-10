@@ -4,26 +4,27 @@ export const config = {
   maxDuration: 15,
 };
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const buildPrompt = (brief) => {
   const growthDrivers = Array.isArray(brief?.growthDrivers)
-    ? brief.growthDrivers.slice(0, 4).map((driver) => `- ${driver.label}: ₺${Math.round(driver.amountDelta)}`).join('\n')
+    ? brief.growthDrivers.slice(0, 2).map((driver) => `- ${driver.label}: ₺${Math.round(driver.amountDelta)}`).join('\n')
     : '';
   const smallLeaks = Array.isArray(brief?.smallLeaks)
-    ? brief.smallLeaks.slice(0, 3).map((leak) => `- ${leak.merchantName}: aylık yaklaşık ₺${Math.round(leak.monthlyImpact)}`).join('\n')
+    ? brief.smallLeaks.slice(0, 2).map((leak) => `- ${leak.merchantName}: aylık yaklaşık ₺${Math.round(leak.monthlyImpact)}`).join('\n')
     : '';
   const budgetRisks = Array.isArray(brief?.budgetRiskCategories)
-    ? brief.budgetRiskCategories.slice(0, 3).map((risk) => `- ${risk.categoryName}: tahmini kullanım %${Math.round(risk.projectedUsagePct)}`).join('\n')
+    ? brief.budgetRiskCategories.slice(0, 2).map((risk) => `- ${risk.categoryName}: tahmini kullanım %${Math.round(risk.projectedUsagePct)}`).join('\n')
     : '';
   const positiveHighlights = Array.isArray(brief?.positiveHighlights)
-    ? brief.positiveHighlights.slice(0, 3).map((highlight) => `- ${highlight.title}: ${highlight.description}`).join('\n')
+    ? brief.positiveHighlights.slice(0, 2).map((highlight) => `- ${highlight.title}: ${highlight.description}`).join('\n')
     : '';
 
-  return `Sen kişisel finans koçusun. Aşağıdaki harcama özeti için Türkçe 3 kısa cümlelik bir yönetici yorumu yaz.
+  return `Kisa ve net bir Turkce harcama yorumu yaz.
 Kurallar:
-- Dil sade ve anlaşılır olsun.
-- İlk cümle mevcut durumu anlatsın.
-- İkinci cümle en büyük baskıyı veya fırsatı söylesin.
-- Üçüncü cümle tek bir net aksiyon önerisi versin.
+- Tam olarak 3 cümle yaz.
+- Sade dil kullan.
+- Son cümlede tek bir aksiyon öner.
 
 Seçili dönem: ${brief?.selectedRangeSummary?.periodLabel || 'Bilinmiyor'}
 Toplam harcama: ₺${Math.round(brief?.selectedRangeSummary?.totalSpent || 0)}
@@ -73,13 +74,38 @@ export default async function handler(req, res) {
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
     const prompt = buildPrompt(brief);
+    const modelNames = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    let lastError = null;
+    let result = null;
 
-    const result = await Promise.race([
-      model.generateContent(prompt),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('AI summary timeout')), 12000)),
-    ]);
+    for (const [index, modelName] of modelNames.entries()) {
+      try {
+        const model = genAI.getGenerativeModel({ model: modelName });
+        result = await Promise.race([
+          model.generateContent(prompt),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('AI summary timeout')), 20000)),
+        ]);
+        break;
+      } catch (error) {
+        lastError = error;
+        const isRetryable = error instanceof Error && (
+          error.message.includes('503') ||
+          error.message.includes('429') ||
+          error.message.includes('timeout')
+        );
+
+        if (!isRetryable || index === modelNames.length - 1) {
+          throw error;
+        }
+
+        await sleep(600);
+      }
+    }
+
+    if (!result) {
+      throw lastError || new Error('AI summary unavailable');
+    }
 
     res.status(200).json({ summary: result.response.text().trim() });
   } catch (error) {

@@ -301,39 +301,65 @@ export const createReportBriefPdfBlob = async (brief: ReportBrief): Promise<Blob
   });
 };
 
-export const previewReportBriefPdf = async (brief: ReportBrief): Promise<void> => {
-  const blob = await createReportBriefPdfBlob(brief);
+type PdfOpenResult = 'downloaded' | 'opened';
+
+const openPdfBlob = (blob: Blob, fileName: string, targetWindow?: Window | null): PdfOpenResult => {
   const url = URL.createObjectURL(blob);
-  window.open(url, '_blank', 'noopener,noreferrer');
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-};
+  const isIOS = /iPad|iPhone|iPod/.test(window.navigator.userAgent);
+  const supportsAnchorDownload = typeof HTMLAnchorElement !== 'undefined' && 'download' in HTMLAnchorElement.prototype;
 
-export const shareReportBriefPdf = async (brief: ReportBrief): Promise<'shared' | 'downloaded'> => {
-  const blob = await createReportBriefPdfBlob(brief);
-  const fileName = `harcama-ozeti-${brief.selectedRangeSummary.periodLabel.replace(/\s+/g, '-').toLowerCase()}.pdf`;
-  const file = new File([blob], fileName, { type: 'application/pdf' });
-
-  if (
-    typeof navigator !== 'undefined' &&
-    'share' in navigator &&
-    typeof navigator.canShare === 'function' &&
-    navigator.canShare({ files: [file] })
-  ) {
-    await navigator.share({
-      files: [file],
-      title: 'Harcama Özeti',
-      text: brief.selectedRangeSummary.summaryText,
-    });
-    return 'shared';
+  if (targetWindow && !targetWindow.closed) {
+    targetWindow.location.replace(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return 'opened';
   }
 
-  const url = URL.createObjectURL(blob);
+  if (isIOS || !supportsAnchorDownload) {
+    window.location.assign(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    return 'opened';
+  }
+
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = fileName;
+  anchor.target = '_blank';
+  anchor.rel = 'noopener';
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return 'downloaded';
+};
+
+export const previewReportBriefPdf = async (brief: ReportBrief, targetWindow?: Window | null): Promise<'opened'> => {
+  const blob = await createReportBriefPdfBlob(brief);
+  const fileName = `harcama-ozeti-${brief.selectedRangeSummary.periodLabel.replace(/\s+/g, '-').toLowerCase()}.pdf`;
+  openPdfBlob(blob, fileName, targetWindow);
+  return 'opened';
+};
+
+export const shareReportBriefPdf = async (brief: ReportBrief, fallbackWindow?: Window | null): Promise<'shared' | 'downloaded' | 'opened'> => {
+  const blob = await createReportBriefPdfBlob(brief);
+  const fileName = `harcama-ozeti-${brief.selectedRangeSummary.periodLabel.replace(/\s+/g, '-').toLowerCase()}.pdf`;
+  const file = new File([blob], fileName, { type: 'application/pdf' });
+
+  if (typeof navigator !== 'undefined' && 'share' in navigator) {
+    try {
+      if (typeof navigator.canShare !== 'function' || navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'Harcama Özeti',
+          text: brief.selectedRangeSummary.summaryText,
+        });
+        return 'shared';
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        throw error;
+      }
+    }
+  }
+
+  return openPdfBlob(blob, fileName, fallbackWindow);
 };
