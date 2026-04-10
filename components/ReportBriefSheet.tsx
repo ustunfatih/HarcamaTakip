@@ -392,7 +392,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
     setPdfFeedback('PDF hazırlanıyor...');
     setPdfStatus('previewing');
     const previewWindow = typeof window !== 'undefined'
-      ? window.open('', '_blank', 'noopener,noreferrer')
+      ? window.open('', '_blank')
       : null;
 
     if (previewWindow) {
@@ -405,7 +405,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
       await previewReportBriefPdf(brief, previewWindow);
       setPdfFeedback('PDF önizlemesi açıldı.');
     } catch (error) {
-      console.error('[ReportBrief] Failed to preview PDF', error);
+      console.error('[ReportBrief] Failed to preview PDF:', error instanceof Error ? error.message : error, error);
       previewWindow?.close();
       setPdfFeedback('PDF önizlemesi açılamadı.');
     } finally {
@@ -441,7 +441,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
         fallbackWindow?.close();
         setPdfFeedback('PDF paylaşımı iptal edildi.');
       } else {
-        console.error('[ReportBrief] Failed to share PDF', error);
+        console.error('[ReportBrief] Failed to share PDF:', error instanceof Error ? error.message : error, error);
         fallbackWindow?.close();
         setPdfFeedback('PDF paylaşımı başarısız oldu.');
       }
