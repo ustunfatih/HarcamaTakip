@@ -310,7 +310,16 @@ const loadPdfMake = async () => {
 export const createReportBriefPdfBlob = async (brief: ReportBrief): Promise<Blob> => {
   const pdfMake = await loadPdfMake();
   const docDefinition = buildDocDefinition(brief);
-  return pdfMake.createPdf(docDefinition).getBlob();
+
+  const PDF_TIMEOUT_MS = 20_000;
+  const timeoutPromise = new Promise<never>((_, reject) =>
+    window.setTimeout(() => reject(new Error('PDF oluşturma zaman aşımına uğradı (20s)')), PDF_TIMEOUT_MS)
+  );
+
+  return Promise.race([
+    pdfMake.createPdf(docDefinition).getBlob(),
+    timeoutPromise,
+  ]);
 };
 
 type PdfOpenResult = 'downloaded' | 'opened';
