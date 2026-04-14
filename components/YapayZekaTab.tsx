@@ -898,7 +898,11 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
                         <button
                           key={cat.categoryName}
                           onClick={() => handleDeepDive(cat.categoryName)}
-                          className="text-xs px-3 py-1.5 rounded-full font-semibold transition-all"
+                          className={`text-xs px-3 py-1.5 rounded-full font-semibold transition-all ${
+                            deepDiveCategory === cat.categoryName
+                              ? ''
+                              : 'text-gray-700 dark:text-white/70'
+                          }`}
                           style={
                             deepDiveCategory === cat.categoryName
                               ? {
@@ -907,9 +911,8 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
                                   border: '1px solid transparent',
                                 }
                               : {
-                                  background: 'rgba(255,255,255,0.05)',
-                                  border: '1px solid rgba(255,255,255,0.1)',
-                                  color: 'rgba(255,255,255,0.6)',
+                                  background: 'rgba(0,0,0,0.05)',
+                                  border: '1px solid rgba(0,0,0,0.12)',
                                 }
                           }
                         >
