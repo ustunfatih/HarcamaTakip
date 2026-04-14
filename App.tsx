@@ -176,6 +176,7 @@ const App: React.FC = () => {
     handleDatePreset,
     onBudgetChange,
     refreshFromLocalSnapshot,
+    forceRefresh,
     retry,
     resetView,
   } = useReportData();
@@ -418,7 +419,7 @@ const App: React.FC = () => {
             handleRefresh={async () => {
               if (isRefreshing || isLoading || isSharedView) return;
               setIsRefreshing(true);
-              await generateReport();
+              await forceRefresh();
               setIsRefreshing(false);
             }}
             isRefreshing={isRefreshing}
@@ -440,7 +441,7 @@ const App: React.FC = () => {
               setIsPulling(false);
               if (pullDistance > 60) {
                 setIsRefreshing(true);
-                await generateReport();
+                await forceRefresh();
                 setIsRefreshing(false);
               }
               setPullDistance(0);

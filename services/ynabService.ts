@@ -15,6 +15,7 @@ export interface RequestPolicy {
 export interface RequestOptions {
   signal?: AbortSignal;
   policy?: Partial<RequestPolicy>;
+  noCache?: boolean;
 }
 
 const ENDPOINT_POLICIES: Record<EndpointKey, RequestPolicy> = {
@@ -164,12 +165,23 @@ export class YNABService {
     const policy = this.resolvePolicy(endpoint, requestOptions?.policy);
     let lastError: Error | null = null;
 
+    // Inject Cache-Control: no-cache when the caller requests a fresh fetch
+    const effectiveOptions: RequestInit = requestOptions?.noCache
+      ? {
+          ...options,
+          headers: {
+            ...(options.headers as Record<string, string>),
+            'Cache-Control': 'no-cache',
+          },
+        }
+      : options;
+
     for (let attempt = 0; attempt <= policy.retries; attempt++) {
       if (requestOptions?.signal?.aborted) {
         throw new RequestAbortedError();
       }
       try {
-        const response = await this.fetchWithTimeout(url, options, policy.timeoutMs, requestOptions?.signal);
+        const response = await this.fetchWithTimeout(url, effectiveOptions, policy.timeoutMs, requestOptions?.signal);
 
         if (response.status === 429) {
           const retryAfter = parseInt(response.headers.get('Retry-After') || '60', 10);
