@@ -74,7 +74,7 @@ export default async function handler(req, res) {
 
     const selectedRange = getWeekDateRange();
     const rangePlan = getReportRangePlan(selectedRange.weekStart, selectedRange.weekEnd);
-    const monthKey = rangePlan.selected.end.slice(0, 7);
+    const monthKey = rangePlan.selected.end.slice(0, 7) + '-01';
     const budgetMonthCategories = await fetchBudgetCategories(budgetId, monthKey);
 
     console.log(`[Reports] Generating weekly reports for ${selectedRange.weekStart} — ${selectedRange.weekEnd}`);
