@@ -1,21 +1,28 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-// Build-time env key — set VITE_GEMINI_API_KEY in Vercel / .env to avoid per-user setup
+// Build-time env keys — set in Vercel / .env to avoid per-user setup
 const ENV_GEMINI_KEY: string = import.meta.env.VITE_GEMINI_API_KEY ?? '';
-import { ReportData } from '../types';
+const ENV_GROQ_KEY: string = import.meta.env.VITE_GROQ_API_KEY ?? '';
+
+import { CategorySpending, ReportData } from '../types';
 import { formatCurrency } from '../utils';
 import {
   Sparkles,
   Brain,
   TrendingUp,
   AlertCircle,
+  AlertTriangle,
   MessageSquare,
   RefreshCw,
   Key,
   Send,
   Lightbulb,
   ChevronRight,
+  CalendarDays,
+  Copy,
+  Check,
+  BarChart2,
 } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -35,11 +42,20 @@ interface AIOneri {
   tasarruf: string;
 }
 
+interface AIAnomali {
+  kategori: string;
+  artis: string;
+  aciklama: string;
+  oneri: string;
+}
+
 interface AIInsights {
   ozet: string;
   oneriler: AIOneri[];
   dikkatCekici: string;
   aylikYorum: string;
+  anomaliler: AIAnomali[];
+  haftalikOzet: string;
 }
 
 interface QAPair {
@@ -57,10 +73,13 @@ function buildPrompt(reportData: ReportData, personName: string): string {
   const kategoriDokumu = categories
     .slice()
     .sort((a, b) => b.totalAmount - a.totalAmount)
-    .map(
-      (c) =>
-        `- ${c.categoryName}: ${formatCurrency(c.totalAmount)} TL (${c.transactions.length} işlem)`
-    )
+    .map((c) => {
+      const trend =
+        c.trendPct !== undefined
+          ? ` [değişim: ${c.trendPct > 0 ? '+' : ''}${c.trendPct.toFixed(0)}%]`
+          : '';
+      return `- ${c.categoryName}: ${formatCurrency(c.totalAmount)} TL (${c.transactions.length} işlem)${trend}`;
+    })
     .join('\n');
 
   return `Sen bir kişisel finans danışmanısın. Aşağıdaki YNAB harcama verisini analiz et ve Türkçe olarak yanıt ver.
@@ -68,11 +87,10 @@ function buildPrompt(reportData: ReportData, personName: string): string {
 Kişi: ${personName}
 Dönem: ${startDate} - ${endDate}
 Toplam Harcama: ${formatCurrency(totalSpent)} TL
+Önceki dönem ortalama: ${formatCurrency(historicalMonthlyAverage ?? 0)} TL
 
-Kategori Dökümü:
+Kategori Dökümü (değişim % önceki döneme göre):
 ${kategoriDokumu}
-
-Önceki ay ortalama: ${formatCurrency(historicalMonthlyAverage ?? 0)} TL
 
 Yanıtını SADECE geçerli JSON formatında ver, başka hiçbir şey ekleme:
 {
@@ -83,8 +101,14 @@ Yanıtını SADECE geçerli JSON formatında ver, başka hiçbir şey ekleme:
     { "baslik": "öneri başlığı", "aciklama": "detaylı açıklama", "tasarruf": "₺XXX" }
   ],
   "dikkatCekici": "dikkat çekici hareketler, 1-2 cümle",
-  "aylikYorum": "bu ayın karakterini anlatan 2 cümle"
-}`;
+  "aylikYorum": "bu dönemin karakterini anlatan 2 cümle",
+  "anomaliler": [
+    { "kategori": "Kategori Adı", "artis": "+%85", "aciklama": "neden arttı (1 cümle)", "oneri": "ne yapmalı (1 cümle)" }
+  ],
+  "haftalikOzet": "paylaşmaya uygun bülten tarzında 2-3 cümle özet"
+}
+
+Not: anomaliler dizisini SADECE trendPct verisi %40'tan fazla artış gösteren kategoriler için doldur. Yoksa boş dizi [] kullan.`;
 }
 
 function buildQueryPrompt(reportData: ReportData, personName: string, soru: string): string {
@@ -123,7 +147,7 @@ function parseAIResponse(text: string): AIInsights {
 
   const parsed = JSON.parse(cleaned);
 
-  // Validate shape
+  // Validate required shape
   if (
     typeof parsed.ozet !== 'string' ||
     !Array.isArray(parsed.oneriler) ||
@@ -133,7 +157,52 @@ function parseAIResponse(text: string): AIInsights {
     throw new Error('Geçersiz AI yanıt formatı');
   }
 
+  // Normalize new optional fields with safe defaults
+  if (!Array.isArray(parsed.anomaliler)) parsed.anomaliler = [];
+  if (typeof parsed.haftalikOzet !== 'string') parsed.haftalikOzet = '';
+
   return parsed as AIInsights;
+}
+
+function buildCategoryDeepDivePrompt(
+  category: CategorySpending,
+  reportData: ReportData,
+  personName: string
+): string {
+  const topMerchants = Object.entries(
+    category.transactions.reduce(
+      (acc, t) => {
+        const name = t.payee_name || 'Bilinmeyen';
+        acc[name] = (acc[name] || 0) + Math.abs(t.amount / 1000);
+        return acc;
+      },
+      {} as Record<string, number>
+    )
+  )
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 5);
+
+  const trendText =
+    category.trendPct !== undefined
+      ? `Önceki döneme göre değişim: ${category.trendPct > 0 ? '+' : ''}${category.trendPct.toFixed(0)}%`
+      : 'Önceki dönem karşılaştırma verisi yok';
+
+  return `Sen bir kişisel finans danışmanısın. "${category.categoryName}" kategorisini detaylıca analiz et.
+
+Kişi: ${personName}
+Dönem: ${reportData.startDate} - ${reportData.endDate}
+Kategori: ${category.categoryName}
+Toplam Harcama: ${formatCurrency(category.totalAmount)} TL
+İşlem Sayısı: ${category.transactions.length}
+${trendText}
+
+En Çok Harcanan Yerler:
+${topMerchants.map(([name, amount]) => `- ${name}: ${formatCurrency(amount)} TL`).join('\n')}
+
+Bu kategori hakkında Türkçe, kişisel ve yapıcı bir analiz yaz (3-4 cümle):
+1. Harcama düzeyi normal mi, yüksek mi?
+2. Öne çıkan satıcı veya desen nedir?
+3. Bu kategoride tasarruf için 1 spesifik öneri.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -317,23 +386,73 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
 
     const cacheKey = `${selectedFlag}:${reportData.startDate}:${reportData.endDate}`;
 
+    // Category deep-dive state
+    const [deepDiveCategory, setDeepDiveCategory] = useState<string | null>(null);
+    const [deepDiveText, setDeepDiveText] = useState<string>('');
+    const [deepDiveLoading, setDeepDiveLoading] = useState(false);
+
+    // Weekly digest copy state
+    const [copied, setCopied] = useState(false);
+
     // ------------------------------------------------------------------
-    // Gemini helper
+    // Unified AI caller — Gemini first, Groq as automatic fallback
     // ------------------------------------------------------------------
-    const getModel = useCallback(() => {
-      const key = apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey;
-      if (!key) throw new Error('API anahtarı bulunamadı.');
-      const genAI = new GoogleGenerativeAI(key);
-      return genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-    }, [apiKeyProp, storedKey]);
+    const callAI = useCallback(
+      async (prompt: string): Promise<string> => {
+        const geminiKey = apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey;
+
+        // Try Gemini first
+        if (geminiKey) {
+          try {
+            const genAI = new GoogleGenerativeAI(geminiKey);
+            const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-lite' });
+            const result = await model.generateContent(prompt);
+            return result.response.text();
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : '';
+            const isOverload =
+              msg.includes('503') ||
+              msg.includes('429') ||
+              msg.toLowerCase().includes('overloaded') ||
+              msg.toLowerCase().includes('quota') ||
+              msg.toLowerCase().includes('high demand');
+            if (!isOverload || !ENV_GROQ_KEY) throw err;
+            // Fall through to Groq
+          }
+        }
+
+        // Groq fallback (llama-3.3-70b-versatile — free, generous quota)
+        if (ENV_GROQ_KEY) {
+          const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${ENV_GROQ_KEY}`,
+            },
+            body: JSON.stringify({
+              model: 'llama-3.3-70b-versatile',
+              messages: [{ role: 'user', content: prompt }],
+              temperature: 0.7,
+              max_tokens: 2048,
+            }),
+          });
+          if (!response.ok) throw new Error(`Groq API hatası: ${response.status}`);
+          const data = await response.json();
+          return data.choices[0].message.content;
+        }
+
+        throw new Error('API anahtarı bulunamadı.');
+      },
+      [apiKeyProp, storedKey]
+    );
 
     // ------------------------------------------------------------------
     // Generate insights
     // ------------------------------------------------------------------
     const generateInsights = useCallback(
       async (force = false) => {
-        const key = apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey;
-        if (!key) return;
+        const hasKey = !!(apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey ?? ENV_GROQ_KEY);
+        if (!hasKey) return;
 
         if (!force && cache.current[cacheKey]) {
           setInsights(cache.current[cacheKey]);
@@ -344,10 +463,8 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
         setError(null);
 
         try {
-          const model = getModel();
           const prompt = buildPrompt(reportData, personName);
-          const result = await model.generateContent(prompt);
-          const text = result.response.text();
+          const text = await callAI(prompt);
           const parsed = parseAIResponse(text);
           cache.current[cacheKey] = parsed;
           setInsights(parsed);
@@ -360,13 +477,13 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
         }
       },
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [apiKeyProp, storedKey, cacheKey, personName, reportData, getModel]
+      [apiKeyProp, storedKey, cacheKey, personName, reportData, callAI]
     );
 
     // Auto-generate on mount / flag / data change
     useEffect(() => {
-      const key = apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey;
-      if (key) {
+      const hasKey = !!(apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey ?? ENV_GROQ_KEY);
+      if (hasKey) {
         generateInsights(false);
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -383,37 +500,86 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
       setQueryText('');
 
       try {
-        const model = getModel();
         const prompt = buildQueryPrompt(reportData, personName, trimmed);
-        const result = await model.generateContent(prompt);
-        const answer = result.response.text().trim();
+        const answer = (await callAI(prompt)).trim();
 
         setQaPairs((prev) => {
           const updated = [...prev, { soru: trimmed, cevap: answer }];
-          return updated.slice(-3); // Keep last 3
+          return updated.slice(-3);
         });
       } catch (err: unknown) {
         const msg =
           err instanceof Error ? err.message : 'Bilinmeyen bir hata oluştu.';
         setQaPairs((prev) => {
-          const updated = [
-            ...prev,
-            {
-              soru: trimmed,
-              cevap: `Hata: ${msg}`,
-            },
-          ];
+          const updated = [...prev, { soru: trimmed, cevap: `Hata: ${msg}` }];
           return updated.slice(-3);
         });
       } finally {
         setQueryLoading(false);
       }
-    }, [queryText, queryLoading, getModel, reportData, personName]);
+    }, [queryText, queryLoading, callAI, reportData, personName]);
+
+    // ------------------------------------------------------------------
+    // Category deep-dive
+    // ------------------------------------------------------------------
+    const handleDeepDive = useCallback(
+      async (categoryName: string) => {
+        const category = reportData.categories.find((c) => c.categoryName === categoryName);
+        if (!category) return;
+
+        setDeepDiveCategory(categoryName);
+        setDeepDiveText('');
+        setDeepDiveLoading(true);
+
+        try {
+          const prompt = buildCategoryDeepDivePrompt(category, reportData, personName);
+          const text = await callAI(prompt);
+          setDeepDiveText(text.trim());
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Hata oluştu.';
+          setDeepDiveText(`Hata: ${msg}`);
+        } finally {
+          setDeepDiveLoading(false);
+        }
+      },
+      [reportData, personName, callAI]
+    );
+
+    // ------------------------------------------------------------------
+    // Copy weekly digest to clipboard
+    // ------------------------------------------------------------------
+    const handleCopyDigest = useCallback(async () => {
+      if (!insights?.haftalikOzet) return;
+      const topCat = reportData.categories[0];
+      const lines = [
+        `📊 Harcama Bültenim`,
+        `📅 ${reportData.startDate} — ${reportData.endDate}`,
+        ``,
+        `💰 Toplam: ${formatCurrency(reportData.totalSpent)} TL`,
+        topCat
+          ? `🏆 En Çok: ${topCat.categoryName} (${formatCurrency(topCat.totalAmount)} TL)`
+          : '',
+        ``,
+        `"${insights.haftalikOzet}"`,
+        ``,
+        `— HarcamaTakip`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      try {
+        await navigator.clipboard.writeText(lines);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        // Clipboard API not available in this context
+      }
+    }, [insights, reportData]);
 
     // ------------------------------------------------------------------
     // No API key — show setup
     // ------------------------------------------------------------------
-    if (!storedKey && !apiKeyProp && !ENV_GEMINI_KEY) {
+    if (!storedKey && !apiKeyProp && !ENV_GEMINI_KEY && !ENV_GROQ_KEY) {
       return (
         <ApiKeySetup
           onSave={(key) => {
@@ -494,7 +660,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
               <div className="space-y-4">
                 <div className="flex items-center gap-2 text-white/40 text-xs">
                   <Sparkles size={13} className="animate-pulse" style={{ color: 'var(--theme-accent)' }} />
-                  Gemini analiz ediyor…
+                  Analiz ediliyor…
                 </div>
                 <SkeletonCard lines={3} />
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
@@ -510,6 +676,100 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
             {/* ── Insights ── */}
             {!loading && insights && (
               <>
+                {/* ── Haftalık Bülten (Weekly Digest) ── */}
+                {insights.haftalikOzet && (
+                  <div
+                    className="fintech-card neo-glass rounded-2xl p-5 relative overflow-hidden"
+                    style={{
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      borderTop: '2px solid var(--theme-accent)',
+                      background:
+                        'linear-gradient(135deg, rgba(99,102,241,0.08) 0%, transparent 60%)',
+                    }}
+                  >
+                    <div
+                      className="absolute -top-12 -right-12 w-40 h-40 rounded-full blur-3xl pointer-events-none"
+                      style={{ background: 'var(--theme-accent)', opacity: 0.12 }}
+                    />
+                    <div className="relative">
+                      <div className="flex items-center justify-between mb-3">
+                        <SectionHeader
+                          icon={<CalendarDays size={16} className="text-white" />}
+                          title="Bülten"
+                          subtitle={`${reportData.startDate} — ${reportData.endDate}`}
+                        />
+                        <button
+                          onClick={handleCopyDigest}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide transition-all hover:bg-white/10"
+                          style={{ color: copied ? '#34d399' : 'rgba(255,255,255,0.5)' }}
+                          title="Bülteni kopyala"
+                        >
+                          {copied ? <Check size={13} /> : <Copy size={13} />}
+                          {copied ? 'Kopyalandı' : 'Kopyala'}
+                        </button>
+                      </div>
+                      <p className="text-white/80 text-sm leading-relaxed mb-4">
+                        {insights.haftalikOzet}
+                      </p>
+                      <div className="flex flex-wrap gap-4">
+                        <div>
+                          <div className="text-white/35 text-[10px] uppercase tracking-widest mb-0.5">Toplam</div>
+                          <div className="text-white font-black text-sm">{formatCurrency(reportData.totalSpent)} TL</div>
+                        </div>
+                        {reportData.categories[0] && (
+                          <div>
+                            <div className="text-white/35 text-[10px] uppercase tracking-widest mb-0.5">En Büyük Kategori</div>
+                            <div className="text-white font-black text-sm">{reportData.categories[0].categoryName}</div>
+                          </div>
+                        )}
+                        {reportData.historicalMonthlyAverage !== undefined && reportData.historicalMonthlyAverage > 0 && (
+                          <div>
+                            <div className="text-white/35 text-[10px] uppercase tracking-widest mb-0.5">Önceki Dönem Ort.</div>
+                            <div className="text-white font-black text-sm">{formatCurrency(reportData.historicalMonthlyAverage)} TL</div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Anomali Uyarıları ── */}
+                {insights.anomaliler.length > 0 && (
+                  <div
+                    className="fintech-card neo-glass rounded-2xl p-5"
+                    style={{
+                      border: '1px solid rgba(239,68,68,0.2)',
+                      borderTop: '2px solid #ef4444',
+                    }}
+                  >
+                    <SectionHeader
+                      icon={<AlertTriangle size={16} className="text-white" />}
+                      title="Anomali Uyarıları"
+                      subtitle={`${insights.anomaliler.length} kategoride alışılmadık artış`}
+                    />
+                    <div className="space-y-3">
+                      {insights.anomaliler.map((a, i) => (
+                        <div
+                          key={i}
+                          className="rounded-xl p-3"
+                          style={{
+                            background: 'rgba(239,68,68,0.07)',
+                            border: '1px solid rgba(239,68,68,0.15)',
+                          }}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-white font-bold text-sm">{a.kategori}</span>
+                            <span className="text-red-400 font-black text-sm">{a.artis}</span>
+                          </div>
+                          <p className="text-white/60 text-xs leading-relaxed">{a.aciklama}</p>
+                          <p className="text-white/35 text-xs mt-1.5">💡 {a.oneri}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* ── Harcama Özeti ── */}
                 <div
                   className="fintech-card neo-glass rounded-2xl p-5"
                   style={{
@@ -608,19 +868,72 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
                 >
                   <SectionHeader
                     icon={<TrendingUp size={16} className="text-white" />}
-                    title="Aylık Yorum"
-                    subtitle="Bu ayın finansal karakteri"
+                    title="Dönem Yorumu"
+                    subtitle="Bu dönemin finansal karakteri"
                   />
                   <p className="text-white/75 text-sm leading-relaxed">
                     {insights.aylikYorum}
                   </p>
                 </div>
+
+                {/* ── Kategori Analizi (Deep-Dive) ── */}
+                {reportData.categories.length > 0 && (
+                  <div
+                    className="fintech-card neo-glass rounded-2xl p-5"
+                    style={{ border: '1px solid rgba(255,255,255,0.07)' }}
+                  >
+                    <SectionHeader
+                      icon={<BarChart2 size={16} className="text-white" />}
+                      title="Kategori Analizi"
+                      subtitle="Bir kategori seçerek detaylı AI analizi görün"
+                    />
+                    <div className="flex flex-wrap gap-2 mb-4">
+                      {reportData.categories.slice(0, 12).map((cat) => (
+                        <button
+                          key={cat.categoryName}
+                          onClick={() => handleDeepDive(cat.categoryName)}
+                          className="text-xs px-3 py-1.5 rounded-full font-semibold transition-all"
+                          style={
+                            deepDiveCategory === cat.categoryName
+                              ? {
+                                  background: 'var(--theme-accent)',
+                                  color: 'white',
+                                  border: '1px solid transparent',
+                                }
+                              : {
+                                  background: 'rgba(255,255,255,0.05)',
+                                  border: '1px solid rgba(255,255,255,0.1)',
+                                  color: 'rgba(255,255,255,0.6)',
+                                }
+                          }
+                        >
+                          {cat.categoryName}
+                        </button>
+                      ))}
+                    </div>
+
+                    {deepDiveCategory && (
+                      <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '16px' }}>
+                        {deepDiveLoading ? (
+                          <SkeletonCard lines={3} />
+                        ) : deepDiveText ? (
+                          <>
+                            <div className="text-white/35 text-[10px] uppercase tracking-widest font-black mb-2">
+                              {deepDiveCategory} — Detaylı Analiz
+                            </div>
+                            <p className="text-white/80 text-sm leading-relaxed">{deepDiveText}</p>
+                          </>
+                        ) : null}
+                      </div>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>
 
           <div className="space-y-5 lg:sticky lg:top-6">
-            {(insights || !loading) && (storedKey || apiKeyProp) && (
+            {(insights || !loading) && (storedKey || apiKeyProp || ENV_GEMINI_KEY || ENV_GROQ_KEY) && (
               <div
                 className="fintech-card neo-glass rounded-2xl p-5"
                 style={{
@@ -665,7 +978,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
                                 className="text-xs font-bold uppercase tracking-wide"
                                 style={{ color: 'var(--theme-accent)' }}
                               >
-                                Gemini
+                                AI
                               </span>
                             </div>
                             {pair.cevap}

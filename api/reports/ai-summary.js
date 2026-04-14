@@ -107,41 +107,58 @@ export default async function handler(req, res) {
       return;
     }
 
+    const groqApiKey = process.env.GROQ_API_KEY;
     const genAI = new GoogleGenerativeAI(apiKey);
     const prompt = buildPrompt(brief);
-    const modelNames = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-    let lastError = null;
-    let result = null;
+    // Prefer lighter, less-congested models first; fall back to Groq if all Gemini models fail
+    const geminiModelNames = ['gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+    let summary = null;
 
-    for (const [index, modelName] of modelNames.entries()) {
+    for (const [index, modelName] of geminiModelNames.entries()) {
       try {
         const model = genAI.getGenerativeModel({ model: modelName });
-        result = await Promise.race([
+        const result = await Promise.race([
           model.generateContent(prompt),
           new Promise((_, reject) => setTimeout(() => reject(new Error('AI summary timeout')), 20000)),
         ]);
+        summary = result.response.text().trim();
         break;
       } catch (error) {
-        lastError = error;
         const isRetryable = error instanceof Error && (
           error.message.includes('503') ||
           error.message.includes('429') ||
-          error.message.includes('timeout')
+          error.message.includes('timeout') ||
+          error.message.toLowerCase().includes('overloaded')
         );
 
-        if (!isRetryable || index === modelNames.length - 1) {
-          throw error;
+        if (!isRetryable || index === geminiModelNames.length - 1) {
+          // All Gemini models failed — try Groq before giving up
+          if (groqApiKey) {
+            try {
+              const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqApiKey}` },
+                body: JSON.stringify({
+                  model: 'llama-3.3-70b-versatile',
+                  messages: [{ role: 'user', content: prompt }],
+                  temperature: 0.7,
+                  max_tokens: 512,
+                }),
+              });
+              if (groqRes.ok) {
+                const groqData = await groqRes.json();
+                summary = groqData.choices[0].message.content.trim();
+              }
+            } catch {
+              // Groq also failed — fall through to rule-based
+            }
+          }
+          break;
         }
 
         await sleep(600);
       }
     }
-
-    if (!result) {
-      throw lastError || new Error('AI summary unavailable');
-    }
-
-    const summary = result.response.text().trim();
     if (summary) {
       res.status(200).json({ summary, source: 'server' });
       return;
