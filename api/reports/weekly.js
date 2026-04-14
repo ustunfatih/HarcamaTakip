@@ -125,7 +125,7 @@ export default async function handler(req, res) {
     const duration = Date.now() - startTime;
     const summary = {
       status: 'completed',
-      weekRange: `${selectedRange.start} — ${selectedRange.end}`,
+      weekRange: `${selectedRange.weekStart} — ${selectedRange.weekEnd}`,
       usersProcessed: results.length,
       successful: results.filter(r => r.success).length,
       failed: results.filter(r => !r.success).length,

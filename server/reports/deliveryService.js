@@ -57,9 +57,9 @@ const sendViaRelay = async (user, reportUrl, summaryText) => {
 };
 
 /**
- * Send report link via email as fallback.
+ * Send full HTML report via email (no Blob required).
  */
-const sendViaEmail = async (user, reportUrl, summaryText) => {
+const sendViaEmail = async (user, htmlString) => {
   if (!RESEND_API_KEY) {
     throw new Error('Email not configured (RESEND_API_KEY missing)');
   }
@@ -70,16 +70,7 @@ const sendViaEmail = async (user, reportUrl, summaryText) => {
     from: RESEND_FROM,
     to: [user.email],
     subject: `Haftalık Harcama Raporu — ${user.name}`,
-    html: `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; max-width: 480px; margin: 0 auto; padding: 20px;">
-        <h2 style="color: #1e293b; margin-bottom: 16px;">Haftalık Harcama Raporu</h2>
-        <p style="color: #475569; margin-bottom: 16px;">Merhaba ${user.name},</p>
-        <p style="color: #475569; margin-bottom: 24px;">${summaryText}</p>
-        <a href="${reportUrl}" style="display: inline-block; background: #3b82f6; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: 600; font-size: 14px;">Raporu Görüntüle</a>
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
-        <p style="color: #94a3b8; font-size: 11px;">HarcamaTakip — Otomatik Haftalık Rapor</p>
-      </div>
-    `,
+    html: htmlString,
   });
 
   if (error) {
@@ -100,7 +91,6 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
  */
 export const deliverReport = async (user, htmlString, reportData, brief = null) => {
   const weekRange = brief?.selectedRangeSummary?.dateRangeLabel || `${reportData.startDate} — ${reportData.endDate}`;
-  const fileName = `rapor-${user.name.toLowerCase()}-${reportData.startDate}.html`;
 
   const formatTRY = (amount) => {
     const formatted = new Intl.NumberFormat('tr-TR', {
@@ -121,47 +111,46 @@ export const deliverReport = async (user, htmlString, reportData, brief = null) 
     error: null,
   };
 
-  // Upload HTML to Blob (needed for both delivery methods)
-  let reportUrl = null;
-  try {
-    reportUrl = await uploadReportToBlob(htmlString, fileName);
-    console.log(`[Reports] Report uploaded for ${user.name}: ${reportUrl}`);
-  } catch (err) {
-    console.error(`[Reports] Blob upload failed for ${user.name}:`, err.message);
-    result.error = `Blob upload failed: ${err.message}`;
-    return result;
-  }
-
-  // Try iMessage relay with retries
+  // Try iMessage relay (requires uploading HTML to Blob for a shareable URL)
   if (user.deliveryMethod === 'imessage' && RELAY_URL) {
-    for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
-      try {
-        await sendViaRelay(user, reportUrl, summaryText);
-        result.method = 'imessage';
-        result.success = true;
-        console.log(`[Reports] iMessage sent to ${user.name} (attempt ${attempt + 1})`);
-        return result;
-      } catch (err) {
-        console.warn(`[Reports] iMessage attempt ${attempt + 1} failed for ${user.name}:`, err.message);
-        if (attempt < MAX_RETRIES - 1) {
-          await sleep(RETRY_DELAYS_MS[attempt]);
-        }
-      }
+    let reportUrl = null;
+    try {
+      const fileName = `rapor-${user.name.toLowerCase()}-${reportData.startDate}.html`;
+      reportUrl = await uploadReportToBlob(htmlString, fileName);
+      console.log(`[Reports] Report uploaded for ${user.name}: ${reportUrl}`);
+    } catch (err) {
+      console.warn(`[Reports] Blob upload failed for ${user.name}, falling back to email:`, err.message);
     }
 
-    console.warn(`[Reports] iMessage failed after ${MAX_RETRIES} attempts for ${user.name}, falling back to email`);
+    if (reportUrl) {
+      for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+        try {
+          await sendViaRelay(user, reportUrl, summaryText);
+          result.method = 'imessage';
+          result.success = true;
+          console.log(`[Reports] iMessage sent to ${user.name} (attempt ${attempt + 1})`);
+          return result;
+        } catch (err) {
+          console.warn(`[Reports] iMessage attempt ${attempt + 1} failed for ${user.name}:`, err.message);
+          if (attempt < MAX_RETRIES - 1) {
+            await sleep(RETRY_DELAYS_MS[attempt]);
+          }
+        }
+      }
+      console.warn(`[Reports] iMessage failed after ${MAX_RETRIES} attempts for ${user.name}, falling back to email`);
+    }
   }
 
-  // Fallback to email
+  // Email delivery — send HTML report inline, no Blob required
   try {
-    await sendViaEmail(user, reportUrl, summaryText);
+    await sendViaEmail(user, htmlString);
     result.method = 'email';
     result.success = true;
     console.log(`[Reports] Email sent to ${user.name}`);
     return result;
   } catch (err) {
     result.error = err.message;
-    console.error(`[Reports] Email also failed for ${user.name}:`, err.message);
+    console.error(`[Reports] Email failed for ${user.name}:`, err.message);
     return result;
   }
 };
