@@ -95,7 +95,9 @@ async function proxyRequest({ method, url, headers, clientId }) {
   const cacheKey = buildCacheKey(path, search);
   const cached = cacheStore.get(cacheKey);
   const now = Date.now();
-  if (cached && now - cached.timestamp < CACHE_TTL_MS) {
+  const requestCacheControl = (headers?.['cache-control'] || '').toLowerCase();
+  const bypassCache = requestCacheControl.includes('no-cache');
+  if (!bypassCache && cached && now - cached.timestamp < CACHE_TTL_MS) {
     logAPIResponse({
       path,
       status: 200,
