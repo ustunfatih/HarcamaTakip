@@ -1,9 +1,9 @@
 import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-// Build-time env keys — set in Vercel / .env to avoid per-user setup
-const ENV_GEMINI_KEY: string = import.meta.env.VITE_GEMINI_API_KEY ?? '';
-const ENV_GROQ_KEY: string = import.meta.env.VITE_GROQ_API_KEY ?? '';
+// Build-time env key — set VITE_GEMINI_API_KEY in Vercel / .env as a fallback
+// for users who don't have a server-side GEMINI_API_KEY configured.
+const ENV_GEMINI_KEY: string = import.meta.env.VITE_GEMINI_API_KEY || '';
 
 import { CategorySpending, ReportData } from '../types';
 import { formatCurrency } from '../utils';
@@ -395,53 +395,57 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
     const [copied, setCopied] = useState(false);
 
     // ------------------------------------------------------------------
-    // Unified AI caller — Gemini first, Groq as automatic fallback
+    // Unified AI caller
+    //
+    // Strategy (in order):
+    //   1. Server proxy  /api/ai/generate  — handles Gemini + Groq server-side,
+    //      no CORS issues, API keys never leave the server.
+    //   2. Client-side Gemini — fallback if server has no key configured
+    //      (uses user-supplied key from env var or localStorage).
     // ------------------------------------------------------------------
     const callAI = useCallback(
       async (prompt: string): Promise<string> => {
-        const geminiKey = apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey;
+        // 1. Try server proxy (preferred path — no CORS, no key exposure)
+        try {
+          const resp = await fetch('/api/ai/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt }),
+          });
 
-        // Try Gemini first
-        if (geminiKey) {
-          try {
-            const genAI = new GoogleGenerativeAI(geminiKey);
-            const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-lite' });
-            const result = await model.generateContent(prompt);
-            return result.response.text();
-          } catch (err) {
-            const msg = err instanceof Error ? err.message : '';
-            const isOverload =
-              msg.includes('503') ||
-              msg.includes('429') ||
-              msg.toLowerCase().includes('overloaded') ||
-              msg.toLowerCase().includes('quota') ||
-              msg.toLowerCase().includes('high demand');
-            if (!isOverload || !ENV_GROQ_KEY) throw err;
-            // Fall through to Groq
+          if (resp.ok) {
+            const data = await resp.json();
+            if (data.text) return data.text;
+          }
+
+          // 503 with error:'no_server_key' means server has no keys configured —
+          // fall through to client-side. Any other non-ok status is a real error.
+          if (resp.status !== 503) {
+            const errData = await resp.json().catch(() => ({}));
+            throw new Error(errData.error || `Sunucu hatası: ${resp.status}`);
+          }
+        } catch (err) {
+          // Re-throw real errors; swallow only the "no server key" 503 path
+          if (err instanceof Error && !err.message.includes('no_server_key')) {
+            // Network error reaching our own server (e.g., offline) — fall through
+            // to client-side so the user's own key can still work.
+            const isServerReachError =
+              err.message.toLowerCase().includes('load failed') ||
+              err.message.toLowerCase().includes('networkerror') ||
+              err.message.toLowerCase().includes('failed to fetch');
+            if (!isServerReachError) throw err;
           }
         }
 
-        // Groq fallback (llama-3.3-70b-versatile — free, generous quota)
-        if (ENV_GROQ_KEY) {
-          const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${ENV_GROQ_KEY}`,
-            },
-            body: JSON.stringify({
-              model: 'llama-3.3-70b-versatile',
-              messages: [{ role: 'user', content: prompt }],
-              temperature: 0.7,
-              max_tokens: 2048,
-            }),
-          });
-          if (!response.ok) throw new Error(`Groq API hatası: ${response.status}`);
-          const data = await response.json();
-          return data.choices[0].message.content;
-        }
+        // 2. Client-side Gemini fallback (user's own key)
+        // Use || so empty-string ENV_GEMINI_KEY correctly falls through to storedKey
+        const geminiKey = apiKeyProp || ENV_GEMINI_KEY || storedKey;
+        if (!geminiKey) throw new Error('API anahtarı bulunamadı.');
 
-        throw new Error('API anahtarı bulunamadı.');
+        const genAI = new GoogleGenerativeAI(geminiKey);
+        const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
+        const result = await model.generateContent(prompt);
+        return result.response.text();
       },
       [apiKeyProp, storedKey]
     );
@@ -451,8 +455,6 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
     // ------------------------------------------------------------------
     const generateInsights = useCallback(
       async (force = false) => {
-        const hasKey = !!(apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey ?? ENV_GROQ_KEY);
-        if (!hasKey) return;
 
         if (!force && cache.current[cacheKey]) {
           setInsights(cache.current[cacheKey]);
@@ -480,12 +482,10 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
       [apiKeyProp, storedKey, cacheKey, personName, reportData, callAI]
     );
 
-    // Auto-generate on mount / flag / data change
+    // Auto-generate on mount / flag / data change.
+    // Always attempt — server proxy handles the case where there's no client key.
     useEffect(() => {
-      const hasKey = !!(apiKeyProp ?? ENV_GEMINI_KEY ?? storedKey ?? ENV_GROQ_KEY);
-      if (hasKey) {
-        generateInsights(false);
-      }
+      generateInsights(false);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cacheKey, storedKey, apiKeyProp]);
 
@@ -577,9 +577,15 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
     }, [insights, reportData]);
 
     // ------------------------------------------------------------------
-    // No API key — show setup
+    // No API key — show setup only when server proxy is also unavailable.
+    // The server proxy is tried first; if it returns 503 (no server key)
+    // and the client also has no key, generateInsights sets an error.
+    // We show the setup screen upfront only when we're certain the server
+    // won't help (i.e., no client key AND no VITE_GEMINI_API_KEY).
+    // In practice this screen appears for self-hosted installs without
+    // any env vars configured.
     // ------------------------------------------------------------------
-    if (!storedKey && !apiKeyProp && !ENV_GEMINI_KEY && !ENV_GROQ_KEY) {
+    if (!storedKey && !apiKeyProp && !ENV_GEMINI_KEY) {
       return (
         <ApiKeySetup
           onSave={(key) => {
@@ -933,7 +939,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
           </div>
 
           <div className="space-y-5 lg:sticky lg:top-6">
-            {(insights || !loading) && (storedKey || apiKeyProp || ENV_GEMINI_KEY || ENV_GROQ_KEY) && (
+            {(insights || !loading) && (
               <div
                 className="fintech-card neo-glass rounded-2xl p-5"
                 style={{
