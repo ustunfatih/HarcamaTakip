@@ -1,19 +1,14 @@
 import React, { memo, useState, useMemo } from 'react';
 import { CategorySpending } from '../types';
 import { formatCurrency } from '../utils';
-import { ChevronRight, TrendingUp, TrendingDown, ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag, Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed, CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank } from 'lucide-react';
-import { GlassEffect } from './ui/GlassEffect';
-import { Text } from './ui/Typography';
-import { AccessibleIcon } from './ui/AccessibleIcon';
+import { ShoppingCart, Car, Home, Zap, HeartPulse, ShoppingBag, Smartphone, Plane, GraduationCap, PawPrint, Gamepad2, UtensilsCrossed, CreditCard, Wallet, Baby, Gift, Music, Briefcase, Wifi, Coffee, PiggyBank, Send } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
 
-const ACCENT_COLORS = [
-  { surface: 'rgba(47, 107, 255, 0.16)', ink: 'var(--neo-blue, #2F6BFF)' },
-  { surface: 'rgba(32, 217, 255, 0.18)', ink: 'var(--neo-cyan, #20D9FF)' },
-  { surface: 'rgba(124, 255, 107, 0.18)', ink: 'var(--neo-lime, #7CFF6B)' },
-  { surface: 'rgba(255, 181, 71, 0.2)', ink: 'var(--neo-amber, #FFB547)' },
-  { surface: 'rgba(255, 107, 107, 0.18)', ink: 'var(--neo-coral, #FF6B6B)' },
-  { surface: 'rgba(255, 90, 182, 0.18)', ink: 'var(--neo-magenta, #FF5AB6)' }
+// Muted earthy palette — consistent across light/dark (per design)
+const MUTED_PALETTE = [
+  '#7C8C74', '#B07A6B', '#8C7A9A', '#C8A36F',
+  '#6B8C94', '#9A8476', '#7689A8', '#A8856B',
+  '#748C84', '#9A7A7A', '#8C9474', '#6B7A8C',
 ];
 
 const getIcon = (n: string) => {
@@ -38,40 +33,27 @@ const getIcon = (n: string) => {
   if (s.match(/iş|ofis/)) return Briefcase;
   if (s.match(/birikim|yatırım/)) return PiggyBank;
   if (s.match(/kredi|kart|borç/)) return CreditCard;
+  if (s.match(/transfer|gönder/)) return Send;
   return Wallet;
 };
 
 interface CategoryCardProps {
   category: CategorySpending;
   colorIndex: number;
-  /** Share of total spending 0-100 for the spending bar */
   spendPct?: number;
 }
 
-// Budget status: left border color (4px — bolder accent)
-const getBudgetBorderStyle = (budgetUsedPct?: number) => {
-  if (budgetUsedPct === undefined) return { borderLeft: '4px solid var(--theme-accent, #A855F7)' };
-  if (budgetUsedPct > 100) return { borderLeft: '4px solid var(--neo-coral, #FF6B6B)' };
-  if (budgetUsedPct > 80) return { borderLeft: '4px solid var(--neo-amber, #FFB547)' };
-  return { borderLeft: '4px solid var(--neo-lime, #7CFF6B)' };
-};
-
-// Trend badge: only show if change is meaningful (> 5%)
-const TrendBadge = ({ pct }: { pct: number }) => {
+const TrendBadge = ({ pct, color }: { pct: number; color: string }) => {
   const abs = Math.abs(pct);
   if (abs < 5) return null;
   const isUp = pct > 0;
-  const isWarning = pct > 30;
-  const TIcon = isUp ? TrendingUp : TrendingDown;
-  const color = isUp
-    ? isWarning ? 'text-[#ef4444]' : 'text-[#f59e0b]'
-    : 'text-[#22c55e]';
   return (
     <span
-      className={`flex items-center gap-0.5 text-[10px] font-black leading-none ${color}`}
+      className="flex items-center gap-0.5 text-[10px] font-bold font-mono tabular-nums leading-none"
+      style={{ color: isUp ? 'var(--ledger-neg)' : 'var(--ledger-pos)' }}
       aria-label={`${isUp ? 'Artış' : 'Azalış'}: %${abs.toFixed(0)}`}
     >
-      <TIcon size={10} aria-hidden="true" />
+      <span className="text-[9px]">{isUp ? '▲' : '▼'}</span>
       {abs.toFixed(0)}%
     </span>
   );
@@ -80,8 +62,10 @@ const TrendBadge = ({ pct }: { pct: number }) => {
 const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, spendPct }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const Icon = getIcon(category.categoryName);
-  const color = ACCENT_COLORS[colorIndex % ACCENT_COLORS.length];
-  const budgetBorderStyle = getBudgetBorderStyle(category.budgetUsedPct);
+  const color = MUTED_PALETTE[colorIndex % MUTED_PALETTE.length];
+
+  const budgetPct = category.budgetUsedPct;
+  const isOverBudget = budgetPct !== undefined && budgetPct > 100;
 
   const payeeStats = useMemo(() => {
     const stats: Record<string, number> = {};
@@ -96,24 +80,17 @@ const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, 
   }, [category.transactions]);
 
   const handleToggle = () => setIsExpanded(!isExpanded);
-
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      handleToggle();
-    }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleToggle(); }
   };
 
   return (
-    <GlassEffect
-      as="article"
-      variant="regular"
-      interactive
-      className="overflow-hidden cursor-pointer neo-glass"
+    <article
+      className="overflow-hidden cursor-pointer transition-colors duration-150"
       style={{
-        ...budgetBorderStyle,
-        /* Ambient glow behind card using category color */
-        boxShadow: `0 2px 20px ${color.surface}, 0 1px 0 rgba(255,255,255,0.08) inset`,
+        borderTop: '0.5px solid var(--ledger-hairline)',
+        borderBottom: '0.5px solid var(--ledger-hairline)',
+        marginTop: -0.5,
       }}
       onClick={handleToggle}
       onKeyDown={handleKeyDown}
@@ -122,108 +99,135 @@ const CategoryCardInner: React.FC<CategoryCardProps> = ({ category, colorIndex, 
       aria-expanded={isExpanded}
       aria-label={`${category.categoryName}: ${formatCurrency(category.totalAmount)}, ${category.transactions.length} işlem`}
     >
-      <div className="flex items-center px-4 pt-4 pb-3 gap-4">
-      {/* Category Icon */}
-      <div
-        className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 touch-target"
-        style={{ backgroundColor: color.surface }}
-      >
-        <AccessibleIcon label={category.categoryName} size={22}>
-          <Icon size={22} color={color.ink} />
-        </AccessibleIcon>
-      </div>
-
-      {/* Category Info */}
-      <div className="flex-1 min-w-0">
-        <Text
-          as="span"
-          variant="headline"
-          className="block uppercase truncate font-display"
-        >
-          {category.categoryName}
-        </Text>
-        <Text
-          variant="caption2"
-          color="tertiary"
-          className="block uppercase font-semibold"
-        >
-          {category.transactions.length} İŞLEM
-        </Text>
-      </div>
-
-      {/* Amount, Trend Badge and Expand Icon */}
-      <div className="flex items-center gap-2">
-        <div className="flex flex-col items-end gap-0.5">
-          <AnimatedCounter
-            value={category.totalAmount}
-            format="currency"
-            duration={500}
-            className="text-hig-title3 font-black tracking-tighter font-display"
-          />
-          {category.trendPct !== undefined && <TrendBadge pct={category.trendPct} />}
-        </div>
-        <ChevronRight
-          size={16}
-          className={`text-gray-400 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+      <div className="flex items-center gap-3 py-3.5 sm:py-4">
+        {/* Thin left color bar */}
+        <div
+          className="w-1 self-stretch rounded-sm flex-shrink-0"
+          style={{ background: color }}
           aria-hidden="true"
         />
-      </div>
-      </div>
 
-      {/* Spending bar */}
-      {spendPct !== undefined && spendPct > 0 && (
-        <div className="mx-4 mb-3 h-1 rounded-full bg-black/5 dark:bg-white/8 overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-700"
-            style={{
-              width: `${Math.min(spendPct, 100)}%`,
-              background: color.ink,
-              opacity: 0.7,
-            }}
-          />
+        {/* Category icon — neutral, no colored background */}
+        <div
+          className="w-7 h-7 flex items-center justify-center flex-shrink-0"
+          style={{ color: 'var(--ledger-ink3)' }}
+          aria-hidden="true"
+        >
+          <Icon size={17} strokeWidth={1.75} />
         </div>
-      )}
 
-      {/* Expanded Payee List — CSS transition (no Framer Motion dep on critical path) */}
+        {/* Name + transaction count */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline gap-2 flex-wrap">
+            <span
+              className="text-[15px] font-semibold truncate"
+              style={{ color: 'var(--ledger-ink)' }}
+            >
+              {category.categoryName}
+            </span>
+            {isOverBudget && (
+              <span
+                className="text-[10px] font-bold font-mono tracking-wide"
+                style={{ color: 'var(--ledger-neg)' }}
+              >
+                %{budgetPct} · AŞTI
+              </span>
+            )}
+          </div>
+          <div
+            className="text-[10px] font-mono tabular-nums mt-0.5"
+            style={{ color: 'var(--ledger-ink4)' }}
+          >
+            {category.transactions.length} işlem
+            {category.budgetedAmount && (
+              <span> · ₺{category.budgetedAmount.toLocaleString('tr-TR', { maximumFractionDigits: 0 })} bütçe</span>
+            )}
+          </div>
+          {/* Spend-share bar */}
+          {spendPct !== undefined && spendPct > 0 && (
+            <div
+              className="mt-2 h-[2px] rounded-sm overflow-hidden"
+              style={{ background: 'var(--ledger-bar)' }}
+            >
+              <div
+                className="h-full rounded-sm transition-all duration-700"
+                style={{ width: `${Math.min(spendPct * 3, 100)}%`, background: color }}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Amount + trend */}
+        <div className="flex flex-col items-end gap-1 flex-shrink-0">
+          <span
+            className="text-[15px] font-mono tabular-nums font-semibold"
+            style={{ color: 'var(--ledger-ink)' }}
+          >
+            <AnimatedCounter value={category.totalAmount} format="currency" duration={500} />
+          </span>
+          {category.trendPct !== undefined && (
+            <TrendBadge pct={category.trendPct} color={color} />
+          )}
+        </div>
+
+        {/* Expand chevron */}
+        {payeeStats.length > 0 && (
+          <svg
+            width="14" height="14" viewBox="0 0 24 24" fill="none"
+            stroke="var(--ledger-ink4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+            className={`flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+            aria-hidden="true"
+          >
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        )}
+      </div>
+
+      {/* Expanded merchant breakdown */}
       <div
         style={{
-          maxHeight: isExpanded ? `${payeeStats.length * 52 + 32}px` : '0px',
+          maxHeight: isExpanded ? `${payeeStats.length * 48 + 16}px` : '0px',
           overflow: 'hidden',
-          transition: 'max-height 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
+          transition: 'max-height 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
         role="list"
         aria-label={`${category.categoryName} işlem detayları`}
         aria-hidden={!isExpanded}
       >
-        <div className="px-4 pb-4 space-y-1">
-          <div className="h-px bg-black/5 dark:bg-white/10 mb-3" aria-hidden="true" />
+        <div
+          className="pb-3"
+          style={{ paddingLeft: '2.25rem', background: 'var(--ledger-sunken)' }}
+        >
           {payeeStats.map((stat, index) => (
             <div
               key={index}
-              className="flex justify-between items-center py-2 px-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+              className="flex justify-between items-center py-2 pr-4"
+              style={{ borderTop: '0.5px solid var(--ledger-hairline)' }}
               role="listitem"
             >
-              <Text
-                variant="footnote"
-                color="secondary"
-                className="uppercase truncate max-w-[200px] font-semibold"
+              <div>
+                <div
+                  className="text-[13px] font-medium truncate max-w-[200px]"
+                  style={{ color: 'var(--ledger-ink2)' }}
+                >
+                  {stat.name}
+                </div>
+              </div>
+              <span
+                className="text-[13px] font-mono tabular-nums font-medium"
+                style={{ color: 'var(--ledger-ink2)' }}
               >
-                {stat.name}
-              </Text>
-              <AnimatedCounter
-                value={stat.total}
-                format="currency"
-                duration={300}
-                className="text-[12px] font-bold"
-              />
+                <AnimatedCounter value={stat.total} format="currency" duration={300} />
+              </span>
             </div>
           ))}
         </div>
       </div>
-    </GlassEffect>
+    </article>
   );
 };
 
 export const CategoryCard = memo(CategoryCardInner);
 
-export const CATEGORY_CHART_COLORS = ACCENT_COLORS.map(c => c.ink);
+// Keep the color array export for chart usage
+export const CATEGORY_CHART_COLORS = MUTED_PALETTE;
