@@ -638,7 +638,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             />
                             {reportData.comparisonData && reportData.comparisonData.length > 0 && (() => {
                                 const curr = reportData.totalSpent;
-                                const prev = reportData.comparisonData!.reduce((s, d) => s + (d.previousAmount || 0), 0);
+                                const prev = reportData.comparisonData!.reduce((s, d) => s + (d.previous || 0), 0);
                                 if (prev > 0) {
                                     const pct = Math.round(((curr - prev) / prev) * 100);
                                     const isUp = pct > 0;
