@@ -108,19 +108,20 @@ export const LedgerAnalytics: React.FC<LedgerAnalyticsProps> = ({ reportData }) 
     }, [dayOfWeekStats]);
     const maxDow = Math.max(...dowData, 1);
 
-    // Top merchants
+    // Top merchants (net: expenses positive, refunds negative)
     const topMerchants = useMemo(() => {
         const map = new Map<string, { amount: number; count: number; cat: string }>();
         categories.forEach(cat => {
             cat.transactions.forEach(tx => {
                 const name = tx.payee_name || 'Bilinmeyen';
-                const amt = Math.abs(tx.amount) / 1000;
+                const amt = -(tx.amount / 1000); // expense=positive, refund=negative
                 const prev = map.get(name) || { amount: 0, count: 0, cat: cat.categoryName };
                 map.set(name, { amount: prev.amount + amt, count: prev.count + 1, cat: cat.categoryName });
             });
         });
         return Array.from(map.entries())
             .map(([name, data]) => ({ name, ...data }))
+            .filter(m => m.amount > 0)
             .sort((a, b) => b.amount - a.amount)
             .slice(0, 6);
     }, [categories]);

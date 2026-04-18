@@ -32,7 +32,7 @@ const TrendPill: React.FC<{ pct: number }> = ({ pct }) => {
             color: isUp ? 'var(--ledger-neg)' : 'var(--ledger-pos)',
             display: 'inline-flex', alignItems: 'center', gap: 2,
         }}>
-            <span style={{ fontSize: 9 }}>{isUp ? '▲' : '▼'}</span>%{Math.abs(pct)}
+            <span style={{ fontSize: 9 }}>{isUp ? '▲' : '▼'}</span>%{Math.abs(pct).toFixed(1)}
         </span>
     );
 };
@@ -72,22 +72,23 @@ export const LedgerCategoryTable: React.FC<LedgerCategoryTableProps> = ({ report
         return m;
     }, [reportData.budgetOverview]);
 
-    // Aggregate top merchants per category
+    // Aggregate top merchants per category (net: expenses positive, refunds negative)
     const merchantMap = useMemo(() => {
         const m = new Map<string, Array<{ name: string; amount: number; count: number }>>();
         reportData.categories.forEach(cat => {
             const payeeTotals = new Map<string, { amount: number; count: number }>();
             cat.transactions.forEach(tx => {
                 const name = tx.payee_name || 'Bilinmeyen';
-                const amt = Math.abs(tx.amount) / 1000;
+                const amt = -(tx.amount / 1000); // expense=positive, refund=negative
                 const prev = payeeTotals.get(name) || { amount: 0, count: 0 };
                 payeeTotals.set(name, { amount: prev.amount + amt, count: prev.count + 1 });
             });
             const sorted = Array.from(payeeTotals.entries())
                 .map(([name, data]) => ({ name, ...data }))
+                .filter(m => m.amount > 0)
                 .sort((a, b) => b.amount - a.amount)
                 .slice(0, 5);
-            if (sorted.length > 0) m.set(cat.categoryId, sorted);
+            m.set(cat.categoryId, sorted);
         });
         return m;
     }, [reportData.categories]);
@@ -158,11 +159,11 @@ export const LedgerCategoryTable: React.FC<LedgerCategoryTableProps> = ({ report
                         return (
                             <React.Fragment key={cat.categoryId}>
                                 <tr
-                                    onClick={() => merchants && setExpanded(isOpen ? null : cat.categoryId)}
+                                    onClick={() => setExpanded(isOpen ? null : cat.categoryId)}
                                     style={{
                                         background: 'transparent',
                                         borderLeft: `2px solid transparent`,
-                                        cursor: merchants ? 'pointer' : 'default',
+                                        cursor: 'pointer',
                                         transition: 'background 0.1s',
                                     }}
                                     onMouseEnter={e => (e.currentTarget.style.background = 'rgba(17,17,17,0.02)')}
@@ -226,18 +227,16 @@ export const LedgerCategoryTable: React.FC<LedgerCategoryTableProps> = ({ report
                                     </td>
                                     {/* Expand toggle */}
                                     <td style={{ padding: '10px 12px', textAlign: 'right', borderBottom: '0.5px solid var(--ledger-hairline)' }}>
-                                        {merchants && (
-                                            <button
-                                                onClick={e => { e.stopPropagation(); setExpanded(isOpen ? null : cat.categoryId); }}
-                                                style={{ width: 22, height: 22, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--ledger-ink3)' }}
-                                            >
-                                                {isOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                                            </button>
-                                        )}
+                                        <button
+                                            onClick={e => { e.stopPropagation(); setExpanded(isOpen ? null : cat.categoryId); }}
+                                            style={{ width: 22, height: 22, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--ledger-ink3)' }}
+                                        >
+                                            {isOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                                        </button>
                                     </td>
                                 </tr>
                                 {/* Merchant rows */}
-                                {isOpen && merchants && merchants.map((m, j) => (
+                                {isOpen && merchants && merchants.length > 0 && merchants.map((m, j) => (
                                     <tr key={j} style={{ background: 'var(--ledger-sunken)' }}>
                                         <td style={{ borderBottom: '0.5px solid var(--ledger-hairline)' }} />
                                         <td colSpan={2} style={{ padding: '7px 12px 7px 44px', borderBottom: '0.5px solid var(--ledger-hairline)' }}>
@@ -255,6 +254,14 @@ export const LedgerCategoryTable: React.FC<LedgerCategoryTableProps> = ({ report
                                         <td colSpan={2} style={{ borderBottom: '0.5px solid var(--ledger-hairline)' }} />
                                     </tr>
                                 ))}
+                                {isOpen && merchants && merchants.length === 0 && (
+                                    <tr style={{ background: 'var(--ledger-sunken)' }}>
+                                        <td style={{ borderBottom: '0.5px solid var(--ledger-hairline)' }} />
+                                        <td colSpan={6} style={{ padding: '7px 12px 7px 44px', borderBottom: '0.5px solid var(--ledger-hairline)', fontFamily: 'Plus Jakarta Sans', fontSize: 11, color: 'var(--ledger-ink4)' }}>
+                                            Bu dönemde net harcama yok
+                                        </td>
+                                    </tr>
+                                )}
                             </React.Fragment>
                         );
                     })}
