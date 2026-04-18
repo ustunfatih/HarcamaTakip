@@ -73,11 +73,11 @@ export default async function handler(req, res) {
     }
 
     const selectedRange = getWeekDateRange();
-    const rangePlan = getReportRangePlan(selectedRange.start, selectedRange.end);
-    const monthKey = rangePlan.selected.end.slice(0, 7);
+    const rangePlan = getReportRangePlan(selectedRange.weekStart, selectedRange.weekEnd);
+    const monthKey = rangePlan.selected.end.slice(0, 7) + '-01';
     const budgetMonthCategories = await fetchBudgetCategories(budgetId, monthKey);
 
-    console.log(`[Reports] Generating weekly reports for ${selectedRange.start} — ${selectedRange.end}`);
+    console.log(`[Reports] Generating weekly reports for ${selectedRange.weekStart} — ${selectedRange.weekEnd}`);
     console.log(`[Reports] ${users.length} users to process`);
 
     for (const user of users) {
@@ -125,7 +125,7 @@ export default async function handler(req, res) {
     const duration = Date.now() - startTime;
     const summary = {
       status: 'completed',
-      weekRange: `${selectedRange.start} — ${selectedRange.end}`,
+      weekRange: `${selectedRange.weekStart} — ${selectedRange.weekEnd}`,
       usersProcessed: results.length,
       successful: results.filter(r => r.success).length,
       failed: results.filter(r => !r.success).length,

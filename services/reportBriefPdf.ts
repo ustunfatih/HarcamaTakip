@@ -273,16 +273,35 @@ const buildDocDefinition = (brief: ReportBrief) => {
 
 const loadPdfMake = async () => {
   const [{ default: pdfMake }, vfsModule] = await Promise.all([
-    import('pdfmake/build/pdfmake'),
-    import('pdfmake/build/vfs_fonts'),
+    import('pdfmake/build/pdfmake.js'),
+    import('pdfmake/build/vfs_fonts.js'),
   ]);
 
-  const vfs =
+  const legacyVfs =
     (vfsModule as { default?: { pdfMake?: { vfs?: Record<string, string> } }; pdfMake?: { vfs?: Record<string, string> } }).default?.pdfMake?.vfs
     || (vfsModule as { pdfMake?: { vfs?: Record<string, string> } }).pdfMake?.vfs;
+  const modernVfs =
+    (vfsModule as unknown as { default?: Record<string, string>; ['module.exports']?: Record<string, string> }).default
+    || (vfsModule as unknown as { ['module.exports']?: Record<string, string> })['module.exports'];
+  const vfs = legacyVfs || modernVfs;
 
   if (vfs) {
-    pdfMake.vfs = vfs;
+    if (typeof (pdfMake as { addVirtualFileSystem?: (files: Record<string, string>) => void }).addVirtualFileSystem === 'function') {
+      (pdfMake as { addVirtualFileSystem: (files: Record<string, string>) => void }).addVirtualFileSystem(vfs);
+    } else {
+      (pdfMake as { vfs?: Record<string, string> }).vfs = vfs;
+    }
+  }
+
+  if (typeof (pdfMake as { addFonts?: (fonts: Record<string, unknown>) => void }).addFonts === 'function') {
+    (pdfMake as { addFonts: (fonts: Record<string, unknown>) => void }).addFonts({
+      Roboto: {
+        normal: 'Roboto-Regular.ttf',
+        bold: 'Roboto-Medium.ttf',
+        italics: 'Roboto-Italic.ttf',
+        bolditalics: 'Roboto-MediumItalic.ttf',
+      },
+    });
   }
 
   return pdfMake;
@@ -292,13 +311,15 @@ export const createReportBriefPdfBlob = async (brief: ReportBrief): Promise<Blob
   const pdfMake = await loadPdfMake();
   const docDefinition = buildDocDefinition(brief);
 
-  return new Promise((resolve, reject) => {
-    try {
-      pdfMake.createPdf(docDefinition).getBlob((blob: Blob) => resolve(blob));
-    } catch (error) {
-      reject(error);
-    }
-  });
+  const PDF_TIMEOUT_MS = 20_000;
+  const timeoutPromise = new Promise<never>((_, reject) =>
+    window.setTimeout(() => reject(new Error('PDF oluşturma zaman aşımına uğradı (20s)')), PDF_TIMEOUT_MS)
+  );
+
+  return Promise.race([
+    pdfMake.createPdf(docDefinition).getBlob(),
+    timeoutPromise,
+  ]);
 };
 
 type PdfOpenResult = 'downloaded' | 'opened';
@@ -309,13 +330,16 @@ const openPdfBlob = (blob: Blob, fileName: string, targetWindow?: Window | null)
   const supportsAnchorDownload = typeof HTMLAnchorElement !== 'undefined' && 'download' in HTMLAnchorElement.prototype;
 
   if (targetWindow && !targetWindow.closed) {
-    targetWindow.location.replace(url);
+    targetWindow.location.href = url;
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     return 'opened';
   }
 
   if (isIOS || !supportsAnchorDownload) {
-    window.location.assign(url);
+    const opened = window.open(url, '_blank');
+    if (!opened) {
+      window.location.assign(url);
+    }
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
     return 'opened';
   }
@@ -352,6 +376,7 @@ export const shareReportBriefPdf = async (brief: ReportBrief, fallbackWindow?: W
           title: 'Harcama Özeti',
           text: brief.selectedRangeSummary.summaryText,
         });
+        fallbackWindow?.close();
         return 'shared';
       }
     } catch (error) {

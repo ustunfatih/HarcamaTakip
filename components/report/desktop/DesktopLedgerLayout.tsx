@@ -75,6 +75,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   yapayZekaPanel,
 }) => {
   const [breakdownMode, setBreakdownMode] = useState<'category' | 'group'>('category');
+  const isSummaryShare = Boolean(isSharedView && reportData.sharedMode === 'summary');
 
   const tabs = [
     { id: 'ana' as const, label: 'Özet', subtitle: 'Genel görünüm', Icon: PieChart },
@@ -117,13 +118,19 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
 
   const summaryContent = (
     <div className="space-y-5">
-      {!isSharedView ? (
+      {isSummaryShare ? (
+        <div className="rounded-2xl border border-black/5 bg-white/70 px-4 py-3 text-hig-caption2 font-semibold text-gray-500 dark:border-white/10 dark:bg-zinc-900/60 dark:text-gray-400">
+          Bu paylaşım özet modundadır. Mağaza ve işlem detayları gizlenmiştir.
+        </div>
+      ) : null}
+
+      {!isSummaryShare ? (
         <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />
       ) : null}
 
       <LedgerMobileSearchPanel
         reportData={reportData}
-        disabled={false}
+        disabled={isSummaryShare}
         onTransactionClick={onTransactionClick}
       />
 

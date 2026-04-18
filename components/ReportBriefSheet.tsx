@@ -19,7 +19,10 @@ import { GlassButton } from './ui/GlassButton';
 import { GlassEffect } from './ui/GlassEffect';
 import { Heading, Text } from './ui/Typography';
 
-const aiSummaryCache = new Map<string, string>();
+type AiSummarySource = 'server' | 'client' | 'rule';
+type AiSummaryCacheEntry = { text: string; source: AiSummarySource };
+
+const aiSummaryCache = new Map<string, AiSummaryCacheEntry>();
 const ENV_GEMINI_KEY: string = import.meta.env.VITE_GEMINI_API_KEY ?? '';
 
 type ReportBriefSheetProps = {
@@ -116,6 +119,30 @@ const generateClientAiSummary = async (brief: ReportBrief, signal: AbortSignal):
 
   const text = result.response.text().trim();
   return text || null;
+};
+
+const buildRuleBasedAiSummary = (brief: ReportBrief): string => {
+  const trendSentence = `${brief.selectedRangeSummary.periodLabel} döneminde toplam ${formatMoney(brief.selectedRangeSummary.totalSpent)} harcama yapıldı ve günlük ortalama ${formatMoney(brief.selectedRangeSummary.dailyAverage)} seviyesinde.`;
+
+  const topGrowth = brief.growthDrivers[0];
+  const topLeak = brief.smallLeaks[0];
+  const topRisk = brief.budgetRiskCategories[0];
+
+  const pressureSentence = topGrowth
+    ? `Harcama baskısının ana kaynağı ${topGrowth.label} tarafında görülen +${formatMoney(topGrowth.amountDelta)} artış.`
+    : topLeak
+      ? `Sık tekrar eden küçük harcamalarda ${topLeak.merchantName} tarafındaki aylık ${formatMoney(topLeak.monthlyImpact)} etki öne çıkıyor.`
+      : topRisk
+        ? `${topRisk.categoryName} kategorisi ay sonu için %${Math.round(topRisk.projectedUsagePct)} kullanım riski taşıyor.`
+        : 'Belirgin bir artış baskısı görünmüyor, harcama dengesi genel olarak kontrol altında.';
+
+  const actionSentence = topLeak
+    ? `${topLeak.actionText} Bunu bu hafta uygularsanız en hızlı tasarruf etkisini burada görürsünüz.`
+    : topRisk
+      ? `${topRisk.actionText} Bu kategoriye kısa vadede limit koymak tasarruf açısından en etkili adım olur.`
+      : 'Bu dönemde en mantıklı aksiyon, yüksek tutarlı kategorilerde haftalık harcama limiti belirleyip düzeni korumak.';
+
+  return `${trendSentence} ${pressureSentence} ${actionSentence}`;
 };
 
 const directionCopy = (comparison: ReportBriefComparison) => {
@@ -268,6 +295,7 @@ export const ReportBriefEntryCard: React.FC<ReportBriefEntryCardProps> = ({ brie
 export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpen, onClose }) => {
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [aiStatus, setAiStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  const [aiSource, setAiSource] = useState<AiSummarySource | null>(null);
   const [pdfStatus, setPdfStatus] = useState<'idle' | 'previewing' | 'sharing'>('idle');
   const [pdfFeedback, setPdfFeedback] = useState<string>('');
   const previousActiveElement = useRef<HTMLElement | null>(null);
@@ -289,17 +317,20 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
 
     const cachedSummary = aiSummaryCache.get(brief.aiSummary.cacheKey);
     if (cachedSummary) {
-      setAiSummary(cachedSummary);
+      setAiSummary(cachedSummary.text);
+      setAiSource(cachedSummary.source);
       setAiStatus('ready');
       return undefined;
     }
 
     setAiSummary(null);
+    setAiSource(null);
     const controller = new AbortController();
     setAiStatus('loading');
 
     (async () => {
       let summary: string | null = null;
+      let source: AiSummarySource | null = null;
 
       try {
         const response = await fetch('/api/reports/ai-summary', {
@@ -310,8 +341,11 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
         });
 
         if (response.ok) {
-          const payload = await response.json() as { summary?: string | null };
+          const payload = await response.json() as { summary?: string | null; source?: string };
           summary = payload.summary?.trim() || null;
+          if (summary && payload.source === 'server') {
+            source = 'server';
+          }
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -322,6 +356,9 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
       if (!summary && !controller.signal.aborted) {
         try {
           summary = await generateClientAiSummary(brief, controller.signal);
+          if (summary) {
+            source = 'client';
+          }
         } catch (error) {
           if (!controller.signal.aborted) {
             console.warn('[ReportBrief] Client AI summary unavailable', error);
@@ -332,13 +369,19 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
       if (controller.signal.aborted) return;
 
       if (summary) {
-        aiSummaryCache.set(brief.aiSummary.cacheKey, summary);
+        const resolvedSource = source || 'server';
+        aiSummaryCache.set(brief.aiSummary.cacheKey, { text: summary, source: resolvedSource });
         setAiSummary(summary);
+        setAiSource(resolvedSource);
         setAiStatus('ready');
         return;
       }
 
-      setAiStatus('error');
+      const ruleSummary = buildRuleBasedAiSummary(brief);
+      aiSummaryCache.set(brief.aiSummary.cacheKey, { text: ruleSummary, source: 'rule' });
+      setAiSummary(ruleSummary);
+      setAiSource('rule');
+      setAiStatus('ready');
     })();
 
     return () => controller.abort();
@@ -349,7 +392,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
     setPdfFeedback('PDF hazırlanıyor...');
     setPdfStatus('previewing');
     const previewWindow = typeof window !== 'undefined'
-      ? window.open('', '_blank', 'noopener,noreferrer')
+      ? window.open('', '_blank')
       : null;
 
     if (previewWindow) {
@@ -362,7 +405,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
       await previewReportBriefPdf(brief, previewWindow);
       setPdfFeedback('PDF önizlemesi açıldı.');
     } catch (error) {
-      console.error('[ReportBrief] Failed to preview PDF', error);
+      console.error('[ReportBrief] Failed to preview PDF:', error instanceof Error ? error.message : error, error);
       previewWindow?.close();
       setPdfFeedback('PDF önizlemesi açılamadı.');
     } finally {
@@ -374,9 +417,18 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
     if (!brief || pdfStatus !== 'idle') return;
     setPdfFeedback('PDF hazırlanıyor...');
     setPdfStatus('sharing');
+    const fallbackWindow = typeof window !== 'undefined'
+      ? window.open('', '_blank')
+      : null;
+
+    if (fallbackWindow) {
+      fallbackWindow.document.title = 'PDF hazırlanıyor';
+      fallbackWindow.document.body.innerHTML = '<div style="font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 24px; color: #0f172a;">PDF hazırlanıyor...</div>';
+    }
+
     try {
       const { shareReportBriefPdf } = await import('../services/reportBriefPdf');
-      const result = await shareReportBriefPdf(brief);
+      const result = await shareReportBriefPdf(brief, fallbackWindow);
       setPdfFeedback(
         result === 'shared'
           ? 'PDF paylaşım sheet’i açıldı.'
@@ -386,9 +438,11 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
       );
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
+        fallbackWindow?.close();
         setPdfFeedback('PDF paylaşımı iptal edildi.');
       } else {
-        console.error('[ReportBrief] Failed to share PDF', error);
+        console.error('[ReportBrief] Failed to share PDF:', error instanceof Error ? error.message : error, error);
+        fallbackWindow?.close();
         setPdfFeedback('PDF paylaşımı başarısız oldu.');
       }
     } finally {
@@ -503,6 +557,16 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                                 {aiStatus === 'error' ? 'AI yorumu şu an üretilemedi.' : 'AI yorumu arka planda hazırlanıyor.'}
                               </div>
                             </>
+                          )}
+                          {aiStatus === 'ready' && aiSource && (
+                            <div className="mt-4 flex items-center gap-2 text-xs font-semibold text-gray-400">
+                              <Sparkles size={14} />
+                              {aiSource === 'server'
+                                ? 'AI yorumu sunucuda üretildi.'
+                                : aiSource === 'client'
+                                  ? 'AI yorumu cihazda üretildi.'
+                                  : 'AI servisi yanıt vermedi, akıllı özet otomatik üretildi.'}
+                            </div>
                           )}
                         </div>
                       </GlassEffect>

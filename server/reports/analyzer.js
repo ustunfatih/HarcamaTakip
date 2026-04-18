@@ -193,7 +193,7 @@ export const generateGeminiSummary = async (reportData, briefOrInsights, options
   try {
     const { GoogleGenerativeAI } = await import('@google/generative-ai');
     const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-lite' });
     const timeoutMs = options.timeoutMs || 12000;
     const isBrief = briefOrInsights && !Array.isArray(briefOrInsights);
 
@@ -248,14 +248,39 @@ ${(Array.isArray(briefOrInsights) ? briefOrInsights : [])
 
 Lütfen kısa, öz ve aksiyon odaklı bir özet yaz.`;
 
-    const result = await Promise.race([
-      model.generateContent(prompt),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Gemini timeout')), timeoutMs)),
-    ]);
+    try {
+      const result = await Promise.race([
+        model.generateContent(prompt),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Gemini timeout')), timeoutMs)),
+      ]);
+      return result.response.text();
+    } catch (geminiError) {
+      const msg = geminiError instanceof Error ? geminiError.message : '';
+      const isOverload =
+        msg.includes('503') || msg.includes('429') ||
+        msg.toLowerCase().includes('overloaded') || msg.toLowerCase().includes('timeout');
 
-    return result.response.text();
+      const groqKey = process.env.GROQ_API_KEY;
+      if (isOverload && groqKey) {
+        const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqKey}` },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            messages: [{ role: 'user', content: prompt }],
+            temperature: 0.7,
+            max_tokens: 512,
+          }),
+        });
+        if (groqRes.ok) {
+          const groqData = await groqRes.json();
+          return groqData.choices[0].message.content;
+        }
+      }
+      throw geminiError;
+    }
   } catch (error) {
-    console.warn('[Reports] Gemini AI summary failed (non-critical):', error.message);
+    console.warn('[Reports] AI summary failed (non-critical):', error.message);
     return null;
   }
 };

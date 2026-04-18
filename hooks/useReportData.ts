@@ -139,7 +139,8 @@ export const fetchScheduledTransactionsShared = async (
   budgetId: string,
   accountId: string,
   flagFilter: string | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  noCache?: boolean,
 ): Promise<YNABScheduledTransaction[]> => {
   const key = toScheduledCacheKey(budgetId, accountId, flagFilter);
   const cached = getValidScheduledCacheEntry(key);
@@ -150,7 +151,7 @@ export const fetchScheduledTransactionsShared = async (
     if (inFlight) return inFlight;
   }
 
-  const request = service.getScheduledTransactions(budgetId, accountId, flagFilter, { signal })
+  const request = service.getScheduledTransactions(budgetId, accountId, flagFilter, { signal, noCache })
     .then((scheduled) => {
       setScheduledCacheEntry(key, scheduled);
       return scheduled;
@@ -284,6 +285,7 @@ interface UseReportDataReturn {
   handleDatePreset: (preset: string) => void;
   onBudgetChange: (budgetId: string) => Promise<void>;
   refreshFromLocalSnapshot: () => Promise<void>;
+  forceRefresh: () => Promise<void>;
   retry: () => void;
   resetView: (message?: string) => void;
 }
@@ -299,6 +301,7 @@ export const useReportData = (): UseReportDataReturn => {
   const rateLimitUntilRef = useRef<number>(0);
   const reportSnapshotRef = useRef<ReportSnapshot | null>(null);
   const forceGenerateRef = useRef(false);
+  const forceApiCacheRef = useRef(false);
   const preferLocalSnapshotRef = useRef(false);
   /** Caches the full unfiltered transaction superset so flag changes skip the network. */
   const rawUnfilteredTxCacheRef = useRef<{ key: string; transactions: YNABTransaction[] } | null>(null);
@@ -390,6 +393,8 @@ export const useReportData = (): UseReportDataReturn => {
     });
     const shouldForceGenerate = forceGenerateRef.current;
     forceGenerateRef.current = false;
+    const shouldBypassApiCache = forceApiCacheRef.current;
+    forceApiCacheRef.current = false;
     const shouldPreferLocalSnapshot = preferLocalSnapshotRef.current;
     preferLocalSnapshotRef.current = false;
     const localSnapshot = reportSnapshotRef.current;
@@ -449,10 +454,10 @@ export const useReportData = (): UseReportDataReturn => {
       const merchantRules = loadMerchantRules();
       const scheduledPromise: Promise<YNABScheduledTransaction[]> = canUseLocalSnapshot && localSnapshot
         ? Promise.resolve(localSnapshot.scheduledTransactions || [])
-        : fetchScheduledTransactionsShared(service, useBudget, useAccount, useFlag || null, abortController.signal);
+        : fetchScheduledTransactionsShared(service, useBudget, useAccount, useFlag || null, abortController.signal, shouldBypassApiCache);
       const budgetCategoriesPromise: Promise<YNABBudgetCategory[]> = canUseLocalSnapshot && localSnapshot
         ? Promise.resolve(localSnapshot.budgetCategories || [])
-        : service.getBudgetCategories(useBudget, budgetMonth, { signal: abortController.signal });
+        : service.getBudgetCategories(useBudget, budgetMonth, { signal: abortController.signal, noCache: shouldBypassApiCache });
 
       const historyStart = new Date(useStart);
       historyStart.setMonth(historyStart.getMonth() - 3);
@@ -526,11 +531,11 @@ export const useReportData = (): UseReportDataReturn => {
       const requiredRequests = await Promise.allSettled([
         canUseLocalSnapshot && localSnapshot
           ? Promise.resolve(localSnapshot.rawTransactions)
-          : rawUnfilteredTxCacheRef.current?.key === txCacheKey
+          : rawUnfilteredTxCacheRef.current?.key === txCacheKey && !shouldBypassApiCache
             // Cache hit: apply flag filter in memory — no API call needed
             ? Promise.resolve(applyFlagFilter(rawUnfilteredTxCacheRef.current.transactions, useFlag || null))
             // Cache miss: fetch without flag filter, store full set, then filter
-            : service.getTransactions(useBudget, useAccount, supersetStart, supersetEnd, null, { signal: abortController.signal })
+            : service.getTransactions(useBudget, useAccount, supersetStart, supersetEnd, null, { signal: abortController.signal, noCache: shouldBypassApiCache })
                 .then((all) => {
                   rawUnfilteredTxCacheRef.current = { key: txCacheKey, transactions: all };
                   return applyFlagFilter(all, useFlag || null);
@@ -1124,6 +1129,18 @@ export const useReportData = (): UseReportDataReturn => {
     await generateReport(startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset);
   }, [endDate, generateReport, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
 
+  /**
+   * Hard refresh: clears all client-side caches and forces a fresh API fetch,
+   * bypassing both the in-memory transaction cache and the server-side proxy cache.
+   */
+  const forceRefresh = useCallback(async () => {
+    rawUnfilteredTxCacheRef.current = null;
+    scheduledTransactionsCache.clear();
+    forceGenerateRef.current = true;
+    forceApiCacheRef.current = true;
+    await generateReport(startDate, endDate, selectedFlag, selectedBudget, selectedAccount, selectedDatePreset);
+  }, [endDate, generateReport, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
+
   const retry = useCallback(() => {
     setError(null);
     setLastError(null);
@@ -1168,6 +1185,7 @@ export const useReportData = (): UseReportDataReturn => {
     handleDatePreset,
     onBudgetChange,
     refreshFromLocalSnapshot,
+    forceRefresh,
     retry,
     resetView,
   };

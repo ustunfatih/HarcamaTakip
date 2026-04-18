@@ -6,6 +6,14 @@ export const config = {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const formatTRY = (value) => {
+  const formatted = new Intl.NumberFormat('tr-TR', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(value || 0));
+  return `₺${formatted}`;
+};
+
 const buildPrompt = (brief) => {
   const growthDrivers = Array.isArray(brief?.growthDrivers)
     ? brief.growthDrivers.slice(0, 2).map((driver) => `- ${driver.label}: ₺${Math.round(driver.amountDelta)}`).join('\n')
@@ -51,6 +59,31 @@ Olumlu gelişmeler:
 ${positiveHighlights || '- Belirgin olumlu gelişme görünmüyor'}`;
 };
 
+const buildRuleBasedSummary = (brief) => {
+  const selectedSummary = brief?.selectedRangeSummary || {};
+  const firstDriver = Array.isArray(brief?.growthDrivers) ? brief.growthDrivers[0] : null;
+  const firstLeak = Array.isArray(brief?.smallLeaks) ? brief.smallLeaks[0] : null;
+  const firstRisk = Array.isArray(brief?.budgetRiskCategories) ? brief.budgetRiskCategories[0] : null;
+
+  const sentence1 = `${selectedSummary.periodLabel || 'Seçili dönem'} için toplam harcama ${formatTRY(selectedSummary.totalSpent)} ve günlük ortalama ${formatTRY(selectedSummary.dailyAverage)} seviyesinde gerçekleşti.`;
+
+  const sentence2 = firstDriver
+    ? `Artış baskısının ana nedeni ${firstDriver.label} tarafındaki ${formatTRY(firstDriver.amountDelta)} yükseliş.`
+    : firstLeak
+      ? `Sık tekrar eden küçük harcamalarda ${firstLeak.merchantName} aylık yaklaşık ${formatTRY(firstLeak.monthlyImpact)} etki yaratıyor.`
+      : firstRisk
+        ? `${firstRisk.categoryName} kategorisinde ay sonu kullanım oranı %${Math.round(firstRisk.projectedUsagePct || 0)} seviyesine çıkıyor.`
+        : 'Belirgin bir artış baskısı görünmüyor ve harcama temposu görece dengeli ilerliyor.';
+
+  const sentence3 = firstRisk?.actionText
+    ? `${firstRisk.actionText} Bu adım, kısa vadede en hızlı tasarruf etkisini verir.`
+    : firstLeak?.actionText
+      ? `${firstLeak.actionText} Bu davranış değişikliğiyle bu ay görünür tasarruf yakalayabilirsiniz.`
+      : 'Bu hafta yüksek tutarlı kategorilere net bir üst limit koyup harcamayı günlük takip etmek en etkili aksiyon olur.';
+
+  return `${sentence1} ${sentence2} ${sentence3}`;
+};
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -59,10 +92,6 @@ export default async function handler(req, res) {
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    res.status(200).json({ summary: null });
-    return;
-  }
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
@@ -73,43 +102,82 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (!apiKey) {
+      res.status(200).json({ summary: buildRuleBasedSummary(brief), source: 'rule' });
+      return;
+    }
+
+    const groqApiKey = process.env.GROQ_API_KEY;
     const genAI = new GoogleGenerativeAI(apiKey);
     const prompt = buildPrompt(brief);
-    const modelNames = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-    let lastError = null;
-    let result = null;
+    // Prefer lighter, less-congested models first; fall back to Groq if all Gemini models fail
+    const geminiModelNames = ['gemini-2.0-flash-lite', 'gemini-2.0-flash'];
+    let summary = null;
 
-    for (const [index, modelName] of modelNames.entries()) {
+    for (const [index, modelName] of geminiModelNames.entries()) {
       try {
         const model = genAI.getGenerativeModel({ model: modelName });
-        result = await Promise.race([
+        const result = await Promise.race([
           model.generateContent(prompt),
           new Promise((_, reject) => setTimeout(() => reject(new Error('AI summary timeout')), 20000)),
         ]);
+        summary = result.response.text().trim();
         break;
       } catch (error) {
-        lastError = error;
         const isRetryable = error instanceof Error && (
           error.message.includes('503') ||
           error.message.includes('429') ||
-          error.message.includes('timeout')
+          error.message.includes('timeout') ||
+          error.message.toLowerCase().includes('overloaded')
         );
 
-        if (!isRetryable || index === modelNames.length - 1) {
-          throw error;
+        if (!isRetryable || index === geminiModelNames.length - 1) {
+          // All Gemini models failed — try Groq before giving up
+          if (groqApiKey) {
+            try {
+              const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${groqApiKey}` },
+                body: JSON.stringify({
+                  model: 'llama-3.3-70b-versatile',
+                  messages: [{ role: 'user', content: prompt }],
+                  temperature: 0.7,
+                  max_tokens: 512,
+                }),
+              });
+              if (groqRes.ok) {
+                const groqData = await groqRes.json();
+                summary = groqData.choices[0].message.content.trim();
+              }
+            } catch {
+              // Groq also failed — fall through to rule-based
+            }
+          }
+          break;
         }
 
         await sleep(600);
       }
     }
-
-    if (!result) {
-      throw lastError || new Error('AI summary unavailable');
+    if (summary) {
+      res.status(200).json({ summary, source: 'server' });
+      return;
     }
 
-    res.status(200).json({ summary: result.response.text().trim() });
+    res.status(200).json({ summary: buildRuleBasedSummary(brief), source: 'rule' });
   } catch (error) {
     console.warn('[AI Summary] Failed to generate brief summary', error);
+    try {
+      const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+      const brief = body?.brief;
+      if (brief?.selectedRangeSummary && brief?.fixedWeeklyComparison && brief?.fixedMonthlyComparison) {
+        res.status(200).json({ summary: buildRuleBasedSummary(brief), source: 'rule' });
+        return;
+      }
+    } catch {
+      // Request body parse errors should not crash the route.
+    }
+
     res.status(200).json({ summary: null });
   }
 }
