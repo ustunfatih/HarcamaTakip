@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seçenek C — İkon Reveal</title>
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,600,700,800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  /* Glacier light */
+  --accent:#4A9EBA;--accent2:#7BAFD4;--accent3:#A8D4E8;
+  --bg:#EBF4FB;
+  --b1:#4A9EBA;--b2:#7BAFD4;--b3:#A8D4E8;--bop:.25;
+  --tp:#0F172A;--ts:#64748B;
+  --icon-bg:rgba(74,158,186,.1);
+  --icon-border:rgba(74,158,186,.2);
+}
+html.dark{
+  /* Dusk dark */
+  --accent:#E8855A;--accent2:#C2541E;--accent3:#F9A870;
+  --bg:#0E0A06;
+  --b1:#C2541E;--b2:#E8855A;--b3:#F9A870;--bop:.09;
+  --tp:#FFF3EC;--ts:#A07050;
+  --icon-bg:rgba(232,133,90,.10);
+  --icon-border:rgba(232,133,90,.18);
+}
+
+body{
+  font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:var(--bg);min-height:100vh;overflow:hidden;
+  transition:background .4s;
+}
+
+/* Ambient blobs */
+.blobs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.blob{
+  position:absolute;width:440px;height:440px;border-radius:50%;
+  filter:blur(110px);opacity:var(--bop);
+  animation:bfloat 10s ease-in-out infinite;
+}
+.b1{top:-14%;left:-14%;background:var(--b1);animation-delay:0s}
+.b2{top:-14%;right:-14%;background:var(--b2);animation-delay:-3.3s}
+.b3{bottom:-14%;left:16%;background:var(--b3);animation-delay:-6.7s}
+@keyframes bfloat{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(32px,-22px) scale(1.07)}
+  66%{transform:translate(-22px,32px) scale(0.94)}
+}
+
+/* Screen */
+.screen{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  position:relative;z-index:1;
+  gap:0;
+}
+
+/* Icon container — stacking context for ring + icon */
+.icon-wrap{
+  position:relative;
+  width:120px;height:120px;
+  display:flex;align-items:center;justify-content:center;
+  animation:icon-arrive .7s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes icon-arrive{
+  from{opacity:0;transform:scale(.6)}
+  to{opacity:1;transform:scale(1)}
+}
+
+/* Outer soft glow ring (static) */
+.ring-glow{
+  position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle,rgba(var(--accent-rgb),.18) 0%,transparent 70%);
+}
+
+/* Rotating gradient arc */
+.ring-arc{
+  position:absolute;
+  inset:-6px;
+  border-radius:50%;
+  background:conic-gradient(
+    from 0deg,
+    var(--accent) 0%,
+    var(--accent2) 20%,
+    var(--accent3) 40%,
+    transparent 55%,
+    transparent 100%
+  );
+  animation:arc-spin 1.8s linear infinite;
+  -webkit-mask:radial-gradient(circle,transparent 52px,black 53px);
+  mask:radial-gradient(circle,transparent 52px,black 53px);
+  opacity:.85;
+}
+@keyframes arc-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ring-arc{animation:none}}
+
+/* Thin static ring underneath */
+.ring-static{
+  position:absolute;inset:-6px;border-radius:50%;
+  border:1.5px solid var(--icon-border);
+}
+
+/* Icon square */
+.icon{
+  width:88px;height:88px;border-radius:26px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 32px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.4);
+  position:relative;z-index:1;
+}
+
+/* Wordmark */
+.wordmark{
+  margin-top:28px;
+  font-size:28px;font-weight:800;letter-spacing:-.045em;
+  color:var(--tp);
+  animation:fup .5s .3s ease both;
+}
+.wordmark em{font-style:normal;color:var(--accent)}
+
+@keyframes fup{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* Subtitle */
+.sub{
+  margin-top:8px;
+  font-size:11px;font-weight:600;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--ts);
+  animation:fup .5s .44s ease both;
+}
+
+/* Pulse bar */
+.pulse-row{
+  margin-top:32px;
+  display:flex;align-items:center;gap:6px;
+  animation:fup .5s .55s ease both;
+}
+.pb{
+  height:3px;border-radius:99px;
+  background:var(--accent);
+  animation:bar-grow 1.6s ease-in-out infinite;
+}
+.pb:nth-child(1){width:18px;animation-delay:0s}
+.pb:nth-child(2){width:28px;animation-delay:.15s}
+.pb:nth-child(3){width:18px;animation-delay:.30s}
+@keyframes bar-grow{
+  0%,100%{transform:scaleX(.55);opacity:.4}
+  50%{transform:scaleX(1);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){.pb{animation:none;opacity:.7}}
+
+/* Controls */
+.badge{
+  position:fixed;top:20px;left:20px;z-index:100;
+  background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);
+  border-radius:20px;padding:7px 14px;
+  font-size:11px;font-weight:700;letter-spacing:.05em;
+  color:var(--accent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+html.dark .badge{
+  background:rgba(26,18,10,.65);border-color:rgba(255,255,255,.1);
+}
+.toggle{
+  position:fixed;top:20px;right:20px;z-index:100;
+  background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.4);
+  border-radius:20px;padding:7px 16px;
+  font-family:inherit;font-size:12px;font-weight:600;
+  color:var(--tp);cursor:pointer;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:opacity .2s;
+}
+html.dark .toggle{
+  background:rgba(26,18,10,.65);border-color:rgba(255,255,255,.1);
+}
+.toggle:hover{opacity:.75}
+</style>
+</head>
+<body>
+<div class="blobs">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+
+<div class="badge">C — İkon Reveal</div>
+<button class="toggle" onclick="document.documentElement.classList.toggle('dark')">
+  ☀ / ☾ Tema
+</button>
+
+<div class="screen">
+  <div class="icon-wrap">
+    <div class="ring-static"></div>
+    <div class="ring-arc"></div>
+    <div class="icon">
+      <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="7" width="20" height="14" rx="4"/>
+        <rect x="14" y="11" width="4" height="4" rx="1.5" fill="white" stroke="none"/>
+        <path d="M6 7V5.5A2.5 2.5 0 018.5 3h7A2.5 2.5 0 0118 5.5V7"/>
+      </svg>
+    </div>
+  </div>
+
+  <div class="wordmark">Harcama<em>Takip</em></div>
+  <div class="sub">YNAB Bütçe Raporu</div>
+
+  <div class="pulse-row">
+    <div class="pb"></div>
+    <div class="pb"></div>
+    <div class="pb"></div>
+  </div>
+</div>
+</body>
+</html>
