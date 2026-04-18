@@ -128,7 +128,8 @@ try {
     url.searchParams.set('sw-recover', Date.now().toString());
     window.location.replace(url.toString());
   } else {
-    window.location.reload();
+    url.searchParams.delete('sw-recover');
+    window.location.replace(url.toString());
   }
 } catch (error) {
   window.location.reload();
