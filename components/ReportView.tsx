@@ -26,6 +26,14 @@ import { Hamburger } from './ui/Hamburger';
 import { Loader } from './ui';
 import { LazyRender } from './ui/LazyRender';
 import { ProgressiveBlurHeaderLayer } from './ui/ProgressiveBlurHeaderLayer';
+import { LedgerTopbar } from './LedgerTopbar';
+import { LedgerSidebar } from './LedgerSidebar';
+import { LedgerHeroRow } from './LedgerHeroRow';
+import { LedgerFilterBar } from './LedgerFilterBar';
+import { LedgerCategoryTable } from './LedgerCategoryTable';
+import { LedgerAnalytics } from './LedgerAnalytics';
+import { LedgerRightRail } from './LedgerRightRail';
+import { WeeklyRecapCard } from './WeeklyRecapCard';
 
 interface ReportViewProps {
     reportData: ReportData | null; reportBrief: ReportBrief | null; isLoading: boolean; isBackgroundRefreshing?: boolean; error: string | null; isSharedView: boolean;
@@ -318,7 +326,121 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
     };
 
     return (
-        <div className="relative min-h-screen pb-32 bg-transparent transition-colors duration-700 overflow-x-hidden">
+    <>
+    {/* ──────────────────────────────────────────────────
+        DESKTOP LEDGER LAYOUT — 3-zone editorial desktop
+        Only visible at xl (≥1280px) breakpoint
+    ────────────────────────────────────────────────── */}
+    {!isSharedView && (
+        <div className="hidden xl:flex flex-col" style={{ height: '100dvh', background: 'var(--ledger-bg)', overflow: 'hidden' }}>
+            {/* Top bar */}
+            <LedgerTopbar
+                budgetName={reportData.budgetOverview ? 'Aile Bütçesi' : undefined}
+                theme={theme}
+                toggleTheme={toggleTheme}
+            />
+
+            {/* 3-zone body */}
+            <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+                {/* Sidebar */}
+                <LedgerSidebar
+                    activeTab={activeTab}
+                    setActiveTab={(tab) => {
+                        startTabTransition(() => setActiveTab(tab));
+                    }}
+                    selectedFlag={selectedFlag}
+                    handleFlagChange={handleFlagChange}
+                    FLAGS={FLAGS}
+                    reportData={reportData}
+                    onBack={() => setStep(2)}
+                    isRefreshing={isRefreshing}
+                    handleRefresh={handleRefresh}
+                />
+
+                {/* Main content area */}
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                    {/* Hero KPI row — Özet tab only */}
+                    {activeTab === 'ana' && (
+                        <LedgerHeroRow
+                            reportData={reportData}
+                            startDate={startDate}
+                            endDate={endDate}
+                            selectedDatePreset={selectedDatePreset}
+                        />
+                    )}
+
+                    {/* Filter bar */}
+                    <LedgerFilterBar
+                        activeTab={activeTab}
+                        setActiveTab={(tab) => startTabTransition(() => setActiveTab(tab))}
+                        selectedFlag={selectedFlag}
+                        handleFlagChange={handleFlagChange}
+                        FLAGS={FLAGS}
+                        selectedDatePreset={selectedDatePreset}
+                        handleDatePreset={handleDatePreset}
+                        dateOptions={dateOptions}
+                        reportData={reportData}
+                    />
+
+                    {/* Scrollable content */}
+                    <div style={{ flex: 1, overflowY: 'auto' }}>
+                        {activeTab === 'ana' && (
+                            <>
+                                <LedgerCategoryTable reportData={reportData} />
+                                {/* Weekly summary report card — retained at bottom of Özet */}
+                                <div style={{ padding: 16 }}>
+                                    <WeeklyRecapCard reportData={reportData} />
+                                </div>
+                            </>
+                        )}
+
+                        {activeTab === 'deneysel' && (
+                            <LedgerAnalytics reportData={reportData} />
+                        )}
+
+                        {activeTab === 'gelecek' && (
+                            <div style={{ padding: 16 }}>
+                                <Suspense fallback={<div className="py-14 flex justify-center"><Loader /></div>}>
+                                    <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
+                                </Suspense>
+                            </div>
+                        )}
+
+                        {activeTab === 'yapayzeka' && (
+                            <div style={{ padding: 16 }}>
+                                <Suspense fallback={
+                                    <div className="py-14 flex flex-col items-center gap-3">
+                                        <div className="w-10 h-10 rounded-full flex items-center justify-center animate-pulse" style={{ background: 'var(--theme-accent)' }}>
+                                            <Sparkles size={20} className="text-white" />
+                                        </div>
+                                        <p className="text-sm font-black text-gray-400 uppercase tracking-widest">Yapay Zeka Yükleniyor...</p>
+                                    </div>
+                                }>
+                                    <YapayZekaTab
+                                        reportData={reportData}
+                                        selectedFlag={selectedFlag}
+                                        personName={FLAGS.find(f => f.value === selectedFlag)?.label || 'Tümü'}
+                                    />
+                                </Suspense>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Right rail — always visible on desktop */}
+                <LedgerRightRail
+                    reportData={reportData}
+                    onSwitchToGelecek={() => startTabTransition(() => setActiveTab('gelecek'))}
+                    onSwitchToZeka={() => startTabTransition(() => setActiveTab('yapayzeka'))}
+                />
+            </div>
+        </div>
+    )}
+
+    {/* ──────────────────────────────────────────────────
+        MOBILE / TABLET LAYOUT — hidden at xl+
+    ────────────────────────────────────────────────── */}
+    <div className="xl:hidden relative min-h-screen pb-32 bg-transparent transition-colors duration-700 overflow-x-hidden">
             {/* Custom Date Modal */}
             <AnimatePresence>
                 {showCustomDateInput && (
@@ -1180,6 +1302,8 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 onClose={() => setIsReportBriefOpen(false)}
             />
         </div>
+    {/* end xl:hidden mobile wrapper */}
+    </>
     );
 };
 
