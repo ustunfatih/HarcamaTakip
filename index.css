@@ -776,6 +776,29 @@ select {
   }
 }
 
+/* Boot / loading screen animations */
+@keyframes bootCardIn {
+  0%   { opacity: 0; transform: scale(0.88) translateY(16px); }
+  60%  { transform: scale(1.02) translateY(-2px); }
+  80%  { transform: scale(0.99) translateY(1px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes iconPop {
+  from { opacity: 0; transform: scale(0.55); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes bootFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseText {
+  0%, 100% { opacity: 0.55; }
+  50%       { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
