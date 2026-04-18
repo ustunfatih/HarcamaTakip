@@ -1029,9 +1029,6 @@ export const useReportData = (): UseReportDataReturn => {
       setAccounts(accountsList);
       const firstAccount = accountsList[0]?.id || 'all';
       setSelectedAccount(firstAccount);
-      if (reportData) {
-        await generateReport(startDate, endDate, selectedFlag, id, firstAccount);
-      }
     } catch (err: any) {
       console.error('Failed to load accounts:', err);
       setError('Hesaplar yüklenemedi. Lütfen tekrar deneyin.');
