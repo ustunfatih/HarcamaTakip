@@ -616,55 +616,98 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                     )}
 
                     <div className="dashboard-main section-stack">
-                {/* ── Hero Section ── Bold gradient panel, always visible when not scrolled */}
+                {/* ── Hero Strip ── Compact fintech header, always visible when not scrolled */}
                 {!isScrolled && (
                     <motion.div
-                        className="relative overflow-hidden rounded-3xl mb-6"
-                        initial={{ opacity: 0, y: 16 }}
+                        initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={isLiteMode ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
-                        style={isLiteMode ? undefined : { y: heroY, opacity: heroOpacity }}
+                        transition={isLiteMode ? { duration: 0 } : { type: 'spring', stiffness: 300, damping: 28 }}
+                        className="mb-5"
                     >
-                        {/* Gradient background */}
-                        <div
-                            className="absolute inset-0"
-                            style={{ background: heroGradient }}
-                        />
-                        {/* Subtle noise texture overlay */}
-                        <div className="absolute inset-0 opacity-20" style={{
-                            backgroundImage: 'radial-gradient(circle at 20% 80%, rgba(255,255,255,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%)'
-                        }} />
-
-                        <div className="relative z-10 px-6 pt-7 pb-6 flex flex-col items-center text-center md:px-8 xl:min-h-[17rem] xl:items-start xl:justify-end xl:text-left">
-                            {/* Person chip */}
-                            {selectedFlag !== '' && (
-                                <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/15 px-3 py-1 backdrop-blur-sm">
-                                    <span className="text-white/90 text-hig-caption2 font-black uppercase tracking-widest">
-                                        {FLAGS.find(f => f.value === selectedFlag)?.icon} {FLAGS.find(f => f.value === selectedFlag)?.label}
-                                    </span>
-                                </div>
-                            )}
-
-                            <span className="text-white/60 text-[10px] font-black uppercase tracking-[0.25em] mb-2">
-                                TOPLAM HARCAMA
+                        {/* Strip: label + amount + trend */}
+                        <div className="flex items-baseline gap-3 mb-2 flex-wrap">
+                            <span
+                                className="text-[10px] font-bold uppercase tracking-[0.22em]"
+                                style={{ color: 'var(--ledger-ink3)' }}
+                            >
+                                Toplam Harcama
                             </span>
+                            <div
+                                className="flex-1 h-px"
+                                style={{ background: 'var(--ledger-hairline)' }}
+                            />
+                            {reportData.comparisonData && reportData.comparisonData.length > 0 && (() => {
+                                const curr = reportData.totalSpent;
+                                const prev = reportData.comparisonData!.reduce((s, d) => s + (d.previousAmount || 0), 0);
+                                if (prev > 0) {
+                                    const pct = Math.round(((curr - prev) / prev) * 100);
+                                    const isUp = pct > 0;
+                                    return (
+                                        <span
+                                            className="text-[11px] font-bold font-mono tabular-nums flex items-center gap-1"
+                                            style={{ color: isUp ? 'var(--ledger-neg)' : 'var(--ledger-pos)' }}
+                                        >
+                                            <span className="text-[10px]">{isUp ? '▲' : '▼'}</span>
+                                            %{Math.abs(pct)}
+                                        </span>
+                                    );
+                                }
+                                return null;
+                            })()}
+                        </div>
 
-                            {/* Main amount — large & bold */}
-                            <div className="text-3xl sm:text-5xl md:text-6xl font-black tracking-tighter text-white font-display leading-none mb-1">
+                        {/* Big amount in monospaced tabular figures */}
+                        <div className="flex items-end gap-4 mb-4 flex-wrap">
+                            <div
+                                className="text-[44px] sm:text-[52px] leading-none font-mono tabular-nums font-medium tracking-tight"
+                                style={{ color: 'var(--ledger-ink)' }}
+                            >
                                 <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
                             </div>
-
-                            {/* Date range */}
-                            <span className="text-white/50 text-hig-caption2 font-semibold mt-2">
-                                {selectedDatePreset === 'custom' ? `${startDate} – ${endDate}` : formatDateRange(reportData.startDate, reportData.endDate)}
-                            </span>
-
-                            {activeTab === 'ana' && (
-                                <div className="mt-4 w-full xl:max-w-2xl">
-                                    <InsightTicker reportData={reportData} />
-                                </div>
-                            )}
+                            <div className="pb-1.5 text-[11px] font-mono" style={{ color: 'var(--ledger-ink3)' }}>
+                                {selectedDatePreset === 'custom'
+                                    ? `${startDate} – ${endDate}`
+                                    : formatDateRange(reportData.startDate, reportData.endDate)}
+                            </div>
                         </div>
+
+                        {/* Budget progress bar — only when budget data available */}
+                        {reportData.budgetOverview && reportData.budgetOverview.totalBudgeted > 0 && (() => {
+                            const budgeted = reportData.budgetOverview!.totalBudgeted;
+                            const spent = reportData.totalSpent;
+                            const pct = Math.min(Math.round((spent / budgeted) * 100), 100);
+                            const remaining = Math.max(budgeted - spent, 0);
+                            return (
+                                <div>
+                                    <div
+                                        className="relative h-[3px] rounded-sm mb-2 overflow-hidden"
+                                        style={{ background: 'var(--ledger-bar)' }}
+                                    >
+                                        <div
+                                            className="absolute inset-y-0 left-0 transition-all duration-700 rounded-sm"
+                                            style={{
+                                                width: `${pct}%`,
+                                                background: 'var(--theme-accent)',
+                                            }}
+                                        />
+                                    </div>
+                                    <div
+                                        className="flex justify-between text-[11px] font-mono tabular-nums"
+                                        style={{ color: 'var(--ledger-ink3)' }}
+                                    >
+                                        <span>%{pct} kullanıldı</span>
+                                        <span>₺{remaining.toLocaleString('tr-TR', { maximumFractionDigits: 0 })} kalan</span>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
+                        {/* Insight ticker — compact single-line */}
+                        {activeTab === 'ana' && (
+                            <div className="mt-4">
+                                <InsightTicker reportData={reportData} />
+                            </div>
+                        )}
                     </motion.div>
                 )}
 
@@ -730,10 +773,16 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             </div>
                         </div>
 
-                        <div className={`space-y-4 transition-all duration-500 md:hidden ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
-                        {/* ── Pill Carousel Flag Selector ── */}
-                        <div className="flex gap-2 overflow-x-auto py-2 px-1 no-scrollbar">
-                            {FLAGS.map((f) => {
+                        <div className={`transition-all duration-500 md:hidden ${isScrolled ? 'opacity-0 scale-95 pointer-events-none h-0 p-0 overflow-hidden' : ''}`}>
+                        {/* ── Underline Flag Selector — tabular, typographic ── */}
+                        <div
+                            className="flex mb-3"
+                            style={{
+                                borderTop: '0.5px solid var(--ledger-hairline)',
+                                borderBottom: '0.5px solid var(--ledger-hairline)',
+                            }}
+                        >
+                            {FLAGS.map((f, i) => {
                                 const isActive = selectedFlag === f.value;
                                 return (
                                     <button
@@ -742,25 +791,52 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                         type="button"
                                         aria-pressed={isActive}
                                         aria-label={`Kullanıcı: ${f.label || 'Tümü'}`}
-                                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl shrink-0 transition-all duration-300 border font-bold text-[10px] uppercase tracking-wider
-                                        ${isActive
-                                            ? 'dark:text-white text-[color:var(--theme-text-primary)] border-transparent shadow-lg scale-105'
-                                            : 'bg-black/5 dark:bg-white/8 border-black/8 dark:border-white/10 text-gray-500 dark:text-gray-400 hover:scale-102'
-                                        }`}
-                                        style={isActive ? {
-                                            background: 'var(--theme-accent)',
-                                            boxShadow: `0 4px 20px color-mix(in srgb, var(--theme-accent) 40%, transparent)`,
-                                        } : {}}
+                                        className="relative flex-1 py-2.5 text-[11px] uppercase tracking-[0.06em] transition-colors duration-150"
+                                        style={{
+                                            fontWeight: isActive ? 700 : 500,
+                                            color: isActive ? 'var(--ledger-ink)' : 'var(--ledger-ink3)',
+                                            borderLeft: i === 0 ? 'none' : '0.5px solid var(--ledger-hairline)',
+                                            background: 'transparent',
+                                            cursor: 'pointer',
+                                        }}
                                     >
-                                        <span className="text-sm leading-none">{f.icon}</span>
-                                        <span>{f.label}</span>
+                                        {f.label}
+                                        {isActive && (
+                                            <div
+                                                className="absolute bottom-0 left-[20%] right-[20%] h-[2px] rounded-t-sm"
+                                                style={{ background: 'var(--theme-accent)' }}
+                                            />
+                                        )}
                                     </button>
                                 );
                             })}
                         </div>
 
-                        {/* Date Preset Selector */}
-                        <SegmentedControl options={compactDateOptions} selectedId={selectedDatePreset} onChange={handleDatePreset} ariaLabel="Tarih aralığı" />
+                        {/* Date compact toggle — single chip */}
+                        <div className="flex items-center gap-2 mb-3">
+                            <button
+                                onClick={() => {
+                                    const idx = compactDateOptions.findIndex(o => o.id === selectedDatePreset);
+                                    const next = compactDateOptions[(idx + 1) % compactDateOptions.length];
+                                    handleDatePreset(next.id);
+                                }}
+                                type="button"
+                                className="inline-flex items-center gap-2 text-[12px] font-semibold px-3 py-1.5 transition-colors duration-150"
+                                style={{
+                                    border: '0.5px solid var(--ledger-hairline)',
+                                    color: 'var(--ledger-ink)',
+                                    background: 'transparent',
+                                    cursor: 'pointer',
+                                    borderRadius: 2,
+                                }}
+                            >
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+                                </svg>
+                                <span>{compactDateOptions.find(o => o.id === selectedDatePreset)?.label ?? selectedDatePreset}</span>
+                            </button>
+                            <div className="flex-1" />
+                        </div>
                         </div>
                     </>
                 )}
@@ -1033,11 +1109,20 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                 </div>
             </main>
 
-            {/* Footer Tab Bar — 4 tabs with accent highlight */}
+            {/* Footer Tab Bar — borderless typographic iOS-native style */}
             {!isSharedView && (
-                <div className="fixed bottom-[max(1.5rem,calc(0.5rem+env(safe-area-inset-bottom)))] left-0 right-0 z-50 px-4 md:hidden">
+                <div
+                    className="fixed bottom-0 left-0 right-0 z-50 md:hidden"
+                    style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+                >
                     <nav
-                        className="relative max-w-[min(400px,calc(100vw-2rem))] mx-auto bg-white/40 dark:bg-black/60 backdrop-blur-2xl rounded-[32px] p-1.5 flex justify-between shadow-2xl shadow-black/15 dark:shadow-black/50 border border-white/50 dark:border-white/8"
+                        className="relative max-w-[min(500px,100vw)] mx-auto flex"
+                        style={{
+                            background: 'color-mix(in srgb, var(--ledger-bg) 92%, transparent)',
+                            backdropFilter: 'blur(20px)',
+                            WebkitBackdropFilter: 'blur(20px)',
+                            borderTop: '0.5px solid var(--ledger-hairline)',
+                        }}
                         role="tablist"
                         aria-label="Ana sekmeler"
                     >
@@ -1045,7 +1130,7 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                             { id: 'ana',        Icon: PieChart,  label: 'Özet'    },
                             { id: 'gelecek',    Icon: Clock,     label: 'Gelecek' },
                             { id: 'deneysel',   Icon: Beaker,    label: 'Analiz'  },
-                            { id: 'yapayzeka',  Icon: Sparkles,  label: 'Yapay Zeka' },
+                            { id: 'yapayzeka',  Icon: Sparkles,  label: 'Zeka'    },
                         ] as const).map(t => {
                             const isActive = activeTab === t.id;
                             return (
@@ -1061,22 +1146,25 @@ export const ReportView: React.FC<ReportViewProps> = (props) => {
                                     role="tab"
                                     aria-selected={isActive}
                                     aria-controls={`panel-${t.id}`}
-                                    className={`relative z-10 flex-1 flex flex-col items-center justify-center py-2 rounded-[26px] transition-all duration-200 border ${
-                                        isActive
-                                            ? 'border-transparent shadow-lg scale-105 text-white'
-                                            : 'text-gray-400 dark:text-gray-500 border-transparent hover:text-gray-600 dark:hover:text-gray-400'
-                                    }`}
-                                    style={isActive ? {
-                                        background: 'var(--theme-accent)',
-                                        boxShadow: `0 4px 16px color-mix(in srgb, var(--theme-accent) 40%, transparent)`,
-                                    } : {}}
+                                    className="relative flex-1 flex flex-col items-center justify-center pt-3 pb-2 transition-colors duration-150"
+                                    style={{ color: isActive ? 'var(--ledger-ink)' : 'var(--ledger-ink4)' }}
                                 >
+                                    {/* Active accent line at top */}
+                                    {isActive && (
+                                        <div
+                                            className="absolute top-0 left-[28%] right-[28%] h-[2px] rounded-b-sm"
+                                            style={{ background: 'var(--theme-accent)' }}
+                                        />
+                                    )}
                                     <t.Icon
-                                        size={16}
-                                        className="transition-all duration-200"
-                                        strokeWidth={isActive ? 2.5 : 2}
+                                        size={18}
+                                        strokeWidth={isActive ? 2.25 : 1.75}
+                                        className="transition-all duration-150"
                                     />
-                                    <span className="text-[9px] font-bold mt-0.5 uppercase tracking-wide leading-none">
+                                    <span
+                                        className="text-[9px] mt-1 uppercase tracking-[0.08em] leading-none transition-all duration-150"
+                                        style={{ fontWeight: isActive ? 700 : 500 }}
+                                    >
                                         {t.label}
                                     </span>
                                 </button>
