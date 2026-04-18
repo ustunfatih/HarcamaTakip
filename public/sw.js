@@ -7,7 +7,7 @@
  */
 
 // Bump this when cache behavior/format changes.
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const STATIC_CACHE_NAME = `harcama-takip-static-${CACHE_VERSION}`;
 const API_CACHE_NAME = `harcama-takip-api-${CACHE_VERSION}`;
 const CACHE_PREFIXES = ['harcama-takip-static-', 'harcama-takip-api-'];
