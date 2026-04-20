@@ -27,6 +27,7 @@ interface MobileLedgerLayoutProps {
   theme: string;
   FLAGS: ReportFlagOption[];
   isLiteMode: boolean;
+  onOpenBudgetSettings?: () => void;
 }
 
 const TAB_ORDER: ReportTabId[] = ['ana', 'deneysel', 'gelecek', 'yapayzeka'];
@@ -46,6 +47,7 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   theme,
   FLAGS,
   isLiteMode,
+  onOpenBudgetSettings,
 }) => {
   const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
   const searchAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -87,14 +89,21 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
         isSummaryShare={isSummaryShare}
         searchAnchorRef={searchAnchorRef}
+        selectedFlag={selectedFlag}
       />
     );
   }, [FLAGS, activeTab, isSummaryShare, reportBrief, reportData]);
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--ledger-bg)', paddingBottom: 96 }}>
-      <MobileHeader reportData={reportData} setStep={setStep} toggleTheme={toggleTheme} theme={theme} />
-      {activeTab === 'ana' ? <MobileHeroCard reportData={reportData} /> : null}
+      <MobileHeader reportData={reportData} setStep={setStep} toggleTheme={toggleTheme} theme={theme} onOpenBudgetSettings={onOpenBudgetSettings} />
+      {activeTab === 'ana' ? (
+        <MobileHeroCard
+          reportData={reportData}
+          selectedFlag={selectedFlag}
+          onOpenBudgetSettings={onOpenBudgetSettings ?? (() => {})}
+        />
+      ) : null}
       <MobileFilterRow
         selectedFlag={selectedFlag}
         handleFlagChange={handleFlagChange}

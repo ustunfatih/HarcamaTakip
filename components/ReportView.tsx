@@ -8,6 +8,7 @@ import { SpendingTrendCard } from './SpendingTrendCard';
 import { MobileLedgerLayout } from './report/mobile/MobileLedgerLayout';
 import { LedgerMobileCustomDateSheet } from './report/mobile/LedgerMobileCustomDateSheet';
 import { DesktopLedgerLayout } from './report/desktop/DesktopLedgerLayout';
+import { BudgetSettingsSheet } from './budgets/BudgetSettingsSheet';
 import { ReportBrief, ReportData } from '../types';
 
 interface ReportViewProps {
@@ -102,6 +103,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
 }) => {
   const [isLiteMode, setIsLiteMode] = useState(false);
   const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
+  const [isBudgetSettingsOpen, setIsBudgetSettingsOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -204,6 +206,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           theme={theme}
           FLAGS={FLAGS}
           isLiteMode={isLiteMode}
+          onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
         />
       </div>
 
@@ -226,12 +229,19 @@ export const ReportView: React.FC<ReportViewProps> = ({
         gelecekPanel={gelecekPanel}
         deneyselPanel={deneyselPanel}
         yapayZekaPanel={yapayZekaPanel}
+        onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
       />
 
       <ReportBriefSheet
         brief={reportBrief}
         isOpen={isReportBriefOpen}
         onClose={() => setIsReportBriefOpen(false)}
+      />
+
+      <BudgetSettingsSheet
+        isOpen={isBudgetSettingsOpen}
+        onClose={() => setIsBudgetSettingsOpen(false)}
+        reportData={reportData}
       />
     </div>
   );

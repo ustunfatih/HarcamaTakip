@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, Moon, Settings, Sun } from 'lucide-react';
 import { ReportData } from '../../../types';
 import { ThemePicker } from '../../ThemePicker';
 
@@ -11,6 +11,7 @@ interface MobileHeaderProps {
   setStep: (step: number) => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
+  onOpenBudgetSettings?: () => void;
 }
 
 export const MobileHeader: React.FC<MobileHeaderProps> = ({
@@ -18,6 +19,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   setStep,
   toggleTheme,
   theme,
+  onOpenBudgetSettings,
 }) => {
   const isDark = theme === 'dark' || theme === 'void' || theme === 'midnightRose' || theme === 'dusk';
 
@@ -69,6 +71,24 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             Harcama
           </div>
         </div>
+
+        {onOpenBudgetSettings && (
+          <button
+            type="button"
+            onClick={onOpenBudgetSettings}
+            aria-label="Bütçe ayarları"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 12,
+              background: 'var(--ledger-surface)',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            <Settings size={16} color="var(--ledger-ink-2)" />
+          </button>
+        )}
 
         <div
           className="flex items-center justify-center"

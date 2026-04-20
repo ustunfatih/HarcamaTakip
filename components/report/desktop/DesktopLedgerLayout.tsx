@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { PieChart, Clock, Beaker, Sparkles, Search, Bell, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
+import { PieChart, Clock, Beaker, Sparkles, Search, Bell, RefreshCw, ChevronDown, ChevronUp, Settings } from 'lucide-react';
 import { ReportBrief, ReportBriefHighlight, ReportData } from '../../../types';
+import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
+import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
 import { formatDateRange } from '../../../utils';
 import { MonthComparisonChart } from '../../MonthComparisonChart';
 import { DayOfWeekChart } from '../../DayOfWeekChart';
@@ -83,7 +85,7 @@ const DTrend: React.FC<{ pct?: number }> = ({ pct }) => {
 };
 
 // ─── Topbar ───────────────────────────────────────────────────────────────────
-const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string) => void }> = ({ accent, accentKey, onAccent }) => (
+const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string) => void; onOpenBudgetSettings?: () => void }> = ({ accent, accentKey, onAccent, onOpenBudgetSettings }) => (
   <div style={{ height: 48, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0 }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <div style={{ width: 22, height: 22, borderRadius: 2, background: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-serif)', fontSize: 14, color: '#fff', fontStyle: 'italic' }}>H</div>
@@ -102,6 +104,16 @@ const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string
         <button key={k} onClick={() => onAccent(k)} style={{ width: 16, height: 16, borderRadius: 8, background: v, border: 'none', cursor: 'pointer', padding: 0, boxShadow: accentKey === k ? `0 0 0 1.5px ${DL.bg}, 0 0 0 2.5px ${DL.ink}` : 'none' }} title={k} />
       ))}
     </div>
+    {onOpenBudgetSettings && (
+      <button
+        onClick={onOpenBudgetSettings}
+        aria-label="Bütçe ayarları"
+        title="Bütçe Ayarları"
+        style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: 'pointer' }}
+      >
+        <Settings size={13} />
+      </button>
+    )}
     <button style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: 'pointer' }}>
       <Bell size={13} />
     </button>
@@ -174,7 +186,8 @@ const Sidebar: React.FC<{
 );
 
 // ─── KPI Row ──────────────────────────────────────────────────────────────────
-const KpiRow: React.FC<{ reportData: ReportData; accent: string }> = ({ reportData, accent }) => {
+const KpiRow: React.FC<{ reportData: ReportData; accent: string; selectedFlag?: string }> = ({ reportData, accent, selectedFlag = '' }) => {
+  const effectiveBudget = useEffectiveBudget(selectedFlag);
   const daysPassed = useMemo(() => {
     const start = new Date(reportData.startDate);
     const end = new Date(reportData.endDate);
@@ -191,12 +204,20 @@ const KpiRow: React.FC<{ reportData: ReportData; accent: string }> = ({ reportDa
 
   const dailyAvg = reportData.totalSpent / daysPassed;
   const forecast = Math.round(dailyAvg * totalDays);
-  const budgetTotal = reportData.budgetOverview?.totalBudgeted ?? 0;
+
+  // User budget takes precedence over YNAB budget
+  const userProrated = effectiveBudget.hasData && effectiveBudget.monthlyTotal > 0
+    ? prorateMonthlyTarget(effectiveBudget.monthlyTotal, reportData.startDate, reportData.endDate)
+    : 0;
+  const budgetTotal = userProrated > 0 ? userProrated : (reportData.budgetOverview?.totalBudgeted ?? 0);
   const budgetPct = budgetTotal > 0 ? Math.round((reportData.totalSpent / budgetTotal) * 100) : null;
+  const budgetHint = userProrated > 0
+    ? (effectiveBudget.userLabel ?? `₺${Math.round(userProrated / 1000)}k hedef`)
+    : (budgetTotal > 0 ? `₺${Math.round(budgetTotal / 1000)}k bütçe` : 'Bütçe yok');
 
   const kpis = [
     { label: 'Toplam Harcama', value: reportData.totalSpent, hint: formatDateRange(reportData.startDate, reportData.endDate), big: true, dec: true, bar: false },
-    { label: 'Bütçe Kullanımı', value: budgetPct, suffix: budgetPct !== null ? '%' : null, hint: budgetTotal > 0 ? `₺${Math.round(budgetTotal / 1000)}k bütçe` : 'Bütçe yok', bar: budgetPct !== null, dec: false, big: false },
+    { label: 'Bütçe Kullanımı', value: budgetPct, suffix: budgetPct !== null ? '%' : null, hint: budgetHint, bar: budgetPct !== null, dec: false, big: false },
     { label: 'Günlük Ortalama', value: dailyAvg, hint: `${daysPassed} günde`, big: false, dec: false, bar: false },
     { label: 'Ay Sonu Tahmini', value: forecast, hint: 'mevcut hız', big: false, dec: false, bar: false },
   ];
@@ -263,7 +284,7 @@ const FilterBar: React.FC<{ accent: string; selectedDatePreset: string; handleDa
 // ─── Categories Table ─────────────────────────────────────────────────────────
 type SortKey = 'amount' | 'name' | 'trend' | 'count';
 
-const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTransactionClick: (catId: string, txId: string) => void }> = ({ reportData, accent, onTransactionClick }) => {
+const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTransactionClick: (catId: string, txId: string) => void; categoryTargets?: Record<string, number> }> = ({ reportData, accent, onTransactionClick, categoryTargets }) => {
   const [sort, setSort] = useState<SortKey>('amount');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [group, setGroup] = useState('all');
@@ -346,7 +367,11 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
         <tbody>
           {sorted.map((cat, i) => {
             const color = MUTED_PALETTE[i % MUTED_PALETTE.length];
-            const bPct = cat.budgetUsedPct ?? null;
+            const userTarget = categoryTargets?.[cat.categoryId];
+            const hasUserTarget = userTarget !== undefined && userTarget > 0;
+            const effBudget = hasUserTarget ? userTarget : cat.budgetedAmount;
+            const rawBPct = effBudget && effBudget > 0 ? (cat.totalAmount / effBudget) * 100 : (cat.budgetUsedPct ?? null);
+            const bPct = rawBPct;
             const over = bPct !== null && bPct > 100;
             const isOpen = expanded === cat.categoryId;
             const merchants = merchantMap.get(cat.categoryId) ?? [];
@@ -371,10 +396,13 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
                   </td>
                   <td style={{ padding: '11px 12px', textAlign: 'right', fontFamily: 'var(--font-financial)', fontSize: 12, color: DL.ink2, fontVariantNumeric: 'tabular-nums', borderBottom: `0.5px solid ${DL.hl}` }}>{cat.transactions.length}</td>
                   <td style={{ padding: '11px 12px', borderBottom: `0.5px solid ${DL.hl}` }}>
-                    {cat.budgetedAmount && cat.budgetedAmount > 0 ? (
+                    {effBudget && effBudget > 0 ? (
                       <div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
-                          <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink3 }}>₺{Math.round(cat.budgetedAmount / 1000)}k</span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3, alignItems: 'center' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink3 }}>₺{Math.round(effBudget / 1000)}k</span>
+                            {hasUserTarget && <span style={{ padding: '0 3px', borderRadius: 3, background: `${accent}22`, color: accent, fontFamily: 'var(--font-financial)', fontSize: 8, fontWeight: 700 }}>B</span>}
+                          </span>
                           <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, fontWeight: 600, color: over ? DL.neg : DL.ink2 }}>%{Math.round(bPct ?? 0)}</span>
                         </div>
                         <div style={{ height: 3, background: DL.bar, borderRadius: 2, overflow: 'hidden' }}>
@@ -497,15 +525,30 @@ interface DesktopLedgerLayoutProps {
   gelecekPanel: React.ReactNode;
   deneyselPanel: React.ReactNode;
   yapayZekaPanel: React.ReactNode;
+  onOpenBudgetSettings?: () => void;
 }
 
 export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   reportData, reportBrief, selectedFlag, handleFlagChange, activeTab, setActiveTab,
   selectedDatePreset, handleDatePreset, FLAGS, isSharedView, onTransactionClick,
-  onOpenReportBrief, gelecekPanel, deneyselPanel, yapayZekaPanel,
+  onOpenReportBrief, gelecekPanel, deneyselPanel, yapayZekaPanel, onOpenBudgetSettings,
 }) => {
   const [accentKey, setAccentKey] = useState('amber');
   const accent = ACCENTS[accentKey] ?? ACCENTS.amber;
+
+  const desktopEffectiveBudget = useEffectiveBudget(selectedFlag);
+  const desktopCategoryTargets = useMemo(() => {
+    if (!desktopEffectiveBudget.hasData || Object.keys(desktopEffectiveBudget.categoryTargets).length === 0) {
+      return undefined;
+    }
+    const result: Record<string, number> = {};
+    for (const [catId, monthly] of Object.entries(desktopEffectiveBudget.categoryTargets)) {
+      if (monthly > 0) {
+        result[catId] = prorateMonthlyTarget(monthly, reportData.startDate, reportData.endDate);
+      }
+    }
+    return result;
+  }, [desktopEffectiveBudget, reportData.startDate, reportData.endDate]);
 
   const mainContent = useMemo(() => {
     if (activeTab === 'deneysel') return <div style={{ padding: 22 }}>{deneyselPanel}</div>;
@@ -521,17 +564,17 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
           <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} />
         ) : null}
         <DayOfWeekChart reportData={reportData} />
-        <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} />
+        <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />
       </div>
     );
-  }, [activeTab, reportData, accent, isSharedView, deneyselPanel, gelecekPanel, yapayZekaPanel, onTransactionClick]);
+  }, [activeTab, reportData, accent, isSharedView, deneyselPanel, gelecekPanel, yapayZekaPanel, onTransactionClick, desktopCategoryTargets]);
 
   return (
     <div
       className="hidden xl:flex"
       style={{ position: 'fixed', inset: 0, zIndex: 10, flexDirection: 'column', background: DL.bg, fontFamily: 'var(--font-body)' }}
     >
-      <Topbar accent={accent} accentKey={accentKey} onAccent={setAccentKey} />
+      <Topbar accent={accent} accentKey={accentKey} onAccent={setAccentKey} onOpenBudgetSettings={onOpenBudgetSettings} />
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
         {!isSharedView && (
           <Sidebar
@@ -547,7 +590,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
           />
         )}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <KpiRow reportData={reportData} accent={accent} />
+          <KpiRow reportData={reportData} accent={accent} selectedFlag={selectedFlag} />
           <FilterBar accent={accent} selectedDatePreset={selectedDatePreset} handleDatePreset={handleDatePreset} reportData={reportData} />
           <div style={{ flex: 1, overflowY: 'auto' }}>{mainContent}</div>
         </div>
