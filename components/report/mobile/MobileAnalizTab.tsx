@@ -1,13 +1,10 @@
 import React, { useMemo } from 'react';
 import { ReportData, YNABTransaction } from '../../../types';
 import { ReportFlagOption } from './types';
-
-const MUTED_PALETTE = ['#7C8C74','#B07A6B','#8C7A9A','#C8A36F','#6B8C94','#9A8476','#7689A8','#A8856B'];
+import { MobileDonutChartCard } from './MobileDonutChartCard';
 
 const formatWholeCurrency = (value: number) =>
   `₺${Math.round(value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
-
-const formatCompactCurrency = (value: number) => `₺${(value / 1000).toFixed(1)}k`;
 
 const sumNegativeTransactions = (transactions: YNABTransaction[]) =>
   transactions.reduce((sum, tx) => sum + Math.max(0, -(tx.amount / 1000)), 0);
@@ -24,8 +21,6 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
   const total = reportData.totalSpent;
   const lastCurrentPoint = currentPoints[currentPoints.length - 1];
   const lastPreviousPoint = previousPoints[previousPoints.length - 1];
-  const topCategories = [...reportData.categories].sort((a, b) => b.totalAmount - a.totalAmount).slice(0, 6);
-  const donutLegend = topCategories.slice(0, 4);
   const dowData = useMemo(() => {
     const stats = reportData.dayOfWeekStats?.length === 7 ? reportData.dayOfWeekStats : Array(7).fill(0);
     return [
@@ -79,10 +74,6 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
     return previousPoints.map((point, index) => `${index === 0 ? 'M' : 'L'} ${x(point.index || index + 1)} ${y(point.previous)}`).join(' ');
   }, [currentPoints, previousPoints, total]);
 
-  let arcOffset = 0;
-  const radius = 48;
-  const circumference = 2 * Math.PI * radius;
-
   return (
     <div className="px-4 pb-24">
       <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
@@ -128,51 +119,7 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
         </svg>
       </div>
 
-      <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
-        <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.4px]" style={{ color: 'var(--ledger-ink-3)' }}>Dağılım</div>
-        <div className="flex items-center gap-4">
-          <svg width="120" height="120" viewBox="0 0 120 120">
-            {topCategories.map((category, index) => {
-              const pct = category.totalAmount / Math.max(total, 1);
-              const len = circumference * pct;
-              const currentOffset = arcOffset;
-              arcOffset += pct;
-              return (
-                <circle
-                  key={category.categoryId}
-                  cx="60"
-                  cy="60"
-                  r={radius}
-                  fill="none"
-                  stroke={MUTED_PALETTE[index % MUTED_PALETTE.length]}
-                  strokeWidth="16"
-                  strokeDasharray={`${Math.max(len - 2, 0)} ${circumference - len + 2}`}
-                  strokeDashoffset={-circumference * currentOffset}
-                  transform="rotate(-90 60 60)"
-                />
-              );
-            })}
-            <text x="60" y="58" textAnchor="middle" style={{ fontFamily: 'var(--ledger-font-mono, var(--font-financial))', fontSize: 14, fontWeight: 700, fill: 'var(--ledger-ink-1)' }}>
-              {formatCompactCurrency(total)}
-            </text>
-            <text x="60" y="72" textAnchor="middle" style={{ fontFamily: 'var(--font-body)', fontSize: 9, fill: 'var(--ledger-ink-3)' }}>
-              TOPLAM
-            </text>
-          </svg>
-
-          <div className="flex-1">
-            {donutLegend.map((category, index) => (
-              <div key={category.categoryId} className="flex items-center gap-2 py-[5px]">
-                <div className="h-2 w-2 rounded-[2px]" style={{ background: MUTED_PALETTE[index % MUTED_PALETTE.length] }} />
-                <span className="flex-1 text-[12px] font-semibold" style={{ color: 'var(--ledger-ink-2)' }}>{category.categoryName}</span>
-                <span className="font-ledger-mono text-[11px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>
-                  %{((category.totalAmount / Math.max(total, 1)) * 100).toFixed(1)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <MobileDonutChartCard categories={reportData.categories} total={total} />
 
       <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
         <div className="mb-3 flex items-center justify-between gap-3">

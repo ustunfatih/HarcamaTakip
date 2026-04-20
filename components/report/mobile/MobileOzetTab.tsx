@@ -5,6 +5,7 @@ import { ReportBriefEntryCard } from '../../ReportBriefSheet';
 import { WeeklyRecapCard } from '../../WeeklyRecapCard';
 import { LedgerMobileSearchPanel } from './LedgerMobileSearchPanel';
 import { MobileCategoryRow } from './MobileCategoryRow';
+import { MobileDonutChartCard } from './MobileDonutChartCard';
 
 const INITIAL_CATEGORY_BATCH = 24;
 const CATEGORY_BATCH_SIZE = 20;
@@ -55,6 +56,10 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
           <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />
         </div>
       ) : null}
+
+      <div className="px-4 pb-2">
+        <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} />
+      </div>
 
       <div className="flex items-center justify-between px-4 py-3">
         <div
