@@ -12,7 +12,7 @@ import { MonthComparisonChart } from '../../MonthComparisonChart';
 import { PieChartSection } from '../../PieChartSection';
 import { GroupBreakdownCard } from '../../GroupBreakdownCard';
 import { ReportBriefEntryCard } from '../../ReportBriefSheet';
-import { MobileCategoryRow } from '../mobile/MobileCategoryRow';
+import { LedgerCategoryTable } from '../../LedgerCategoryTable';
 import { LedgerMobileSearchPanel } from '../mobile/LedgerMobileSearchPanel';
 import { DesktopReportHero } from './DesktopReportHero';
 import { DesktopReportShell } from './DesktopReportShell';
@@ -174,15 +174,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
           ))}
         </div>
       ) : (
-        <div id="categories-section" className="space-y-3">
-          {reportData.categories.map((category, index) => (
-            <MobileCategoryRow
-              key={category.categoryId}
-              category={category}
-              colorIndex={index}
-            />
-          ))}
-        </div>
+        <LedgerCategoryTable reportData={reportData} />
       )}
     </div>
   );
