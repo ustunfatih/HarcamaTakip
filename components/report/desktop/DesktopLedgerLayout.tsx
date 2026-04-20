@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PieChart, Clock, Beaker, Sparkles, Search, Bell, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
-import { ReportBrief, ReportData } from '../../../types';
+import { ReportBrief, ReportBriefHighlight, ReportData } from '../../../types';
 import { formatDateRange } from '../../../utils';
 import { MonthComparisonChart } from '../../MonthComparisonChart';
 import { DayOfWeekChart } from '../../DayOfWeekChart';
@@ -423,7 +423,7 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
 // ─── Right Rail ───────────────────────────────────────────────────────────────
 const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief: ReportBrief | null; onOpenReportBrief: () => void }> = ({ reportData, accent, reportBrief, onOpenReportBrief }) => {
   const upcoming = reportData.upcomingScheduled ?? [];
-  const highlights = reportBrief?.highlights ?? [];
+  const highlights = reportBrief?.positiveHighlights ?? [];
 
   return (
     <div style={{ width: 300, borderLeft: `0.5px solid ${DL.hl}`, background: DL.bg, display: 'flex', flexDirection: 'column', overflowY: 'auto', flexShrink: 0 }}>
@@ -466,10 +466,10 @@ const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief:
             <Sparkles size={12} color={accent} strokeWidth={1.75} />
             <DLabel color={accent} size={10}>Zeka</DLabel>
           </div>
-          {highlights.slice(0, 4).map((h, i) => (
+          {highlights.slice(0, 4).map((h: ReportBriefHighlight, i: number) => (
             <div key={i} style={{ padding: '10px 12px', background: DL.surface, border: `0.5px solid ${DL.hl}`, borderLeft: `2px solid ${accent}`, marginBottom: 6 }}>
               <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: DL.ink, marginBottom: 3 }}>{h.title}</div>
-              {h.body && <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, lineHeight: 1.45 }}>{h.body}</div>}
+              {h.description && <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, lineHeight: 1.45 }}>{h.description}</div>}
             </div>
           ))}
         </div>
