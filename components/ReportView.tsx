@@ -207,27 +207,26 @@ export const ReportView: React.FC<ReportViewProps> = ({
         />
       </div>
 
-      <main className="content-wrap pt-6 pb-12">
-        <DesktopLedgerLayout
-          reportData={reportData}
-          reportBrief={reportBrief}
-          selectedFlag={selectedFlag}
-          handleFlagChange={handleFlagChange}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          selectedDatePreset={selectedDatePreset}
-          handleDatePreset={handleDatePreset}
-          toggleTheme={toggleTheme}
-          theme={theme}
-          FLAGS={FLAGS}
-          isSharedView={isSharedView}
-          onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
-          onOpenReportBrief={() => setIsReportBriefOpen(true)}
-          gelecekPanel={gelecekPanel}
-          deneyselPanel={deneyselPanel}
-          yapayZekaPanel={yapayZekaPanel}
-        />
-      </main>
+      {/* Desktop layout — fixed full-viewport overlay at xl+, sits above page chrome */}
+      <DesktopLedgerLayout
+        reportData={reportData}
+        reportBrief={reportBrief}
+        selectedFlag={selectedFlag}
+        handleFlagChange={handleFlagChange}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        selectedDatePreset={selectedDatePreset}
+        handleDatePreset={handleDatePreset}
+        toggleTheme={toggleTheme}
+        theme={theme}
+        FLAGS={FLAGS}
+        isSharedView={isSharedView}
+        onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
+        onOpenReportBrief={() => setIsReportBriefOpen(true)}
+        gelecekPanel={gelecekPanel}
+        deneyselPanel={deneyselPanel}
+        yapayZekaPanel={yapayZekaPanel}
+      />
 
       <ReportBriefSheet
         brief={reportBrief}
