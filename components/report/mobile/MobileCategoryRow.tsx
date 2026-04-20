@@ -16,18 +16,25 @@ interface MobileCategoryRowProps {
   category: CategorySpending;
   colorIndex: number;
   isDark?: boolean;
+  userCategoryTarget?: number; // prorated monthly target set by the user
 }
 
 export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
   category,
   colorIndex,
   isDark = false,
+  userCategoryTarget,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const Icon = getCategoryIcon(category.categoryName);
   const color = MUTED_PALETTE[colorIndex % MUTED_PALETTE.length];
-  const budgetPct = category.budgetUsedPct ? Math.min(100, Math.round(category.budgetUsedPct)) : null;
-  const isOverBudget = (category.budgetUsedPct ?? 0) > 100;
+  const hasUserTarget = userCategoryTarget !== undefined && userCategoryTarget > 0;
+
+  // Prefer user-defined target over YNAB budget
+  const targetAmount = hasUserTarget ? userCategoryTarget : category.budgetedAmount;
+  const rawPct = targetAmount && targetAmount > 0 ? (category.totalAmount / targetAmount) * 100 : null;
+  const budgetPct = rawPct !== null ? Math.min(100, Math.round(rawPct)) : null;
+  const isOverBudget = (rawPct ?? 0) > 100;
 
   const merchants = useMemo(() => {
     const merchantMap = new Map<string, { amount: number; count: number }>();
@@ -91,6 +98,23 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
             >
               {category.categoryName}
             </span>
+            {hasUserTarget && !isOverBudget && (
+              <span
+                style={{
+                  padding: '1px 5px',
+                  borderRadius: 4,
+                  background: 'color-mix(in srgb, var(--theme-accent) 18%, transparent)',
+                  color: 'var(--theme-accent)',
+                  fontFamily: 'var(--ledger-font-mono, var(--font-financial))',
+                  fontSize: 9,
+                  fontWeight: 700,
+                  letterSpacing: 0.3,
+                  flexShrink: 0,
+                }}
+              >
+                B
+              </span>
+            )}
             {isOverBudget ? (
               <span
                 style={{

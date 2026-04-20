@@ -6,6 +6,8 @@ import { WeeklyRecapCard } from '../../WeeklyRecapCard';
 import { LedgerMobileSearchPanel } from './LedgerMobileSearchPanel';
 import { MobileCategoryRow } from './MobileCategoryRow';
 import { MobileDonutChartCard } from './MobileDonutChartCard';
+import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
+import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
 
 const INITIAL_CATEGORY_BATCH = 24;
 const CATEGORY_BATCH_SIZE = 20;
@@ -17,6 +19,7 @@ interface MobileOzetTabProps {
   onTransactionClick: (categoryId: string, transactionId: string) => void;
   isSummaryShare: boolean;
   searchAnchorRef: React.RefObject<HTMLDivElement | null>;
+  selectedFlag?: string;
 }
 
 export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
@@ -26,8 +29,23 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
   onTransactionClick,
   isSummaryShare,
   searchAnchorRef,
+  selectedFlag = '',
 }) => {
   const [visibleCount, setVisibleCount] = useState(INITIAL_CATEGORY_BATCH);
+  const effectiveBudget = useEffectiveBudget(selectedFlag);
+
+  const proratedCategoryTargets = useMemo(() => {
+    if (!effectiveBudget.hasData || Object.keys(effectiveBudget.categoryTargets).length === 0) {
+      return {} as Record<string, number>;
+    }
+    const result: Record<string, number> = {};
+    for (const [catId, monthly] of Object.entries(effectiveBudget.categoryTargets)) {
+      if (monthly > 0) {
+        result[catId] = prorateMonthlyTarget(monthly, reportData.startDate, reportData.endDate);
+      }
+    }
+    return result;
+  }, [effectiveBudget, reportData.startDate, reportData.endDate]);
   const visibleCategories = useMemo(
     () => reportData.categories.slice(0, visibleCount),
     [reportData.categories, visibleCount]
@@ -91,6 +109,7 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
             key={category.categoryId}
             category={category}
             colorIndex={index}
+            userCategoryTarget={proratedCategoryTargets[category.categoryId]}
           />
         ))}
       </section>

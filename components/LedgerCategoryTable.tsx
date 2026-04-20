@@ -10,6 +10,7 @@ const MUTED_PALETTE = [
 
 interface LedgerCategoryTableProps {
     reportData: ReportData;
+    categoryTargets?: Record<string, number>; // prorated user-defined targets per categoryId
 }
 
 type SortKey = 'amount' | 'name' | 'trend' | 'count';
@@ -59,7 +60,7 @@ const Th: React.FC<{
     </th>
 );
 
-export const LedgerCategoryTable: React.FC<LedgerCategoryTableProps> = ({ reportData }) => {
+export const LedgerCategoryTable: React.FC<LedgerCategoryTableProps> = ({ reportData, categoryTargets }) => {
     const [sort, setSort] = useState<SortKey>('amount');
     const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -150,7 +151,14 @@ export const LedgerCategoryTable: React.FC<LedgerCategoryTableProps> = ({ report
                 <tbody>
                     {sorted.map((cat, i) => {
                         const color = MUTED_PALETTE[i % MUTED_PALETTE.length];
-                        const bPct = cat.budgetUsedPct ?? null;
+                        const userTarget = categoryTargets?.[cat.categoryId];
+                        const hasUserTarget = userTarget !== undefined && userTarget > 0;
+                        // Prefer user-defined target over YNAB budget
+                        const effectiveBudgetAmount = hasUserTarget ? userTarget : cat.budgetedAmount;
+                        const rawPct = effectiveBudgetAmount && effectiveBudgetAmount > 0
+                            ? (cat.totalAmount / effectiveBudgetAmount) * 100
+                            : cat.budgetUsedPct ?? null;
+                        const bPct = rawPct;
                         const over = bPct !== null && bPct > 100;
                         const isOpen = expanded === cat.categoryId;
                         const merchants = merchantMap.get(cat.categoryId);
@@ -175,8 +183,19 @@ export const LedgerCategoryTable: React.FC<LedgerCategoryTableProps> = ({ report
                                     </td>
                                     {/* Name + group */}
                                     <td style={{ padding: '10px 12px', borderBottom: '0.5px solid var(--ledger-hairline)' }}>
-                                        <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: 13, fontWeight: 600, color: 'var(--ledger-ink)' }}>
-                                            {cat.categoryName}
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                            <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: 13, fontWeight: 600, color: 'var(--ledger-ink)' }}>
+                                                {cat.categoryName}
+                                            </span>
+                                            {hasUserTarget && (
+                                                <span style={{
+                                                    padding: '1px 5px', borderRadius: 4,
+                                                    background: 'color-mix(in srgb, var(--theme-accent) 18%, transparent)',
+                                                    color: 'var(--theme-accent)',
+                                                    fontFamily: '"JetBrains Mono", monospace',
+                                                    fontSize: 9, fontWeight: 700, letterSpacing: 0.3,
+                                                }}>B</span>
+                                            )}
                                         </div>
                                         {groupName && (
                                             <div style={{ fontFamily: 'Plus Jakarta Sans', fontSize: 10, color: 'var(--ledger-ink4)', marginTop: 1 }}>
@@ -195,11 +214,11 @@ export const LedgerCategoryTable: React.FC<LedgerCategoryTableProps> = ({ report
                                     </td>
                                     {/* Budget bar */}
                                     <td style={{ padding: '10px 12px', borderBottom: '0.5px solid var(--ledger-hairline)' }}>
-                                        {cat.budgetedAmount && cat.budgetedAmount > 0 ? (
+                                        {effectiveBudgetAmount && effectiveBudgetAmount > 0 ? (
                                             <div>
                                                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3 }}>
                                                     <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 10, color: 'var(--ledger-ink3)' }}>
-                                                        {formatCurrency(cat.budgetedAmount)}
+                                                        {formatCurrency(effectiveBudgetAmount!)}
                                                     </span>
                                                     <span style={{
                                                         fontFamily: '"JetBrains Mono", monospace', fontSize: 10, fontWeight: 600,
