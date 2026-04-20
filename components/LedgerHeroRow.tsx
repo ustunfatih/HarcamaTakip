@@ -1,12 +1,17 @@
 import React from 'react';
+import { Settings } from 'lucide-react';
 import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
+import { useEffectiveBudget } from '../hooks/useEffectiveBudget';
+import { prorateMonthlyTarget } from '../utils/budgets/prorateBudget';
 
 interface LedgerHeroRowProps {
     reportData: ReportData;
     startDate: string;
     endDate: string;
     selectedDatePreset: string;
+    selectedFlag?: string;
+    onOpenBudgetSettings?: () => void;
 }
 
 const Num: React.FC<{ value: number; size: number; dec?: boolean }> = ({ value, size, dec = false }) => (
@@ -34,12 +39,22 @@ const TrendPill: React.FC<{ pct: number }> = ({ pct }) => {
 };
 
 export const LedgerHeroRow: React.FC<LedgerHeroRowProps> = ({
-    reportData, startDate, endDate, selectedDatePreset,
+    reportData, startDate, endDate, selectedDatePreset, selectedFlag = '', onOpenBudgetSettings,
 }) => {
     const { totalSpent, budgetOverview, comparisonData, startDate: rStart, endDate: rEnd } = reportData;
-    const totalBudgeted = budgetOverview?.totalBudgeted ?? 0;
+    const effectiveBudget = useEffectiveBudget(selectedFlag);
+
+    // User-level budget takes precedence over YNAB budget
+    const useStart = selectedDatePreset === 'custom' ? startDate : rStart;
+    const useEnd = selectedDatePreset === 'custom' ? endDate : rEnd;
+    const userProratedTarget = effectiveBudget.hasData && effectiveBudget.monthlyTotal > 0
+        ? prorateMonthlyTarget(effectiveBudget.monthlyTotal, useStart, useEnd)
+        : 0;
+
+    const totalBudgeted = userProratedTarget > 0 ? userProratedTarget : (budgetOverview?.totalBudgeted ?? 0);
     const budgetPct = totalBudgeted > 0 ? Math.min(Math.round((totalSpent / totalBudgeted) * 100), 999) : 0;
     const remaining = Math.max(totalBudgeted - totalSpent, 0);
+    const budgetSourceLabel = userProratedTarget > 0 ? effectiveBudget.userLabel : undefined;
 
     // Days elapsed in the period
     const start = new Date(selectedDatePreset === 'custom' ? startDate : rStart);
@@ -77,9 +92,9 @@ export const LedgerHeroRow: React.FC<LedgerHeroRowProps> = ({
         {
             label: 'Bütçe Kullanımı',
             content: totalBudgeted > 0
-                ? <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 24, fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: 'var(--ledger-ink)' }}>%{budgetPct}</span>
+                ? <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 24, fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: budgetPct >= 100 ? 'var(--ledger-neg)' : budgetPct >= 85 ? 'var(--ledger-warn)' : 'var(--ledger-ink)' }}>%{budgetPct}</span>
                 : <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 18, color: 'var(--ledger-ink3)' }}>—</span>,
-            hint: totalBudgeted > 0 ? formatCurrency(totalBudgeted) : 'Bütçe yok',
+            hint: totalBudgeted > 0 ? (budgetSourceLabel ?? formatCurrency(totalBudgeted)) : 'Bütçe yok',
             progress: totalBudgeted > 0 ? budgetPct : null,
             extra: totalBudgeted > 0 ? `${formatCurrency(remaining)} kalan` : undefined,
         },
