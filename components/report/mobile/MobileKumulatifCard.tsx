@@ -14,7 +14,10 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
   const previousPoints = cumulativePoints.filter((point) => point.previous !== null);
   const total = reportData.totalSpent;
   const lastCurrentPoint = currentPoints[currentPoints.length - 1];
-  const lastPreviousPoint = previousPoints[previousPoints.length - 1];
+  // Compare against the same day index in the previous period, not the end of the previous period
+  const matchingPreviousPoint = lastCurrentPoint
+    ? (cumulativePoints.find((p) => p.index === lastCurrentPoint.index) ?? previousPoints[previousPoints.length - 1])
+    : previousPoints[previousPoints.length - 1];
 
   const currentPath = useMemo(() => {
     if (!currentPoints.length) return '';
@@ -38,8 +41,8 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
     return previousPoints.map((point, i) => `${i === 0 ? 'M' : 'L'} ${x(point.index || i + 1)} ${y(point.previous)}`).join(' ');
   }, [currentPoints, previousPoints, total]);
 
-  const diff = Math.abs((lastCurrentPoint?.current ?? 0) - (lastPreviousPoint?.previous ?? 0));
-  const isLower = (lastCurrentPoint?.current ?? 0) <= (lastPreviousPoint?.previous ?? 0);
+  const diff = Math.abs((lastCurrentPoint?.current ?? 0) - (matchingPreviousPoint?.previous ?? 0));
+  const isLower = (lastCurrentPoint?.current ?? 0) <= (matchingPreviousPoint?.previous ?? 0);
 
   return (
     <div className="rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>

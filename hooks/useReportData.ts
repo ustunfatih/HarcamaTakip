@@ -575,12 +575,15 @@ export const useReportData = (): UseReportDataReturn => {
             prevD[day] = (prevD[day] || 0) + (-t.amount / 1000);
           }
         });
+        const todayStr = toLocalDateString(new Date());
+        const isOngoingPeriod = todayStr >= useStart && todayStr <= useEnd;
+        const capDay = isOngoingPeriod ? new Date().getDate() : 31;
         let rC = 0;
         let rP = 0;
         for (let i = 1; i <= 31; i++) {
           rC += (daily[i] || 0);
           rP += (prevD[i] || 0);
-          comparisonData.push({ index: i, label: `${i}`, current: rC, previous: rP });
+          comparisonData.push({ index: i, label: `${i}`, current: i <= capDay ? rC : null, previous: rP });
         }
       } else if (comparisonType === 'monthly') {
         const monthly: Record<number, number> = {};
