@@ -8,6 +8,7 @@ import { MobileCategoryRow } from './MobileCategoryRow';
 import { MobileDonutChartCard } from './MobileDonutChartCard';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
+import { MobileKumulatifCard } from './MobileKumulatifCard';
 
 const INITIAL_CATEGORY_BATCH = 24;
 const CATEGORY_BATCH_SIZE = 20;
@@ -68,6 +69,12 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
           onTransactionClick={onTransactionClick}
         />
       </div>
+
+      {reportData.comparisonData && reportData.comparisonData.length > 0 ? (
+        <div className="px-4 pb-2">
+          <MobileKumulatifCard reportData={reportData} />
+        </div>
+      ) : null}
 
       {!isSummaryShare ? (
         <div className="px-4 pb-2">
