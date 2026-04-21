@@ -7,6 +7,7 @@ const ENV_GEMINI_KEY: string = import.meta.env.VITE_GEMINI_API_KEY || '';
 
 import { CategorySpending, ReportData } from '../types';
 import { formatCurrency } from '../utils';
+import { QAPair, buildQueryPrompt } from '../utils/aiQuery';
 import {
   Sparkles,
   Brain,
@@ -58,11 +59,6 @@ interface AIInsights {
   haftalikOzet: string;
 }
 
-interface QAPair {
-  soru: string;
-  cevap: string;
-}
-
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -109,33 +105,6 @@ Yanıtını SADECE geçerli JSON formatında ver, başka hiçbir şey ekleme:
 }
 
 Not: anomaliler dizisini SADECE trendPct verisi %40'tan fazla artış gösteren kategoriler için doldur. Yoksa boş dizi [] kullan.`;
-}
-
-function buildQueryPrompt(reportData: ReportData, personName: string, soru: string): string {
-  const { totalSpent, startDate, endDate, categories, historicalMonthlyAverage } = reportData;
-
-  const kategoriDokumu = categories
-    .slice()
-    .sort((a, b) => b.totalAmount - a.totalAmount)
-    .map(
-      (c) =>
-        `- ${c.categoryName}: ${formatCurrency(c.totalAmount)} TL (${c.transactions.length} işlem)`
-    )
-    .join('\n');
-
-  return `Sen bir kişisel finans danışmanısın. Aşağıdaki harcama verisi bağlamında kullanıcının sorusunu Türkçe olarak yanıtla.
-
-Kişi: ${personName}
-Dönem: ${startDate} - ${endDate}
-Toplam Harcama: ${formatCurrency(totalSpent)} TL
-Önceki ay ortalama: ${formatCurrency(historicalMonthlyAverage ?? 0)} TL
-
-Kategori Dökümü:
-${kategoriDokumu}
-
-Kullanıcı Sorusu: ${soru}
-
-Kısa, net ve yardımcı bir Türkçe yanıt ver. Maksimum 3-4 cümle.`;
 }
 
 function parseAIResponse(text: string): AIInsights {
