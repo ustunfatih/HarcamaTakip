@@ -8,6 +8,7 @@ import { applySecurityMiddleware, generateNonce } from './securityMiddleware.js'
 import logger, { requestLoggingMiddleware } from './logger.js';
 import { apiRateLimiter } from './rateLimiter.js';
 import aiSummaryHandler from '../api/reports/ai-summary.js';
+import { getBudgets, saveBudgets } from './budgetStorage.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -141,6 +142,29 @@ const server = createServer((req, res) => {
   if (handled) return; // Preflight request was handled
 
   // API routes - rate limited but no auth required
+  if (req.url === '/api/budgets' && req.method === 'GET') {
+    getBudgets().then((budgets) => {
+      decorateResponse(res).status(200).json(budgets);
+    }).catch((error) => {
+      logger.error({ err: error }, 'GET /api/budgets failed');
+      decorateResponse(res).status(500).json({ error: 'Failed to load budgets' });
+    });
+    return;
+  }
+
+  if (req.url === '/api/budgets' && req.method === 'PUT') {
+    readRequestBody(req).then(async (body) => {
+      const budgets = JSON.parse(body);
+      if (!Array.isArray(budgets)) throw new Error('Invalid payload');
+      await saveBudgets(budgets);
+      decorateResponse(res).status(200).json({ ok: true });
+    }).catch((error) => {
+      logger.error({ err: error }, 'PUT /api/budgets failed');
+      decorateResponse(res).status(500).json({ error: 'Failed to save budgets' });
+    });
+    return;
+  }
+
   if (req.url.startsWith('/api/reports/ai-summary')) {
     handleAiSummary(req, res).catch((error) => {
       logger.error({ err: error }, 'AI summary route failed');
