@@ -35,6 +35,7 @@ import {
   getFixedWeeklyComparisonRange,
   normalizeTransactionsForReport,
 } from '../utils/reportBrief';
+import { getCapDay } from '../components/report/mobile/kumulatifUtils';
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const LOADING_TIMEOUT_MS = 15000;
@@ -575,9 +576,7 @@ export const useReportData = (): UseReportDataReturn => {
             prevD[day] = (prevD[day] || 0) + (-t.amount / 1000);
           }
         });
-        const todayStr = toLocalDateString(new Date());
-        const isOngoingPeriod = todayStr >= useStart && todayStr <= useEnd;
-        const capDay = isOngoingPeriod ? new Date().getDate() : 31;
+        const capDay = getCapDay(useStart, useEnd);
         let rC = 0;
         let rP = 0;
         for (let i = 1; i <= 31; i++) {
