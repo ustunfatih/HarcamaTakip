@@ -33,7 +33,8 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
   // Prefer user-defined target over YNAB budget
   const targetAmount = hasUserTarget ? userCategoryTarget : category.budgetedAmount;
   const rawPct = targetAmount && targetAmount > 0 ? (category.totalAmount / targetAmount) * 100 : null;
-  const budgetPct = rawPct !== null ? Math.min(100, Math.round(rawPct)) : null;
+  const budgetPct = rawPct !== null ? Math.min(100, Math.round(rawPct)) : null; // bar width capped
+  const displayPct = rawPct !== null ? Math.round(rawPct) : null; // label shows real value
   const isOverBudget = (rawPct ?? 0) > 100;
 
   const merchants = useMemo(() => {
@@ -172,10 +173,10 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
                     fontFamily: 'var(--ledger-font-mono, var(--font-financial))',
                     fontSize: 10,
                     fontWeight: 600,
-                    color: 'var(--ledger-ink-3)',
+                    color: isOverBudget ? 'var(--ledger-neg)' : 'var(--ledger-ink-3)',
                   }}
                 >
-                  %{budgetPct}
+                  %{displayPct}
                 </span>
               </>
             ) : null}

@@ -207,6 +207,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
           FLAGS={FLAGS}
           isLiteMode={isLiteMode}
           onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
+          onRefresh={handleRefresh}
+          isRefreshing={isRefreshing}
         />
       </div>
 
@@ -230,6 +232,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
         deneyselPanel={deneyselPanel}
         yapayZekaPanel={yapayZekaPanel}
         onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
+        onRefresh={handleRefresh}
+        isRefreshing={isRefreshing}
       />
 
       <ReportBriefSheet

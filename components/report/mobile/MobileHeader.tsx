@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Moon, Settings, Sun } from 'lucide-react';
+import { ArrowLeft, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
 import { ReportData } from '../../../types';
 import { ThemePicker } from '../../ThemePicker';
 
@@ -12,6 +12,8 @@ interface MobileHeaderProps {
   toggleTheme: (themeId: string) => void;
   theme: string;
   onOpenBudgetSettings?: () => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 export const MobileHeader: React.FC<MobileHeaderProps> = ({
@@ -20,6 +22,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   toggleTheme,
   theme,
   onOpenBudgetSettings,
+  onRefresh,
+  isRefreshing = false,
 }) => {
   const isDark = theme === 'dark' || theme === 'void' || theme === 'midnightRose' || theme === 'dusk';
 
@@ -71,6 +75,28 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             Harcama
           </div>
         </div>
+
+        {onRefresh && (
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            aria-label="Verileri yenile"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 12,
+              background: 'var(--ledger-surface)',
+              display: 'grid',
+              placeItems: 'center',
+              opacity: isRefreshing ? 0.5 : 1,
+            }}
+          >
+            <span className={isRefreshing ? 'animate-spin' : ''} style={{ display: 'flex' }}>
+              <RefreshCw size={16} color="var(--ledger-ink-2)" />
+            </span>
+          </button>
+        )}
 
         {onOpenBudgetSettings && (
           <button

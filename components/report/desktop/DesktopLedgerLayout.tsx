@@ -85,7 +85,7 @@ const DTrend: React.FC<{ pct?: number }> = ({ pct }) => {
 };
 
 // ─── Topbar ───────────────────────────────────────────────────────────────────
-const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string) => void; onOpenBudgetSettings?: () => void }> = ({ accent, accentKey, onAccent, onOpenBudgetSettings }) => (
+const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string) => void; onOpenBudgetSettings?: () => void; onRefresh?: () => void; isRefreshing?: boolean }> = ({ accent, accentKey, onAccent, onOpenBudgetSettings, onRefresh, isRefreshing }) => (
   <div style={{ height: 48, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0 }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <div style={{ width: 22, height: 22, borderRadius: 2, background: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-serif)', fontSize: 14, color: '#fff', fontStyle: 'italic' }}>H</div>
@@ -104,6 +104,17 @@ const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string
         <button key={k} onClick={() => onAccent(k)} style={{ width: 16, height: 16, borderRadius: 8, background: v, border: 'none', cursor: 'pointer', padding: 0, boxShadow: accentKey === k ? `0 0 0 1.5px ${DL.bg}, 0 0 0 2.5px ${DL.ink}` : 'none' }} title={k} />
       ))}
     </div>
+    {onRefresh && (
+      <button
+        onClick={onRefresh}
+        disabled={isRefreshing}
+        aria-label="Verileri yenile"
+        title="Yenile"
+        style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: isRefreshing ? 'default' : 'pointer', opacity: isRefreshing ? 0.5 : 1 }}
+      >
+        <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
+      </button>
+    )}
     {onOpenBudgetSettings && (
       <button
         onClick={onOpenBudgetSettings}
@@ -526,12 +537,15 @@ interface DesktopLedgerLayoutProps {
   deneyselPanel: React.ReactNode;
   yapayZekaPanel: React.ReactNode;
   onOpenBudgetSettings?: () => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   reportData, reportBrief, selectedFlag, handleFlagChange, activeTab, setActiveTab,
   selectedDatePreset, handleDatePreset, FLAGS, isSharedView, onTransactionClick,
   onOpenReportBrief, gelecekPanel, deneyselPanel, yapayZekaPanel, onOpenBudgetSettings,
+  onRefresh, isRefreshing,
 }) => {
   const [accentKey, setAccentKey] = useState('amber');
   const accent = ACCENTS[accentKey] ?? ACCENTS.amber;
@@ -574,7 +588,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
       className="hidden xl:flex"
       style={{ position: 'fixed', inset: 0, zIndex: 10, flexDirection: 'column', background: DL.bg, fontFamily: 'var(--font-body)' }}
     >
-      <Topbar accent={accent} accentKey={accentKey} onAccent={setAccentKey} onOpenBudgetSettings={onOpenBudgetSettings} />
+      <Topbar accent={accent} accentKey={accentKey} onAccent={setAccentKey} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
         {!isSharedView && (
           <Sidebar
