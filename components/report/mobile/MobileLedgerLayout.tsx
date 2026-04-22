@@ -28,6 +28,8 @@ interface MobileLedgerLayoutProps {
   FLAGS: ReportFlagOption[];
   isLiteMode: boolean;
   onOpenBudgetSettings?: () => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
 }
 
 const TAB_ORDER: ReportTabId[] = ['ana', 'deneysel', 'gelecek', 'yapayzeka'];
@@ -48,6 +50,8 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   FLAGS,
   isLiteMode,
   onOpenBudgetSettings,
+  onRefresh,
+  isRefreshing,
 }) => {
   const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
   const searchAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -96,7 +100,7 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--ledger-bg)', paddingBottom: 96 }}>
-      <MobileHeader reportData={reportData} setStep={setStep} toggleTheme={toggleTheme} theme={theme} onOpenBudgetSettings={onOpenBudgetSettings} />
+      <MobileHeader reportData={reportData} setStep={setStep} toggleTheme={toggleTheme} theme={theme} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
       {activeTab === 'ana' ? (
         <MobileHeroCard
           reportData={reportData}
