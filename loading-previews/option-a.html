@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seçenek A — Liquid Glass Card</title>
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,600,700,800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --accent:#4A9EBA;--accent2:#7BAFD4;
+  --bg:#EBF4FB;
+  --sg:rgba(255,255,255,0.78);--sg2:rgba(255,255,255,0.52);
+  --border:rgba(255,255,255,0.6);
+  --tp:#0F172A;--ts:#475569;
+  --b1:#4A9EBA;--b2:#7BAFD4;--b3:#A8D4E8;
+  --bop:0.28;--shadow:rgba(0,0,0,0.12);
+}
+html.dark{
+  --accent:#E8855A;--accent2:#F9A870;
+  --bg:#0E0A06;
+  --sg:rgba(26,18,10,0.88);--sg2:rgba(26,18,10,0.60);
+  --border:rgba(255,255,255,0.10);
+  --tp:#FFF3EC;--ts:#C4906A;
+  --b1:#C2541E;--b2:#E8855A;--b3:#F9A870;
+  --bop:0.10;--shadow:rgba(0,0,0,0.55);
+}
+
+body{
+  font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  background:var(--bg);min-height:100vh;overflow:hidden;
+  transition:background .4s;
+}
+
+/* Ambient blobs */
+.blobs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.blob{
+  position:absolute;width:400px;height:400px;border-radius:50%;
+  filter:blur(100px);opacity:var(--bop);
+  animation:bfloat 9s ease-in-out infinite;
+}
+.b1{top:-12%;left:-12%;background:var(--b1);animation-delay:0s}
+.b2{top:-12%;right:-12%;background:var(--b2);animation-delay:-3s}
+.b3{bottom:-12%;left:18%;background:var(--b3);animation-delay:-6s}
+@keyframes bfloat{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(28px,-18px) scale(1.06)}
+  66%{transform:translate(-18px,28px) scale(0.95)}
+}
+
+/* Screen */
+.screen{
+  min-height:100vh;display:flex;
+  align-items:center;justify-content:center;
+  position:relative;z-index:1;
+}
+
+/* Glass Card */
+.card{
+  background:linear-gradient(135deg,var(--sg),var(--sg2));
+  backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--border);
+  border-radius:28px;
+  box-shadow:0 8px 40px var(--shadow),0 0 0 .5px rgba(255,255,255,0.25);
+  padding:40px 52px;
+  display:flex;flex-direction:column;align-items:center;gap:18px;
+  min-width:290px;
+  animation:spring .65s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes spring{
+  from{opacity:0;transform:scale(.86) translateY(18px)}
+  60%{transform:scale(1.02) translateY(-2px)}
+  80%{transform:scale(.99) translateY(1px)}
+  to{opacity:1;transform:scale(1) translateY(0)}
+}
+
+/* App Icon */
+.icon{
+  width:68px;height:68px;border-radius:20px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 24px rgba(0,0,0,0.18),inset 0 1px 0 rgba(255,255,255,0.4);
+  animation:icon-pop .5s .15s cubic-bezier(.34,1.56,.64,1) both;
+}
+@keyframes icon-pop{
+  from{opacity:0;transform:scale(.55)}
+  to{opacity:1;transform:scale(1)}
+}
+
+/* Wordmark */
+.wordmark{
+  font-size:26px;font-weight:800;letter-spacing:-.04em;
+  color:var(--tp);
+  animation:fup .4s .22s ease both;
+}
+.wordmark em{font-style:normal;color:var(--accent)}
+
+@keyframes fup{
+  from{opacity:0;transform:translateY(8px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* Divider */
+.divider{
+  width:100%;height:1px;background:var(--border);
+  animation:fup .4s .3s ease both;
+}
+
+/* Spinner */
+.spinner-wrap{animation:fup .4s .36s ease both}
+.spinner{
+  width:44px;height:44px;border-radius:50%;
+  border:2.5px solid rgba(47,47,53,0.08);
+  box-shadow:
+    -9px -9px 9px rgba(99,89,248,.88),
+     0   -9px 9px rgba(156,50,226,.82),
+     9px -9px 9px rgba(243,104,150,.88),
+     9px  0   9px rgba(255,11,11,.88),
+     9px  9px 9px rgba(255,85,0,.92),
+     0    9px 9px rgba(255,149,0,.88),
+    -9px  9px 9px rgba(255,183,0,.86);
+  animation:spin .8s linear infinite;
+}
+html.dark .spinner{
+  border-color:rgba(218,218,224,.12);
+  box-shadow:
+    -9px -9px 9px rgba(132,124,255,.80),
+     0   -9px 9px rgba(196,97,255,.76),
+     9px -9px 9px rgba(255,124,166,.82),
+     9px  0   9px rgba(255,96,96,.80),
+     9px  9px 9px rgba(255,134,82,.84),
+     0    9px 9px rgba(255,178,90,.80),
+    -9px  9px 9px rgba(255,212,92,.78);
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+
+/* Loading text */
+.loading-text{
+  font-size:10.5px;font-weight:600;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--ts);
+  animation:fup .4s .5s ease both,pulse-text 2.4s 1s ease-in-out infinite;
+}
+@keyframes pulse-text{
+  0%,100%{opacity:.55}50%{opacity:1}
+}
+
+/* Controls */
+.badge{
+  position:fixed;top:20px;left:20px;z-index:100;
+  background:var(--sg);border:1px solid var(--border);
+  border-radius:20px;padding:7px 14px;
+  font-size:11px;font-weight:700;letter-spacing:.05em;
+  color:var(--accent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.toggle{
+  position:fixed;top:20px;right:20px;z-index:100;
+  background:var(--sg);border:1px solid var(--border);
+  border-radius:20px;padding:7px 16px;
+  font-family:inherit;font-size:12px;font-weight:600;
+  color:var(--tp);cursor:pointer;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:opacity .2s;
+}
+.toggle:hover{opacity:.75}
+</style>
+</head>
+<body>
+<div class="blobs">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+
+<div class="badge">A — Liquid Glass</div>
+<button class="toggle" onclick="document.documentElement.classList.toggle('dark')">
+  ☀ / ☾ Tema
+</button>
+
+<div class="screen">
+  <div class="card">
+    <div class="icon">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="7" width="20" height="14" rx="4"/>
+        <rect x="14" y="11" width="4" height="4" rx="1.5" fill="white" stroke="none"/>
+        <path d="M6 7V5.5A2.5 2.5 0 018.5 3h7A2.5 2.5 0 0118 5.5V7"/>
+      </svg>
+    </div>
+    <div class="wordmark">Harcama<em>Takip</em></div>
+    <div class="divider"></div>
+    <div class="spinner-wrap"><div class="spinner"></div></div>
+    <p class="loading-text">Bütçeniz yükleniyor…</p>
+  </div>
+</div>
+</body>
+</html>

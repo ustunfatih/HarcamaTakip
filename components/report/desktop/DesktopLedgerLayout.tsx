@@ -1,0 +1,617 @@
+import React, { useMemo, useState } from 'react';
+import { PieChart, Clock, Beaker, Sparkles, Search, Bell, RefreshCw, ChevronDown, ChevronUp, Settings } from 'lucide-react';
+import { ReportBrief, ReportBriefHighlight, ReportData } from '../../../types';
+import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
+import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
+import { formatDateRange } from '../../../utils';
+import { MonthComparisonChart } from '../../MonthComparisonChart';
+import { DayOfWeekChart } from '../../DayOfWeekChart';
+import { ReportBriefEntryCard } from '../../ReportBriefSheet';
+import { LedgerMobileSearchPanel } from '../mobile/LedgerMobileSearchPanel';
+import { getCategoryIcon } from '../mobile/getCategoryIcon';
+
+// ─── Design tokens ────────────────────────────────────────────────────────────
+const DL = {
+  bg:       '#F6F5F2',
+  sidebar:  '#EEECE6',
+  surface:  '#FFFFFF',
+  sunken:   '#EFEDE7',
+  hl:       'rgba(17,17,17,0.08)',
+  hl2:      'rgba(17,17,17,0.14)',
+  ink:      '#111111',
+  ink2:     '#3D3D3D',
+  ink3:     '#6E6E6E',
+  ink4:     '#9A9A9A',
+  bar:      '#D4D1C8',
+  pos:      '#1B5E4A',
+  neg:      '#B23A2C',
+  warn:     '#B7842A',
+} as const;
+
+const ACCENTS: Record<string, string> = {
+  amber:   '#9A6A1E',
+  forest:  '#1B5E4A',
+  ink:     '#2A2A2A',
+  oxblood: '#7A2E2A',
+  navy:    '#14325E',
+};
+
+const MUTED_PALETTE = ['#7C8C74','#B07A6B','#8C7A9A','#C8A36F','#6B8C94','#9A8476','#7689A8','#A8856B','#748C84','#9A7A7A','#8C9474','#6B7A8C'];
+
+const DATE_OPTIONS = [
+  { id: 'thisMonth', label: 'Bu Ay' },
+  { id: 'prevMonth', label: 'Geçen Ay' },
+  { id: 'thisYear',  label: 'Bu Yıl' },
+  { id: 'lastYear',  label: '12 Ay' },
+  { id: 'custom',    label: 'Özel' },
+] as const;
+
+// ─── Primitive components ─────────────────────────────────────────────────────
+const DNum: React.FC<{ value: number; size?: number; color?: string; dec?: boolean }> = ({
+  value, size = 20, color = DL.ink, dec = true,
+}) => {
+  const abs = Math.abs(value);
+  const str = abs.toLocaleString('tr-TR', {
+    minimumFractionDigits: dec ? 2 : 0,
+    maximumFractionDigits: dec ? 2 : 0,
+  });
+  const [whole, cents] = dec ? str.split(',') : [str, null];
+  return (
+    <span style={{ fontFamily: 'var(--font-financial)', fontVariantNumeric: 'tabular-nums', fontSize: size, color, letterSpacing: -0.4, lineHeight: 1, whiteSpace: 'nowrap' }}>
+      {value < 0 && '−'}
+      <span style={{ fontSize: size * 0.62, opacity: 0.55, marginRight: 1 }}>₺</span>
+      {whole}
+      {dec && cents && <span style={{ opacity: 0.4, fontSize: size * 0.62 }}>,{cents}</span>}
+    </span>
+  );
+};
+
+const DLabel: React.FC<{ children: React.ReactNode; color?: string; size?: number }> = ({
+  children, color = DL.ink3, size = 10,
+}) => (
+  <span style={{ fontFamily: 'var(--font-body)', fontSize: size, fontWeight: 700, color, textTransform: 'uppercase', letterSpacing: 0.7 }}>
+    {children}
+  </span>
+);
+
+const DTrend: React.FC<{ pct?: number }> = ({ pct }) => {
+  if (!pct) return <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>—</span>;
+  const up = pct > 0;
+  return (
+    <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10.5, fontWeight: 600, color: up ? DL.neg : DL.pos, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+      <span style={{ fontSize: 9 }}>{up ? '▲' : '▼'}</span>{Math.abs(pct).toFixed(1)}%
+    </span>
+  );
+};
+
+// ─── Topbar ───────────────────────────────────────────────────────────────────
+const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string) => void; onOpenBudgetSettings?: () => void; onRefresh?: () => void; isRefreshing?: boolean }> = ({ accent, accentKey, onAccent, onOpenBudgetSettings, onRefresh, isRefreshing }) => (
+  <div style={{ height: 48, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0 }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ width: 22, height: 22, borderRadius: 2, background: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-serif)', fontSize: 14, color: '#fff', fontStyle: 'italic' }}>H</div>
+      <span style={{ fontFamily: 'var(--font-serif)', fontSize: 18, color: DL.ink, letterSpacing: -0.2 }}>HarcamaTakip</span>
+    </div>
+    <div style={{ width: 1, height: 16, background: DL.hl2 }} />
+    <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3 }}>Aile · <span style={{ color: DL.ink, fontWeight: 600 }}>Ev Hesabı</span></span>
+    <div style={{ flex: 1 }} />
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 11px', background: DL.surface, border: `0.5px solid ${DL.hl}`, borderRadius: 2, width: 260 }}>
+      <Search size={13} color={DL.ink4} />
+      <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: DL.ink4, flex: 1 }}>İşlem, satıcı, kategori…</span>
+      <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4, padding: '1px 5px', border: `0.5px solid ${DL.hl2}`, borderRadius: 2 }}>⌘K</span>
+    </div>
+    <div style={{ display: 'flex', gap: 5, paddingLeft: 14, borderLeft: `0.5px solid ${DL.hl}`, marginLeft: 4 }}>
+      {Object.entries(ACCENTS).map(([k, v]) => (
+        <button key={k} onClick={() => onAccent(k)} style={{ width: 16, height: 16, borderRadius: 8, background: v, border: 'none', cursor: 'pointer', padding: 0, boxShadow: accentKey === k ? `0 0 0 1.5px ${DL.bg}, 0 0 0 2.5px ${DL.ink}` : 'none' }} title={k} />
+      ))}
+    </div>
+    {onRefresh && (
+      <button
+        onClick={onRefresh}
+        disabled={isRefreshing}
+        aria-label="Verileri yenile"
+        title="Yenile"
+        style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: isRefreshing ? 'default' : 'pointer', opacity: isRefreshing ? 0.5 : 1 }}
+      >
+        <RefreshCw size={13} className={isRefreshing ? 'animate-spin' : ''} />
+      </button>
+    )}
+    {onOpenBudgetSettings && (
+      <button
+        onClick={onOpenBudgetSettings}
+        aria-label="Bütçe ayarları"
+        title="Bütçe Ayarları"
+        style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: 'pointer' }}
+      >
+        <Settings size={13} />
+      </button>
+    )}
+    <button style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: 'pointer' }}>
+      <Bell size={13} />
+    </button>
+    <div style={{ width: 28, height: 28, borderRadius: 14, background: accent, color: '#fff', fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>B</div>
+  </div>
+);
+
+// ─── Sidebar ──────────────────────────────────────────────────────────────────
+type TabId = 'ana' | 'deneysel' | 'gelecek' | 'yapayzeka';
+const NAV_ITEMS: Array<{ id: TabId; label: string; sub: string; Icon: React.FC<{ size: number; color: string }> }> = [
+  { id: 'ana',       label: 'Özet',   sub: 'Genel görünüm',  Icon: ({ size, color }) => <PieChart size={size} color={color} strokeWidth={1.75} /> },
+  { id: 'deneysel',  label: 'Analiz', sub: 'Finansal lab',   Icon: ({ size, color }) => <Beaker   size={size} color={color} strokeWidth={1.75} /> },
+  { id: 'gelecek',   label: 'Gelecek',sub: 'Yaklaşan akış',  Icon: ({ size, color }) => <Clock    size={size} color={color} strokeWidth={1.75} /> },
+  { id: 'yapayzeka', label: 'Zeka',   sub: 'AI içgörüler',   Icon: ({ size, color }) => <Sparkles size={size} color={color} strokeWidth={1.75} /> },
+];
+
+const Sidebar: React.FC<{
+  accent: string;
+  activeTab: TabId;
+  setActiveTab: (t: TabId) => void;
+  selectedFlag: string;
+  handleFlagChange: (f: string) => void;
+  selectedDatePreset: string;
+  handleDatePreset: (p: string) => void;
+  FLAGS: Array<{ value: string; label: string; icon: string }>;
+  reportData: ReportData;
+}> = ({ accent, activeTab, setActiveTab, selectedFlag, handleFlagChange, selectedDatePreset, handleDatePreset, FLAGS, reportData }) => (
+  <div style={{ width: 216, background: DL.sidebar, borderRight: `0.5px solid ${DL.hl}`, display: 'flex', flexDirection: 'column', padding: '14px 0', flexShrink: 0, overflowY: 'auto' }}>
+    <div style={{ padding: '0 18px 8px' }}><DLabel>Görünüm</DLabel></div>
+    {NAV_ITEMS.map(({ id, label, sub, Icon }) => {
+      const active = activeTab === id;
+      return (
+        <button key={id} onClick={() => setActiveTab(id)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px', background: 'transparent', border: 'none', cursor: 'pointer', borderLeft: `2px solid ${active ? accent : 'transparent'}`, textAlign: 'left' }}>
+          <Icon size={14} color={active ? DL.ink : DL.ink3} />
+          <div>
+            <div style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, fontWeight: active ? 700 : 500, color: active ? DL.ink : DL.ink2 }}>{label}</div>
+            <div style={{ fontFamily: 'var(--font-body)', fontSize: 10, color: DL.ink4 }}>{sub}</div>
+          </div>
+        </button>
+      );
+    })}
+    <div style={{ padding: '16px 18px 8px', marginTop: 6, borderTop: `0.5px solid ${DL.hl}` }}><DLabel>Kullanıcı</DLabel></div>
+    {[{ value: 'all', label: 'Tümü', icon: 'T' }, ...FLAGS.map(f => ({ ...f, icon: f.label[0] }))].map(f => {
+      const active = selectedFlag === f.value;
+      return (
+        <button key={f.value} onClick={() => handleFlagChange(f.value)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 18px', background: active ? 'rgba(17,17,17,0.04)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
+          <div style={{ width: 18, height: 18, borderRadius: 9, background: f.value === 'all' ? DL.ink : DL.bar, color: f.value === 'all' ? '#fff' : DL.ink2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-body)', fontSize: 9, fontWeight: 700, flexShrink: 0 }}>{f.icon}</div>
+          <span style={{ flex: 1, fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: active ? 700 : 500, color: DL.ink }}>{f.label}</span>
+        </button>
+      );
+    })}
+    <div style={{ padding: '16px 18px 8px', marginTop: 6, borderTop: `0.5px solid ${DL.hl}` }}><DLabel>Tarih Aralığı</DLabel></div>
+    {DATE_OPTIONS.map(opt => {
+      const active = selectedDatePreset === opt.id;
+      return (
+        <button key={opt.id} onClick={() => handleDatePreset(opt.id)} style={{ display: 'flex', alignItems: 'center', padding: '7px 18px', background: 'transparent', border: 'none', cursor: 'pointer', borderLeft: `2px solid ${active ? accent : 'transparent'}` }}>
+          <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: active ? 700 : 500, color: active ? DL.ink : DL.ink3 }}>{opt.label}</span>
+        </button>
+      );
+    })}
+    <div style={{ flex: 1 }} />
+    <div style={{ padding: '12px 18px', borderTop: `0.5px solid ${DL.hl}`, display: 'flex', gap: 8, alignItems: 'center' }}>
+      <div style={{ width: 6, height: 6, borderRadius: 3, background: DL.pos }} />
+      <div style={{ fontFamily: 'var(--font-body)', fontSize: 10, color: DL.ink3, lineHeight: 1.5, flex: 1 }}>Senkronize</div>
+      <button style={{ width: 22, height: 22, borderRadius: 11, border: `0.5px solid ${DL.hl2}`, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: DL.ink3 }}>
+        <RefreshCw size={11} />
+      </button>
+    </div>
+  </div>
+);
+
+// ─── KPI Row ──────────────────────────────────────────────────────────────────
+const KpiRow: React.FC<{ reportData: ReportData; accent: string; selectedFlag?: string }> = ({ reportData, accent, selectedFlag = '' }) => {
+  const effectiveBudget = useEffectiveBudget(selectedFlag);
+  const daysPassed = useMemo(() => {
+    const start = new Date(reportData.startDate);
+    const end = new Date(reportData.endDate);
+    const today = new Date();
+    const eff = today < end ? today : end;
+    return Math.max(1, Math.round((eff.getTime() - start.getTime()) / 86400000) + 1);
+  }, [reportData.startDate, reportData.endDate]);
+
+  const totalDays = useMemo(() => {
+    const start = new Date(reportData.startDate);
+    const end = new Date(reportData.endDate);
+    return Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1);
+  }, [reportData.startDate, reportData.endDate]);
+
+  const dailyAvg = reportData.totalSpent / daysPassed;
+  const forecast = Math.round(dailyAvg * totalDays);
+
+  // User budget takes precedence over YNAB budget
+  const userProrated = effectiveBudget.hasData && effectiveBudget.monthlyTotal > 0
+    ? prorateMonthlyTarget(effectiveBudget.monthlyTotal, reportData.startDate, reportData.endDate)
+    : 0;
+  const budgetTotal = userProrated > 0 ? userProrated : (reportData.budgetOverview?.totalBudgeted ?? 0);
+  const budgetPct = budgetTotal > 0 ? Math.round((reportData.totalSpent / budgetTotal) * 100) : null;
+  const budgetHint = userProrated > 0
+    ? (effectiveBudget.userLabel ?? `₺${Math.round(userProrated / 1000)}k hedef`)
+    : (budgetTotal > 0 ? `₺${Math.round(budgetTotal / 1000)}k bütçe` : 'Bütçe yok');
+
+  const kpis = [
+    { label: 'Toplam Harcama', value: reportData.totalSpent, hint: formatDateRange(reportData.startDate, reportData.endDate), big: true, dec: true, bar: false },
+    { label: 'Bütçe Kullanımı', value: budgetPct, suffix: budgetPct !== null ? '%' : null, hint: budgetHint, bar: budgetPct !== null, dec: false, big: false },
+    { label: 'Günlük Ortalama', value: dailyAvg, hint: `${daysPassed} günde`, big: false, dec: false, bar: false },
+    { label: 'Ay Sonu Tahmini', value: forecast, hint: 'mevcut hız', big: false, dec: false, bar: false },
+  ];
+
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr 1fr 1fr', background: DL.bg, borderBottom: `0.5px solid ${DL.hl}`, flexShrink: 0 }}>
+      {kpis.map((k, i) => (
+        <div key={i} style={{ padding: '18px 22px', borderLeft: i > 0 ? `0.5px solid ${DL.hl}` : 'none' }}>
+          <DLabel>{k.label}</DLabel>
+          <div style={{ marginTop: 8, display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            {k.suffix === '%' && k.value !== null ? (
+              <span style={{ fontFamily: 'var(--font-financial)', fontSize: k.big ? 38 : 26, fontWeight: 500, color: DL.ink, fontVariantNumeric: 'tabular-nums', letterSpacing: -0.5, lineHeight: 1 }}>%{k.value}</span>
+            ) : k.value !== null ? (
+              <DNum value={k.value as number} size={k.big ? 36 : 24} color={DL.ink} dec={k.dec} />
+            ) : (
+              <span style={{ fontFamily: 'var(--font-financial)', fontSize: 24, color: DL.ink4 }}>—</span>
+            )}
+          </div>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, marginTop: 6 }}>{k.hint}</div>
+          {k.bar && k.value !== null && (
+            <div style={{ marginTop: 10, height: 3, background: DL.bar, borderRadius: 2 }}>
+              <div style={{ width: `${Math.min(k.value as number, 100)}%`, height: '100%', background: (k.value as number) > 100 ? DL.neg : accent, borderRadius: 2 }} />
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// ─── Filter Bar ───────────────────────────────────────────────────────────────
+const FilterBar: React.FC<{ accent: string; selectedDatePreset: string; handleDatePreset: (p: string) => void; reportData: ReportData }> = ({ accent, selectedDatePreset, handleDatePreset, reportData }) => {
+  const comparison = useMemo(() => {
+    if (!reportData.comparisonData?.length) return null;
+    const last = reportData.comparisonData[reportData.comparisonData.length - 1];
+    const curr = (last?.current ?? 0);
+    const prev = (last?.previous ?? 0);
+    const diff = curr - prev;
+    return { diff, better: diff < 0 };
+  }, [reportData.comparisonData]);
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 22px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0, gap: 0 }}>
+      <div style={{ display: 'flex' }}>
+        {DATE_OPTIONS.map(opt => {
+          const active = selectedDatePreset === opt.id;
+          return (
+            <button key={opt.id} onClick={() => handleDatePreset(opt.id)} style={{ padding: '5px 11px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: active ? 700 : 500, color: active ? DL.ink : DL.ink3, borderBottom: `2px solid ${active ? accent : 'transparent'}`, marginTop: 2 }}>
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ flex: 1 }} />
+      {comparison && (
+        <span style={{ fontFamily: 'var(--font-financial)', fontSize: 11, color: comparison.better ? DL.pos : DL.neg, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+          {comparison.better ? '▼' : '▲'} ₺{Math.abs(Math.round(comparison.diff / 1000))}k geçen döneme göre
+        </span>
+      )}
+    </div>
+  );
+};
+
+// ─── Categories Table ─────────────────────────────────────────────────────────
+type SortKey = 'amount' | 'name' | 'trend' | 'count';
+
+const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTransactionClick: (catId: string, txId: string) => void; categoryTargets?: Record<string, number> }> = ({ reportData, accent, onTransactionClick, categoryTargets }) => {
+  const [sort, setSort] = useState<SortKey>('amount');
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [group, setGroup] = useState('all');
+
+  const groupMap = useMemo(() => {
+    const m = new Map<string, string>();
+    reportData.budgetOverview?.categories.forEach(bc => m.set(bc.id, bc.groupName));
+    return m;
+  }, [reportData.budgetOverview]);
+
+  const groups = useMemo(() => {
+    const s = new Set<string>();
+    reportData.budgetOverview?.categories.forEach(bc => s.add(bc.groupName));
+    return ['all', ...Array.from(s)];
+  }, [reportData.budgetOverview]);
+
+  const merchantMap = useMemo(() => {
+    const m = new Map<string, Array<{ name: string; amount: number; count: number }>>();
+    reportData.categories.forEach(cat => {
+      const pm = new Map<string, { amount: number; count: number }>();
+      cat.transactions.forEach(tx => {
+        const name = tx.payee_name || 'Bilinmeyen';
+        const amt = -(tx.amount / 1000);
+        const prev = pm.get(name) ?? { amount: 0, count: 0 };
+        pm.set(name, { amount: prev.amount + amt, count: prev.count + 1 });
+      });
+      m.set(cat.categoryId, Array.from(pm.entries()).map(([name, d]) => ({ name, ...d })).filter(x => x.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, 5));
+    });
+    return m;
+  }, [reportData.categories]);
+
+  const sorted = useMemo(() => {
+    let cats = [...reportData.categories];
+    if (group !== 'all') cats = cats.filter(c => groupMap.get(c.categoryId) === group);
+    return cats.sort((a, b) => {
+      if (sort === 'amount') return b.totalAmount - a.totalAmount;
+      if (sort === 'name') return a.categoryName.localeCompare(b.categoryName, 'tr');
+      if (sort === 'trend') return (b.trendPct ?? 0) - (a.trendPct ?? 0);
+      if (sort === 'count') return b.transactions.length - a.transactions.length;
+      return 0;
+    });
+  }, [reportData.categories, sort, group, groupMap]);
+
+  const Th: React.FC<{ children?: React.ReactNode; id?: SortKey; align?: 'left' | 'right'; w?: number | string }> = ({ children, id, align = 'left', w }) => (
+    <th onClick={() => id && setSort(id)} style={{ padding: '11px 12px', textAlign: align, fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 700, color: DL.ink3, textTransform: 'uppercase', letterSpacing: 0.6, borderBottom: `0.5px solid ${DL.hl2}`, width: w, cursor: id ? 'pointer' : 'default', userSelect: 'none', background: DL.bg, whiteSpace: 'nowrap' }}>
+      {children}{id && sort === id && <span style={{ marginLeft: 4, color: DL.ink }}>↓</span>}
+    </th>
+  );
+
+  return (
+    <div style={{ background: DL.surface, border: `0.5px solid ${DL.hl}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', padding: '14px 18px', borderBottom: `0.5px solid ${DL.hl}`, gap: 14 }}>
+        <div>
+          <div style={{ fontFamily: 'var(--font-serif)', fontSize: 22, color: DL.ink, letterSpacing: -0.2, lineHeight: 1 }}>Kategoriler</div>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, marginTop: 3 }}>
+            {reportData.categories.length} kategori · {reportData.categories.reduce((s, c) => s + c.transactions.length, 0)} işlem
+          </div>
+        </div>
+        <div style={{ flex: 1 }} />
+        <div style={{ display: 'flex', gap: 0 }}>
+          {groups.map(g => (
+            <button key={g} onClick={() => setGroup(g)} style={{ padding: '4px 10px', background: group === g ? DL.ink : 'transparent', color: group === g ? DL.bg : DL.ink2, border: `0.5px solid ${group === g ? DL.ink : DL.hl2}`, borderRadius: 2, cursor: 'pointer', marginLeft: -1, fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600 }}>
+              {g === 'all' ? 'Tümü' : g}
+            </button>
+          ))}
+        </div>
+      </div>
+      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <thead>
+          <tr>
+            <Th w={36} />
+            <Th id="name">Kategori</Th>
+            <Th id="count" align="right" w={70}>İşlem</Th>
+            <Th w={220}>Bütçe</Th>
+            <Th id="amount" align="right" w={140}>Tutar</Th>
+            <Th id="trend" align="right" w={80}>Trend</Th>
+            <Th w={40} />
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((cat, i) => {
+            const color = MUTED_PALETTE[i % MUTED_PALETTE.length];
+            const userTarget = categoryTargets?.[cat.categoryId];
+            const hasUserTarget = userTarget !== undefined && userTarget > 0;
+            const effBudget = hasUserTarget ? userTarget : cat.budgetedAmount;
+            const rawBPct = effBudget && effBudget > 0 ? (cat.totalAmount / effBudget) * 100 : (cat.budgetUsedPct ?? null);
+            const bPct = rawBPct;
+            const over = bPct !== null && bPct > 100;
+            const isOpen = expanded === cat.categoryId;
+            const merchants = merchantMap.get(cat.categoryId) ?? [];
+            const Icon = getCategoryIcon(cat.categoryName);
+            const gName = groupMap.get(cat.categoryId);
+            return (
+              <React.Fragment key={cat.categoryId}>
+                <tr onClick={() => onTransactionClick(cat.categoryId, '')} style={{ background: 'transparent', cursor: 'pointer' }}
+                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(17,17,17,0.02)')}
+                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
+                  <td style={{ padding: '11px 0 11px 20px', borderBottom: `0.5px solid ${DL.hl}` }}>
+                    <div style={{ width: 4, height: 22, background: color, borderRadius: 1 }} />
+                  </td>
+                  <td style={{ padding: '11px 12px', borderBottom: `0.5px solid ${DL.hl}` }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <Icon size={16} color={DL.ink2} strokeWidth={1.75} />
+                      <div>
+                        <div style={{ fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 600, color: DL.ink }}>{cat.categoryName}</div>
+                        {gName && <div style={{ fontFamily: 'var(--font-body)', fontSize: 10, color: DL.ink4, marginTop: 1 }}>{gName}</div>}
+                      </div>
+                    </div>
+                  </td>
+                  <td style={{ padding: '11px 12px', textAlign: 'right', fontFamily: 'var(--font-financial)', fontSize: 12, color: DL.ink2, fontVariantNumeric: 'tabular-nums', borderBottom: `0.5px solid ${DL.hl}` }}>{cat.transactions.length}</td>
+                  <td style={{ padding: '11px 12px', borderBottom: `0.5px solid ${DL.hl}` }}>
+                    {effBudget && effBudget > 0 ? (
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3, alignItems: 'center' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink3 }}>₺{Math.round(effBudget / 1000)}k</span>
+                            {hasUserTarget && <span style={{ padding: '0 3px', borderRadius: 3, background: `${accent}22`, color: accent, fontFamily: 'var(--font-financial)', fontSize: 8, fontWeight: 700 }}>B</span>}
+                          </span>
+                          <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, fontWeight: 600, color: over ? DL.neg : DL.ink2 }}>%{Math.round(bPct ?? 0)}</span>
+                        </div>
+                        <div style={{ height: 3, background: DL.bar, borderRadius: 2, overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${Math.min(bPct ?? 0, 100)}%`, background: over ? DL.neg : color, borderRadius: 2 }} />
+                        </div>
+                      </div>
+                    ) : <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>—</span>}
+                  </td>
+                  <td style={{ padding: '11px 12px', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
+                    <DNum value={cat.totalAmount} size={13} color={DL.ink} dec={false} />
+                  </td>
+                  <td style={{ padding: '11px 12px', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
+                    <DTrend pct={cat.trendPct} />
+                  </td>
+                  <td style={{ padding: '11px 12px', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
+                    {merchants.length > 0 && (
+                      <button onClick={e => { e.stopPropagation(); setExpanded(isOpen ? null : cat.categoryId); }} style={{ width: 22, height: 22, border: 'none', background: 'transparent', cursor: 'pointer', color: DL.ink3, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        {isOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                      </button>
+                    )}
+                  </td>
+                </tr>
+                {isOpen && merchants.map((m, j) => (
+                  <tr key={j} style={{ background: DL.sunken }}>
+                    <td style={{ borderBottom: `0.5px solid ${DL.hl}` }} />
+                    <td colSpan={2} style={{ padding: '7px 12px 7px 44px', borderBottom: `0.5px solid ${DL.hl}` }}>
+                      <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: DL.ink2 }}>{m.name}</span>
+                      <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4, marginLeft: 8 }}>{m.count} işlem</span>
+                    </td>
+                    <td style={{ borderBottom: `0.5px solid ${DL.hl}` }} />
+                    <td style={{ padding: '7px 12px', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
+                      <DNum value={m.amount} size={12} color={DL.ink2} dec={false} />
+                    </td>
+                    <td colSpan={2} style={{ borderBottom: `0.5px solid ${DL.hl}` }} />
+                  </tr>
+                ))}
+              </React.Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+// ─── Right Rail ───────────────────────────────────────────────────────────────
+const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief: ReportBrief | null; onOpenReportBrief: () => void }> = ({ reportData, accent, reportBrief, onOpenReportBrief }) => {
+  const upcoming = reportData.upcomingScheduled ?? [];
+  const highlights = reportBrief?.positiveHighlights ?? [];
+
+  return (
+    <div style={{ width: 300, borderLeft: `0.5px solid ${DL.hl}`, background: DL.bg, display: 'flex', flexDirection: 'column', overflowY: 'auto', flexShrink: 0 }}>
+      {reportBrief && (
+        <div style={{ padding: '14px 16px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.surface }}>
+          <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />
+        </div>
+      )}
+      {upcoming.length > 0 && (
+        <div style={{ padding: '16px 18px', borderBottom: `0.5px solid ${DL.hl}` }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 10 }}>
+            <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18, color: DL.ink, letterSpacing: -0.2, lineHeight: 1, flex: 1 }}>Yaklaşan</div>
+            <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>{upcoming.length} ödeme</span>
+          </div>
+          <DNum value={upcoming.reduce((s, u) => s + Math.abs(u.amount / 1000), 0)} size={22} color={DL.ink} dec={false} />
+          <div style={{ marginTop: 12 }}>
+            {upcoming.slice(0, 6).map((u, i) => {
+              const daysUntil = Math.ceil((new Date(u.date).getTime() - Date.now()) / 86400000);
+              return (
+                <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderTop: `0.5px solid ${DL.hl}` }}>
+                  <div style={{ textAlign: 'center', width: 26, flexShrink: 0 }}>
+                    <div style={{ fontFamily: 'var(--font-financial)', fontSize: 13, fontWeight: 600, color: DL.ink, lineHeight: 1 }}>{Math.max(0, daysUntil)}</div>
+                    <div style={{ fontFamily: 'var(--font-body)', fontSize: 8, color: DL.ink4, textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 1 }}>gün</div>
+                  </div>
+                  <div style={{ width: 1, alignSelf: 'stretch', background: DL.hl }} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: DL.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.payee_name ?? u.category_name ?? '—'}</div>
+                    <div style={{ fontFamily: 'var(--font-financial)', fontSize: 9, color: DL.ink4 }}>{u.isRecurring ? 'aylık' : 'tek seferlik'}</div>
+                  </div>
+                  <DNum value={Math.abs(u.amount / 1000)} size={12} color={DL.ink} dec={false} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {highlights.length > 0 && (
+        <div style={{ padding: '16px 18px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+            <Sparkles size={12} color={accent} strokeWidth={1.75} />
+            <DLabel color={accent} size={10}>Zeka</DLabel>
+          </div>
+          {highlights.slice(0, 4).map((h: ReportBriefHighlight, i: number) => (
+            <div key={i} style={{ padding: '10px 12px', background: DL.surface, border: `0.5px solid ${DL.hl}`, borderLeft: `2px solid ${accent}`, marginBottom: 6 }}>
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: DL.ink, marginBottom: 3 }}>{h.title}</div>
+              {h.description && <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, lineHeight: 1.45 }}>{h.description}</div>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ─── Main layout ──────────────────────────────────────────────────────────────
+interface DesktopLedgerLayoutProps {
+  reportData: ReportData;
+  reportBrief: ReportBrief | null;
+  selectedFlag: string;
+  handleFlagChange: (flag: string) => void;
+  activeTab: TabId;
+  setActiveTab: (tab: TabId) => void;
+  selectedDatePreset: string;
+  handleDatePreset: (preset: string) => void;
+  toggleTheme: (themeId: string) => void;
+  theme: string;
+  FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
+  isSharedView: boolean;
+  onTransactionClick: (categoryId: string, transactionId: string) => void;
+  onOpenReportBrief: () => void;
+  gelecekPanel: React.ReactNode;
+  deneyselPanel: React.ReactNode;
+  yapayZekaPanel: React.ReactNode;
+  onOpenBudgetSettings?: () => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
+}
+
+export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
+  reportData, reportBrief, selectedFlag, handleFlagChange, activeTab, setActiveTab,
+  selectedDatePreset, handleDatePreset, FLAGS, isSharedView, onTransactionClick,
+  onOpenReportBrief, gelecekPanel, deneyselPanel, yapayZekaPanel, onOpenBudgetSettings,
+  onRefresh, isRefreshing,
+}) => {
+  const [accentKey, setAccentKey] = useState('amber');
+  const accent = ACCENTS[accentKey] ?? ACCENTS.amber;
+
+  const desktopEffectiveBudget = useEffectiveBudget(selectedFlag);
+  const desktopCategoryTargets = useMemo(() => {
+    if (!desktopEffectiveBudget.hasData || Object.keys(desktopEffectiveBudget.categoryTargets).length === 0) {
+      return undefined;
+    }
+    const result: Record<string, number> = {};
+    for (const [catId, monthly] of Object.entries(desktopEffectiveBudget.categoryTargets)) {
+      if (monthly > 0) {
+        result[catId] = prorateMonthlyTarget(monthly, reportData.startDate, reportData.endDate);
+      }
+    }
+    return result;
+  }, [desktopEffectiveBudget, reportData.startDate, reportData.endDate]);
+
+  const mainContent = useMemo(() => {
+    if (activeTab === 'deneysel') return <div style={{ padding: 22 }}>{deneyselPanel}</div>;
+    if (activeTab === 'gelecek')  return <div style={{ padding: 22 }}>{gelecekPanel}</div>;
+    if (activeTab === 'yapayzeka') return <div style={{ padding: 22 }}>{yapayZekaPanel}</div>;
+    // ana — overview
+    return (
+      <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {!isSharedView && (
+          <LedgerMobileSearchPanel reportData={reportData} disabled={false} onTransactionClick={onTransactionClick} />
+        )}
+        {reportData.comparisonData?.length ? (
+          <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} />
+        ) : null}
+        <DayOfWeekChart reportData={reportData} />
+        <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />
+      </div>
+    );
+  }, [activeTab, reportData, accent, isSharedView, deneyselPanel, gelecekPanel, yapayZekaPanel, onTransactionClick, desktopCategoryTargets]);
+
+  return (
+    <div
+      className="hidden xl:flex"
+      style={{ position: 'fixed', inset: 0, zIndex: 10, flexDirection: 'column', background: DL.bg, fontFamily: 'var(--font-body)' }}
+    >
+      <Topbar accent={accent} accentKey={accentKey} onAccent={setAccentKey} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+        {!isSharedView && (
+          <Sidebar
+            accent={accent}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            selectedFlag={selectedFlag}
+            handleFlagChange={handleFlagChange}
+            selectedDatePreset={selectedDatePreset}
+            handleDatePreset={handleDatePreset}
+            FLAGS={FLAGS}
+            reportData={reportData}
+          />
+        )}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+          <KpiRow reportData={reportData} accent={accent} selectedFlag={selectedFlag} />
+          <FilterBar accent={accent} selectedDatePreset={selectedDatePreset} handleDatePreset={handleDatePreset} reportData={reportData} />
+          <div style={{ flex: 1, overflowY: 'auto' }}>{mainContent}</div>
+        </div>
+        {!isSharedView && (
+          <RightRail reportData={reportData} accent={accent} reportBrief={reportBrief} onOpenReportBrief={onOpenReportBrief} />
+        )}
+      </div>
+    </div>
+  );
+};

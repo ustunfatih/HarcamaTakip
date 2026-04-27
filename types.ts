@@ -373,6 +373,25 @@ export interface FutureCategoryBreakdown {
   transactions: ExpandedScheduledTransaction[];
 }
 
+/** User-defined monthly budget target for a single person (Barış / Şengül / Fatih). */
+export interface UserBudget {
+  id: string;                              // stable: 'baris' | 'sengul' | 'fatih'
+  flagValue: string;                       // matches FLAGS[].value — 'orange' | 'purple' | 'fatih'
+  label: string;                           // 'Barış' etc., mirrors FLAGS[].label
+  monthlyTotal: number;                    // e.g. 25000 (whole ₺, no /1000 scaling)
+  categories: Record<string, number>;      // categoryId -> monthly target for this user
+  updatedAt: string;                       // ISO timestamp
+}
+
+/** Effective (already aggregated for current flag) budget view consumed by the UI. */
+export interface EffectiveBudget {
+  hasData: boolean;                        // false when no UserBudget matches the active flag
+  monthlyTotal: number;                    // sum when flag is 'all', single user total otherwise
+  categoryTargets: Record<string, number>; // categoryId -> target (summed for 'all')
+  source: 'user' | 'all' | 'none';
+  userLabel?: string;                      // e.g. 'Barış bütçesi' or 'Tüm kullanıcılar'
+}
+
 export interface ExpandedScheduledTransaction {
   id: string;
   date: string;

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Wallet, ListChecks, ArrowLeft, Users } from 'lucide-react';
+import { AlertCircle, Wallet, ListChecks, ArrowLeft, Users, ChevronRight, Check } from 'lucide-react';
 import HapticButton from './HapticButton';
-import { ListSelector } from './ListSelector';
 import { YNABBudgetSummary, YNABAccount } from '../types';
 import { formatCurrency } from '../utils';
 import { Loader } from './ui';
@@ -20,6 +19,8 @@ interface ReportConfigProps {
     onGenerate: () => void; isLoading: boolean; error: string | null;
 }
 
+type SelectorKey = 'budget' | 'account' | 'flag';
+
 export const ReportConfig: React.FC<ReportConfigProps> = ({
     selectedBudget, onBudgetChange, budgets,
     selectedAccount, onAccountChange, accounts,
@@ -27,6 +28,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
     onGenerate, isLoading, error
 }) => {
     const [isBudgetChanging, setIsBudgetChanging] = useState(false);
+    const [openSelector, setOpenSelector] = useState<SelectorKey | null>(null);
 
     // Prefetch lazy chunks while user is on this config screen so report loads instantly
     useEffect(() => {
@@ -37,21 +39,20 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
 
     const budgetOptions = budgets.map(b => ({ id: b.id, label: b.name }));
     const accountOptions = [
-        { id: 'all', label: 'TÜM HESAPLAR' },
-        ...accounts.map(a => ({ id: a.id, label: a.name, sublabel: <span className="font-financial">{formatCurrency(a.balance / 1000)}</span> }))
+        { id: 'all', label: 'TÜM HESAPLAR', sublabel: null as string | null },
+        ...accounts.map(a => ({ id: a.id, label: a.name, sublabel: formatCurrency(a.balance / 1000) })),
     ];
-    const flagOptions = flags.map(f => ({
-        id: f.value,
-        label: f.label,
-        sublabel: f.icon
-    }));
+    const flagOptions = flags.map(f => ({ id: f.value, label: `${f.icon} ${f.label}` }));
 
-    const currentBudget = budgets.find(b => b.id === selectedBudget)?.name || 'Seçiniz';
-    const currentAccount = selectedAccount === 'all' ? 'Tüm Hesaplar' : accounts.find(a => a.id === selectedAccount)?.name || 'Seçiniz';
+    const currentBudget = budgets.find(b => b.id === selectedBudget)?.name ?? 'Seçiniz';
+    const currentAccount = selectedAccount === 'all'
+        ? 'Tüm Hesaplar'
+        : accounts.find(a => a.id === selectedAccount)?.name ?? 'Seçiniz';
     const currentFlag = flags.find(f => f.value === selectedFlag);
     const currentFlagDisplay = currentFlag ? `${currentFlag.icon} ${currentFlag.label}` : 'Tümü';
 
     const handleBudgetChange = async (budgetId: string) => {
+        setOpenSelector(null);
         setIsBudgetChanging(true);
         try {
             await onBudgetChange(budgetId);
@@ -62,122 +63,210 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
         }
     };
 
+    const toggle = (key: SelectorKey) => {
+        if (!isBudgetChanging) setOpenSelector(prev => prev === key ? null : key);
+    };
+
+    const iconBoxStyle: React.CSSProperties = {
+        background: 'rgba(var(--theme-accent-rgb, 74, 158, 186), 0.12)',
+    };
+    const accentTextStyle: React.CSSProperties = { color: 'var(--theme-accent, #4A9EBA)' };
+    const chevronActiveStyle: React.CSSProperties = { color: 'var(--theme-accent, #4A9EBA)' };
+    const optionActiveStyle: React.CSSProperties = { background: 'var(--theme-accent, #4A9EBA)' };
+    const ctaStyle: React.CSSProperties = {
+        background: 'var(--theme-accent, #4A9EBA)',
+        boxShadow: '0 8px 28px rgba(var(--theme-accent-rgb, 74, 158, 186), 0.35)',
+    };
+
     return (
-        <div className="min-h-screen bg-[#F5F5F7] dark:bg-black animate-spring-in">
-            <div className="content-wrap py-6 md:py-8 xl:py-10">
-                <div className="dashboard-config-grid pt-8 md:pt-10 xl:pt-12">
-                    <div className="section-stack min-w-0">
-                        <header className="max-w-2xl">
-                            <HapticButton onClick={() => window.history.back()} aria-label="Geri" className="w-10 h-10 bg-black/5 dark:bg-white/10 rounded-full flex items-center justify-center mb-8 md:mb-10"><ArrowLeft size={18} /></HapticButton>
-                            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 text-hig-caption2 font-black uppercase tracking-[0.2em] text-gray-400 mb-5">
-                                <Wallet size={12} />
-                                Finans Kokpiti
-                            </div>
-                            <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tighter mb-3 text-[#191919] dark:text-white uppercase leading-none">
-                                Analizi
-                                <br />
-                                Hazırlayın
-                            </h1>
-                            <p className="text-gray-500 dark:text-gray-400 font-bold text-sm md:text-base tracking-tight leading-relaxed max-w-xl">
-                                Bütçe, hesap ve kullanıcı seçiminizi yapın. Telefonlarda akış tek kolon kalır, tablet ve masaüstünde ise ekran kontrol paneli gibi davranır.
-                            </p>
-                        </header>
+        <div className="min-h-screen animate-spring-in">
+            <div className="mx-auto max-w-lg px-5">
+                <div className="pt-14 pb-10">
 
-                        <div className="section-stack-tight">
-                            <ListSelector
-                                label="BÜTÇE"
-                                value={selectedBudget}
-                                displayValue={isBudgetChanging ? 'Yükleniyor...' : currentBudget}
-                                options={budgetOptions}
-                                onChange={handleBudgetChange}
-                                icon={<Wallet size={14} />}
-                                disabled={isBudgetChanging}
-                            />
-
-                            <ListSelector
-                                label="HESAP"
-                                value={selectedAccount}
-                                displayValue={isBudgetChanging ? 'Yükleniyor...' : currentAccount}
-                                options={accountOptions}
-                                onChange={onAccountChange}
-                                icon={<ListChecks size={14} />}
-                                disabled={isBudgetChanging}
-                            />
-
-                            <ListSelector
-                                label="KULLANICI"
-                                value={selectedFlag}
-                                displayValue={currentFlagDisplay}
-                                options={flagOptions}
-                                onChange={onFlagChange}
-                                icon={<Users size={14} />}
-                            />
+                    {/* Top bar */}
+                    <div className="flex items-center gap-3 mb-8">
+                        <HapticButton
+                            onClick={() => window.history.back()}
+                            aria-label="Geri"
+                            className="w-10 h-10 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 flex items-center justify-center flex-shrink-0"
+                        >
+                            <ArrowLeft size={16} />
+                        </HapticButton>
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 text-[9.5px] font-black uppercase tracking-[0.18em] text-gray-400">
+                            <Wallet size={11} />
+                            Finans Kokpiti
                         </div>
-
-                        {error && (
-                            <div role="alert" className="md:hidden flex items-center gap-3 text-red-500 text-xs font-black bg-red-50 dark:bg-red-500/10 p-5 rounded-2xl border border-red-100 dark:border-red-500/20">
-                                <AlertCircle size={18} /> <span>{error.toUpperCase()}</span>
-                            </div>
-                        )}
                     </div>
 
-                    <aside className="hidden md:grid dashboard-panel-stack dashboard-sticky md:pt-12 xl:pt-20">
-                        <div className="fintech-card rounded-[28px] border border-white/60 bg-white/80 p-6 shadow-xl shadow-black/5 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70 dark:shadow-black/30">
-                            <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-gray-400">Hazır görünüm</div>
-                            <div className="mt-4 space-y-4">
-                                <div className="rounded-[22px] bg-black/5 dark:bg-white/5 p-4">
-                                    <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">Bütçe</div>
-                                    <div className="mt-1 text-lg font-black text-[#191919] dark:text-white">{currentBudget}</div>
-                                </div>
-                                <div className="rounded-[22px] bg-black/5 dark:bg-white/5 p-4">
-                                    <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">Hesap</div>
-                                    <div className="mt-1 text-lg font-black text-[#191919] dark:text-white">{currentAccount}</div>
-                                </div>
-                                <div className="rounded-[22px] bg-black/5 dark:bg-white/5 p-4">
-                                    <div className="text-hig-caption2 font-black uppercase tracking-widest text-gray-400">Kullanıcı</div>
-                                    <div className="mt-1 text-lg font-black text-[#191919] dark:text-white">{currentFlagDisplay}</div>
+                    {/* Hero */}
+                    <h1 className="text-[40px] sm:text-5xl font-black tracking-[-0.045em] leading-[1.05] uppercase text-gray-900 dark:text-white mb-3">
+                        Analizi<br />
+                        <span style={accentTextStyle}>Hazırlayın</span>
+                    </h1>
+                    <p className="text-sm font-medium leading-relaxed text-gray-500 dark:text-gray-400 mb-8 max-w-sm">
+                        Bütçe, hesap ve kullanıcı seçimini yapın, ardından analizi başlatın.
+                    </p>
+
+                    {/* Unified glass card */}
+                    <div className="fintech-card overflow-hidden">
+
+                        {/* Budget row */}
+                        <button
+                            onClick={() => toggle('budget')}
+                            disabled={isBudgetChanging}
+                            className="w-full flex items-center gap-4 px-5 py-4 text-left transition-colors active:bg-black/5 dark:active:bg-white/5 disabled:opacity-60"
+                        >
+                            <div className="w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0" style={iconBoxStyle}>
+                                <Wallet size={15} style={accentTextStyle} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <div className="text-[9px] font-black uppercase tracking-[0.18em] text-gray-400 mb-0.5">Bütçe</div>
+                                <div className="text-[16px] font-bold tracking-tight text-gray-900 dark:text-white truncate">
+                                    {isBudgetChanging ? 'Yükleniyor…' : currentBudget}
                                 </div>
                             </div>
-                            <p className="mt-5 text-sm font-semibold leading-relaxed text-gray-500 dark:text-gray-400">
-                                Bu panel seçimlerinizi sabit tutar, böylece ana form akışı büyük ekranlarda çok daha ferah hissedilir.
-                            </p>
-                        </div>
-
-                        <div className="rounded-[28px] border border-black/5 bg-black/[0.03] p-5 dark:border-white/10 dark:bg-white/[0.04]">
-                            <div className="text-hig-caption2 font-black uppercase tracking-[0.24em] text-gray-400">Son adım</div>
-                            <p className="mt-3 text-sm font-semibold leading-relaxed text-gray-600 dark:text-gray-300">
-                                Rapor açıldığında mobilde akış korunur, tablet ve masaüstünde ise daha geniş bir dashboard düzeni etkinleşir.
-                            </p>
-
-                            {error && (
-                                <div role="alert" className="mt-4 flex items-center gap-3 text-red-500 text-xs font-black bg-red-50 dark:bg-red-500/10 p-4 rounded-2xl border border-red-100 dark:border-red-500/20">
-                                    <AlertCircle size={18} /> <span>{error.toUpperCase()}</span>
-                                </div>
-                            )}
-
-                            <div className="pb-safe pt-6">
-                                <HapticButton
-                                    onClick={onGenerate}
-                                    disabled={isLoading}
-                                    className="w-full h-16 bg-blue-600 text-white rounded-[24px] font-black text-lg transition-all flex justify-center items-center shadow-2xl shadow-blue-500/30 active:scale-95 group"
-                                >
-                                    {isLoading ? <Loader size={24} /> : 'ANALİZİ BAŞLAT'}
-                                </HapticButton>
-                                <p className="text-center text-hig-caption2 text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-40">YNAB CLOUD SYNC ACTIVE</p>
+                            <ChevronRight
+                                size={16}
+                                className={`flex-shrink-0 transition-transform ${openSelector === 'budget' ? 'rotate-90' : 'text-gray-300'}`}
+                                style={openSelector === 'budget' ? chevronActiveStyle : undefined}
+                            />
+                        </button>
+                        {openSelector === 'budget' && (
+                            <div className="px-4 pb-4 space-y-1.5 animate-spring-in" role="listbox" aria-label="Bütçe seçin">
+                                {budgetOptions.map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        role="option"
+                                        aria-selected={selectedBudget === opt.id}
+                                        onClick={() => handleBudgetChange(opt.id)}
+                                        className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all text-left ${
+                                            selectedBudget === opt.id ? 'text-white' : 'bg-black/5 dark:bg-white/5 text-gray-900 dark:text-white'
+                                        }`}
+                                        style={selectedBudget === opt.id ? optionActiveStyle : undefined}
+                                    >
+                                        <span className="text-sm font-black uppercase tracking-tight">{opt.label}</span>
+                                        {selectedBudget === opt.id && <Check size={15} />}
+                                    </button>
+                                ))}
                             </div>
-                        </div>
-                    </aside>
-                </div>
+                        )}
 
-                <div className="pb-safe pt-8 md:hidden">
-                    <HapticButton
-                        onClick={onGenerate}
-                        disabled={isLoading}
-                        className="w-full h-16 bg-blue-600 text-white rounded-full font-black text-lg transition-all flex justify-center items-center shadow-2xl shadow-blue-500/30 active:scale-95 group"
-                    >
-                        {isLoading ? <Loader size={24} /> : 'ANALİZİ BAŞLAT'}
-                    </HapticButton>
-                    <p className="text-center text-hig-caption2 text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-40">YNAB CLOUD SYNC ACTIVE</p>
+                        <div className="mx-5 h-px bg-black/[0.06] dark:bg-white/[0.06]" />
+
+                        {/* Account row */}
+                        <button
+                            onClick={() => toggle('account')}
+                            disabled={isBudgetChanging}
+                            className="w-full flex items-center gap-4 px-5 py-4 text-left transition-colors active:bg-black/5 dark:active:bg-white/5 disabled:opacity-60"
+                        >
+                            <div className="w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0" style={iconBoxStyle}>
+                                <ListChecks size={15} style={accentTextStyle} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <div className="text-[9px] font-black uppercase tracking-[0.18em] text-gray-400 mb-0.5">Hesap</div>
+                                <div className="text-[16px] font-bold tracking-tight text-gray-900 dark:text-white truncate">
+                                    {isBudgetChanging ? 'Yükleniyor…' : currentAccount}
+                                </div>
+                            </div>
+                            <ChevronRight
+                                size={16}
+                                className={`flex-shrink-0 transition-transform ${openSelector === 'account' ? 'rotate-90' : 'text-gray-300'}`}
+                                style={openSelector === 'account' ? chevronActiveStyle : undefined}
+                            />
+                        </button>
+                        {openSelector === 'account' && (
+                            <div className="px-4 pb-4 space-y-1.5 animate-spring-in" role="listbox" aria-label="Hesap seçin">
+                                {accountOptions.map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        role="option"
+                                        aria-selected={selectedAccount === opt.id}
+                                        onClick={() => { onAccountChange(opt.id); setOpenSelector(null); }}
+                                        className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all text-left ${
+                                            selectedAccount === opt.id ? 'text-white' : 'bg-black/5 dark:bg-white/5 text-gray-900 dark:text-white'
+                                        }`}
+                                        style={selectedAccount === opt.id ? optionActiveStyle : undefined}
+                                    >
+                                        <div>
+                                            <div className="text-sm font-black uppercase tracking-tight">{opt.label}</div>
+                                            {opt.sublabel && (
+                                                <div className={`text-xs font-bold mt-0.5 font-financial ${selectedAccount === opt.id ? 'opacity-75' : 'text-gray-400'}`}>
+                                                    {opt.sublabel}
+                                                </div>
+                                            )}
+                                        </div>
+                                        {selectedAccount === opt.id && <Check size={15} />}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                        <div className="mx-5 h-px bg-black/[0.06] dark:bg-white/[0.06]" />
+
+                        {/* Flag / User row */}
+                        <button
+                            onClick={() => toggle('flag')}
+                            className="w-full flex items-center gap-4 px-5 py-4 text-left transition-colors active:bg-black/5 dark:active:bg-white/5"
+                        >
+                            <div className="w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0" style={iconBoxStyle}>
+                                <Users size={15} style={accentTextStyle} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                                <div className="text-[9px] font-black uppercase tracking-[0.18em] text-gray-400 mb-0.5">Kullanıcı</div>
+                                <div className="text-[16px] font-bold tracking-tight text-gray-900 dark:text-white truncate">
+                                    {currentFlagDisplay}
+                                </div>
+                            </div>
+                            <ChevronRight
+                                size={16}
+                                className={`flex-shrink-0 transition-transform ${openSelector === 'flag' ? 'rotate-90' : 'text-gray-300'}`}
+                                style={openSelector === 'flag' ? chevronActiveStyle : undefined}
+                            />
+                        </button>
+                        {openSelector === 'flag' && (
+                            <div className="px-4 pb-4 space-y-1.5 animate-spring-in" role="listbox" aria-label="Kullanıcı seçin">
+                                {flagOptions.map(opt => (
+                                    <button
+                                        key={opt.id}
+                                        role="option"
+                                        aria-selected={selectedFlag === opt.id}
+                                        onClick={() => { onFlagChange(opt.id); setOpenSelector(null); }}
+                                        className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all text-left ${
+                                            selectedFlag === opt.id ? 'text-white' : 'bg-black/5 dark:bg-white/5 text-gray-900 dark:text-white'
+                                        }`}
+                                        style={selectedFlag === opt.id ? optionActiveStyle : undefined}
+                                    >
+                                        <span className="text-sm font-black uppercase tracking-tight">{opt.label}</span>
+                                        {selectedFlag === opt.id && <Check size={15} />}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+
+                    </div>
+
+                    {/* Error */}
+                    {error && (
+                        <div role="alert" className="mt-4 flex items-center gap-3 text-red-500 text-xs font-black bg-red-50 dark:bg-red-500/10 p-4 rounded-2xl border border-red-100 dark:border-red-500/20">
+                            <AlertCircle size={16} /><span>{error.toUpperCase()}</span>
+                        </div>
+                    )}
+
+                    {/* CTA */}
+                    <div className="mt-4 pb-safe">
+                        <HapticButton
+                            onClick={onGenerate}
+                            disabled={isLoading}
+                            className="w-full h-[58px] rounded-[20px] font-black text-[15px] text-white flex items-center justify-center transition-all active:scale-[0.97] uppercase tracking-wide"
+                            style={ctaStyle}
+                        >
+                            {isLoading ? <Loader size={22} /> : 'Analizi Başlat'}
+                        </HapticButton>
+                        <p className="text-center text-[9.5px] text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-30">
+                            YNAB CLOUD SYNC ACTIVE
+                        </p>
+                    </div>
+
                 </div>
             </div>
         </div>

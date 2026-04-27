@@ -7,7 +7,7 @@
  */
 
 // Bump this when cache behavior/format changes.
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const STATIC_CACHE_NAME = `harcama-takip-static-${CACHE_VERSION}`;
 const API_CACHE_NAME = `harcama-takip-api-${CACHE_VERSION}`;
 const CACHE_PREFIXES = ['harcama-takip-static-', 'harcama-takip-api-'];
@@ -121,17 +121,35 @@ const isNetworkFirstStaticAsset = (request, url) => {
 };
 
 const buildReloadResponseForMissingScript = () => {
+  // Uses sessionStorage to cap reload attempts at MAX_SW_RECOVERY_ATTEMPTS.
+  // The old binary "has param / no param" approach looped infinitely when the
+  // missing chunk was still unavailable after the clean reload, because the
+  // param was gone and the cycle started over. The counter breaks that loop:
+  // after exhausting retries, we update the URL silently and throw so that
+  // React's LazyImportErrorBoundary surfaces a user-visible recovery card.
   const script = `
 try {
-  const url = new URL(window.location.href);
-  if (!url.searchParams.has('sw-recover')) {
-    url.searchParams.set('sw-recover', Date.now().toString());
+  var SW_RECOVER_KEY = 'sw-chunk-recovery-attempts';
+  var MAX_SW_RECOVERY_ATTEMPTS = 2;
+  var attempts = parseInt(sessionStorage.getItem(SW_RECOVER_KEY) || '0', 10);
+  var url = new URL(window.location.href);
+  url.searchParams.delete('sw-recover');
+
+  if (attempts < MAX_SW_RECOVERY_ATTEMPTS) {
+    sessionStorage.setItem(SW_RECOVER_KEY, String(attempts + 1));
     window.location.replace(url.toString());
   } else {
-    url.searchParams.delete('sw-recover');
-    window.location.replace(url.toString());
+    // Retries exhausted — clean the URL without reloading and throw so the
+    // module import rejects and React's error boundary shows the recovery UI.
+    sessionStorage.removeItem(SW_RECOVER_KEY);
+    window.history.replaceState(null, '', url.toString());
+    throw new Error('[SW] Chunk recovery exhausted after ' + MAX_SW_RECOVERY_ATTEMPTS + ' attempts.');
   }
-} catch (error) {
+} catch (err) {
+  // Re-throw the exhaustion error; swallow unexpected errors with a plain reload.
+  if (err && typeof err.message === 'string' && err.message.indexOf('Chunk recovery exhausted') !== -1) {
+    throw err;
+  }
   window.location.reload();
 }
 `;

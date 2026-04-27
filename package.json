@@ -12,7 +12,8 @@
     "build": "tsc && vite build",
     "build:budget": "npm run build && npm run perf:budget",
     "build:analyze": "ANALYZE=true tsc && ANALYZE=true vite build",
-    "preview": "vite preview",
+    "preview": "node server/index.js",
+    "preview:static": "vite preview",
     "start": "node server/index.js",
     "test": "node ./scripts/run-tests.cjs",
     "perf:baseline": "node ./scripts/perf-baseline.cjs",
@@ -28,7 +29,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.3.3",
     "dotenv": "^17.4.2",
-    "framer-motion": "^11.18.2",
+    "framer-motion": "^12.38.0",
     "geist": "^1.7.0",
     "lucide-react": "^1.8.0",
     "lz-string": "^1.5.0",
@@ -38,7 +39,7 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "recharts": "^3.8.1",
-    "resend": "^6.10.0"
+    "resend": "^6.12.0"
   },
   "overrides": {
     "next": ">=16.2.3",
@@ -51,11 +52,11 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.4",
-    "autoprefixer": "^10.4.27",
+    "autoprefixer": "^10.5.0",
     "postcss": "^8.5.10",
     "rollup-plugin-visualizer": "^7.0.1",
     "tailwindcss": "^4.1.18",
-    "typescript": "^6.0.2",
-    "vite": "^8.0.8"
+    "typescript": "^6.0.3",
+    "vite": "^8.0.9"
   }
 }

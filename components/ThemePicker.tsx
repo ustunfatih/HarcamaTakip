@@ -61,7 +61,7 @@ export const ThemePicker: React.FC<ThemePickerProps> = ({ currentTheme, onThemeC
             ref={panelRef}
             role="listbox"
             aria-label="Tema seçenekleri"
-            className="absolute right-0 top-12 z-50 w-64 rounded-2xl p-3 shadow-xl border border-white/10 dark:border-white/5 backdrop-blur-xl animate-spring-in"
+            className="absolute right-0 top-12 z-50 w-72 rounded-2xl p-3 shadow-xl border border-white/10 dark:border-white/5 backdrop-blur-xl animate-spring-in max-h-[480px] overflow-y-auto"
             style={{
               background: 'var(--theme-surface, rgba(255,255,255,0.85))',
             }}
