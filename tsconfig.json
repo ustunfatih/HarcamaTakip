@@ -17,5 +17,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.d.ts"],
-  "exclude": ["node_modules", "mobile", "**/*.test.ts", "vitest.config.ts"]
+  "exclude": ["node_modules", "mobile", "apps", "**/*.test.ts", "vitest.config.ts"]
 }

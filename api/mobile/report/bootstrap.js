@@ -1,0 +1,33 @@
+import { applyCredentialCors, handleCorsPreflight, sendJson, sendJsonError } from '../../_shared/httpSecurity.js';
+import { requireMobileSession } from '../../../server/mobileAuth.js';
+import { buildMobileReportBootstrap } from '../../../server/mobileReportBootstrap.js';
+
+export default async function handler(req, res) {
+  if (handleCorsPreflight(req, res, { methods: 'GET,OPTIONS' })) {
+    return;
+  }
+
+  if (!applyCredentialCors(req, res, { methods: 'GET,OPTIONS' })) {
+    sendJsonError(res, 403, 'Origin not allowed', 'Request origin is not allowed');
+    return;
+  }
+
+  if (req.method !== 'GET') {
+    sendJsonError(res, 405, 'Method not allowed', 'Only GET is supported');
+    return;
+  }
+
+  const session = requireMobileSession(req, res);
+  if (!session) return;
+
+  try {
+    sendJson(res, 200, await buildMobileReportBootstrap(session));
+  } catch (error) {
+    sendJsonError(
+      res,
+      500,
+      'Report bootstrap failed',
+      error instanceof Error ? error.message : 'Mobil rapor özeti oluşturulamadı',
+    );
+  }
+}
