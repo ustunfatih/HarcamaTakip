@@ -121,4 +121,3 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
     </div>
   );
 };
-

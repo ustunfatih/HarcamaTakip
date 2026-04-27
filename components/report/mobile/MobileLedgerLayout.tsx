@@ -141,4 +141,3 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
     </div>
   );
 };
-

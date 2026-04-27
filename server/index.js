@@ -8,6 +8,8 @@ import { applySecurityMiddleware, generateNonce } from './securityMiddleware.js'
 import logger, { requestLoggingMiddleware } from './logger.js';
 import { apiRateLimiter } from './rateLimiter.js';
 import aiSummaryHandler from '../api/reports/ai-summary.js';
+import meHandler from '../api/me.js';
+import mobileReportBootstrapHandler from '../api/mobile/report/bootstrap.js';
 import { getBudgets, saveBudgets } from './budgetStorage.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -127,6 +129,11 @@ const handleAiSummary = async (req, res) => {
   await aiSummaryHandler(req, decorateResponse(res));
 };
 
+const handleApiRoute = async (handler, req, res) => {
+  req.body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readRequestBody(req) : undefined;
+  await handler(req, decorateResponse(res));
+};
+
 const server = createServer((req, res) => {
   if (!req.url) {
     sendNotFound(res);
@@ -140,6 +147,31 @@ const server = createServer((req, res) => {
   const nonce = generateNonce();
   const handled = applySecurityMiddleware(req, res, nonce);
   if (handled) return; // Preflight request was handled
+
+  // Mobile-only API routes. These are intentionally separate from the legacy web API flow.
+  if (req.url.startsWith('/api/me')) {
+    handleApiRoute(meHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Mobile session route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'Internal server error' }));
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/api/mobile/report/bootstrap')) {
+    handleApiRoute(mobileReportBootstrapHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Mobile report bootstrap route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'Internal server error' }));
+    });
+    return;
+  }
 
   // API routes - rate limited but no auth required
   if (req.url === '/api/budgets' && req.method === 'GET') {

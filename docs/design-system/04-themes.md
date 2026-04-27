@@ -6,7 +6,7 @@ The app ships six runtime-switchable accent themes. All share the Ledger/Vault t
 
 ## Dusk — Alacakaranlık 🌅
 
-**Mood:** Warm near-black, vivid coral-amber. Sunset over water.  
+**Mood:** Warm near-black, vivid coral-amber. Sunset over water.
 **Mode:** Dark
 
 | Property | Value |
@@ -24,7 +24,7 @@ The app ships six runtime-switchable accent themes. All share the Ledger/Vault t
 
 ## Void — Karanlık ⚡
 
-**Mood:** True black, acid lime. Maximum contrast. Cyberpunk-lite.  
+**Mood:** True black, acid lime. Maximum contrast. Cyberpunk-lite.
 **Mode:** Dark
 
 | Property | Value |
@@ -42,7 +42,7 @@ The app ships six runtime-switchable accent themes. All share the Ledger/Vault t
 
 ## Midnight Rose — Gece Gülü 🌹
 
-**Mood:** Deep night purple, rose gold. Luxurious and dramatic.  
+**Mood:** Deep night purple, rose gold. Luxurious and dramatic.
 **Mode:** Dark
 
 | Property | Value |
@@ -60,7 +60,7 @@ The app ships six runtime-switchable accent themes. All share the Ledger/Vault t
 
 ## Sakura — Kiraz 🌸
 
-**Mood:** Warm blush white, cherry pink. Soft and seasonal.  
+**Mood:** Warm blush white, cherry pink. Soft and seasonal.
 **Mode:** Light
 
 | Property | Value |
@@ -78,7 +78,7 @@ The app ships six runtime-switchable accent themes. All share the Ledger/Vault t
 
 ## Glacier — Buzul 🧊
 
-**Mood:** Cool white, ice blue. Clinical precision.  
+**Mood:** Cool white, ice blue. Clinical precision.
 **Mode:** Light
 
 | Property | Value |
@@ -96,7 +96,7 @@ The app ships six runtime-switchable accent themes. All share the Ledger/Vault t
 
 ## Serenity — Huzur 🕊️
 
-**Mood:** Off-white, muted pastel blue. Light, airy, calm.  
+**Mood:** Off-white, muted pastel blue. Light, airy, calm.
 **Mode:** Light
 
 | Property | Value |

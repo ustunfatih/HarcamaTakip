@@ -23,4 +23,3 @@ export const DesktopPanelStack = ({ children, className }: DesktopPanelStackProp
         {children}
     </div>
 );
-

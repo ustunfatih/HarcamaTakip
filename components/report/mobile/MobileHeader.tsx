@@ -147,4 +147,3 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
     </div>
   );
 };
-

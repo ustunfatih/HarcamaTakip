@@ -87,4 +87,3 @@ export const DesktopReportToolbar = <TTabId extends string, TFlagId extends stri
         </div>
     </div>
 );
-

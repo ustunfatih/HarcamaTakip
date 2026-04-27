@@ -144,4 +144,3 @@ export const DesktopDateOptionList = <TDateId extends string>({
         })}
     </div>
 );
-

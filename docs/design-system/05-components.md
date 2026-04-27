@@ -58,8 +58,8 @@ Sticky top bar. Three zones in a flex row, padding `6px 16px 12px`.
 
 Rendered on Özet tab only. Container padding `6px 16px 14px`.
 
-Card: radius 24px, padding 20px, `--ledger-surface`.  
-Shadow (light): `0 2px 14px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(0,0,0,0.04)`  
+Card: radius 24px, padding 20px, `--ledger-surface`.
+Shadow (light): `0 2px 14px rgba(0,0,0,0.04), 0 0 0 0.5px rgba(0,0,0,0.04)`
 Shadow (dark): `0 0 0 0.5px var(--ledger-hairline)`
 
 - Eyebrow "Bu Ay Harcanan": Plus Jakarta Sans, 12px, weight 600, `--ledger-ink3`
@@ -83,9 +83,9 @@ Shadow (dark): `0 0 0 0.5px var(--ledger-hairline)`
 
 Wrapper: `padding: 0 16px 14px`, two lines stacked with `gap: 10`.
 
-**Line 1 — Flag chips:** Horizontally scrollable, `gap: 6`.  
-Active: bg `--ledger-ink`, color `--ledger-bg`.  
-Inactive: bg `--ledger-surface`, color `--ledger-ink2`.  
+**Line 1 — Flag chips:** Horizontally scrollable, `gap: 6`.
+Active: bg `--ledger-ink`, color `--ledger-bg`.
+Inactive: bg `--ledger-surface`, color `--ledger-ink2`.
 Initial badge inside chip: 18×18 circle, radius 9.
 
 **Line 2 — Date + search:** Small pill buttons, bg `--ledger-surface`, radius 999px, `padding: 7px 12px`.
@@ -163,11 +163,11 @@ color: white;
 
 ### Donut Chart
 
-SVG 120×120, `r=48`, `stroke-width: 16`. Top 6 categories, colors from MUTED_PALETTE.  
+SVG 120×120, `r=48`, `stroke-width: 16`. Top 6 categories, colors from MUTED_PALETTE.
 Center label: JetBrains Mono 14px weight 700 + "TOPLAM" 9px Plus Jakarta Sans ink3.
 
 ### Progress Segment Bar (Hero)
 
-30 equal-width bars in a flex row, `gap: 6`, each `height: 22px, radius: 3px`.  
-Elapsed: `--theme-accent`, opacity `0.4 + (i / daysElapsed) * 0.6`.  
+30 equal-width bars in a flex row, `gap: 6`, each `height: 22px, radius: 3px`.
+Elapsed: `--theme-accent`, opacity `0.4 + (i / daysElapsed) * 0.6`.
 Future: `--ledger-sunken`.

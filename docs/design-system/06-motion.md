@@ -97,7 +97,7 @@ The mobile Vault layout uses `framer-motion` drag for horizontal tab swipe:
 >
 ```
 
-TAB_ORDER: `['ana', 'deneysel', 'gelecek', 'yapayzeka']`  
+TAB_ORDER: `['ana', 'deneysel', 'gelecek', 'yapayzeka']`
 Swipe right on Özet → Analiz; swipe left on Zeka → Gelecek.
 
 ---

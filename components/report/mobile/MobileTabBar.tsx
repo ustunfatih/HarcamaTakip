@@ -77,4 +77,3 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
     </div>
   );
 };
-
