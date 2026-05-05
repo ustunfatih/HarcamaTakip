@@ -8,6 +8,7 @@ import {
   ComparisonConfig,
   ComparisonDataPoint,
   ExpandedScheduledTransaction,
+  FuturePaymentMonth,
   NetWorthSnapshot,
   ReportBrief,
   ReportData,
@@ -36,6 +37,7 @@ import {
   normalizeTransactionsForReport,
 } from '../utils/reportBrief';
 import { getCapDay } from '../components/report/mobile/kumulatifUtils';
+import { buildFuturePaymentMonths } from '../utils/futurePayments';
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const LOADING_TIMEOUT_MS = 15000;
@@ -753,6 +755,7 @@ export const useReportData = (): UseReportDataReturn => {
       let budgetCategoriesRaw: YNABBudgetCategory[] | null = null;
       let cashFlowForecast: CashFlowForecast | undefined;
       let upcomingScheduled: ExpandedScheduledTransaction[] | undefined;
+      let futurePaymentsByMonth: FuturePaymentMonth[] | undefined;
       let scheduledRaw: YNABScheduledTransaction[] | null = null;
 
       const optionalRequests = await Promise.allSettled([budgetCategoriesPromise, scheduledPromise]);
@@ -787,8 +790,10 @@ export const useReportData = (): UseReportDataReturn => {
       if (scheduledResult.status === 'fulfilled') {
         const scheduled = scheduledResult.value;
         scheduledRaw = scheduled;
-        const monthsAhead = Math.max(2, Math.ceil(SAFE_TO_SPEND_DAYS / 30) + 1);
+        const futureMonthsAhead = 6;
+        const monthsAhead = Math.max(futureMonthsAhead, Math.ceil(SAFE_TO_SPEND_DAYS / 30) + 1);
         const expanded = service.expandScheduledTransactions(scheduled, monthsAhead);
+        futurePaymentsByMonth = buildFuturePaymentMonths(expanded).slice(0, futureMonthsAhead);
         const todayLocal = new Date();
         todayLocal.setHours(0, 0, 0, 0);
         const horizon = new Date(todayLocal);
@@ -875,6 +880,7 @@ export const useReportData = (): UseReportDataReturn => {
         budgetOverview,
         netWorth,
         upcomingScheduled,
+        futurePaymentsByMonth,
         currencySymbol: getCurrencySymbol(),
         currencyCode: getCurrencyCode(),
         searchIndex,

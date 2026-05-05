@@ -269,6 +269,7 @@ export interface ReportData {
   budgetOverview?: BudgetOverview;
   netWorth?: NetWorthSnapshot;
   upcomingScheduled?: ExpandedScheduledTransaction[];
+  futurePaymentsByMonth?: FuturePaymentMonth[];
 }
 
 export interface BudgetCategorySummary {
