@@ -312,9 +312,9 @@ export const createReportBriefPdfBlob = async (brief: ReportBrief): Promise<Blob
   const docDefinition = buildDocDefinition(brief);
 
   const PDF_TIMEOUT_MS = 20_000;
-  const timeoutPromise = new Promise<never>((_, reject) =>
-    window.setTimeout(() => reject(new Error('PDF oluşturma zaman aşımına uğradı (20s)')), PDF_TIMEOUT_MS)
-  );
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    globalThis.setTimeout(() => reject(new Error('PDF oluşturma zaman aşımına uğradı (20s)')), PDF_TIMEOUT_MS);
+  });
 
   return Promise.race([
     pdfMake.createPdf(docDefinition).getBlob(),
