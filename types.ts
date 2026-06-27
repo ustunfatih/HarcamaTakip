@@ -214,6 +214,7 @@ export interface ReportBrief {
   generatedAt: string;
   cacheKey: string;
   selectedRangeSummary: ReportBriefSelectedRangeSummary;
+  monthlyNarrative?: MonthlyNarrativeReport;
   fixedWeeklyComparison: ReportBriefComparison;
   fixedMonthlyComparison: ReportBriefComparison;
   growthDrivers: ReportBriefDriver[];
@@ -270,6 +271,8 @@ export interface ReportData {
   netWorth?: NetWorthSnapshot;
   upcomingScheduled?: ExpandedScheduledTransaction[];
   futurePaymentsByMonth?: FuturePaymentMonth[];
+  monthlyIntelligence?: MonthlyIntelligence;
+  syncMetadata?: YNABSyncMetadata;
 }
 
 export interface BudgetCategorySummary {
@@ -304,6 +307,17 @@ export interface NetWorthSnapshot {
   cash: number;
   debt: number;
   accounts: AccountSnapshot[];
+}
+
+export interface YNABSyncMetadata {
+  mode: 'full' | 'incremental' | 'snapshot';
+  syncedAt: string;
+  cacheKey: string;
+  serverKnowledge?: number;
+  reusedTransactionCache: boolean;
+  transactionCount: number;
+  scheduledCount: number;
+  notes: string[];
 }
 
 export interface CashFlowPoint {
@@ -405,4 +419,127 @@ export interface ExpandedScheduledTransaction {
   flag_name: string | null;
   frequency: string;
   isRecurring: boolean;
+}
+
+export interface MonthlyNarrativeReport {
+  title: string;
+  periodLabel: string;
+  executiveSummary: string;
+  keyTakeaway: string;
+  spendingStory: string;
+  actionFocus: string;
+  bulletHighlights: string[];
+}
+
+export interface SpendingDriverInsight {
+  id: string;
+  label: string;
+  scope: 'category' | 'merchant';
+  currentAmount: number;
+  previousAmount: number;
+  deltaAmount: number;
+  deltaPct: number | null;
+  transactionCount: number;
+  explanation: string;
+}
+
+export interface MerchantBehaviorInsight {
+  id: string;
+  merchantName: string;
+  totalAmount: number;
+  previousAmount: number;
+  deltaAmount: number;
+  transactionCount: number;
+  averageAmount: number;
+  categories: string[];
+  behavior: 'new' | 'increased' | 'decreased' | 'frequent' | 'recurring';
+  explanation: string;
+}
+
+export interface FixedCostDriftInsight {
+  id: string;
+  merchantName: string;
+  categoryName: string;
+  currentAmount: number;
+  previousAmount: number;
+  deltaAmount: number;
+  cadence: string;
+  nextDate?: string;
+  explanation: string;
+}
+
+export interface AnomalyTimelineEvent {
+  id: string;
+  date: string;
+  type: 'large_transaction' | 'category_spike' | 'duplicate' | 'tempo_spike' | 'scheduled_pressure' | 'account_health';
+  title: string;
+  description: string;
+  amount?: number;
+  severity: 'info' | 'watch' | 'high';
+}
+
+export interface SpendingTempoInsight {
+  elapsedDays: number;
+  totalDays: number;
+  dailyAverage: number;
+  projectedTotal: number;
+  previousDailyAverage: number;
+  tempoPct: number | null;
+  weekendSharePct: number;
+  highestDay?: {
+    date: string;
+    amount: number;
+  };
+  status: 'calm' | 'steady' | 'fast';
+  explanation: string;
+}
+
+export interface HouseholdMemberComparison {
+  id: string;
+  label: string;
+  totalAmount: number;
+  transactionCount: number;
+  sharePct: number;
+  topCategoryName?: string;
+  topMerchantName?: string;
+}
+
+export interface CategoryExplanation {
+  categoryId: string;
+  categoryName: string;
+  totalAmount: number;
+  previousAmount: number;
+  deltaAmount: number;
+  transactionCount: number;
+  averageTransaction: number;
+  topMerchants: Array<{ merchantName: string; amount: number; count: number }>;
+  explanation: string;
+}
+
+export interface MonthlyIntelligence {
+  generatedAt: string;
+  narrative: MonthlyNarrativeReport;
+  spendingDrivers: SpendingDriverInsight[];
+  merchantBehavior: MerchantBehaviorInsight[];
+  fixedCostDrift: FixedCostDriftInsight[];
+  anomalyTimeline: AnomalyTimelineEvent[];
+  spendingTempo: SpendingTempoInsight;
+  householdComparison: HouseholdMemberComparison[];
+  categoryExplanations: CategoryExplanation[];
+  scheduledCommand: {
+    next30DaysTotal: number;
+    upcomingCount: number;
+    recurringCount: number;
+    heaviestMonth?: FuturePaymentMonth;
+    pressureText: string;
+  };
+  accountHealth: {
+    totalBalance: number;
+    cashBalance: number;
+    debtBalance: number;
+    unclearedTotal: number;
+    accountCount: number;
+    warningCount: number;
+    summary: string;
+  };
 }

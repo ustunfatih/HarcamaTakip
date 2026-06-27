@@ -38,6 +38,7 @@ import {
 } from '../utils/reportBrief';
 import { getCapDay } from '../components/report/mobile/kumulatifUtils';
 import { buildFuturePaymentMonths } from '../utils/futurePayments';
+import { buildMonthlyIntelligence } from '../utils/monthlyIntelligence';
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const LOADING_TIMEOUT_MS = 15000;
@@ -530,13 +531,17 @@ export const useReportData = (): UseReportDataReturn => {
       // Cache key covers everything except the flag — when only the flag changes we can
       // re-filter the already-downloaded transactions without a network round-trip.
       const txCacheKey = `${useBudget}:${useAccount}:${supersetStart}:${supersetEnd}`;
+      const reusableTransactionCache = rawUnfilteredTxCacheRef.current?.key === txCacheKey && !shouldBypassApiCache
+        ? rawUnfilteredTxCacheRef.current
+        : null;
+      const hadReusableTransactionCache = Boolean(reusableTransactionCache);
 
       const requiredRequests = await Promise.allSettled([
         canUseLocalSnapshot && localSnapshot
           ? Promise.resolve(localSnapshot.rawTransactions)
-          : rawUnfilteredTxCacheRef.current?.key === txCacheKey && !shouldBypassApiCache
+          : hadReusableTransactionCache
             // Cache hit: apply flag filter in memory — no API call needed
-            ? Promise.resolve(applyFlagFilter(rawUnfilteredTxCacheRef.current.transactions, useFlag || null))
+            ? Promise.resolve(applyFlagFilter(reusableTransactionCache!.transactions, useFlag || null))
             // Cache miss: fetch without flag filter, store full set, then filter
             : service.getTransactions(useBudget, useAccount, supersetStart, supersetEnd, null, { signal: abortController.signal, noCache: shouldBypassApiCache })
                 .then((all) => {
@@ -550,6 +555,10 @@ export const useReportData = (): UseReportDataReturn => {
       }
 
       const rawSupersetTransactions = rawSupersetResult.value;
+      const reusedTransactionCache = Boolean(
+        canUseLocalSnapshot ||
+        hadReusableTransactionCache
+      );
       const processedSupersetTransactions = applyMerchantRules(rawSupersetTransactions, merchantRules);
       const normalizedSupersetTransactions = normalizeTransactionsForReport(processedSupersetTransactions);
       const rawTransactions = filterTransactionsByDateRange(rawSupersetTransactions, useStart, useEnd);
@@ -757,6 +766,7 @@ export const useReportData = (): UseReportDataReturn => {
       let upcomingScheduled: ExpandedScheduledTransaction[] | undefined;
       let futurePaymentsByMonth: FuturePaymentMonth[] | undefined;
       let scheduledRaw: YNABScheduledTransaction[] | null = null;
+      let expandedScheduledForIntelligence: ExpandedScheduledTransaction[] = [];
 
       const optionalRequests = await Promise.allSettled([budgetCategoriesPromise, scheduledPromise]);
       if (!isActiveRequest()) return;
@@ -793,6 +803,7 @@ export const useReportData = (): UseReportDataReturn => {
         const futureMonthsAhead = 6;
         const monthsAhead = Math.max(futureMonthsAhead, Math.ceil(SAFE_TO_SPEND_DAYS / 30) + 1);
         const expanded = service.expandScheduledTransactions(scheduled, monthsAhead);
+        expandedScheduledForIntelligence = expanded;
         futurePaymentsByMonth = buildFuturePaymentMonths(expanded).slice(0, futureMonthsAhead);
         const todayLocal = new Date();
         todayLocal.setHours(0, 0, 0, 0);
@@ -854,7 +865,7 @@ export const useReportData = (): UseReportDataReturn => {
         return c;
       });
 
-      const nextReportData: ReportData = {
+      const baseReportData: ReportData = {
         totalSpent: stableCategories.reduce((s, c) => s + c.totalAmount, 0),
         startDate: useStart,
         endDate: useEnd,
@@ -884,6 +895,36 @@ export const useReportData = (): UseReportDataReturn => {
         currencySymbol: getCurrencySymbol(),
         currencyCode: getCurrencyCode(),
         searchIndex,
+        syncMetadata: {
+          mode: canUseLocalSnapshot ? 'snapshot' : reusedTransactionCache ? 'incremental' : 'full',
+          syncedAt: new Date().toISOString(),
+          cacheKey: txCacheKey,
+          reusedTransactionCache,
+          transactionCount: rawSupersetTransactions.length,
+          scheduledCount: scheduledRaw?.length || 0,
+          notes: [
+            reusedTransactionCache
+              ? 'İşlem verisi yerel senkronizasyon önbelleğinden yeniden kullanıldı.'
+              : 'İşlem verisi YNAB API üzerinden taze yüklendi.',
+            scheduledRaw
+              ? 'Zamanlanmış işlemler komut merkezi için yüklendi.'
+              : 'Zamanlanmış işlemler alınamadı; ileriye dönük analiz sınırlı.',
+          ],
+        },
+      };
+
+      const monthlyIntelligence = buildMonthlyIntelligence({
+        reportData: baseReportData,
+        selectedTransactions: transactions,
+        previousTransactions: prevTransactionsTrend,
+        historyTransactions: histTx,
+        scheduledTransactions: expandedScheduledForIntelligence,
+        futurePaymentsByMonth: futurePaymentsByMonth || [],
+        accountSnapshots,
+      });
+      const nextReportData: ReportData = {
+        ...baseReportData,
+        monthlyIntelligence,
       };
 
       if (!isActiveRequest()) return;

@@ -584,11 +584,31 @@ const buildPdfSections = (
     id: 'deep-analysis',
     title: 'Detaylı Analiz',
     eyebrow: 'En çok etki eden alanlar',
-    summary: 'Büyümeyi hızlandıran kalemler, küçük kaçaklar ve bütçe riski bir araya getirildi.',
+    summary: brief.monthlyNarrative?.keyTakeaway || 'Büyümeyi hızlandıran kalemler, küçük kaçaklar ve bütçe riski bir araya getirildi.',
     bullets: [
       ...brief.growthDrivers.slice(0, 3).map((driver) => `${driver.label}: ${formatAmount(Math.abs(driver.amountDelta), currencySymbol)} fark`),
       ...brief.smallLeaks.slice(0, 2).map((leak) => `${leak.merchantName}: aylık yaklaşık ${formatAmount(leak.monthlyImpact, currencySymbol)}`),
       ...brief.budgetRiskCategories.slice(0, 2).map((risk) => `${risk.categoryName}: tahmini kullanım %${Math.round(risk.projectedUsagePct)}`),
+    ].slice(0, 6),
+  },
+  {
+    id: 'monthly-intelligence',
+    title: 'Aylık Zeka Raporu',
+    eyebrow: brief.monthlyNarrative?.periodLabel || brief.selectedRangeSummary.periodLabel,
+    summary: brief.monthlyNarrative?.executiveSummary || brief.selectedRangeSummary.summaryText,
+    bullets: [
+      ...(brief.monthlyNarrative?.bulletHighlights || []),
+      ...(brief.monthlyNarrative ? [brief.monthlyNarrative.spendingStory, brief.monthlyNarrative.actionFocus] : []),
+    ].slice(0, 6),
+  },
+  {
+    id: 'merchant-and-tempo',
+    title: 'Satıcı ve Tempo Analizi',
+    eyebrow: 'Davranış değişimi',
+    summary: brief.monthlyNarrative?.spendingStory || 'Satıcı davranışı ve harcama temposu birlikte değerlendirildi.',
+    bullets: [
+      ...(brief.monthlyNarrative ? [brief.monthlyNarrative.keyTakeaway] : []),
+      ...brief.growthDrivers.filter((driver) => driver.scope === 'merchant').slice(0, 4).map((driver) => `${driver.label}: ${formatAmount(Math.abs(driver.amountDelta), currencySymbol)} değişim`),
     ].slice(0, 6),
   },
   {
@@ -617,6 +637,14 @@ export const buildReportBriefPrompt = (brief: ReportBrief): string => {
     .slice(0, 3)
     .map((highlight) => `- ${highlight.title}: ${highlight.description}`)
     .join('\n');
+  const intelligenceLines = brief.monthlyNarrative
+    ? [
+        brief.monthlyNarrative.executiveSummary,
+        brief.monthlyNarrative.keyTakeaway,
+        brief.monthlyNarrative.spendingStory,
+        brief.monthlyNarrative.actionFocus,
+      ].map((line) => `- ${line}`).join('\n')
+    : '- Aylık anlatı henüz hazırlanmadı.';
 
   return `Sen kişisel finans koçusun. Aşağıdaki rapor özetine bakarak Türkçe 3 kısa cümlelik yönetici özeti yaz. Dil sade, net ve yapıcı olsun. İlk cümle mevcut durumu, ikinci cümle en büyük baskıyı, üçüncü cümle en mantıklı aksiyonu söylesin.
 
@@ -642,7 +670,10 @@ Bütçe riski:
 ${riskLines || '- Belirgin bir bütçe riski görünmüyor.'}
 
 Olumlu gelişmeler:
-${positiveLines || '- Belirgin olumlu gelişme görünmüyor.'}`;
+${positiveLines || '- Belirgin olumlu gelişme görünmüyor.'}
+
+Aylık anlatı:
+${intelligenceLines}`;
 };
 
 export const buildReportBrief = ({
@@ -695,6 +726,7 @@ export const buildReportBrief = ({
       previousSelectedTransactions,
       currencySymbol
     ),
+    monthlyNarrative: reportData.monthlyIntelligence?.narrative,
     fixedWeeklyComparison: buildComparison(
       'weekly',
       'Sabit haftalık görünüm',

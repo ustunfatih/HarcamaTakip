@@ -71,6 +71,14 @@ const buildClientAiPrompt = (brief: ReportBrief): string => {
     .slice(0, 3)
     .map((highlight) => `- ${highlight.title}: ${highlight.description}`)
     .join('\n');
+  const monthlyNarrative = brief.monthlyNarrative
+    ? [
+        brief.monthlyNarrative.executiveSummary,
+        brief.monthlyNarrative.keyTakeaway,
+        brief.monthlyNarrative.spendingStory,
+        brief.monthlyNarrative.actionFocus,
+      ].map((line) => `- ${line}`).join('\n')
+    : '- Aylık anlatı henüz yok.';
 
   return `Sen kişisel finans koçusun. Aşağıdaki harcama özeti için Türkçe 3 kısa cümlelik bir yönetici yorumu yaz.
 Kurallar:
@@ -101,7 +109,10 @@ Bütçe riski:
 ${budgetRisks || '- Belirgin bütçe riski görünmüyor'}
 
 Olumlu gelişmeler:
-${positiveHighlights || '- Belirgin olumlu gelişme görünmüyor'}`;
+${positiveHighlights || '- Belirgin olumlu gelişme görünmüyor'}
+
+Aylık anlatı:
+${monthlyNarrative}`;
 };
 
 const generateClientAiSummary = async (brief: ReportBrief, signal: AbortSignal): Promise<string | null> => {
@@ -535,6 +546,19 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                             <Sparkline values={brief.selectedRangeSummary.dailyTrend} />
                           </div>
                         </div>
+                        {brief.monthlyNarrative ? (
+                          <div className="mt-4 rounded-2xl bg-emerald-50/70 p-4 dark:bg-emerald-500/10">
+                            <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
+                              <FileSearch size={13} />
+                              Aylık Anlatı
+                            </div>
+                            <div className="mt-3 space-y-2 text-sm font-semibold leading-relaxed text-gray-700 dark:text-gray-300">
+                              <p>{brief.monthlyNarrative.keyTakeaway}</p>
+                              <p>{brief.monthlyNarrative.spendingStory}</p>
+                              <p className="text-emerald-700 dark:text-emerald-300">{brief.monthlyNarrative.actionFocus}</p>
+                            </div>
+                          </div>
+                        ) : null}
                       </GlassEffect>
 
                       <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">

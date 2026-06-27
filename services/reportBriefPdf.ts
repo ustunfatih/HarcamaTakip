@@ -216,6 +216,35 @@ const buildDocDefinition = (brief: ReportBrief) => {
           { text: highlight.description, style: 'bodyText' },
         ],
       })),
+      {
+        text: 'Aylık Zeka Raporu',
+        style: 'sectionTitle',
+        pageBreak: 'before',
+      },
+      ...(brief.pdfSections || []).map((section) => ({
+        margin: [0, 0, 0, 14],
+        table: {
+          widths: ['*'],
+          body: [[{
+            stack: [
+              { text: section.eyebrow, style: 'eyebrow' },
+              { text: section.title, style: 'cardTitle', margin: [0, 4, 0, 4] },
+              { text: section.summary, style: 'bodyText', margin: [0, 0, 0, 8] },
+              ...(section.bullets || []).slice(0, 6).map((bullet) => ({
+                text: `• ${bullet}`,
+                style: 'mutedText',
+                margin: [0, 2, 0, 0],
+              })),
+            ],
+            fillColor: tonePalette.card,
+            margin: [12, 12, 12, 12],
+          }]],
+        },
+        layout: {
+          hLineWidth: () => 0,
+          vLineWidth: () => 0,
+        },
+      })),
     ],
     styles: {
       heroTitle: {

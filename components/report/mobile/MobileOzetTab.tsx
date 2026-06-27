@@ -9,6 +9,7 @@ import { MobileDonutChartCard } from './MobileDonutChartCard';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
 import { MobileKumulatifCard } from './MobileKumulatifCard';
+import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
 
 const INITIAL_CATEGORY_BATCH = 24;
 const CATEGORY_BATCH_SIZE = 20;
@@ -79,6 +80,12 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
       {!isSummaryShare ? (
         <div className="px-4 pb-2">
           <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />
+        </div>
+      ) : null}
+
+      {!isSummaryShare ? (
+        <div className="px-4 pb-2">
+          <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} compact />
         </div>
       ) : null}
 

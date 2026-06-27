@@ -7,6 +7,7 @@ import { formatDateRange } from '../../../utils';
 import { MonthComparisonChart } from '../../MonthComparisonChart';
 import { DayOfWeekChart } from '../../DayOfWeekChart';
 import { ReportBriefEntryCard } from '../../ReportBriefSheet';
+import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
 import { LedgerMobileSearchPanel } from '../mobile/LedgerMobileSearchPanel';
 import { getCategoryIcon } from '../mobile/getCategoryIcon';
 
@@ -576,6 +577,9 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
         )}
         {reportData.comparisonData?.length ? (
           <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} />
+        ) : null}
+        {!isSharedView ? (
+          <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} />
         ) : null}
         <DayOfWeekChart reportData={reportData} />
         <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />

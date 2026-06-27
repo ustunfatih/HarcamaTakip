@@ -5,6 +5,12 @@ const BASE_URL = '/api/ynab';
 
 type EndpointKey = 'budgets' | 'accounts' | 'categories' | 'transactions' | 'scheduledTransactions';
 
+type DeltaCacheEntry<T> = {
+  serverKnowledge?: number;
+  items: T[];
+  cachedAt: number;
+};
+
 export interface RequestPolicy {
   timeoutMs: number;
   retries: number;
@@ -71,10 +77,80 @@ export class RateLimitError extends Error {
 }
 
 export class YNABService {
+  private readonly deltaCachePrefix = 'harcama-takip:ynab-delta:';
+
   private getHeaders() {
     return {
       'Content-Type': 'application/json',
     };
+  }
+
+  private getDeltaCache<T>(key: string): DeltaCacheEntry<T> | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = window.localStorage.getItem(`${this.deltaCachePrefix}${key}`);
+      if (!raw) return null;
+      return JSON.parse(raw) as DeltaCacheEntry<T>;
+    } catch {
+      return null;
+    }
+  }
+
+  private setDeltaCache<T>(key: string, entry: DeltaCacheEntry<T>) {
+    if (typeof window === 'undefined') return;
+    try {
+      window.localStorage.setItem(`${this.deltaCachePrefix}${key}`, JSON.stringify(entry));
+    } catch {
+      // Delta cache is an optimization only.
+    }
+  }
+
+  private buildDeltaUrl(url: string, serverKnowledge?: number): string {
+    if (serverKnowledge === undefined) return url;
+    const [path, query = ''] = url.split('?');
+    const params = new URLSearchParams(query);
+    params.set('last_knowledge_of_server', String(serverKnowledge));
+    return `${path}?${params.toString()}`;
+  }
+
+  private mergeById<T extends { id: string; deleted?: boolean }>(previous: T[], incoming: T[]): T[] {
+    const merged = new Map(previous.map((item) => [item.id, item]));
+    incoming.forEach((item) => {
+      if (item.deleted) {
+        merged.delete(item.id);
+        return;
+      }
+      merged.set(item.id, item);
+    });
+    return Array.from(merged.values());
+  }
+
+  private async getCollectionWithDelta<T extends { id: string; deleted?: boolean }>(
+    cacheKey: string,
+    url: string,
+    endpoint: EndpointKey,
+    dataKey: string,
+    options?: RequestOptions
+  ): Promise<T[]> {
+    const cached = options?.noCache ? null : this.getDeltaCache<T>(cacheKey);
+    const requestUrl = this.buildDeltaUrl(url, cached?.serverKnowledge);
+    const response = await this.fetchWithRetry(requestUrl, {
+      headers: this.getHeaders(),
+    }, endpoint, options);
+    const data = await this.handleResponse(response);
+    const incoming = (data.data?.[dataKey] || []) as T[];
+    const serverKnowledge = typeof data.data?.server_knowledge === 'number'
+      ? data.data.server_knowledge
+      : cached?.serverKnowledge;
+    const items = cached ? this.mergeById(cached.items, incoming) : incoming;
+
+    this.setDeltaCache(cacheKey, {
+      serverKnowledge,
+      items,
+      cachedAt: Date.now(),
+    });
+
+    return items;
   }
 
   private resolvePolicy(endpoint: EndpointKey, override?: Partial<RequestPolicy>): RequestPolicy {
@@ -265,27 +341,34 @@ export class YNABService {
   }
 
   async getBudgets(options?: RequestOptions): Promise<YNABBudgetSummary[]> {
-    const response = await this.fetchWithRetry(`${BASE_URL}/budgets`, {
-      headers: this.getHeaders(),
-    }, 'budgets', options);
-    const data = await this.handleResponse(response);
-    return data.data.budgets;
+    return this.getCollectionWithDelta<YNABBudgetSummary>(
+      'budgets',
+      `${BASE_URL}/budgets`,
+      'budgets',
+      'budgets',
+      options
+    );
   }
 
   async getAccounts(budgetId: string, options?: RequestOptions): Promise<YNABAccount[]> {
-    const response = await this.fetchWithRetry(`${BASE_URL}/budgets/${budgetId}/accounts`, {
-      headers: this.getHeaders(),
-    }, 'accounts', options);
-    const data = await this.handleResponse(response);
-    return data.data.accounts.filter((acc: YNABAccount) => !acc.closed && acc.on_budget);
+    const accounts = await this.getCollectionWithDelta<YNABAccount>(
+      `accounts:${budgetId}`,
+      `${BASE_URL}/budgets/${budgetId}/accounts`,
+      'accounts',
+      'accounts',
+      options
+    );
+    return accounts.filter((acc: YNABAccount) => !acc.closed && acc.on_budget);
   }
 
   async getBudgetCategories(budgetId: string, month: string, options?: RequestOptions): Promise<YNABBudgetCategory[]> {
-    const response = await this.fetchWithRetry(`${BASE_URL}/budgets/${budgetId}/months/${month}/categories`, {
-      headers: this.getHeaders(),
-    }, 'categories', options);
-    const data = await this.handleResponse(response);
-    return data.data.categories || [];
+    return this.getCollectionWithDelta<YNABBudgetCategory>(
+      `categories:${budgetId}:${month}`,
+      `${BASE_URL}/budgets/${budgetId}/months/${month}/categories`,
+      'categories',
+      'categories',
+      options
+    );
   }
 
   async getTransactions(
@@ -308,12 +391,13 @@ export class YNABService {
       since_date: startDate,
     });
 
-    const response = await this.fetchWithRetry(`${url}?${params.toString()}`, {
-      headers: this.getHeaders(),
-    }, 'transactions', options);
-
-    const data = await this.handleResponse(response);
-    let transactions: YNABTransaction[] = data.data.transactions;
+    let transactions = await this.getCollectionWithDelta<YNABTransaction>(
+      `transactions:${budgetId}:${accountId}:${startDate}`,
+      `${url}?${params.toString()}`,
+      'transactions',
+      'transactions',
+      options
+    );
 
     // Client-side filtering
     return transactions.filter(t => {
@@ -348,12 +432,13 @@ export class YNABService {
     flagFilter: string | null = null,
     options?: RequestOptions
   ): Promise<YNABScheduledTransaction[]> {
-    const response = await this.fetchWithRetry(`${BASE_URL}/budgets/${budgetId}/scheduled_transactions`, {
-      headers: this.getHeaders(),
-    }, 'scheduledTransactions', options);
-
-    const data = await this.handleResponse(response);
-    let transactions: YNABScheduledTransaction[] = data.data.scheduled_transactions;
+    let transactions = await this.getCollectionWithDelta<YNABScheduledTransaction>(
+      `scheduled:${budgetId}`,
+      `${BASE_URL}/budgets/${budgetId}/scheduled_transactions`,
+      'scheduledTransactions',
+      'scheduled_transactions',
+      options
+    );
 
     // Filter by Account
     if (accountId !== 'all') {
