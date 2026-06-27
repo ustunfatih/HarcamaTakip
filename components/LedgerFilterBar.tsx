@@ -2,7 +2,7 @@ import React from 'react';
 import { Plus } from 'lucide-react';
 import { ReportData } from '../types';
 
-type TabId = 'ana' | 'deneysel' | 'gelecek' | 'yapayzeka';
+type TabId = 'ana' | 'rapor' | 'deneysel' | 'gelecek' | 'yapayzeka';
 
 interface Flag {
     value: string;
@@ -29,6 +29,7 @@ interface LedgerFilterBarProps {
 
 const TABS = [
     { id: 'ana',       label: 'Özet'    },
+    { id: 'rapor',     label: 'Rapor'   },
     { id: 'deneysel',  label: 'Analiz'  },
     { id: 'gelecek',   label: 'Gelecek' },
     { id: 'yapayzeka', label: 'Zeka'    },

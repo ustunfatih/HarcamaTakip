@@ -1,5 +1,5 @@
 import React from 'react';
-import { BarChart2, Clock, PieChart, Sparkles } from 'lucide-react';
+import { BarChart2, Clock, FileText, PieChart, Sparkles } from 'lucide-react';
 import { ReportTabId } from './types';
 
 interface MobileTabBarProps {
@@ -21,6 +21,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
 
   const tabs: Array<{ id: ReportTabId; label: string; Icon: typeof PieChart }> = [
     { id: 'ana', label: 'Özet', Icon: PieChart },
+    { id: 'rapor', label: 'Rapor', Icon: FileText as typeof PieChart },
     { id: 'deneysel', label: 'Analiz', Icon: BarChart2 as typeof PieChart },
     { id: 'gelecek', label: 'Gelecek', Icon: Clock as typeof PieChart },
     { id: 'yapayzeka', label: 'Zeka', Icon: Sparkles as typeof PieChart },

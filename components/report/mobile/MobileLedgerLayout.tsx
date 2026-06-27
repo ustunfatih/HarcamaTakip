@@ -2,6 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { motion, type PanInfo } from 'framer-motion';
 import { ReportBrief, ReportData } from '../../../types';
 import { ReportBriefSheet } from '../../ReportBriefSheet';
+import { ReportBriefEntryCard } from '../../ReportBriefSheet';
+import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
 import { MobileHeader } from './MobileHeader';
 import { MobileHeroCard } from './MobileHeroCard';
 import { MobileFilterRow } from './MobileFilterRow';
@@ -32,7 +34,7 @@ interface MobileLedgerLayoutProps {
   isRefreshing?: boolean;
 }
 
-const TAB_ORDER: ReportTabId[] = ['ana', 'deneysel', 'gelecek', 'yapayzeka'];
+const TAB_ORDER: ReportTabId[] = ['ana', 'rapor', 'deneysel', 'gelecek', 'yapayzeka'];
 
 export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   reportData,
@@ -85,11 +87,31 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
     if (activeTab === 'yapayzeka') {
       return <MobileZekaTab reportData={reportData} reportBrief={reportBrief} />;
     }
+    if (activeTab === 'rapor') {
+      return (
+        <div className="space-y-2 pb-24">
+          {!isSummaryShare ? (
+            <>
+              <div className="px-4">
+                <ReportBriefEntryCard brief={reportBrief} onOpen={() => setIsReportBriefOpen(true)} />
+              </div>
+              <div className="px-4">
+                <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} compact />
+              </div>
+            </>
+          ) : (
+            <div className="px-4 pb-3">
+              <div className="rounded-2xl border border-black/5 bg-white/70 px-4 py-3 text-hig-caption2 font-semibold text-gray-500 dark:border-white/10 dark:bg-zinc-900/60 dark:text-gray-400">
+                Bu paylaşım özet modundadır. Rapor ve işlem detayları gizlenmiştir.
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
     return (
       <MobileOzetTab
         reportData={reportData}
-        reportBrief={reportBrief}
-        onOpenReportBrief={() => setIsReportBriefOpen(true)}
         onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
         isSummaryShare={isSummaryShare}
         searchAnchorRef={searchAnchorRef}

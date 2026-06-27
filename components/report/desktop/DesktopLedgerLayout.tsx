@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { PieChart, Clock, Beaker, Sparkles, Search, Bell, RefreshCw, ChevronDown, ChevronUp, Settings } from 'lucide-react';
+import { PieChart, Clock, Beaker, FileText, Sparkles, Search, Bell, RefreshCw, ChevronDown, ChevronUp, Settings } from 'lucide-react';
 import { ReportBrief, ReportBriefHighlight, ReportData } from '../../../types';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
@@ -134,9 +134,10 @@ const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string
 );
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
-type TabId = 'ana' | 'deneysel' | 'gelecek' | 'yapayzeka';
+type TabId = 'ana' | 'rapor' | 'deneysel' | 'gelecek' | 'yapayzeka';
 const NAV_ITEMS: Array<{ id: TabId; label: string; sub: string; Icon: React.FC<{ size: number; color: string }> }> = [
   { id: 'ana',       label: 'Özet',   sub: 'Genel görünüm',  Icon: ({ size, color }) => <PieChart size={size} color={color} strokeWidth={1.75} /> },
+  { id: 'rapor',     label: 'Rapor',  sub: 'Aylık anlatı',   Icon: ({ size, color }) => <FileText size={size} color={color} strokeWidth={1.75} /> },
   { id: 'deneysel',  label: 'Analiz', sub: 'Finansal lab',   Icon: ({ size, color }) => <Beaker   size={size} color={color} strokeWidth={1.75} /> },
   { id: 'gelecek',   label: 'Gelecek',sub: 'Yaklaşan akış',  Icon: ({ size, color }) => <Clock    size={size} color={color} strokeWidth={1.75} /> },
   { id: 'yapayzeka', label: 'Zeka',   sub: 'AI içgörüler',   Icon: ({ size, color }) => <Sparkles size={size} color={color} strokeWidth={1.75} /> },
@@ -461,17 +462,12 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
 };
 
 // ─── Right Rail ───────────────────────────────────────────────────────────────
-const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief: ReportBrief | null; onOpenReportBrief: () => void }> = ({ reportData, accent, reportBrief, onOpenReportBrief }) => {
+const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief: ReportBrief | null; onOpenReportBrief: () => void }> = ({ reportData, accent, reportBrief }) => {
   const upcoming = reportData.upcomingScheduled ?? [];
   const highlights = reportBrief?.positiveHighlights ?? [];
 
   return (
     <div style={{ width: 300, borderLeft: `0.5px solid ${DL.hl}`, background: DL.bg, display: 'flex', flexDirection: 'column', overflowY: 'auto', flexShrink: 0 }}>
-      {reportBrief && (
-        <div style={{ padding: '14px 16px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.surface }}>
-          <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />
-        </div>
-      )}
       {upcoming.length > 0 && (
         <div style={{ padding: '16px 18px', borderBottom: `0.5px solid ${DL.hl}` }}>
           <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 10 }}>
@@ -569,6 +565,22 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     if (activeTab === 'deneysel') return <div style={{ padding: 22 }}>{deneyselPanel}</div>;
     if (activeTab === 'gelecek')  return <div style={{ padding: 22 }}>{gelecekPanel}</div>;
     if (activeTab === 'yapayzeka') return <div style={{ padding: 22 }}>{yapayZekaPanel}</div>;
+    if (activeTab === 'rapor') {
+      return (
+        <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {!isSharedView ? (
+            <>
+              <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />
+              <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} />
+            </>
+          ) : (
+            <div className="rounded-2xl border border-black/5 bg-white/70 px-4 py-3 text-sm font-semibold text-gray-500 dark:border-white/10 dark:bg-zinc-900/60 dark:text-gray-400">
+              Bu paylaşım özet modundadır. Rapor ve işlem detayları gizlenmiştir.
+            </div>
+          )}
+        </div>
+      );
+    }
     // ana — overview
     return (
       <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -577,9 +589,6 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
         )}
         {reportData.comparisonData?.length ? (
           <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} />
-        ) : null}
-        {!isSharedView ? (
-          <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} />
         ) : null}
         <DayOfWeekChart reportData={reportData} />
         <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />

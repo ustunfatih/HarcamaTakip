@@ -10,6 +10,7 @@ import { LedgerMobileCustomDateSheet } from './report/mobile/LedgerMobileCustomD
 import { DesktopLedgerLayout } from './report/desktop/DesktopLedgerLayout';
 import { BudgetSettingsSheet } from './budgets/BudgetSettingsSheet';
 import { ReportBrief, ReportData } from '../types';
+import { ReportTabId } from './report/mobile/types';
 
 interface ReportViewProps {
   reportData: ReportData | null;
@@ -28,8 +29,8 @@ interface ReportViewProps {
   setStep: (step: number) => void;
   selectedFlag: string;
   handleFlagChange: (flag: string) => void;
-  activeTab: 'ana' | 'deneysel' | 'gelecek' | 'yapayzeka';
-  setActiveTab: (tab: 'ana' | 'deneysel' | 'gelecek' | 'yapayzeka') => void;
+  activeTab: ReportTabId;
+  setActiveTab: (tab: ReportTabId) => void;
   selectedDatePreset: string;
   handleDatePreset: (preset: any) => void;
   showCustomDateInput: boolean;

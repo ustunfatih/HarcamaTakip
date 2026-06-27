@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { LayoutGrid } from 'lucide-react';
-import { ReportBrief, ReportData } from '../../../types';
-import { ReportBriefEntryCard } from '../../ReportBriefSheet';
+import { ReportData } from '../../../types';
 import { WeeklyRecapCard } from '../../WeeklyRecapCard';
 import { LedgerMobileSearchPanel } from './LedgerMobileSearchPanel';
 import { MobileCategoryRow } from './MobileCategoryRow';
@@ -9,15 +8,12 @@ import { MobileDonutChartCard } from './MobileDonutChartCard';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
 import { MobileKumulatifCard } from './MobileKumulatifCard';
-import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
 
 const INITIAL_CATEGORY_BATCH = 24;
 const CATEGORY_BATCH_SIZE = 20;
 
 interface MobileOzetTabProps {
   reportData: ReportData;
-  reportBrief: ReportBrief | null;
-  onOpenReportBrief: () => void;
   onTransactionClick: (categoryId: string, transactionId: string) => void;
   isSummaryShare: boolean;
   searchAnchorRef: React.RefObject<HTMLDivElement | null>;
@@ -26,8 +22,6 @@ interface MobileOzetTabProps {
 
 export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
   reportData,
-  reportBrief,
-  onOpenReportBrief,
   onTransactionClick,
   isSummaryShare,
   searchAnchorRef,
@@ -74,18 +68,6 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
       {reportData.comparisonData && reportData.comparisonData.length > 0 ? (
         <div className="px-4 pb-2">
           <MobileKumulatifCard reportData={reportData} />
-        </div>
-      ) : null}
-
-      {!isSummaryShare ? (
-        <div className="px-4 pb-2">
-          <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />
-        </div>
-      ) : null}
-
-      {!isSummaryShare ? (
-        <div className="px-4 pb-2">
-          <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} compact />
         </div>
       ) : null}
 
