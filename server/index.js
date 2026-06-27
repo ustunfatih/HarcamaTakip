@@ -11,6 +11,7 @@ import aiSummaryHandler from '../api/reports/ai-summary.js';
 import meHandler from '../api/me.js';
 import mobileReportBootstrapHandler from '../api/mobile/report/bootstrap.js';
 import { getBudgets, saveBudgets } from './budgetStorage.js';
+import { handler as handleShareEvent } from '../api/share-event.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -205,6 +206,22 @@ const server = createServer((req, res) => {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
       }
       res.end(JSON.stringify({ summary: null }));
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/api/share-event')) {
+    let allowed = false;
+    apiRateLimiter(req, res, () => { allowed = true; });
+    if (!allowed) return;
+
+    void handleShareEvent(req, res).catch((error) => {
+      logger.error({ err: error }, 'Share event endpoint failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ error: 'Internal error', message: 'Share event tracking failed' }));
+      }
     });
     return;
   }
