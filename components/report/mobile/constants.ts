@@ -1,4 +1,4 @@
-import { Beaker, Clock, PieChart, Sparkles } from 'lucide-react';
+import { Beaker, Clock, FileText, PieChart, Sparkles } from 'lucide-react';
 import { ReportTabId } from './types';
 
 export const INITIAL_CATEGORY_BATCH = 24;
@@ -19,9 +19,10 @@ export const COMPACT_DATE_OPTIONS = DATE_OPTIONS.map((option) => ({
 
 export const REPORT_TABS = [
   { id: 'ana', Icon: PieChart, label: 'Özet', subtitle: 'Genel görünüm' },
+  { id: 'rapor', Icon: FileText, label: 'Rapor', subtitle: 'Aylık rapor' },
   { id: 'gelecek', Icon: Clock, label: 'Gelecek', subtitle: 'Yaklaşan akış' },
   { id: 'deneysel', Icon: Beaker, label: 'Analiz', subtitle: 'Finansal lab' },
   { id: 'yapayzeka', Icon: Sparkles, label: 'Yapay Zeka', subtitle: 'AI içgörüler' },
 ] as const;
 
-export const TAB_ORDER: ReportTabId[] = ['ana', 'gelecek', 'deneysel', 'yapayzeka'];
+export const TAB_ORDER: ReportTabId[] = ['ana', 'rapor', 'gelecek', 'deneysel', 'yapayzeka'];

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Beaker, Clock, PieChart, Sparkles } from 'lucide-react';
+import { Beaker, Clock, FileText, PieChart, Sparkles } from 'lucide-react';
 import { ReportTabId } from './types';
 
 interface LedgerMobileTabBarProps {
@@ -28,6 +28,7 @@ export const LedgerMobileTabBar: React.FC<LedgerMobileTabBarProps> = ({
       >
         {([
           { id: 'ana', Icon: PieChart, label: 'Özet' },
+          { id: 'rapor', Icon: FileText, label: 'Rapor' },
           { id: 'gelecek', Icon: Clock, label: 'Gelecek' },
           { id: 'deneysel', Icon: Beaker, label: 'Analiz' },
           { id: 'yapayzeka', Icon: Sparkles, label: 'Yapay Zeka' },

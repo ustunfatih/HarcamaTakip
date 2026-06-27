@@ -12,6 +12,7 @@ import { AppUpdatePrompt, LazyLoadRecoveryCard } from './components/ui/StartupRe
 import { useReportData } from './hooks/useReportData';
 import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 import ReportConfig from './components/ReportConfig';
+import { ReportTabId } from './components/report/mobile/types';
 // Lazy-loaded so Framer Motion (~120KB) is only bundled when a report is shown
 const ReportView = lazy(() => import('./components/ReportView'));
 
@@ -187,7 +188,7 @@ const App: React.FC = () => {
   const [isPulling, setIsPulling] = useState(false);
   const [pullStartY, setPullStartY] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [activeTab, setActiveTab] = useState<'ana' | 'deneysel' | 'gelecek' | 'yapayzeka'>('ana');
+  const [activeTab, setActiveTab] = useState<ReportTabId>('ana');
   // useDeferredValue lets React keep the current filter UI responsive while
   // the heavy report recomputation runs in the background.
   const deferredFlag = useDeferredValue(selectedFlag);
