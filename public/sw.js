@@ -7,7 +7,7 @@
  */
 
 // Bump this when cache behavior/format changes.
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 const STATIC_CACHE_NAME = `harcama-takip-static-${CACHE_VERSION}`;
 const API_CACHE_NAME = `harcama-takip-api-${CACHE_VERSION}`;
 const CACHE_PREFIXES = ['harcama-takip-static-', 'harcama-takip-api-'];
@@ -121,37 +121,64 @@ const isNetworkFirstStaticAsset = (request, url) => {
 };
 
 const buildReloadResponseForMissingScript = () => {
-  // Uses sessionStorage to cap reload attempts at MAX_SW_RECOVERY_ATTEMPTS.
-  // The old binary "has param / no param" approach looped infinitely when the
-  // missing chunk was still unavailable after the clean reload, because the
-  // param was gone and the cycle started over. The counter breaks that loop:
-  // after exhausting retries, we update the URL silently and throw so that
-  // React's LazyImportErrorBoundary surfaces a user-visible recovery card.
+  // Use both URL and sessionStorage counters so recovery remains bounded even
+  // in mobile browsers/PWA contexts where storage can be unavailable at boot.
   const script = `
-try {
+(function () {
   var SW_RECOVER_KEY = 'sw-chunk-recovery-attempts';
+  var SW_RECOVER_PARAM = 'sw-recover';
   var MAX_SW_RECOVERY_ATTEMPTS = 2;
-  var attempts = parseInt(sessionStorage.getItem(SW_RECOVER_KEY) || '0', 10);
   var url = new URL(window.location.href);
-  url.searchParams.delete('sw-recover');
+  var paramAttempts = parseInt(url.searchParams.get(SW_RECOVER_PARAM) || '0', 10);
+  var storedAttempts = 0;
+  var canUseSessionStorage = false;
+
+  try {
+    storedAttempts = parseInt(sessionStorage.getItem(SW_RECOVER_KEY) || '0', 10);
+    canUseSessionStorage = true;
+  } catch (_) {}
+
+  var attempts = Math.max(
+    Number.isNaN(paramAttempts) ? 0 : paramAttempts,
+    Number.isNaN(storedAttempts) ? 0 : storedAttempts
+  );
 
   if (attempts < MAX_SW_RECOVERY_ATTEMPTS) {
-    sessionStorage.setItem(SW_RECOVER_KEY, String(attempts + 1));
+    var nextAttempts = attempts + 1;
+    if (canUseSessionStorage) {
+      try {
+        sessionStorage.setItem(SW_RECOVER_KEY, String(nextAttempts));
+      } catch (_) {}
+    }
+    url.searchParams.set(SW_RECOVER_PARAM, String(nextAttempts));
     window.location.replace(url.toString());
-  } else {
-    // Retries exhausted — clean the URL without reloading and throw so the
-    // module import rejects and React's error boundary shows the recovery UI.
-    sessionStorage.removeItem(SW_RECOVER_KEY);
+    return;
+  }
+
+  url.searchParams.delete(SW_RECOVER_PARAM);
+  if (canUseSessionStorage) {
+    try {
+      sessionStorage.removeItem(SW_RECOVER_KEY);
+    } catch (_) {}
+  }
+  try {
     window.history.replaceState(null, '', url.toString());
-    throw new Error('[SW] Chunk recovery exhausted after ' + MAX_SW_RECOVERY_ATTEMPTS + ' attempts.');
+  } catch (_) {}
+
+  var message = '[SW] Chunk recovery exhausted after ' + MAX_SW_RECOVERY_ATTEMPTS + ' attempts.';
+  var root = document.getElementById('root');
+  if (root && !root.hasChildNodes()) {
+    root.innerHTML = [
+      '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f5f5f7;color:#111827;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif">',
+      '<div style="max-width:420px;width:100%;border:1px solid rgba(17,24,39,.12);border-radius:16px;background:white;padding:24px;box-shadow:0 20px 50px rgba(15,23,42,.12)">',
+      '<h1 style="margin:0;font-size:20px;line-height:1.25">Sayfa yuklenemedi</h1>',
+      '<p style="margin:12px 0 0;font-size:14px;line-height:1.5;color:#4b5563">Uygulama dosyalari yenilenemedi. Lutfen biraz sonra tekrar deneyin.</p>',
+      '</div>',
+      '</div>'
+    ].join('');
   }
-} catch (err) {
-  // Re-throw the exhaustion error; swallow unexpected errors with a plain reload.
-  if (err && typeof err.message === 'string' && err.message.indexOf('Chunk recovery exhausted') !== -1) {
-    throw err;
-  }
-  window.location.reload();
-}
+  throw new Error(message);
+})();
 `;
 
   return new Response(script, {
