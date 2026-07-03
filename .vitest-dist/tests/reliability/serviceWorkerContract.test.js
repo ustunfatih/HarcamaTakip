@@ -23,6 +23,16 @@ const assertContains = (needle) => {
         assertContains('return buildReloadResponseForMissingScript();');
         assertContains('return buildEmptyStyleResponse();');
     });
+    (0, vitest_lite_cjs_1.it)('bounds missing-script recovery without relying solely on sessionStorage', () => {
+        assertContains("const CACHE_VERSION = 'v9';");
+        assertContains("var SW_RECOVER_PARAM = 'sw-recover';");
+        assertContains('url.searchParams.set(SW_RECOVER_PARAM, String(nextAttempts));');
+        assertContains('url.searchParams.delete(SW_RECOVER_PARAM);');
+        assertContains("root.innerHTML = [");
+        if (swSource.includes('window.location.reload();')) {
+            throw new Error('Missing-script recovery must not fall back to unbounded location.reload().');
+        }
+    });
     (0, vitest_lite_cjs_1.it)('applies stale-if-error API fallback only for transient/server failures', () => {
         assertContains('const STALE_IF_ERROR_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);');
         assertContains("STALE_IF_ERROR_STATUS_CODES.has(networkResponse.status)");
