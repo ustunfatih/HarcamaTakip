@@ -33,7 +33,7 @@ Before deploying to production, ensure:
 - Prevents credential theft
 
 **Options**:
-1. **Vercel/Netlify**: HTTPS automatic
+1. **Vercel**: HTTPS automatic
 2. **Custom VPS**: Use Let's Encrypt + nginx
 3. **Cloudflare**: Free SSL/TLS
 
@@ -106,63 +106,7 @@ vercel --prod
 
 ---
 
-### Option 2: Netlify
-
-**Pros**: Free tier, automatic HTTPS, simple config
-**Time**: 15 minutes
-
-#### Steps:
-
-1. **Install Netlify CLI**:
-```bash
-npm install -g netlify-cli
-```
-
-2. **Login**:
-```bash
-netlify login
-```
-
-3. **Configure** (create `netlify.toml`):
-```toml
-[build]
-  command = "npm run build"
-  publish = "dist"
-  functions = "server"
-
-[[redirects]]
-  from = "/api/*"
-  to = "/.netlify/functions/:splat"
-  status = 200
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-```
-
-4. **Convert server to Netlify function** (create `server/netlify-wrapper.js`):
-```javascript
-import { createServer } from './index.js';
-
-export const handler = async (event, context) => {
-  // Netlify serverless function wrapper
-  const server = createServer();
-  return server.handler(event, context);
-};
-```
-
-5. **Set environment variables** in Netlify dashboard
-
-6. **Deploy**:
-```bash
-npm run build
-netlify deploy --prod
-```
-
----
-
-### Option 3: Custom VPS (Advanced)
+### Option 2: Custom VPS (Advanced)
 
 **Pros**: Full control, no vendor lock-in
 **Cons**: Requires server management skills
@@ -286,9 +230,6 @@ vercel env add ACCESS_CODE production
 # Enter value when prompted
 ```
 
-**Netlify**:
-- Dashboard → Site Settings → Environment Variables → Add Variable
-
 **VPS**:
 - Create `/var/www/harcamatakip/.env` file
 - **IMPORTANT**: `chmod 600 .env` (read-only for owner)
@@ -393,7 +334,7 @@ Sentry.init({
 sudo systemctl restart harcamatakip
 sudo systemctl status harcamatakip
 
-# Vercel/Netlify
+# Vercel
 Check deployment logs in dashboard
 ```
 

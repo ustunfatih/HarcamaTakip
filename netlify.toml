@@ -1,8 +1,0 @@
-[build]
-  command = "npm run build"
-  publish = "dist"
-
-[[redirects]]
-  from = "/api/ynab/*"
-  to = "/.netlify/functions/ynab/:splat"
-  status = 200
