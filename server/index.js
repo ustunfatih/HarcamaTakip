@@ -12,6 +12,9 @@ import meHandler from '../api/me.js';
 import mobileReportBootstrapHandler from '../api/mobile/report/bootstrap.js';
 import { getBudgets, saveBudgets } from './budgetStorage.js';
 import { handler as handleShareEvent } from '../api/share-event.js';
+import familySettingsHandler from '../api/family-settings.js';
+import kisiHandler from '../api/kisi.js';
+import transactionPayeeHandler from '../api/transactions/payee.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -222,6 +225,56 @@ const server = createServer((req, res) => {
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({ error: 'Internal error', message: 'Share event tracking failed' }));
       }
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/kisi/')) {
+    const token = decodeURIComponent(req.url.slice('/kisi/'.length).split('?')[0]);
+    req.url = `/api/kisi?token=${encodeURIComponent(token)}`;
+    handleApiRoute(kisiHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Personal page route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'Internal server error' }));
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/api/kisi')) {
+    handleApiRoute(kisiHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Personal page route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'Internal server error' }));
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/api/transactions/payee')) {
+    handleApiRoute(transactionPayeeHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Transaction payee route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'Internal server error' }));
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/api/family-settings')) {
+    handleApiRoute(familySettingsHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Family settings route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'Internal server error' }));
     });
     return;
   }

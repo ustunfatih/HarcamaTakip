@@ -2,12 +2,17 @@ import React, { useMemo, useState } from 'react';
 import { PieChart, Clock, Beaker, FileText, Sparkles, Search, Bell, RefreshCw, ChevronDown, ChevronUp, Settings } from 'lucide-react';
 import { ReportBrief, ReportBriefHighlight, ReportData } from '../../../types';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
+import { useStatementDays } from '../../../hooks/useStatementDays';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
+import { statementWindow, daysUntilCutoff } from '../../../utils/statementWindow';
 import { formatDateRange } from '../../../utils';
 import { MonthComparisonChart } from '../../MonthComparisonChart';
 import { DayOfWeekChart } from '../../DayOfWeekChart';
 import { ReportBriefEntryCard } from '../../ReportBriefSheet';
 import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
+import { MissingPayeeCard } from '../../MissingPayeeCard';
+import { MissingPayeeSheet } from '../../MissingPayeeSheet';
+import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTransactions';
 import { LedgerMobileSearchPanel } from '../mobile/LedgerMobileSearchPanel';
 import { getCategoryIcon } from '../mobile/getCategoryIcon';
 
@@ -44,8 +49,26 @@ const DATE_OPTIONS = [
   { id: 'prevMonth', label: 'Geçen Ay' },
   { id: 'thisYear',  label: 'Bu Yıl' },
   { id: 'lastYear',  label: '12 Ay' },
+  { id: 'ekstre',    label: 'Ekstre Dönemi' },
   { id: 'custom',    label: 'Özel' },
 ] as const;
+
+const useDateOptions = (selectedFlag: string) => {
+  const statementDays = useStatementDays();
+  const statementDay = selectedFlag ? statementDays[selectedFlag] : undefined;
+  const options = useMemo(
+    () => DATE_OPTIONS.filter(opt => opt.id !== 'ekstre' || statementDay !== undefined),
+    [statementDay]
+  );
+  const onSelect = (id: string, handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void) => {
+    if (id === 'ekstre' && statementDay !== undefined) {
+      handleDatePreset('ekstre', statementWindow(statementDay));
+      return;
+    }
+    handleDatePreset(id);
+  };
+  return { options, onSelect, statementDay };
+};
 
 // ─── Primitive components ─────────────────────────────────────────────────────
 const DNum: React.FC<{ value: number; size?: number; color?: string; dec?: boolean }> = ({
@@ -150,10 +173,12 @@ const Sidebar: React.FC<{
   selectedFlag: string;
   handleFlagChange: (f: string) => void;
   selectedDatePreset: string;
-  handleDatePreset: (p: string) => void;
+  handleDatePreset: (p: string, customRange?: { start: string; end: string }) => void;
   FLAGS: Array<{ value: string; label: string; icon: string }>;
   reportData: ReportData;
-}> = ({ accent, activeTab, setActiveTab, selectedFlag, handleFlagChange, selectedDatePreset, handleDatePreset, FLAGS, reportData }) => (
+}> = ({ accent, activeTab, setActiveTab, selectedFlag, handleFlagChange, selectedDatePreset, handleDatePreset, FLAGS, reportData }) => {
+  const { options: dateOptions, onSelect: onSelectDate } = useDateOptions(selectedFlag);
+  return (
   <div style={{ width: 216, background: DL.sidebar, borderRight: `0.5px solid ${DL.hl}`, display: 'flex', flexDirection: 'column', padding: '14px 0', flexShrink: 0, overflowY: 'auto' }}>
     <div style={{ padding: '0 18px 8px' }}><DLabel>Görünüm</DLabel></div>
     {NAV_ITEMS.map(({ id, label, sub, Icon }) => {
@@ -179,10 +204,10 @@ const Sidebar: React.FC<{
       );
     })}
     <div style={{ padding: '16px 18px 8px', marginTop: 6, borderTop: `0.5px solid ${DL.hl}` }}><DLabel>Tarih Aralığı</DLabel></div>
-    {DATE_OPTIONS.map(opt => {
+    {dateOptions.map(opt => {
       const active = selectedDatePreset === opt.id;
       return (
-        <button key={opt.id} onClick={() => handleDatePreset(opt.id)} style={{ display: 'flex', alignItems: 'center', padding: '7px 18px', background: 'transparent', border: 'none', cursor: 'pointer', borderLeft: `2px solid ${active ? accent : 'transparent'}` }}>
+        <button key={opt.id} onClick={() => onSelectDate(opt.id, handleDatePreset)} style={{ display: 'flex', alignItems: 'center', padding: '7px 18px', background: 'transparent', border: 'none', cursor: 'pointer', borderLeft: `2px solid ${active ? accent : 'transparent'}` }}>
           <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: active ? 700 : 500, color: active ? DL.ink : DL.ink3 }}>{opt.label}</span>
         </button>
       );
@@ -196,11 +221,17 @@ const Sidebar: React.FC<{
       </button>
     </div>
   </div>
-);
+  );
+};
 
 // ─── KPI Row ──────────────────────────────────────────────────────────────────
-const KpiRow: React.FC<{ reportData: ReportData; accent: string; selectedFlag?: string }> = ({ reportData, accent, selectedFlag = '' }) => {
+const KpiRow: React.FC<{ reportData: ReportData; accent: string; selectedFlag?: string; selectedDatePreset?: string }> = ({ reportData, accent, selectedFlag = '', selectedDatePreset = '' }) => {
   const effectiveBudget = useEffectiveBudget(selectedFlag);
+  const statementDays = useStatementDays();
+  const statementDay = selectedFlag ? statementDays[selectedFlag] : undefined;
+  const cutoffCountdown = selectedDatePreset === 'ekstre' && statementDay !== undefined
+    ? daysUntilCutoff(statementDay)
+    : null;
   const daysPassed = useMemo(() => {
     const start = new Date(reportData.startDate);
     const end = new Date(reportData.endDate);
@@ -229,7 +260,14 @@ const KpiRow: React.FC<{ reportData: ReportData; accent: string; selectedFlag?: 
     : (budgetTotal > 0 ? `₺${Math.round(budgetTotal / 1000)}k bütçe` : 'Bütçe yok');
 
   const kpis = [
-    { label: 'Toplam Harcama', value: reportData.totalSpent, hint: formatDateRange(reportData.startDate, reportData.endDate), big: true, dec: true, bar: false },
+    {
+      label: 'Toplam Harcama',
+      value: reportData.totalSpent,
+      hint: cutoffCountdown !== null
+        ? `${formatDateRange(reportData.startDate, reportData.endDate)} · Ekstre kesimine ${cutoffCountdown} gün`
+        : formatDateRange(reportData.startDate, reportData.endDate),
+      big: true, dec: true, bar: false,
+    },
     { label: 'Bütçe Kullanımı', value: budgetPct, suffix: budgetPct !== null ? '%' : null, hint: budgetHint, bar: budgetPct !== null, dec: false, big: false },
     { label: 'Günlük Ortalama', value: dailyAvg, hint: `${daysPassed} günde`, big: false, dec: false, bar: false },
     { label: 'Ay Sonu Tahmini', value: forecast, hint: 'mevcut hız', big: false, dec: false, bar: false },
@@ -262,7 +300,8 @@ const KpiRow: React.FC<{ reportData: ReportData; accent: string; selectedFlag?: 
 };
 
 // ─── Filter Bar ───────────────────────────────────────────────────────────────
-const FilterBar: React.FC<{ accent: string; selectedDatePreset: string; handleDatePreset: (p: string) => void; reportData: ReportData }> = ({ accent, selectedDatePreset, handleDatePreset, reportData }) => {
+const FilterBar: React.FC<{ accent: string; selectedFlag: string; selectedDatePreset: string; handleDatePreset: (p: string, customRange?: { start: string; end: string }) => void; reportData: ReportData }> = ({ accent, selectedFlag, selectedDatePreset, handleDatePreset, reportData }) => {
+  const { options: dateOptions, onSelect: onSelectDate } = useDateOptions(selectedFlag);
   const comparison = useMemo(() => {
     if (!reportData.comparisonData?.length) return null;
     const last = reportData.comparisonData[reportData.comparisonData.length - 1];
@@ -275,10 +314,10 @@ const FilterBar: React.FC<{ accent: string; selectedDatePreset: string; handleDa
   return (
     <div style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 22px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0, gap: 0 }}>
       <div style={{ display: 'flex' }}>
-        {DATE_OPTIONS.map(opt => {
+        {dateOptions.map(opt => {
           const active = selectedDatePreset === opt.id;
           return (
-            <button key={opt.id} onClick={() => handleDatePreset(opt.id)} style={{ padding: '5px 11px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: active ? 700 : 500, color: active ? DL.ink : DL.ink3, borderBottom: `2px solid ${active ? accent : 'transparent'}`, marginTop: 2 }}>
+            <button key={opt.id} onClick={() => onSelectDate(opt.id, handleDatePreset)} style={{ padding: '5px 11px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: active ? 700 : 500, color: active ? DL.ink : DL.ink3, borderBottom: `2px solid ${active ? accent : 'transparent'}`, marginTop: 2 }}>
               {opt.label}
             </button>
           );
@@ -523,7 +562,7 @@ interface DesktopLedgerLayoutProps {
   activeTab: TabId;
   setActiveTab: (tab: TabId) => void;
   selectedDatePreset: string;
-  handleDatePreset: (preset: string) => void;
+  handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
   FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
@@ -536,16 +575,25 @@ interface DesktopLedgerLayoutProps {
   onOpenBudgetSettings?: () => void;
   onRefresh?: () => void;
   isRefreshing?: boolean;
+  selectedBudget?: string;
 }
 
 export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   reportData, reportBrief, selectedFlag, handleFlagChange, activeTab, setActiveTab,
   selectedDatePreset, handleDatePreset, FLAGS, isSharedView, onTransactionClick,
   onOpenReportBrief, gelecekPanel, deneyselPanel, yapayZekaPanel, onOpenBudgetSettings,
-  onRefresh, isRefreshing,
+  onRefresh, isRefreshing, selectedBudget = '',
 }) => {
   const [accentKey, setAccentKey] = useState('amber');
   const accent = ACCENTS[accentKey] ?? ACCENTS.amber;
+
+  const [isMissingPayeeOpen, setIsMissingPayeeOpen] = useState(false);
+  const [resolvedMissingPayeeIds, setResolvedMissingPayeeIds] = useState<Set<string>>(new Set());
+  const { missingTransactions, payeeSuggestions } = useMissingPayeeTransactions(reportData, selectedFlag);
+  const visibleMissingTransactions = useMemo(
+    () => missingTransactions.filter(t => !resolvedMissingPayeeIds.has(t.id)),
+    [missingTransactions, resolvedMissingPayeeIds]
+  );
 
   const desktopEffectiveBudget = useEffectiveBudget(selectedFlag);
   const desktopCategoryTargets = useMemo(() => {
@@ -584,6 +632,9 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     // ana — overview
     return (
       <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {!isSharedView && visibleMissingTransactions.length > 0 && (
+          <MissingPayeeCard count={visibleMissingTransactions.length} onOpen={() => setIsMissingPayeeOpen(true)} />
+        )}
         {!isSharedView && (
           <LedgerMobileSearchPanel reportData={reportData} disabled={false} onTransactionClick={onTransactionClick} />
         )}
@@ -594,7 +645,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
         <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />
       </div>
     );
-  }, [activeTab, reportData, accent, isSharedView, deneyselPanel, gelecekPanel, yapayZekaPanel, onTransactionClick, desktopCategoryTargets]);
+  }, [activeTab, reportData, accent, isSharedView, deneyselPanel, gelecekPanel, yapayZekaPanel, onTransactionClick, desktopCategoryTargets, visibleMissingTransactions.length]);
 
   return (
     <div
@@ -617,14 +668,23 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
           />
         )}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <KpiRow reportData={reportData} accent={accent} selectedFlag={selectedFlag} />
-          <FilterBar accent={accent} selectedDatePreset={selectedDatePreset} handleDatePreset={handleDatePreset} reportData={reportData} />
+          <KpiRow reportData={reportData} accent={accent} selectedFlag={selectedFlag} selectedDatePreset={selectedDatePreset} />
+          <FilterBar accent={accent} selectedFlag={selectedFlag} selectedDatePreset={selectedDatePreset} handleDatePreset={handleDatePreset} reportData={reportData} />
           <div style={{ flex: 1, overflowY: 'auto' }}>{mainContent}</div>
         </div>
         {!isSharedView && (
           <RightRail reportData={reportData} accent={accent} reportBrief={reportBrief} onOpenReportBrief={onOpenReportBrief} />
         )}
       </div>
+      <MissingPayeeSheet
+        isOpen={isMissingPayeeOpen}
+        onClose={() => setIsMissingPayeeOpen(false)}
+        transactions={visibleMissingTransactions}
+        payeeSuggestions={payeeSuggestions}
+        budgetId={selectedBudget}
+        FLAGS={FLAGS.filter(f => f.value !== '')}
+        onResolved={(id) => setResolvedMissingPayeeIds(prev => new Set(prev).add(id))}
+      />
     </div>
   );
 };

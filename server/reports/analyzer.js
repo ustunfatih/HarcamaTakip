@@ -284,3 +284,41 @@ Lütfen kısa, öz ve aksiyon odaklı bir özet yaz.`;
     return null;
   }
 };
+
+/**
+ * Short, playful Turkish blurb (2-3 sentences) for one person's yearly stats.
+ * Best-effort — used behind ?ai=1 on the yearly report; failures return null
+ * and the caller simply omits the blurb.
+ * ponytail: no Groq fallback here (unlike generateGeminiSummary) — this is a
+ * once-a-year nice-to-have, not worth the extra complexity.
+ */
+export const generateYearlyPersonBlurb = async (personName, personStats, options = {}) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+
+  try {
+    const { GoogleGenerativeAI } = await import('@google/generative-ai');
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-lite' });
+    const timeoutMs = options.timeoutMs || 8000;
+
+    const prompt = `Sen eğlenceli, Spotify Wrapped tarzı bir Türkçe metin yazarısın. ${personName} için 2-3 kısa, oyunbaz cümle yaz. Abartma, sade ve sıcak bir ton kullan.
+
+Toplam harcama: ₺${Math.round(personStats.totalSpent)}
+En çok harcanan ay: ${personStats.mostExpensiveMonth?.month || '-'} (₺${Math.round(personStats.mostExpensiveMonth?.amount || 0)})
+En sık gidilen yer: ${personStats.topPayees?.[0]?.name || '-'} (${personStats.topPayees?.[0]?.visits || 0} kez)
+Öne çıkan kategori: ${personStats.signatureCategory?.category || '-'}
+En büyük tek harcama: ₺${Math.round(personStats.largestTransaction?.amount || 0)} (${personStats.largestTransaction?.payeeName || '-'})
+
+Sadece 2-3 cümlelik metni yaz, başlık veya liste kullanma.`;
+
+    const result = await Promise.race([
+      model.generateContent(prompt),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Gemini timeout')), timeoutMs)),
+    ]);
+    return result.response.text();
+  } catch (error) {
+    console.warn(`[Reports] Yearly blurb failed for ${personName} (non-critical):`, error.message);
+    return null;
+  }
+};

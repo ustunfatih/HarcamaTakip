@@ -9,6 +9,7 @@ export const DATE_OPTIONS = [
   { id: 'prevMonth', label: 'Geçen Ay', compact: 'GA' },
   { id: 'thisYear', label: 'Bu Yıl', compact: 'BY' },
   { id: 'lastYear', label: 'Son 1 Yıl', compact: '1Y' },
+  { id: 'ekstre', label: 'Ekstre Dönemi', compact: 'EK' },
   { id: 'custom', label: 'Özel', compact: 'ÖZ' },
 ] as const;
 

@@ -206,6 +206,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
           toggleTheme={toggleTheme}
           theme={theme}
           FLAGS={FLAGS}
+          selectedBudget={selectedBudget}
           isLiteMode={isLiteMode}
           onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
           onRefresh={handleRefresh}
@@ -226,6 +227,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         toggleTheme={toggleTheme}
         theme={theme}
         FLAGS={FLAGS}
+        selectedBudget={selectedBudget}
         isSharedView={isSharedView}
         onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
         onOpenReportBrief={() => setIsReportBriefOpen(true)}
