@@ -650,31 +650,34 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   return (
     <div
       className="hidden xl:flex"
-      style={{ position: 'fixed', inset: 0, zIndex: 10, flexDirection: 'column', background: DL.bg, fontFamily: 'var(--font-body)' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 10, justifyContent: 'center', background: DL.sunken, fontFamily: 'var(--font-body)' }}
     >
-      <Topbar accent={accent} accentKey={accentKey} onAccent={setAccentKey} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-        {!isSharedView && (
-          <Sidebar
-            accent={accent}
-            activeTab={activeTab}
-            setActiveTab={setActiveTab}
-            selectedFlag={selectedFlag}
-            handleFlagChange={handleFlagChange}
-            selectedDatePreset={selectedDatePreset}
-            handleDatePreset={handleDatePreset}
-            FLAGS={FLAGS}
-            reportData={reportData}
-          />
-        )}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <KpiRow reportData={reportData} accent={accent} selectedFlag={selectedFlag} selectedDatePreset={selectedDatePreset} />
-          <FilterBar accent={accent} selectedFlag={selectedFlag} selectedDatePreset={selectedDatePreset} handleDatePreset={handleDatePreset} reportData={reportData} />
-          <div style={{ flex: 1, overflowY: 'auto' }}>{mainContent}</div>
+      {/* Centered shell: caps line lengths on wide monitors so charts keep readable proportions */}
+      <div style={{ width: '100%', maxWidth: 1560, display: 'flex', flexDirection: 'column', background: DL.bg, borderLeft: `0.5px solid ${DL.hl2}`, borderRight: `0.5px solid ${DL.hl2}` }}>
+        <Topbar accent={accent} accentKey={accentKey} onAccent={setAccentKey} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
+        <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+          {!isSharedView && (
+            <Sidebar
+              accent={accent}
+              activeTab={activeTab}
+              setActiveTab={setActiveTab}
+              selectedFlag={selectedFlag}
+              handleFlagChange={handleFlagChange}
+              selectedDatePreset={selectedDatePreset}
+              handleDatePreset={handleDatePreset}
+              FLAGS={FLAGS}
+              reportData={reportData}
+            />
+          )}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <KpiRow reportData={reportData} accent={accent} selectedFlag={selectedFlag} selectedDatePreset={selectedDatePreset} />
+            <FilterBar accent={accent} selectedFlag={selectedFlag} selectedDatePreset={selectedDatePreset} handleDatePreset={handleDatePreset} reportData={reportData} />
+            <div style={{ flex: 1, overflowY: 'auto' }}>{mainContent}</div>
+          </div>
+          {!isSharedView && (
+            <RightRail reportData={reportData} accent={accent} reportBrief={reportBrief} onOpenReportBrief={onOpenReportBrief} />
+          )}
         </div>
-        {!isSharedView && (
-          <RightRail reportData={reportData} accent={accent} reportBrief={reportBrief} onOpenReportBrief={onOpenReportBrief} />
-        )}
       </div>
       <MissingPayeeSheet
         isOpen={isMissingPayeeOpen}

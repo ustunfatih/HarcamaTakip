@@ -135,32 +135,35 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--ledger-bg)', paddingBottom: 96 }}>
-      <MobileHeader reportData={reportData} setStep={setStep} toggleTheme={toggleTheme} theme={theme} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
-      {activeTab === 'ana' ? (
-        <MobileHeroCard
-          reportData={reportData}
+      {/* lg: caps the column for windows between 1024px and the xl desktop layout; no effect on phones */}
+      <div className="mx-auto w-full lg:max-w-2xl">
+        <MobileHeader reportData={reportData} setStep={setStep} toggleTheme={toggleTheme} theme={theme} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
+        {activeTab === 'ana' ? (
+          <MobileHeroCard
+            reportData={reportData}
+            selectedFlag={selectedFlag}
+            selectedDatePreset={selectedDatePreset}
+            onOpenBudgetSettings={onOpenBudgetSettings ?? (() => {})}
+          />
+        ) : null}
+        <MobileFilterRow
           selectedFlag={selectedFlag}
+          handleFlagChange={handleFlagChange}
+          FLAGS={FLAGS}
           selectedDatePreset={selectedDatePreset}
-          onOpenBudgetSettings={onOpenBudgetSettings ?? (() => {})}
+          handleDatePreset={handleDatePreset}
+          onSearchClick={() => searchAnchorRef.current?.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'start' })}
         />
-      ) : null}
-      <MobileFilterRow
-        selectedFlag={selectedFlag}
-        handleFlagChange={handleFlagChange}
-        FLAGS={FLAGS}
-        selectedDatePreset={selectedDatePreset}
-        handleDatePreset={handleDatePreset}
-        onSearchClick={() => searchAnchorRef.current?.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'start' })}
-      />
-      <motion.main
-        drag={isLiteMode ? false : 'x'}
-        dragConstraints={{ left: 0, right: 0 }}
-        dragElastic={0.08}
-        style={{ touchAction: 'pan-y' }}
-        onDragEnd={onDragEnd}
-      >
-        {tabBody}
-      </motion.main>
+        <motion.main
+          drag={isLiteMode ? false : 'x'}
+          dragConstraints={{ left: 0, right: 0 }}
+          dragElastic={0.08}
+          style={{ touchAction: 'pan-y' }}
+          onDragEnd={onDragEnd}
+        >
+          {tabBody}
+        </motion.main>
+      </div>
 
       <MobileTabBar
         activeTab={activeTab}
