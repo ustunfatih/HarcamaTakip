@@ -4,6 +4,8 @@ import { ReportBrief, ReportData } from '../../../types';
 import { ReportBriefSheet } from '../../ReportBriefSheet';
 import { ReportBriefEntryCard } from '../../ReportBriefSheet';
 import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
+import { MissingPayeeSheet } from '../../MissingPayeeSheet';
+import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTransactions';
 import { MobileHeader } from './MobileHeader';
 import { MobileHeroCard } from './MobileHeroCard';
 import { MobileFilterRow } from './MobileFilterRow';
@@ -24,10 +26,11 @@ interface MobileLedgerLayoutProps {
   activeTab: ReportTabId;
   setActiveTab: (tab: ReportTabId) => void;
   selectedDatePreset: string;
-  handleDatePreset: (preset: string) => void;
+  handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
   FLAGS: ReportFlagOption[];
+  selectedBudget: string;
   isLiteMode: boolean;
   onOpenBudgetSettings?: () => void;
   onRefresh?: () => void;
@@ -50,14 +53,22 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   toggleTheme,
   theme,
   FLAGS,
+  selectedBudget,
   isLiteMode,
   onOpenBudgetSettings,
   onRefresh,
   isRefreshing,
 }) => {
   const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
+  const [isMissingPayeeOpen, setIsMissingPayeeOpen] = useState(false);
+  const [resolvedMissingPayeeIds, setResolvedMissingPayeeIds] = useState<Set<string>>(new Set());
   const searchAnchorRef = useRef<HTMLDivElement | null>(null);
   const isSummaryShare = Boolean(isSharedView && reportData.sharedMode === 'summary');
+  const { missingTransactions, payeeSuggestions } = useMissingPayeeTransactions(reportData, selectedFlag);
+  const visibleMissingTransactions = useMemo(
+    () => missingTransactions.filter((t) => !resolvedMissingPayeeIds.has(t.id)),
+    [missingTransactions, resolvedMissingPayeeIds]
+  );
 
   const handleSearchResultClick = (categoryId: string) => {
     const categoryElement = document.getElementById(`category-${categoryId}`);
@@ -116,9 +127,11 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         isSummaryShare={isSummaryShare}
         searchAnchorRef={searchAnchorRef}
         selectedFlag={selectedFlag}
+        missingPayeeCount={visibleMissingTransactions.length}
+        onOpenMissingPayee={() => setIsMissingPayeeOpen(true)}
       />
     );
-  }, [FLAGS, activeTab, isSummaryShare, reportBrief, reportData]);
+  }, [FLAGS, activeTab, isSummaryShare, reportBrief, reportData, selectedFlag, visibleMissingTransactions.length]);
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--ledger-bg)', paddingBottom: 96 }}>
@@ -127,6 +140,7 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         <MobileHeroCard
           reportData={reportData}
           selectedFlag={selectedFlag}
+          selectedDatePreset={selectedDatePreset}
           onOpenBudgetSettings={onOpenBudgetSettings ?? (() => {})}
         />
       ) : null}
@@ -159,6 +173,16 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         brief={reportBrief}
         isOpen={isReportBriefOpen}
         onClose={() => setIsReportBriefOpen(false)}
+      />
+
+      <MissingPayeeSheet
+        isOpen={isMissingPayeeOpen}
+        onClose={() => setIsMissingPayeeOpen(false)}
+        transactions={visibleMissingTransactions}
+        payeeSuggestions={payeeSuggestions}
+        budgetId={selectedBudget}
+        FLAGS={FLAGS.filter((f) => f.value !== '')}
+        onResolved={(id) => setResolvedMissingPayeeIds((prev) => new Set(prev).add(id))}
       />
     </div>
   );

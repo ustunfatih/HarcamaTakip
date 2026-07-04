@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Calendar, Search } from 'lucide-react';
 import { DATE_OPTIONS } from './constants';
 import { ReportFlagOption } from './types';
+import { useStatementDays } from '../../../hooks/useStatementDays';
+import { statementWindow } from '../../../utils/statementWindow';
 
 interface MobileFilterRowProps {
   selectedFlag: string;
   handleFlagChange: (flag: string) => void;
   FLAGS: ReportFlagOption[];
   selectedDatePreset: string;
-  handleDatePreset: (preset: string) => void;
+  handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
   onSearchClick: () => void;
 }
 
@@ -20,9 +22,24 @@ export const MobileFilterRow: React.FC<MobileFilterRowProps> = ({
   handleDatePreset,
   onSearchClick,
 }) => {
-  const selectedDate = DATE_OPTIONS.find((option) => option.id === selectedDatePreset) ?? DATE_OPTIONS[0];
-  const dateIndex = DATE_OPTIONS.findIndex((option) => option.id === selectedDate.id);
-  const nextDate = DATE_OPTIONS[(dateIndex + 1) % DATE_OPTIONS.length];
+  const statementDays = useStatementDays();
+  const statementDay = selectedFlag ? statementDays[selectedFlag] : undefined;
+
+  const dateOptions = useMemo(
+    () => DATE_OPTIONS.filter((option) => option.id !== 'ekstre' || statementDay !== undefined),
+    [statementDay]
+  );
+  const selectedDate = dateOptions.find((option) => option.id === selectedDatePreset) ?? dateOptions[0];
+  const dateIndex = dateOptions.findIndex((option) => option.id === selectedDate.id);
+  const nextDate = dateOptions[(dateIndex + 1) % dateOptions.length];
+
+  const onDatePress = () => {
+    if (nextDate.id === 'ekstre' && statementDay !== undefined) {
+      handleDatePreset('ekstre', statementWindow(statementDay));
+      return;
+    }
+    handleDatePreset(nextDate.id);
+  };
 
   return (
     <div className="px-4 pb-3">
@@ -72,7 +89,7 @@ export const MobileFilterRow: React.FC<MobileFilterRowProps> = ({
       <div className="mt-2.5 flex items-center gap-2">
         <button
           type="button"
-          onClick={() => handleDatePreset(nextDate.id)}
+          onClick={onDatePress}
           style={{
             display: 'flex',
             alignItems: 'center',

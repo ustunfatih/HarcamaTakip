@@ -286,7 +286,7 @@ interface UseReportDataReturn {
     overridePreset?: string,
     silent?: boolean
   ) => Promise<void>;
-  handleDatePreset: (preset: string) => void;
+  handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
   onBudgetChange: (budgetId: string) => Promise<void>;
   refreshFromLocalSnapshot: () => Promise<void>;
   forceRefresh: () => Promise<void>;
@@ -1037,7 +1037,7 @@ export const useReportData = (): UseReportDataReturn => {
     }
   }, [endDate, generateReport, resetView, selectedFlag, startDate]);
 
-  const handleDatePreset = useCallback((preset: string) => {
+  const handleDatePreset = useCallback((preset: string, customRange?: { start: string; end: string }) => {
     if (preset === 'custom') {
       setShowCustomDateInput(!showCustomDateInput);
       return;
@@ -1045,7 +1045,10 @@ export const useReportData = (): UseReportDataReturn => {
     const now = new Date();
     let s = '';
     let e = toLocalDateString(now);
-    if (preset === 'thisMonth') {
+    if (preset === 'ekstre' && customRange) {
+      s = customRange.start;
+      e = customRange.end;
+    } else if (preset === 'thisMonth') {
       s = toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1));
       e = toLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     } else if (preset === 'prevMonth') {

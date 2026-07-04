@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { LayoutGrid } from 'lucide-react';
 import { ReportData } from '../../../types';
 import { WeeklyRecapCard } from '../../WeeklyRecapCard';
+import { MissingPayeeCard } from '../../MissingPayeeCard';
 import { LedgerMobileSearchPanel } from './LedgerMobileSearchPanel';
 import { MobileCategoryRow } from './MobileCategoryRow';
 import { MobileDonutChartCard } from './MobileDonutChartCard';
@@ -18,6 +19,8 @@ interface MobileOzetTabProps {
   isSummaryShare: boolean;
   searchAnchorRef: React.RefObject<HTMLDivElement | null>;
   selectedFlag?: string;
+  missingPayeeCount?: number;
+  onOpenMissingPayee?: () => void;
 }
 
 export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
@@ -26,6 +29,8 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
   isSummaryShare,
   searchAnchorRef,
   selectedFlag = '',
+  missingPayeeCount = 0,
+  onOpenMissingPayee,
 }) => {
   const [visibleCount, setVisibleCount] = useState(INITIAL_CATEGORY_BATCH);
   const effectiveBudget = useEffectiveBudget(selectedFlag);
@@ -56,6 +61,12 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
           </div>
         </div>
       ) : null}
+
+      {missingPayeeCount > 0 && onOpenMissingPayee && (
+        <div className="px-4 pb-2">
+          <MissingPayeeCard count={missingPayeeCount} onOpen={onOpenMissingPayee} />
+        </div>
+      )}
 
       <div ref={searchAnchorRef} className="px-4 pb-2">
         <LedgerMobileSearchPanel

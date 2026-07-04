@@ -7,7 +7,7 @@ function isSameOriginRequest(req, origin) {
   if (!origin) return false;
 
   try {
-    const requestProto = req.headers?.['x-forwarded-proto'] || 'https';
+    const requestProto = req.headers?.['x-forwarded-proto'] || (process.env.NODE_ENV === 'production' ? 'https' : 'http');
     const requestHost = req.headers?.host;
     if (!requestHost) return false;
 

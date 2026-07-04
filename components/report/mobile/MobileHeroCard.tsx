@@ -2,7 +2,9 @@ import React, { useMemo } from 'react';
 import { AnimatedCounter } from '../../AnimatedCounter';
 import { ReportData } from '../../../types';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
+import { useStatementDays } from '../../../hooks/useStatementDays';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
+import { daysUntilCutoff } from '../../../utils/statementWindow';
 
 const daysBetween = (start: string | Date, end: string | Date) =>
   Math.floor((new Date(end).getTime() - new Date(start).getTime()) / 86400000);
@@ -10,11 +12,17 @@ const daysBetween = (start: string | Date, end: string | Date) =>
 interface MobileHeroCardProps {
   reportData: ReportData;
   selectedFlag: string;
+  selectedDatePreset: string;
   onOpenBudgetSettings: () => void;
 }
 
-export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, selectedFlag, onOpenBudgetSettings }) => {
+export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, selectedFlag, selectedDatePreset, onOpenBudgetSettings }) => {
   const effectiveBudget = useEffectiveBudget(selectedFlag);
+  const statementDays = useStatementDays();
+  const statementDay = selectedFlag ? statementDays[selectedFlag] : undefined;
+  const cutoffCountdown = selectedDatePreset === 'ekstre' && statementDay !== undefined
+    ? daysUntilCutoff(statementDay)
+    : null;
 
   const { trendPct, dailyAverage, daysElapsed, daysInPeriod, budgetPct, proratedTarget } = useMemo(() => {
     const prev = reportData.comparisonData?.[reportData.comparisonData.length - 1]?.previous ?? 0;
@@ -140,7 +148,10 @@ export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, sele
             color: 'var(--ledger-ink-3)',
           }}
         >
-          <span>{daysElapsed} / {daysInPeriod} gün</span>
+          <span>
+            {daysElapsed} / {daysInPeriod} gün
+            {cutoffCountdown !== null && ` · Ekstre kesimine ${cutoffCountdown} gün`}
+          </span>
           {budgetPct !== null ? (
             <span style={{ color: budgetPct >= 100 ? 'var(--ledger-neg)' : 'var(--ledger-ink-3)' }}>
               {budgetPct >= 100

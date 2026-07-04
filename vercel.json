@@ -7,6 +7,10 @@
       "destination": "/api/ynab"
     },
     {
+      "source": "/kisi/:token",
+      "destination": "/api/kisi?token=:token"
+    },
+    {
       "source": "/((?!api/|.*\\..*).*)",
       "destination": "/index.html"
     }
@@ -15,6 +19,10 @@
     {
       "path": "/api/reports/weekly",
       "schedule": "0 8 * * 1"
+    },
+    {
+      "path": "/api/reports/yearly",
+      "schedule": "0 9 1 1 *"
     }
   ]
 }

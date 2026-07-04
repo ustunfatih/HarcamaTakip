@@ -1,0 +1,64 @@
+import { updateTransactionPayee } from '../../server/reports/reportData.js';
+import { applyCredentialCors, handleCorsPreflight, sendJson, sendJsonError } from '../_shared/httpSecurity.js';
+
+const MAX_BODY_BYTES = 8 * 1024;
+
+const readRawBody = async (req) => {
+  if (typeof req.body === 'string') return req.body;
+  if (req.body && typeof req.body === 'object') return JSON.stringify(req.body);
+  return await new Promise((resolve, reject) => {
+    let raw = '';
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        reject(new Error('Payload too large'));
+        req.destroy();
+        return;
+      }
+      raw += chunk.toString('utf8');
+    });
+    req.on('end', () => resolve(raw));
+    req.on('error', reject);
+  });
+};
+
+export async function handler(req, res) {
+  if (handleCorsPreflight(req, res, { methods: 'PUT,OPTIONS' })) {
+    return;
+  }
+
+  if (!applyCredentialCors(req, res, { methods: 'PUT,OPTIONS' })) {
+    sendJsonError(res, 403, 'Origin not allowed', 'Request origin is not allowed');
+    return;
+  }
+
+  if (req.method !== 'PUT') {
+    sendJsonError(res, 405, 'Method not allowed', 'Only PUT is supported');
+    return;
+  }
+
+  let body;
+  try {
+    const raw = await readRawBody(req);
+    body = raw ? JSON.parse(raw) : {};
+  } catch (error) {
+    sendJsonError(res, 400, 'Invalid payload', 'Request body must be valid JSON');
+    return;
+  }
+
+  const { budgetId, transactionId, payeeName } = body;
+  if (!budgetId || !transactionId || typeof payeeName !== 'string' || !payeeName.trim()) {
+    sendJsonError(res, 400, 'Invalid payload', 'budgetId, transactionId ve payeeName gerekli.');
+    return;
+  }
+
+  try {
+    await updateTransactionPayee(budgetId, transactionId, payeeName.trim());
+    sendJson(res, 200, { ok: true });
+  } catch (error) {
+    sendJsonError(res, 502, 'YNAB error', error.message);
+  }
+}
+
+export default handler;

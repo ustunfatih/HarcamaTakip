@@ -3,7 +3,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, Trash2, X } from 'lucide-react';
 import { ReportData, UserBudget } from '../../types';
 import { useUserBudgets } from '../../hooks/useUserBudgets';
+import { useStatementDays } from '../../hooks/useStatementDays';
 import { computeEffectiveBudget } from '../../utils/budgets/computeEffectiveBudget';
+import { updateStatementDays } from '../../services/familySettingsApi';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -83,6 +85,72 @@ const CurrencyInput: React.FC<{
           color: 'var(--ledger-ink-1)',
         }}
       />
+    </div>
+  );
+};
+
+// ─── StatementDaySetting ───────────────────────────────────────────────────
+
+const StatementDaySetting: React.FC<{
+  value: number | undefined;
+  onChange: (day: number | undefined) => void;
+}> = ({ value, onChange }) => {
+  const [raw, setRaw] = useState(value ? String(value) : '');
+
+  useEffect(() => {
+    setRaw(value ? String(value) : '');
+  }, [value]);
+
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <label
+        style={{
+          display: 'block',
+          fontFamily: 'Plus Jakarta Sans',
+          fontSize: 11,
+          fontWeight: 700,
+          textTransform: 'uppercase',
+          letterSpacing: 0.5,
+          color: 'var(--ledger-ink-3)',
+          marginBottom: 8,
+        }}
+      >
+        Ekstre Kesim Günü
+      </label>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={28}
+        placeholder="Örn: 26"
+        value={raw}
+        onChange={(e) => setRaw(e.target.value)}
+        onBlur={() => {
+          const parsed = parseInt(raw, 10);
+          if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 28) {
+            onChange(parsed);
+            setRaw(String(parsed));
+          } else {
+            onChange(undefined);
+            setRaw('');
+          }
+        }}
+        style={{
+          width: '100%',
+          background: 'var(--ledger-sunken)',
+          border: 'none',
+          outline: 'none',
+          borderRadius: 12,
+          padding: '10px 14px',
+          fontFamily: '"JetBrains Mono", monospace',
+          fontSize: 15,
+          fontWeight: 700,
+          color: 'var(--ledger-ink-1)',
+        }}
+      />
+      <p style={{ marginTop: 6, fontFamily: 'Plus Jakarta Sans', fontSize: 11, color: 'var(--ledger-ink-3)' }}>
+        Kartın hesap kesim günü (1-28). Banka değiştirirse buradan güncelle.
+      </p>
     </div>
   );
 };
@@ -499,8 +567,10 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
   reportData,
 }) => {
   const { budgets, setBudget } = useUserBudgets();
+  const statementDays = useStatementDays();
   const [activeUserId, setActiveUserId] = useState('baris');
   const [drafts, setDrafts] = useState<Record<string, UserBudget>>({});
+  const [statementDayDrafts, setStatementDayDrafts] = useState<Record<string, number | undefined>>({});
   const [hasUnsaved, setHasUnsaved] = useState(false);
 
   // Reset drafts when sheet opens
@@ -509,6 +579,7 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
       const map: Record<string, UserBudget> = {};
       for (const b of budgets) map[b.id] = { ...b, categories: { ...b.categories } };
       setDrafts(map);
+      setStatementDayDrafts({ ...statementDays });
       setHasUnsaved(false);
     }
   }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -529,8 +600,19 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
     setHasUnsaved(true);
   }, []);
 
+  const handleStatementDayChange = useCallback((flag: string, day: number | undefined) => {
+    setStatementDayDrafts((prev) => ({ ...prev, [flag]: day }));
+    setHasUnsaved(true);
+  }, []);
+
   const handleSave = () => {
     for (const b of Object.values(drafts)) setBudget(b);
+    const changedStatementDays = Object.fromEntries(
+      Object.entries(statementDayDrafts).filter(([flag, day]) => day !== undefined && day !== statementDays[flag])
+    ) as Record<string, number>;
+    if (Object.keys(changedStatementDays).length > 0) {
+      void updateStatementDays(changedStatementDays);
+    }
     setHasUnsaved(false);
     onClose();
   };
@@ -683,12 +765,18 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
               {activeUserId === 'tumu' ? (
                 <TumuReadOnly budgets={budgets} availableCategories={availableCategories} />
               ) : (activeDraft ? (
-                <UserBudgetEditor
-                  key={activeUserId}
-                  draft={activeDraft}
-                  onChange={handleDraftChange}
-                  availableCategories={availableCategories}
-                />
+                <>
+                  <StatementDaySetting
+                    value={statementDayDrafts[activeDraft.flagValue]}
+                    onChange={(day) => handleStatementDayChange(activeDraft.flagValue, day)}
+                  />
+                  <UserBudgetEditor
+                    key={activeUserId}
+                    draft={activeDraft}
+                    onChange={handleDraftChange}
+                    availableCategories={availableCategories}
+                  />
+                </>
               ) : (
                 <p style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ledger-ink-3)', fontFamily: 'Plus Jakarta Sans', fontSize: 13 }}>
                   Yükleniyor…

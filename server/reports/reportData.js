@@ -23,6 +23,44 @@ const fetchYNAB = async (path) => {
 };
 
 /**
+ * Whether a transaction belongs to the given flag (person). Shared by the
+ * report fetchers below and by api/kisi.js's write-path ownership check.
+ */
+export const matchesTransactionFlag = (t, flagFilter) => {
+  if (!flagFilter) return true;
+  if (flagFilter === 'fatih') {
+    const fName = t.flag_name ? t.flag_name.toLowerCase() : '';
+    return ['bonus', 'mastercard', 'amex'].includes(fName);
+  }
+  return t.flag_color === flagFilter;
+};
+
+/**
+ * Fetch a single transaction by ID.
+ */
+export const fetchTransactionById = async (budgetId, transactionId) => {
+  const data = await fetchYNAB(`/budgets/${budgetId}/transactions/${transactionId}`);
+  return data.data.transaction;
+};
+
+/**
+ * Update a transaction's payee_name.
+ */
+export const updateTransactionPayee = async (budgetId, transactionId, payeeName) => {
+  const url = `${YNAB_BASE_URL}/budgets/${budgetId}/transactions/${transactionId}`;
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: getHeaders(),
+    body: JSON.stringify({ transaction: { payee_name: payeeName } }),
+  });
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw new Error(`YNAB API error ${response.status}: ${text}`);
+  }
+  return response.json();
+};
+
+/**
  * Fetch transactions for a budget within a date range.
  * Filters by flag to isolate per-user data.
  */
@@ -35,14 +73,7 @@ export const fetchTransactions = async (budgetId, startDate, endDate, flagFilter
     const tDate = t.date;
     const isNotTransfer = !t.transfer_account_id;
     const isNotDeleted = !t.deleted;
-
-    let matchesFlag = true;
-    if (flagFilter === 'fatih') {
-      const fName = t.flag_name ? t.flag_name.toLowerCase() : '';
-      matchesFlag = ['bonus', 'mastercard', 'amex'].includes(fName);
-    } else if (flagFilter) {
-      matchesFlag = t.flag_color === flagFilter;
-    }
+    const matchesFlag = matchesTransactionFlag(t, flagFilter);
 
     return tDate >= startDate && tDate <= endDate && isNotTransfer && isNotDeleted && matchesFlag;
   });
