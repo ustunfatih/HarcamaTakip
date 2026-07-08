@@ -6,6 +6,11 @@ const loadProxyModule = async () => {
 };
 
 describe('ynabProxy helpers', () => {
+  it('defaults to an upstream timeout long enough for large transaction pulls', async () => {
+    const { resolveUpstreamTimeoutMs } = await loadProxyModule();
+    expect(resolveUpstreamTimeoutMs(undefined)).toBe(30000);
+  });
+
   it('falls back to default timeout when env value is invalid or non-positive', async () => {
     const { resolveUpstreamTimeoutMs } = await loadProxyModule();
     const fallback = 15000;

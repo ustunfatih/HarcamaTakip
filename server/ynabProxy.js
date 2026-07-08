@@ -5,7 +5,7 @@ const CACHE_TTL_MS = 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX = 60;
 const ENABLE_LOCAL_RATE_LIMIT = process.env.YNAB_PROXY_RATE_LIMIT === 'true';
-const DEFAULT_UPSTREAM_TIMEOUT_MS = 15_000;
+const DEFAULT_UPSTREAM_TIMEOUT_MS = 30_000;
 
 const resolveUpstreamTimeoutMs = (value = process.env.YNAB_PROXY_TIMEOUT_MS, fallback = DEFAULT_UPSTREAM_TIMEOUT_MS) => {
   const parsedTimeoutMs = Number.parseInt(value ?? `${fallback}`, 10);

@@ -25,3 +25,5 @@ describe('Vite dev API reliability contract', () => {
     assertContains('ynabApiDevMiddleware()');
   });
 });
+
+export {};
