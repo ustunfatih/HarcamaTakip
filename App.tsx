@@ -16,8 +16,10 @@ import { ReportTabId } from './components/report/mobile/types';
 // Lazy-loaded so Framer Motion (~120KB) is only bundled when a report is shown
 const ReportView = lazy(() => import('./components/ReportView'));
 
-// Initialize Vercel Analytics
-inject();
+// Initialize Vercel Analytics only for production builds.
+if (import.meta.env.PROD) {
+  inject();
+}
 
 /** Preload lazy tab chunks during browser idle time to eliminate first-switch latency */
 const preloadTabChunksOnIdle = () => {

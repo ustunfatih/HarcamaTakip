@@ -1,6 +1,9 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { visualizer } from 'rollup-plugin-visualizer'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { pathToFileURL } from 'node:url'
+import { join } from 'node:path'
 
 const CHART_PACKAGES = new Set([
   'recharts',
@@ -61,10 +64,67 @@ function getVendorChunkName(packageName: string): string {
   return 'vendor-misc'
 }
 
+type YnabProxyModule = {
+  proxyRequest: (options: {
+    method?: string
+    url?: string
+    headers?: IncomingMessage['headers']
+    clientId?: string
+  }) => Promise<{ status: number; headers: Record<string, string>; body: string }>
+  writeNodeResponse: (
+    res: ServerResponse,
+    response: { status: number; headers: Record<string, string>; body: string }
+  ) => void
+  getClientId: (headers: IncomingMessage['headers'], fallback?: string) => string
+}
+
+let ynabProxyModulePromise: Promise<YnabProxyModule> | null = null
+
+function getYnabProxyModule(): Promise<YnabProxyModule> {
+  const ynabProxyPath = pathToFileURL(join(process.cwd(), 'server', 'ynabProxy.js')).href
+  ynabProxyModulePromise ??= import(ynabProxyPath) as Promise<YnabProxyModule>
+  return ynabProxyModulePromise
+}
+
+function ynabApiDevMiddleware(): Plugin {
+  return {
+    name: 'harcama-takip-dev-api',
+    apply: 'serve' as const,
+    configureServer(server) {
+      server.middlewares.use(async (req: IncomingMessage, res: ServerResponse, next) => {
+        if (!req.url?.startsWith('/api/ynab')) {
+          next()
+          return
+        }
+
+        try {
+          const { proxyRequest, writeNodeResponse, getClientId } = await getYnabProxyModule()
+          const clientId = getClientId(req.headers, req.socket.remoteAddress)
+          const response = await proxyRequest({
+            method: req.method,
+            url: req.url,
+            headers: req.headers,
+            clientId,
+          })
+          writeNodeResponse(res, response)
+        } catch (error) {
+          server.config.logger.error(error instanceof Error ? error.message : String(error))
+          if (!res.headersSent) {
+            res.statusCode = 500
+            res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          }
+          res.end(JSON.stringify({ error: { name: 'DevApiError', detail: 'Local YNAB proxy failed.' } }))
+        }
+      })
+    },
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [
     react(),
+    ynabApiDevMiddleware(),
     // Bundle size visualizer: run `npm run build:analyze` to generate stats.html
     // Only active when ANALYZE=true env var is set to avoid bloating normal builds
     ...(process.env.ANALYZE === 'true'
