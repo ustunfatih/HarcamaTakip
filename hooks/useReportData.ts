@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RateLimitError, RequestAbortedError, TimeoutError, YNABService } from '../services/ynabService';
+import { RateLimitError, RequestAbortedError, YNABService } from '../services/ynabService';
 import {
   BudgetCategorySummary,
   BudgetOverview,
@@ -41,8 +41,6 @@ import { buildFuturePaymentMonths } from '../utils/futurePayments';
 import { buildMonthlyIntelligence } from '../utils/monthlyIntelligence';
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
-const LOADING_TIMEOUT_MS = 15000;
-const LOADING_TIMEOUT_MESSAGE = 'Bağlantı kurulamadı. Lütfen tekrar deneyin.';
 const SAFE_TO_SPEND_DAYS = 30;
 const MIN_GENERATE_INTERVAL_MS = 1200;
 const SCHEDULED_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -298,8 +296,6 @@ export const useReportData = (): UseReportDataReturn => {
   const hasInitializedRef = useRef(false);
   const reportRequestIdRef = useRef(0);
   const activeAbortControllerRef = useRef<AbortController | null>(null);
-  const loadingTimeoutRef = useRef<number | null>(null);
-  const loadingStartedAtRef = useRef<number | null>(null);
   const lastGenerateSignatureRef = useRef<string>('');
   const lastGenerateStartedAtRef = useRef(0);
   const rateLimitUntilRef = useRef<number>(0);
@@ -1128,49 +1124,6 @@ export const useReportData = (): UseReportDataReturn => {
       });
     }
   }, [loadInitialData, restoreLocalSnapshot]);
-
-  useEffect(() => {
-    if (!isLoading) {
-      if (loadingTimeoutRef.current) {
-        clearTimeout(loadingTimeoutRef.current);
-        loadingTimeoutRef.current = null;
-      }
-      loadingStartedAtRef.current = null;
-      return;
-    }
-
-    loadingStartedAtRef.current = performance.now();
-    loadingTimeoutRef.current = window.setTimeout(() => {
-      activeAbortControllerRef.current?.abort();
-      resetView(LOADING_TIMEOUT_MESSAGE);
-      setLastError(new TimeoutError(LOADING_TIMEOUT_MESSAGE));
-      setIsLoading(false);
-    }, LOADING_TIMEOUT_MS);
-
-    return () => {
-      if (loadingTimeoutRef.current) {
-        clearTimeout(loadingTimeoutRef.current);
-        loadingTimeoutRef.current = null;
-      }
-    };
-  }, [isLoading, resetView]);
-
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (!document.hidden && isLoading && loadingStartedAtRef.current) {
-        const elapsed = performance.now() - loadingStartedAtRef.current;
-        if (elapsed >= LOADING_TIMEOUT_MS) {
-          activeAbortControllerRef.current?.abort();
-          resetView(LOADING_TIMEOUT_MESSAGE);
-          setLastError(new TimeoutError(LOADING_TIMEOUT_MESSAGE));
-          setIsLoading(false);
-        }
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [isLoading, resetView]);
 
   const refreshFromLocalSnapshot = useCallback(async () => {
     preferLocalSnapshotRef.current = true;
