@@ -7,7 +7,7 @@ import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
 import { useIOSInstallPrompt } from './hooks/useIOSInstallPrompt';
 import { IOSInstallPrompt } from './components/IOSInstallPrompt';
-import { Loader } from './components/ui';
+import Loader from './components/ui/Loader';
 import { AppUpdatePrompt, LazyLoadRecoveryCard } from './components/ui/StartupResiliencePrompt';
 import { useReportData } from './hooks/useReportData';
 import { useApiCacheStatus } from './hooks/useApiCacheStatus';
@@ -24,9 +24,15 @@ if (import.meta.env.PROD) {
 /** Preload lazy tab chunks during browser idle time to eliminate first-switch latency */
 const preloadTabChunksOnIdle = () => {
   const preload = () => {
-    import('./components/GelecekTab').catch(() => {});
-    import('./components/DeneyselTab').catch(() => {});
-    import('./components/YapayZekaTab').catch(() => {});
+    const nav = window.navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+    const connection = nav.connection;
+    const isConstrained = Boolean(
+      connection?.saveData ||
+      connection?.effectiveType === 'slow-2g' ||
+      connection?.effectiveType === '2g'
+    );
+    if (isConstrained) return;
+    import('./components/ReportView').catch(() => {});
   };
   if (typeof requestIdleCallback !== 'undefined') {
     requestIdleCallback(preload, { timeout: 3000 });
@@ -206,9 +212,9 @@ const App: React.FC = () => {
       } catch (e) {
         console.warn('Unable to access localStorage for theme preference');
       }
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'ink' : 'paper';
     }
-    return 'light';
+    return 'paper';
   });
 
   useEffect(() => {

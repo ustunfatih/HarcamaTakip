@@ -1,5 +1,5 @@
 import React from 'react';
-import { Beaker, Clock, FileText, PieChart, Sparkles } from 'lucide-react';
+import { Beaker, FileText, Lightbulb, Sparkles, WalletCards } from 'lucide-react';
 import { ReportTabId } from './types';
 
 interface LedgerMobileTabBarProps {
@@ -27,11 +27,11 @@ export const LedgerMobileTabBar: React.FC<LedgerMobileTabBarProps> = ({
         aria-label="Ana sekmeler"
       >
         {([
-          { id: 'ana', Icon: PieChart, label: 'Özet' },
+          { id: 'ana', Icon: Lightbulb, label: 'Özet' },
           { id: 'rapor', Icon: FileText, label: 'Rapor' },
-          { id: 'gelecek', Icon: Clock, label: 'Gelecek' },
-          { id: 'deneysel', Icon: Beaker, label: 'Analiz' },
-          { id: 'yapayzeka', Icon: Sparkles, label: 'Yapay Zeka' },
+          { id: 'analiz', Icon: Beaker, label: 'Analiz' },
+          { id: 'plan', Icon: WalletCards, label: 'Plan' },
+          { id: 'zeka', Icon: Sparkles, label: 'Zeka' },
         ] as const).map((tab) => {
           const isActive = activeTab === tab.id;
           return (

@@ -18,6 +18,7 @@ import {
   YNABBudgetSummary,
   YNABScheduledTransaction,
   YNABTransaction,
+  YtdComparisonContext,
 } from '../types';
 import {
   CURRENCY_SYMBOLS,
@@ -175,9 +176,26 @@ const toLocalDateString = (date: Date): string => {
   return `${year}-${month}-${day}`;
 };
 
+const parseDateSafe = (dateString: string): Date | null => {
+  const [year, month, day] = dateString.split('-').map(Number);
+  if (!year || !month || !day) return null;
+  const date = new Date(year, month - 1, day);
+  return Number.isNaN(date.getTime()) ? null : date;
+};
+
 const toBudgetMonth = (dateString: string): string => {
   const [year, month] = dateString.split('-');
   return `${year}-${month}-01`;
+};
+
+const addYearsClamped = (date: Date, years: number): Date => {
+  const target = new Date(date);
+  const originalDay = target.getDate();
+  target.setFullYear(target.getFullYear() + years);
+  if (target.getDate() !== originalDay) {
+    target.setDate(0);
+  }
+  return target;
 };
 
 const minDateString = (dates: string[]): string =>
@@ -192,6 +210,47 @@ const filterTransactionsByDateRange = (
   endDate: string
 ): YNABTransaction[] =>
   transactions.filter((transaction) => transaction.date >= startDate && transaction.date <= endDate);
+
+const isSpendTransaction = (transaction: YNABTransaction): boolean =>
+  transaction.amount < 0 && transaction.category_name !== 'Split' && !transaction.transfer_account_id && !transaction.deleted;
+
+const sumSpending = (transactions: YNABTransaction[]): number =>
+  transactions.reduce((sum, transaction) => sum + (isSpendTransaction(transaction) ? Math.abs(transaction.amount) / 1000 : 0), 0);
+
+const buildTopCategoryDriver = (
+  currentTransactions: YNABTransaction[],
+  previousTransactions: YNABTransaction[]
+): YtdComparisonContext['topDriver'] => {
+  const toMap = (transactions: YNABTransaction[]) => {
+    const map = new Map<string, { label: string; amount: number }>();
+    transactions.filter(isSpendTransaction).forEach((transaction) => {
+      const label = transaction.category_name || 'Kategorisiz';
+      const key = label.toLowerCase();
+      const current = map.get(key) || { label, amount: 0 };
+      current.amount += Math.abs(transaction.amount) / 1000;
+      map.set(key, current);
+    });
+    return map;
+  };
+
+  const current = toMap(currentTransactions);
+  const previous = toMap(previousTransactions);
+  const keys = new Set([...current.keys(), ...previous.keys()]);
+  return Array.from(keys)
+    .map((key) => {
+      const currentEntry = current.get(key);
+      const previousEntry = previous.get(key);
+      const currentAmount = currentEntry?.amount || 0;
+      const previousAmount = previousEntry?.amount || 0;
+      return {
+        label: currentEntry?.label || previousEntry?.label || 'Kategorisiz',
+        amountDelta: currentAmount - previousAmount,
+        currentAmount,
+        previousAmount,
+      };
+    })
+    .sort((left, right) => Math.abs(right.amountDelta) - Math.abs(left.amountDelta))[0];
+};
 
 const buildCashFlowForecast = (
   startingBalance: number,
@@ -351,6 +410,81 @@ export const useReportData = (): UseReportDataReturn => {
     }
   }, []);
 
+  const scheduleYtdContextLoad = useCallback((options: {
+    requestId: number;
+    budgetId: string;
+    accountId: string;
+    flag: string;
+    referenceEndDate: string;
+  }) => {
+    const run = async () => {
+      const referenceEnd = parseDateSafe(options.referenceEndDate);
+      if (!referenceEnd) return;
+      const currentStart = new Date(referenceEnd.getFullYear(), 0, 1);
+      const previousEnd = addYearsClamped(referenceEnd, -1);
+      const previousStart = new Date(previousEnd.getFullYear(), 0, 1);
+      const currentStartStr = toLocalDateString(currentStart);
+      const currentEndStr = toLocalDateString(referenceEnd);
+      const previousStartStr = toLocalDateString(previousStart);
+      const previousEndStr = toLocalDateString(previousEnd);
+
+      try {
+        const service = new YNABService();
+        const [currentRaw, previousRaw] = await Promise.all([
+          service.getTransactions(options.budgetId, options.accountId, currentStartStr, currentEndStr, null),
+          service.getTransactions(options.budgetId, options.accountId, previousStartStr, previousEndStr, null),
+        ]);
+
+        if (options.requestId !== reportRequestIdRef.current) return;
+
+        const currentTransactions = applyFlagFilter(currentRaw, options.flag || null);
+        const previousTransactions = applyFlagFilter(previousRaw, options.flag || null);
+        const currentTotal = sumSpending(currentTransactions);
+        const previousTotal = sumSpending(previousTransactions);
+        const deltaAmount = currentTotal - previousTotal;
+        const deltaPct = previousTotal > 0 ? (deltaAmount / previousTotal) * 100 : null;
+        const topDriver = buildTopCategoryDriver(currentTransactions, previousTransactions);
+
+        setReportData((currentReportData) => {
+          if (!currentReportData || options.requestId !== reportRequestIdRef.current) return currentReportData;
+          return {
+            ...currentReportData,
+            ytdContext: {
+              status: 'ready',
+              currentStartDate: currentStartStr,
+              currentEndDate: currentEndStr,
+              previousStartDate: previousStartStr,
+              previousEndDate: previousEndStr,
+              currentTotal,
+              previousTotal,
+              deltaAmount,
+              deltaPct,
+              topDriver,
+            },
+          };
+        });
+      } catch (error) {
+        if (options.requestId !== reportRequestIdRef.current) return;
+        setReportData((currentReportData) => {
+          if (!currentReportData) return currentReportData;
+          return {
+            ...currentReportData,
+            ytdContext: {
+              status: 'error',
+              errorMessage: error instanceof Error ? error.message : 'YTD karşılaştırması alınamadı.',
+            },
+          };
+        });
+      }
+    };
+
+    if (typeof requestIdleCallback !== 'undefined') {
+      requestIdleCallback(() => { void run(); }, { timeout: 4000 });
+    } else {
+      window.setTimeout(() => { void run(); }, 1200);
+    }
+  }, []);
+
   const resetView = useCallback((message?: string) => {
     reportRequestIdRef.current += 1;
     activeAbortControllerRef.current?.abort();
@@ -431,7 +565,7 @@ export const useReportData = (): UseReportDataReturn => {
     const requestId = ++reportRequestIdRef.current;
     const perfStart = isPerfEnabled() ? performance.now() : null;
     // In silent mode (filter-change with existing data) keep current data visible
-    const hasPriorData = Boolean(reportData);
+    const hasPriorData = Boolean(reportData) || Boolean(silent);
     if (silent && hasPriorData) {
       setIsBackgroundRefreshing(true);
     } else {
@@ -888,6 +1022,7 @@ export const useReportData = (): UseReportDataReturn => {
         netWorth,
         upcomingScheduled,
         futurePaymentsByMonth,
+        ytdContext: { status: 'loading' },
         currencySymbol: getCurrencySymbol(),
         currencyCode: getCurrencyCode(),
         searchIndex,
@@ -970,6 +1105,13 @@ export const useReportData = (): UseReportDataReturn => {
       if (isActiveRequest()) {
         setStep(3);
         setShowCustomDateInput(false);
+        scheduleYtdContextLoad({
+          requestId,
+          budgetId: useBudget,
+          accountId: useAccount,
+          flag: useFlag,
+          referenceEndDate: useEnd,
+        });
       }
     } catch (err: any) {
       if (requestId !== reportRequestIdRef.current || abortController.signal.aborted) return;
@@ -986,9 +1128,9 @@ export const useReportData = (): UseReportDataReturn => {
         setIsBackgroundRefreshing(false);
       }
     }
-  }, [accounts, endDate, reportData, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
+  }, [accounts, endDate, reportData, scheduleYtdContextLoad, selectedAccount, selectedBudget, selectedDatePreset, selectedFlag, startDate]);
 
-  const loadInitialData = useCallback(async () => {
+  const loadInitialData = useCallback(async (preferBackgroundRefresh = false) => {
     if (Date.now() < rateLimitUntilRef.current) {
       const secondsLeft = Math.max(1, Math.ceil((rateLimitUntilRef.current - Date.now()) / 1000));
       const rateLimitError = new RateLimitError(secondsLeft);
@@ -998,7 +1140,11 @@ export const useReportData = (): UseReportDataReturn => {
       return;
     }
 
-    setIsLoading(true);
+    if (preferBackgroundRefresh) {
+      setIsBackgroundRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
     let shouldClearLoading = true;
     try {
       const service = new YNABService();
@@ -1018,17 +1164,25 @@ export const useReportData = (): UseReportDataReturn => {
         setSelectedAccount(target);
         setStep(2);
         shouldClearLoading = false;
-        await generateReport(startDate, endDate, selectedFlag, tr.id, target);
+        await generateReport(startDate, endDate, selectedFlag, tr.id, target, undefined, preferBackgroundRefresh);
       } else {
         resetView('Bütçe bulunamadı.');
       }
     } catch (err: any) {
-      setError(err.message || 'Bağlantı hatası.');
-      setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
-      setStep(2);
+      if (preferBackgroundRefresh) {
+        console.warn('[Startup] Background refresh failed; keeping local snapshot visible.', err);
+        setError(err.message || 'Arka plan yenileme başarısız oldu.');
+      } else {
+        setError(err.message || 'Bağlantı hatası.');
+        setLastError(err instanceof Error ? err : new Error(err.message || 'Bağlantı hatası.'));
+        setStep(2);
+      }
     } finally {
-      if (shouldClearLoading) {
+      if (shouldClearLoading && !preferBackgroundRefresh) {
         setIsLoading(false);
+      }
+      if (preferBackgroundRefresh) {
+        setIsBackgroundRefreshing(false);
       }
     }
   }, [endDate, generateReport, resetView, selectedFlag, startDate]);
@@ -1112,7 +1266,7 @@ export const useReportData = (): UseReportDataReturn => {
         setIsBackgroundRefreshing(true);
       }
       const initialize = async () => {
-        await loadInitialData();
+        await loadInitialData(hadSnapshot);
         if (!hadSnapshot) setIsBootstrapping(false);
         setIsBackgroundRefreshing(false);
         hasInitializedRef.current = true;

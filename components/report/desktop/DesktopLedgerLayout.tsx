@@ -8,7 +8,7 @@ import { statementWindow, daysUntilCutoff } from '../../../utils/statementWindow
 import { formatDateRange } from '../../../utils';
 import { MonthComparisonChart } from '../../MonthComparisonChart';
 import { DayOfWeekChart } from '../../DayOfWeekChart';
-import { ReportBriefEntryCard } from '../../ReportBriefSheet';
+import { ReportBriefEntryCard } from '../../ReportBriefEntryCard';
 import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
 import { MissingPayeeCard } from '../../MissingPayeeCard';
 import { MissingPayeeSheet } from '../../MissingPayeeSheet';
@@ -157,13 +157,13 @@ const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string
 );
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
-type TabId = 'ana' | 'rapor' | 'deneysel' | 'gelecek' | 'yapayzeka';
+type TabId = 'ana' | 'rapor' | 'analiz' | 'plan' | 'zeka';
 const NAV_ITEMS: Array<{ id: TabId; label: string; sub: string; Icon: React.FC<{ size: number; color: string }> }> = [
   { id: 'ana',       label: 'Özet',   sub: 'Genel görünüm',  Icon: ({ size, color }) => <PieChart size={size} color={color} strokeWidth={1.75} /> },
   { id: 'rapor',     label: 'Rapor',  sub: 'Aylık anlatı',   Icon: ({ size, color }) => <FileText size={size} color={color} strokeWidth={1.75} /> },
-  { id: 'deneysel',  label: 'Analiz', sub: 'Finansal lab',   Icon: ({ size, color }) => <Beaker   size={size} color={color} strokeWidth={1.75} /> },
-  { id: 'gelecek',   label: 'Gelecek',sub: 'Yaklaşan akış',  Icon: ({ size, color }) => <Clock    size={size} color={color} strokeWidth={1.75} /> },
-  { id: 'yapayzeka', label: 'Zeka',   sub: 'AI içgörüler',   Icon: ({ size, color }) => <Sparkles size={size} color={color} strokeWidth={1.75} /> },
+  { id: 'analiz',    label: 'Analiz', sub: 'Finansal lab',   Icon: ({ size, color }) => <Beaker   size={size} color={color} strokeWidth={1.75} /> },
+  { id: 'plan',      label: 'Plan',   sub: 'Yaklaşan akış',  Icon: ({ size, color }) => <Clock    size={size} color={color} strokeWidth={1.75} /> },
+  { id: 'zeka',      label: 'Zeka',   sub: 'AI içgörüler',   Icon: ({ size, color }) => <Sparkles size={size} color={color} strokeWidth={1.75} /> },
 ];
 
 const Sidebar: React.FC<{
@@ -610,9 +610,9 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   }, [desktopEffectiveBudget, reportData.startDate, reportData.endDate]);
 
   const mainContent = useMemo(() => {
-    if (activeTab === 'deneysel') return <div style={{ padding: 22 }}>{deneyselPanel}</div>;
-    if (activeTab === 'gelecek')  return <div style={{ padding: 22 }}>{gelecekPanel}</div>;
-    if (activeTab === 'yapayzeka') return <div style={{ padding: 22 }}>{yapayZekaPanel}</div>;
+    if (activeTab === 'analiz') return <div style={{ padding: 22 }}>{deneyselPanel}</div>;
+    if (activeTab === 'plan')  return <div style={{ padding: 22 }}>{gelecekPanel}</div>;
+    if (activeTab === 'zeka') return <div style={{ padding: 22 }}>{yapayZekaPanel}</div>;
     if (activeTab === 'rapor') {
       return (
         <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>

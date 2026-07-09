@@ -1,6 +1,6 @@
 import { ReportBrief, ReportData } from '../../../types';
 
-export type ReportTabId = 'ana' | 'rapor' | 'deneysel' | 'gelecek' | 'yapayzeka';
+export type ReportTabId = 'ana' | 'rapor' | 'analiz' | 'plan' | 'zeka';
 
 export interface ReportFlagOption {
   value: string;

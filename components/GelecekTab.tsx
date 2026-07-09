@@ -8,7 +8,7 @@ import { Calendar, RefreshCw, Clock } from 'lucide-react';
 import { AnimatedCounter } from './AnimatedCounter';
 import HapticButton from './HapticButton';
 import { SegmentedControl } from './SegmentedControl';
-import { Loader } from './ui';
+import Loader from './ui/Loader';
 
 interface GelecekTabProps { budgetId: string; selectedFlag: string; accountId: string; }
 

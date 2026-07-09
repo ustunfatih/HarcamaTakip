@@ -272,7 +272,27 @@ export interface ReportData {
   upcomingScheduled?: ExpandedScheduledTransaction[];
   futurePaymentsByMonth?: FuturePaymentMonth[];
   monthlyIntelligence?: MonthlyIntelligence;
+  ytdContext?: YtdComparisonContext;
   syncMetadata?: YNABSyncMetadata;
+}
+
+export interface YtdComparisonContext {
+  status: 'loading' | 'ready' | 'error';
+  currentStartDate?: string;
+  currentEndDate?: string;
+  previousStartDate?: string;
+  previousEndDate?: string;
+  currentTotal?: number;
+  previousTotal?: number;
+  deltaAmount?: number;
+  deltaPct?: number | null;
+  topDriver?: {
+    label: string;
+    amountDelta: number;
+    currentAmount: number;
+    previousAmount: number;
+  };
+  errorMessage?: string;
 }
 
 export interface BudgetCategorySummary {

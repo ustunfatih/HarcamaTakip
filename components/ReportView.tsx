@@ -1,14 +1,11 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import { ReportBriefSheet } from './ReportBriefSheet';
-import { Loader } from './ui';
+import Loader from './ui/Loader';
 import { SkeletonCategoryList, SkeletonChart, SkeletonPieChart, SkeletonQuickStats } from './Skeleton';
 import { CashFlowSummaryCard } from './CashFlowSummaryCard';
 import { SpendingTrendCard } from './SpendingTrendCard';
 import { MobileLedgerLayout } from './report/mobile/MobileLedgerLayout';
 import { LedgerMobileCustomDateSheet } from './report/mobile/LedgerMobileCustomDateSheet';
-import { DesktopLedgerLayout } from './report/desktop/DesktopLedgerLayout';
-import { BudgetSettingsSheet } from './budgets/BudgetSettingsSheet';
 import { ReportBrief, ReportData } from '../types';
 import { ReportTabId } from './report/mobile/types';
 
@@ -50,6 +47,9 @@ interface ReportViewProps {
 const GelecekTab = lazy(() => import('./GelecekTab'));
 const DeneyselTab = lazy(() => import('./DeneyselTab'));
 const YapayZekaTab = lazy(() => import('./YapayZekaTab'));
+const ReportBriefSheet = lazy(() => import('./ReportBriefSheet').then((module) => ({ default: module.ReportBriefSheet })));
+const BudgetSettingsSheet = lazy(() => import('./budgets/BudgetSettingsSheet').then((module) => ({ default: module.BudgetSettingsSheet })));
+const DesktopLedgerLayout = lazy(() => import('./report/desktop/DesktopLedgerLayout').then((module) => ({ default: module.DesktopLedgerLayout })));
 
 const LoadingState = () => (
   <div className="min-h-screen flex flex-col items-center pb-32">
@@ -103,6 +103,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
   onRulesChanged,
 }) => {
   const [isLiteMode, setIsLiteMode] = useState(false);
+  const [isDesktopLayout, setIsDesktopLayout] = useState(false);
   const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
   const [isBudgetSettingsOpen, setIsBudgetSettingsOpen] = useState(false);
 
@@ -118,6 +119,15 @@ export const ReportView: React.FC<ReportViewProps> = ({
     setIsLiteMode(Boolean(media.matches || lowCpu || lowMemory || nav.connection?.saveData));
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const media = window.matchMedia('(min-width: 1280px)');
+    const update = () => setIsDesktopLayout(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
   const handleSearchResultClick = useCallback((categoryId: string) => {
     const categoryElement = document.getElementById(`category-${categoryId}`);
     if (!categoryElement) return;
@@ -129,7 +139,11 @@ export const ReportView: React.FC<ReportViewProps> = ({
     [FLAGS, selectedFlag]
   );
 
-  if (isLoading || !reportData) {
+  if (isLoading && !reportData) {
+    return <LoadingState />;
+  }
+
+  if (!reportData) {
     return <LoadingState />;
   }
 
@@ -214,42 +228,53 @@ export const ReportView: React.FC<ReportViewProps> = ({
         />
       </div>
 
-      {/* Desktop layout — fixed full-viewport overlay at xl+, sits above page chrome */}
-      <DesktopLedgerLayout
-        reportData={reportData}
-        reportBrief={reportBrief}
-        selectedFlag={selectedFlag}
-        handleFlagChange={handleFlagChange}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        selectedDatePreset={selectedDatePreset}
-        handleDatePreset={handleDatePreset}
-        toggleTheme={toggleTheme}
-        theme={theme}
-        FLAGS={FLAGS}
-        selectedBudget={selectedBudget}
-        isSharedView={isSharedView}
-        onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
-        onOpenReportBrief={() => setIsReportBriefOpen(true)}
-        gelecekPanel={gelecekPanel}
-        deneyselPanel={deneyselPanel}
-        yapayZekaPanel={yapayZekaPanel}
-        onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
-        onRefresh={handleRefresh}
-        isRefreshing={isRefreshing}
-      />
+      {isDesktopLayout ? (
+        <Suspense fallback={null}>
+          <DesktopLedgerLayout
+            reportData={reportData}
+            reportBrief={reportBrief}
+            selectedFlag={selectedFlag}
+            handleFlagChange={handleFlagChange}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            selectedDatePreset={selectedDatePreset}
+            handleDatePreset={handleDatePreset}
+            toggleTheme={toggleTheme}
+            theme={theme}
+            FLAGS={FLAGS}
+            selectedBudget={selectedBudget}
+            isSharedView={isSharedView}
+            onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
+            onOpenReportBrief={() => setIsReportBriefOpen(true)}
+            gelecekPanel={gelecekPanel}
+            deneyselPanel={deneyselPanel}
+            yapayZekaPanel={yapayZekaPanel}
+            onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
+            onRefresh={handleRefresh}
+            isRefreshing={isRefreshing}
+          />
+        </Suspense>
+      ) : null}
 
-      <ReportBriefSheet
-        brief={reportBrief}
-        isOpen={isReportBriefOpen}
-        onClose={() => setIsReportBriefOpen(false)}
-      />
+      {isReportBriefOpen ? (
+        <Suspense fallback={null}>
+          <ReportBriefSheet
+            brief={reportBrief}
+            isOpen={isReportBriefOpen}
+            onClose={() => setIsReportBriefOpen(false)}
+          />
+        </Suspense>
+      ) : null}
 
-      <BudgetSettingsSheet
-        isOpen={isBudgetSettingsOpen}
-        onClose={() => setIsBudgetSettingsOpen(false)}
-        reportData={reportData}
-      />
+      {isBudgetSettingsOpen ? (
+        <Suspense fallback={null}>
+          <BudgetSettingsSheet
+            isOpen={isBudgetSettingsOpen}
+            onClose={() => setIsBudgetSettingsOpen(false)}
+            reportData={reportData}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 };

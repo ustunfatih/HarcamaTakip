@@ -34,8 +34,8 @@
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
     script-src 'self';
-    style-src 'self' 'unsafe-inline' https://fonts.bunny.net;
-    font-src 'self' https://fonts.bunny.net;
+    style-src 'self' 'unsafe-inline';
+    font-src 'self';
     img-src 'self' data: blob: https:;
     connect-src 'self' https://api.ynab.com https://generativelanguage.googleapis.com;
     frame-src 'none';
@@ -53,10 +53,6 @@
   <meta name="apple-mobile-web-app-title" content="Harcama Takip" />
   <meta name="mobile-web-app-capable" content="yes" />
 
-  <!-- Fonts: Plus Jakarta Sans (display/body) + JetBrains Mono (financial/tabular) + Instrument Serif (editorial headings) via Bunny Fonts -->
-  <link rel="preconnect" href="https://fonts.bunny.net">
-  <link rel="stylesheet" href="https://fonts.bunny.net/css?family=plus-jakarta-sans:300,400,500,600,700,800|ibm-plex-mono:400,500,600|jetbrains-mono:400,500,600,700|instrument-serif:400i&display=swap">
-
   <!-- Custom CSS -->
   <link rel="stylesheet" href="./index.css">
 
@@ -71,22 +67,6 @@
   class="bg-dss-background dark:bg-black text-dss-label dark:text-white transition-colors duration-300 selection:bg-dss-primary selection:text-white overscroll-none">
   <!-- Skip to Main Content (Accessibility) -->
   <a href="#main-content" class="skip-link">İçeriğe Atla</a>
-
-  <!-- Ambient Background Blobs (Liquid Glass) - GPU Optimized, colors driven by active theme -->
-  <div class="fixed inset-0 overflow-hidden pointer-events-none z-0" style="contain: strict;" aria-hidden="true">
-    <div
-      class="absolute w-96 h-96 rounded-full top-[-10%] left-[-10%] opacity-20 dark:opacity-10 blur-[100px] animate-blob gpu-accelerated"
-      style="background-color: var(--theme-blob-1, #4A90E2);">
-    </div>
-    <div
-      class="absolute w-96 h-96 rounded-full top-[-10%] right-[-10%] opacity-20 dark:opacity-10 blur-[100px] animate-blob animation-delay-2000 gpu-accelerated"
-      style="background-color: var(--theme-blob-2, #FF6B6B);">
-    </div>
-    <div
-      class="absolute w-96 h-96 rounded-full bottom-[-10%] left-[20%] opacity-20 dark:opacity-10 blur-[100px] animate-blob animation-delay-4000 gpu-accelerated"
-      style="background-color: var(--theme-blob-3, #51CF66);">
-    </div>
-  </div>
 
   <main id="main-content" class="relative z-10">
     <div id="root"></div>

@@ -38,5 +38,9 @@ describe('Vite chunking reliability contract', () => {
     assertContains('resolveDependencies');
     assertContains("!dep.includes('/tab-deneysel-')");
     assertContains("!dep.includes('/tab-gelecek-')");
+    assertContains("!dep.includes('/charts-')");
+    assertContains("!dep.includes('/motion-')");
+    assertContains("!dep.includes('/ai-')");
+    assertContains("!dep.includes('/pdf-')");
   });
 });
