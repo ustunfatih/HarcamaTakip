@@ -1,20 +1,20 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { motion, type PanInfo } from 'framer-motion';
+import React, { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { ReportBrief, ReportData } from '../../../types';
-import { ReportBriefSheet } from '../../ReportBriefSheet';
-import { ReportBriefEntryCard } from '../../ReportBriefSheet';
+import { ReportBriefEntryCard } from '../../ReportBriefEntryCard';
 import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
-import { MissingPayeeSheet } from '../../MissingPayeeSheet';
 import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTransactions';
 import { MobileHeader } from './MobileHeader';
-import { MobileHeroCard } from './MobileHeroCard';
 import { MobileFilterRow } from './MobileFilterRow';
 import { MobileOzetTab } from './MobileOzetTab';
 import { MobileAnalizTab } from './MobileAnalizTab';
 import { MobileGelecekTab } from './MobileGelecekTab';
 import { MobileZekaTab } from './MobileZekaTab';
 import { MobileTabBar } from './MobileTabBar';
+import { MobileSummaryInsightsTab } from './MobileSummaryInsightsTab';
 import { ReportFlagOption, ReportTabId } from './types';
+
+const ReportBriefSheet = lazy(() => import('../../ReportBriefSheet').then((module) => ({ default: module.ReportBriefSheet })));
+const MissingPayeeSheet = lazy(() => import('../../MissingPayeeSheet').then((module) => ({ default: module.MissingPayeeSheet })));
 
 interface MobileLedgerLayoutProps {
   reportData: ReportData;
@@ -37,7 +37,7 @@ interface MobileLedgerLayoutProps {
   isRefreshing?: boolean;
 }
 
-const TAB_ORDER: ReportTabId[] = ['ana', 'rapor', 'deneysel', 'gelecek', 'yapayzeka'];
+const TAB_ORDER: ReportTabId[] = ['ana', 'rapor', 'analiz', 'plan', 'zeka'];
 
 export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   reportData,
@@ -63,6 +63,7 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   const [isMissingPayeeOpen, setIsMissingPayeeOpen] = useState(false);
   const [resolvedMissingPayeeIds, setResolvedMissingPayeeIds] = useState<Set<string>>(new Set());
   const searchAnchorRef = useRef<HTMLDivElement | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; at: number } | null>(null);
   const isSummaryShare = Boolean(isSharedView && reportData.sharedMode === 'summary');
   const { missingTransactions, payeeSuggestions } = useMissingPayeeTransactions(reportData, selectedFlag);
   const visibleMissingTransactions = useMemo(
@@ -76,26 +77,49 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
     categoryElement.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'center' });
   };
 
-  const onDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
-    if (Math.abs(info.offset.y) > Math.abs(info.offset.x) * 0.75) return;
-    const isSwipe = Math.abs(info.velocity.x) > 250 || Math.abs(info.offset.x) > 80;
+  const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
+    if (isLiteMode) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    swipeStartRef.current = { x: touch.clientX, y: touch.clientY, at: Date.now() };
+  };
+
+  const handleTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
+    if (isLiteMode || !swipeStartRef.current) return;
+    const touch = event.changedTouches[0];
+    if (!touch) return;
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    const offsetX = touch.clientX - start.x;
+    const offsetY = touch.clientY - start.y;
+    if (Math.abs(offsetY) > Math.abs(offsetX) * 0.75) return;
+    const elapsed = Math.max(1, Date.now() - start.at);
+    const velocityX = offsetX / elapsed;
+    const isSwipe = Math.abs(velocityX) > 0.45 || Math.abs(offsetX) > 80;
     if (!isSwipe) return;
     const currentIndex = TAB_ORDER.indexOf(activeTab);
-    if (info.velocity.x < 0 && currentIndex < TAB_ORDER.length - 1) {
+    if (offsetX < 0 && currentIndex < TAB_ORDER.length - 1) {
       setActiveTab(TAB_ORDER[currentIndex + 1]);
-    } else if (info.velocity.x > 0 && currentIndex > 0) {
+    } else if (offsetX > 0 && currentIndex > 0) {
       setActiveTab(TAB_ORDER[currentIndex - 1]);
     }
   };
 
   const tabBody = useMemo(() => {
-    if (activeTab === 'deneysel') {
-      return <MobileAnalizTab reportData={reportData} FLAGS={FLAGS} />;
+    if (activeTab === 'analiz') {
+      return (
+        <div className="space-y-2 pb-24">
+          <div className="px-4">
+            <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} compact />
+          </div>
+          <MobileAnalizTab reportData={reportData} FLAGS={FLAGS} />
+        </div>
+      );
     }
-    if (activeTab === 'gelecek') {
+    if (activeTab === 'plan') {
       return <MobileGelecekTab reportData={reportData} />;
     }
-    if (activeTab === 'yapayzeka') {
+    if (activeTab === 'zeka') {
       return <MobileZekaTab reportData={reportData} reportBrief={reportBrief} />;
     }
     if (activeTab === 'rapor') {
@@ -106,9 +130,15 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
               <div className="px-4">
                 <ReportBriefEntryCard brief={reportBrief} onOpen={() => setIsReportBriefOpen(true)} />
               </div>
-              <div className="px-4">
-                <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} compact />
-              </div>
+              <MobileOzetTab
+                reportData={reportData}
+                onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
+                isSummaryShare={isSummaryShare}
+                searchAnchorRef={searchAnchorRef}
+                selectedFlag={selectedFlag}
+                missingPayeeCount={visibleMissingTransactions.length}
+                onOpenMissingPayee={() => setIsMissingPayeeOpen(true)}
+              />
             </>
           ) : (
             <div className="px-4 pb-3">
@@ -121,14 +151,9 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
       );
     }
     return (
-      <MobileOzetTab
+      <MobileSummaryInsightsTab
         reportData={reportData}
-        onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
-        isSummaryShare={isSummaryShare}
-        searchAnchorRef={searchAnchorRef}
-        selectedFlag={selectedFlag}
-        missingPayeeCount={visibleMissingTransactions.length}
-        onOpenMissingPayee={() => setIsMissingPayeeOpen(true)}
+        reportBrief={reportBrief}
       />
     );
   }, [FLAGS, activeTab, isSummaryShare, reportBrief, reportData, selectedFlag, visibleMissingTransactions.length]);
@@ -138,14 +163,6 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
       {/* lg: caps the column for windows between 1024px and the xl desktop layout; no effect on phones */}
       <div className="mx-auto w-full lg:max-w-2xl">
         <MobileHeader reportData={reportData} setStep={setStep} toggleTheme={toggleTheme} theme={theme} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
-        {activeTab === 'ana' ? (
-          <MobileHeroCard
-            reportData={reportData}
-            selectedFlag={selectedFlag}
-            selectedDatePreset={selectedDatePreset}
-            onOpenBudgetSettings={onOpenBudgetSettings ?? (() => {})}
-          />
-        ) : null}
         <MobileFilterRow
           selectedFlag={selectedFlag}
           handleFlagChange={handleFlagChange}
@@ -154,15 +171,13 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
           handleDatePreset={handleDatePreset}
           onSearchClick={() => searchAnchorRef.current?.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'start' })}
         />
-        <motion.main
-          drag={isLiteMode ? false : 'x'}
-          dragConstraints={{ left: 0, right: 0 }}
-          dragElastic={0.08}
+        <main
           style={{ touchAction: 'pan-y' }}
-          onDragEnd={onDragEnd}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
         >
           {tabBody}
-        </motion.main>
+        </main>
       </div>
 
       <MobileTabBar
@@ -172,21 +187,29 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         isLiteMode={isLiteMode}
       />
 
-      <ReportBriefSheet
-        brief={reportBrief}
-        isOpen={isReportBriefOpen}
-        onClose={() => setIsReportBriefOpen(false)}
-      />
+      {isReportBriefOpen ? (
+        <Suspense fallback={null}>
+          <ReportBriefSheet
+            brief={reportBrief}
+            isOpen={isReportBriefOpen}
+            onClose={() => setIsReportBriefOpen(false)}
+          />
+        </Suspense>
+      ) : null}
 
-      <MissingPayeeSheet
-        isOpen={isMissingPayeeOpen}
-        onClose={() => setIsMissingPayeeOpen(false)}
-        transactions={visibleMissingTransactions}
-        payeeSuggestions={payeeSuggestions}
-        budgetId={selectedBudget}
-        FLAGS={FLAGS.filter((f) => f.value !== '')}
-        onResolved={(id) => setResolvedMissingPayeeIds((prev) => new Set(prev).add(id))}
-      />
+      {isMissingPayeeOpen ? (
+        <Suspense fallback={null}>
+          <MissingPayeeSheet
+            isOpen={isMissingPayeeOpen}
+            onClose={() => setIsMissingPayeeOpen(false)}
+            transactions={visibleMissingTransactions}
+            payeeSuggestions={payeeSuggestions}
+            budgetId={selectedBudget}
+            FLAGS={FLAGS.filter((f) => f.value !== '')}
+            onResolved={(id) => setResolvedMissingPayeeIds((prev) => new Set(prev).add(id))}
+          />
+        </Suspense>
+      ) : null}
     </div>
   );
 };

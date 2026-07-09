@@ -7,6 +7,20 @@
 @import 'tailwindcss';
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, .dark, .dark *));
 
+@font-face {
+  font-family: 'Geist';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 
 *,
 *::before,
@@ -180,10 +194,10 @@
   --neo-glow: radial-gradient(circle at 20% 20%, rgba(47, 107, 255, 0.18), transparent 45%),
     radial-gradient(circle at 80% 0%, rgba(32, 217, 255, 0.18), transparent 40%),
     radial-gradient(circle at 90% 80%, rgba(255, 107, 107, 0.15), transparent 45%);
-  --font-title: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-financial: 'JetBrains Mono', 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
-  --font-serif: 'Instrument Serif', 'Georgia', 'Times New Roman', serif;
+  --font-title: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-financial: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  --font-serif: Georgia, 'Times New Roman', serif;
 
   /* Ledger Design System — warm paper palette */
   --ledger-bg:        #F6F5F2;

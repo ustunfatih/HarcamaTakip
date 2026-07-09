@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, Wallet, ListChecks, ArrowLeft, Users, ChevronRight, Check } from 'lucide-react';
-import HapticButton from './HapticButton';
 import { YNABBudgetSummary, YNABAccount } from '../types';
 import { formatCurrency } from '../utils';
-import { Loader } from './ui';
+import Loader from './ui/Loader';
 
 interface FlagOption {
     value: string;
@@ -30,11 +29,26 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
     const [isBudgetChanging, setIsBudgetChanging] = useState(false);
     const [openSelector, setOpenSelector] = useState<SelectorKey | null>(null);
 
-    // Prefetch lazy chunks while user is on this config screen so report loads instantly
+    // Warm only the report shell on idle, and skip prefetching on constrained mobile links.
     useEffect(() => {
-        void import('./ReportView');
-        void import('./DeneyselTab');
-        void import('./GelecekTab');
+        const nav = window.navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+        const connection = nav.connection;
+        const isConstrained = Boolean(
+            connection?.saveData ||
+            connection?.effectiveType === 'slow-2g' ||
+            connection?.effectiveType === '2g'
+        );
+        if (isConstrained) return undefined;
+
+        const preload = () => {
+            void import('./ReportView');
+        };
+        if (typeof requestIdleCallback !== 'undefined') {
+            const id = requestIdleCallback(preload, { timeout: 2500 });
+            return () => cancelIdleCallback(id);
+        }
+        const id = window.setTimeout(preload, 1600);
+        return () => window.clearTimeout(id);
     }, []);
 
     const budgetOptions = budgets.map(b => ({ id: b.id, label: b.name }));
@@ -85,13 +99,13 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
 
                     {/* Top bar */}
                     <div className="flex items-center gap-3 mb-8">
-                        <HapticButton
+                        <button
                             onClick={() => window.history.back()}
                             aria-label="Geri"
                             className="w-10 h-10 rounded-full bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 flex items-center justify-center flex-shrink-0"
                         >
                             <ArrowLeft size={16} />
-                        </HapticButton>
+                        </button>
                         <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/70 dark:bg-white/5 border border-black/5 dark:border-white/10 text-[9.5px] font-black uppercase tracking-[0.18em] text-gray-400">
                             <Wallet size={11} />
                             Finans Kokpiti
@@ -254,14 +268,14 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
 
                     {/* CTA */}
                     <div className="mt-4 pb-safe">
-                        <HapticButton
+                        <button
                             onClick={onGenerate}
                             disabled={isLoading}
                             className="w-full h-[58px] rounded-[20px] font-black text-[15px] text-white flex items-center justify-center transition-all active:scale-[0.97] uppercase tracking-wide"
                             style={ctaStyle}
                         >
                             {isLoading ? <Loader size={22} /> : 'Analizi Başlat'}
-                        </HapticButton>
+                        </button>
                         <p className="text-center text-[9.5px] text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-30">
                             YNAB CLOUD SYNC ACTIVE
                         </p>

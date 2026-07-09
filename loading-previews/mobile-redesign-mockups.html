@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>HarcamaTakip Mobile Redesign Mockups</title>
+  <style>
+    @font-face { font-family: Geist; src: url("../public/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    @font-face { font-family: Geist Mono; src: url("../public/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root {
+      --bg: #f7f5ef;
+      --surface: #fff;
+      --sunken: #efede7;
+      --ink: #161812;
+      --muted: #6d7166;
+      --line: rgba(22,24,18,.1);
+      --accent: #2457d6;
+      --pos: #1b7a5b;
+      --warn: #b36b16;
+      --neg: #b23a2c;
+      font-family: Geist, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    [data-theme="ink"] {
+      --bg: #08090a;
+      --surface: #121315;
+      --sunken: #1d1f22;
+      --ink: #f6f2e8;
+      --muted: #a6a497;
+      --line: rgba(246,242,232,.12);
+      --accent: #7ea7ff;
+    }
+    [data-theme="forest"] {
+      --bg: #f2f6ef;
+      --surface: #fff;
+      --sunken: #e4ede2;
+      --ink: #112117;
+      --muted: #587063;
+      --accent: #2f6d4f;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #111; color: var(--ink); }
+    .stage { min-height: 100vh; display: grid; place-items: center; padding: 28px; }
+    .phone {
+      width: min(390px, 100%);
+      min-height: 760px;
+      border-radius: 42px;
+      background: var(--bg);
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0,0,0,.45);
+      position: relative;
+    }
+    header { padding: 18px 18px 8px; display: flex; align-items: center; gap: 10px; }
+    .back, .icon-btn {
+      width: 36px; height: 36px; border: 0; border-radius: 12px;
+      background: var(--surface); color: var(--ink); display: grid; place-items: center;
+    }
+    .title { flex: 1; min-width: 0; }
+    .eyebrow { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 850; }
+    .brand { font-size: 21px; font-weight: 900; letter-spacing: -.04em; }
+    main { padding: 0 16px 108px; }
+    .hero-kicker { margin-top: 4px; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); font-weight: 900; }
+    h1 { margin: 5px 0 10px; font-size: 34px; line-height: .98; letter-spacing: -.055em; max-width: 310px; }
+    .lead { color: var(--muted); font-size: 14px; line-height: 1.55; font-weight: 650; max-width: 320px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 16px; margin-top: 10px; }
+    .feature {
+      background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #000));
+      color: white; border: 0; border-radius: 24px; padding: 20px; margin-top: 14px;
+      box-shadow: 0 18px 38px color-mix(in srgb, var(--accent) 24%, transparent);
+    }
+    .tag { font-size: 9px; text-transform: uppercase; letter-spacing: .2em; font-weight: 900; opacity: .75; }
+    .feature-title { margin-top: 10px; font-size: 23px; line-height: 1.15; font-weight: 900; letter-spacing: -.03em; }
+    .body { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.55; font-weight: 650; }
+    .feature .body { color: rgba(255,255,255,.76); }
+    .stat-row { border-top: 1px solid rgba(255,255,255,.18); margin-top: 14px; padding-top: 12px; display: flex; justify-content: space-between; gap: 12px; align-items: end; }
+    .value { font-family: Geist Mono, ui-monospace, monospace; font-weight: 900; font-size: 20px; letter-spacing: -.04em; color: var(--accent); }
+    .feature .value { color: #fff; }
+    .detail { color: var(--muted); text-align: right; max-width: 48%; font-size: 10px; line-height: 1.4; font-weight: 850; text-transform: uppercase; letter-spacing: .08em; }
+    .feature .detail { color: rgba(255,255,255,.62); }
+    .row { display: flex; gap: 12px; align-items: start; }
+    .glyph { width: 34px; height: 34px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); display: grid; place-items: center; font-weight: 900; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .bar { height: 7px; background: var(--sunken); border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .fill { height: 100%; background: var(--accent); border-radius: inherit; }
+    .tabs {
+      position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5,1fr);
+      padding: 8px 8px max(22px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line);
+    }
+    .tab { border: 0; background: transparent; color: var(--muted); padding: 8px 0; display: grid; gap: 3px; justify-items: center; font-size: 10px; font-weight: 750; }
+    .tab span:first-child { width: 26px; height: 22px; border-radius: 999px; display: grid; place-items: center; }
+    .tab.active { color: var(--accent); }
+    .tab.active span:first-child { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+    .theme-panel { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 12px; }
+    .theme { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 16px; padding: 10px; text-align: left; font-weight: 850; }
+    .swatch { width: 100%; height: 42px; border-radius: 12px; margin-bottom: 8px; background: linear-gradient(135deg, var(--a), var(--b)); }
+  </style>
+</head>
+<body data-theme="paper">
+  <div class="stage">
+    <div class="phone">
+      <header>
+        <button class="back" aria-label="Back">‹</button>
+        <div class="title">
+          <div class="eyebrow">Temmuz 2026</div>
+          <div class="brand">Harcama</div>
+        </div>
+        <button class="icon-btn" data-open-themes aria-label="Themes">◐</button>
+      </header>
+
+      <main>
+        <section class="section active" data-screen="summary">
+          <div class="hero-kicker">Bugün</div>
+          <h1>Genel tempo bugün iyi görünüyor.</h1>
+          <p class="lead">₺48.250 harcandı. Geçen aya göre daha sakin bir çizgi var.</p>
+          <article class="feature">
+            <div class="tag">Tempo</div>
+            <div class="feature-title">Ay sonu temposu dengede</div>
+            <p class="body">Bu hız korunursa ay sonu yaklaşık ₺62.100 seviyesinde kapanır.</p>
+            <div class="stat-row"><div class="value">₺62.100</div><div class="detail">25/31 gün · ₺1.930 günlük ort.</div></div>
+          </article>
+          <article class="card row"><div class="glyph">↓</div><div><div class="tag">Ay Karşılaştırması</div><b>Geçen aya göre daha az harcama</b><p class="body">Market ve restoran tarafındaki düşüş toplamı aşağı çekti.</p></div></article>
+          <article class="card row"><div class="glyph">Y</div><div><div class="tag">YTD</div><b>Bu yıl aynı güne göre daha sakin</b><p class="body">₺412.000 bu yıl, ₺438.000 geçen yıl aynı güne kadar.</p></div></article>
+          <article class="card row"><div class="glyph">!</div><div><div class="tag">Bugünün Aksiyonu</div><b>Restoran harcamasına limit koy</b><p class="body">Bu hafta iki dış yemek azaltmak en hızlı etkiyi sağlar.</p></div></article>
+        </section>
+
+        <section class="section" data-screen="report">
+          <div class="hero-kicker">Rapor</div>
+          <h1>Detaylar burada, özet değil.</h1>
+          <p class="lead">Search, kümülatif çizgi, dağılım ve kategori listesi bu sekmeye taşınır.</p>
+          <article class="card"><div class="tag">Rapor Özeti</div><b>Harcama hikayesini tek akışta gör</b><p class="body">Yönetici özeti ve sürücüler ayrı sheet olarak açılır.</p></article>
+          <article class="card"><div class="tag">Kümülatif</div><div class="value">₺48.250</div><div class="bar"><div class="fill" style="width:74%"></div></div></article>
+          <article class="card"><div class="tag">Kategoriler</div><p class="body">Market ₺14.900 · Ulaşım ₺8.450 · Restoran ₺7.820</p></article>
+        </section>
+
+        <section class="section" data-screen="analysis">
+          <div class="hero-kicker">Analiz</div>
+          <h1>Derin sürücüler ve anomali anlatısı.</h1>
+          <article class="card"><div class="tag">Harcama Sürücüleri</div><b>Market +₺2.400 baskı yarattı</b><p class="body">Satıcı ve hane karşılaştırması burada genişler.</p></article>
+          <article class="card"><div class="tag">Hafta Ritmi</div><div class="bar"><div class="fill" style="width:88%"></div></div></article>
+        </section>
+
+        <section class="section" data-screen="plan">
+          <div class="hero-kicker">Plan</div>
+          <h1>Yaklaşan ödeme baskısı tek yerde.</h1>
+          <article class="feature"><div class="tag">Önümüzdeki 30 Gün</div><div class="feature-title">₺18.240 / 9 ödeme</div><p class="body">Sabit ve değişken ödemeler ayrılır.</p></article>
+        </section>
+
+        <section class="section" data-screen="ai">
+          <div class="hero-kicker">Zeka</div>
+          <h1>Finansal asistan ve açıklamalar.</h1>
+          <article class="card"><div class="tag">Soru</div><b>Nerede tasarruf edebilirim?</b><p class="body">Restoran ve kahve davranışı bu hafta en hızlı sonuç verir.</p></article>
+        </section>
+
+        <section class="section" data-screen="themes">
+          <div class="hero-kicker">Tema + Font</div>
+          <h1>Altı net karakter, tek hızlı font sistemi.</h1>
+          <p class="lead">Geist + Geist Mono, startup için self-hosted. Eski tema ID'leri alias olarak kalır.</p>
+          <div class="theme-panel">
+            <button class="theme" data-theme-choice="paper"><div class="swatch" style="--a:#f7f5ef;--b:#2457d6"></div>Paper</button>
+            <button class="theme" data-theme-choice="ink"><div class="swatch" style="--a:#08090a;--b:#7ea7ff"></div>Ink</button>
+            <button class="theme" data-theme-choice="forest"><div class="swatch" style="--a:#f2f6ef;--b:#2f6d4f"></div>Forest</button>
+          </div>
+        </section>
+      </main>
+
+      <nav class="tabs" aria-label="Mockup tabs">
+        <button class="tab active" data-target="summary"><span>•</span>Özet</button>
+        <button class="tab" data-target="report"><span>▤</span>Rapor</button>
+        <button class="tab" data-target="analysis"><span>▥</span>Analiz</button>
+        <button class="tab" data-target="plan"><span>◷</span>Plan</button>
+        <button class="tab" data-target="ai"><span>✦</span>Zeka</button>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    const tabs = [...document.querySelectorAll('.tab')];
+    const screens = [...document.querySelectorAll('.section')];
+    const show = (target) => {
+      screens.forEach((screen) => screen.classList.toggle('active', screen.dataset.screen === target));
+      tabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.target === target));
+    };
+    tabs.forEach((tab) => tab.addEventListener('click', () => show(tab.dataset.target)));
+    document.querySelector('[data-open-themes]').addEventListener('click', () => show('themes'));
+    document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+      button.addEventListener('click', () => document.body.dataset.theme = button.dataset.themeChoice);
+    });
+  </script>
+</body>
+</html>

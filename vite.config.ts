@@ -137,12 +137,16 @@ export default defineConfig({
       resolveDependencies: (_filename, deps, { hostType }) => {
         if (hostType !== 'html') return deps
 
-        // Keep lazy tabs out of initial HTML modulepreload hints.
+        // Keep lazy report/desktop features out of initial HTML modulepreload hints.
         return deps.filter(
           (dep) =>
             !dep.includes('/tab-deneysel-') &&
             !dep.includes('/tab-gelecek-') &&
-            !dep.includes('/tab-yapayzeka-'),
+            !dep.includes('/tab-yapayzeka-') &&
+            !dep.includes('/charts-') &&
+            !dep.includes('/motion-') &&
+            !dep.includes('/ai-') &&
+            !dep.includes('/pdf-'),
         )
       },
     },

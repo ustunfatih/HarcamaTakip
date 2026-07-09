@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Loader } from '../../ui';
+import Loader from '../../ui/Loader';
 import { FuturePaymentMonth, ReportData } from '../../../types';
 
 const formatWholeCurrency = (value: number) =>

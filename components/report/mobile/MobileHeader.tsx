@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
 import { ReportData } from '../../../types';
 import { ThemePicker } from '../../ThemePicker';
+import { THEMES } from '../../../utils/themes';
 
 const turkishMonth = (value: string | Date) =>
   new Date(value).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }).toUpperCase();
@@ -25,7 +26,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   onRefresh,
   isRefreshing = false,
 }) => {
-  const isDark = theme === 'dark' || theme === 'void' || theme === 'midnightRose' || theme === 'dusk';
+  const isDark = (THEMES[theme] || THEMES.paper).isDark;
 
   return (
     <div
@@ -130,7 +131,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
         <button
           type="button"
-          onClick={() => toggleTheme(isDark ? 'light' : 'dark')}
+          onClick={() => toggleTheme(isDark ? 'paper' : 'ink')}
           aria-label="Temayı değiştir"
           style={{
             width: 36,

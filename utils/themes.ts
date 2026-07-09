@@ -353,8 +353,92 @@ export const THEMES: Record<string, ThemeDefinition> = {
     chartPalette: ['#d4700a', '#0a70d4', '#8ab020', '#a04400', '#7040b0', '#0aa090', '#d44060', '#409040'],
   },
 
+  /** Paper Ledger — crisp off-white, ink, and confident blue. Default editorial finance. */
+  paper: {
+    id: 'paper',
+    label: 'Paper Ledger',
+    icon: '▤',
+    isDark: false,
+    accent: '#2457D6',
+    accentRgb: '36, 87, 214',
+    background: '#F7F5EF',
+    surface: 'rgba(255, 255, 255, 0.92)',
+    textPrimary: '#161812',
+    textSecondary: '#6D7166',
+    blob1: '#D8DEE8',
+    blob2: '#E9E1D2',
+    blob3: '#C7D8CE',
+    metaThemeColor: '#F7F5EF',
+    gradient: 'linear-gradient(135deg, #F7F5EF, #EFECE3)',
+    heroGradient: 'linear-gradient(135deg, #161812 0%, #2457D6 58%, #77A0FF 100%)',
+    chartPalette: ['#2457D6', '#1B7A5B', '#C97A2B', '#8B6FB5', '#567D8A', '#A35B5B', '#B59A41', '#4D6B55'],
+  },
+
+  /** Ink Night — near-black editorial surface with electric blue. */
+  ink: {
+    id: 'ink',
+    label: 'Ink Night',
+    icon: '◐',
+    isDark: true,
+    accent: '#7EA7FF',
+    accentRgb: '126, 167, 255',
+    background: '#08090A',
+    surface: 'rgba(18, 19, 21, 0.88)',
+    textPrimary: '#F6F2E8',
+    textSecondary: '#A6A497',
+    blob1: '#1E335E',
+    blob2: '#7EA7FF',
+    blob3: '#2E4237',
+    metaThemeColor: '#08090A',
+    gradient: 'linear-gradient(135deg, #08090A, #151719)',
+    heroGradient: 'linear-gradient(135deg, #08090A 0%, #1E335E 58%, #7EA7FF 100%)',
+    chartPalette: ['#7EA7FF', '#86D9B8', '#F2B45F', '#F17B7B', '#C8A7FF', '#71D3E8', '#E8D36D', '#F6F2E8'],
+  },
+
+  /** Forest — focused green for calmer financial planning. */
+  forest: {
+    id: 'forest',
+    label: 'Forest',
+    icon: '◆',
+    isDark: false,
+    accent: '#2F6D4F',
+    accentRgb: '47, 109, 79',
+    background: '#F2F6EF',
+    surface: 'rgba(255, 255, 255, 0.9)',
+    textPrimary: '#112117',
+    textSecondary: '#587063',
+    blob1: '#A9C7B3',
+    blob2: '#2F6D4F',
+    blob3: '#D7C88E',
+    metaThemeColor: '#F2F6EF',
+    gradient: 'linear-gradient(135deg, #F2F6EF, #E7F0E8)',
+    heroGradient: 'linear-gradient(135deg, #112117 0%, #2F6D4F 62%, #9BC8A8 100%)',
+    chartPalette: ['#2F6D4F', '#B66C45', '#C5A64A', '#4D7E9A', '#8B6DA8', '#5E9D8C', '#C96E78', '#829552'],
+  },
+
+  /** Rose Night — retained dark rose option with a clearer name. */
+  roseNight: {
+    id: 'roseNight',
+    label: 'Rose Night',
+    icon: '●',
+    isDark: true,
+    accent: '#D4628A',
+    accentRgb: '212, 98, 138',
+    background: '#0A0510',
+    surface: 'rgba(20, 10, 28, 0.78)',
+    textPrimary: '#FFE8F0',
+    textSecondary: '#D490B0',
+    blob1: '#801848',
+    blob2: '#D4628A',
+    blob3: '#9B3060',
+    metaThemeColor: '#0A0510',
+    gradient: 'linear-gradient(135deg, #0A0510, #160818)',
+    heroGradient: 'linear-gradient(135deg, #160818 0%, #620830 50%, #A01858 100%)',
+    chartPalette: ['#D4628A', '#E8B845', '#4ABCD4', '#D46262', '#6A5ACD', '#45D4A8', '#E87B45', '#C4A8D4'],
+  },
+
   // Backwards-compat aliases so saved localStorage values still resolve
-  glacier:    { id: 'glacier',    label: 'Huzur',     icon: '🕊️', isDark: false, accent: '#7BAFD4',  accentRgb: '123, 175, 212', background: '#F0F4F7',  surface: 'rgba(240,246,250,0.88)', textPrimary: '#2A3C50',  textSecondary: '#6B90AB', blob1: '#A5CCDF', blob2: '#A8D5B2', blob3: '#F5E0A0', metaThemeColor: '#F0F4F7', gradient: 'linear-gradient(135deg,#F0F4F7,#E8EFF5)', heroGradient: 'linear-gradient(135deg,#4D8AB0,#6BAED4,#7BAFD4)' },
+  glacier:    { id: 'glacier',    label: 'Glacier',   icon: '◇', isDark: false, accent: '#7BAFD4',  accentRgb: '123, 175, 212', background: '#F0F4F7',  surface: 'rgba(240,246,250,0.88)', textPrimary: '#2A3C50',  textSecondary: '#6B90AB', blob1: '#A5CCDF', blob2: '#A8D5B2', blob3: '#F5E0A0', metaThemeColor: '#F0F4F7', gradient: 'linear-gradient(135deg,#F0F4F7,#E8EFF5)', heroGradient: 'linear-gradient(135deg,#4D8AB0,#6BAED4,#7BAFD4)' },
   light:      { id: 'light',      label: 'Huzur',     icon: '🕊️', isDark: false, accent: '#7BAFD4',  accentRgb: '123, 175, 212', background: '#F0F4F7',  surface: 'rgba(240,246,250,0.88)', textPrimary: '#2A3C50',  textSecondary: '#6B90AB', blob1: '#A5CCDF', blob2: '#A8D5B2', blob3: '#F5E0A0', metaThemeColor: '#F0F4F7', gradient: 'linear-gradient(135deg,#F0F4F7,#E8EFF5)', heroGradient: 'linear-gradient(135deg,#4D8AB0,#6BAED4,#7BAFD4)' },
   dark:       { id: 'dark',       label: 'Gece Gülü', icon: '🌹', isDark: true,  accent: '#D4628A',  accentRgb: '212, 98, 138',  background: '#0A0510',  surface: 'rgba(20,10,28,0.78)',    textPrimary: '#FFE8F0',  textSecondary: '#D490B0', blob1: '#801848', blob2: '#D4628A', blob3: '#9B3060', metaThemeColor: '#0A0510', gradient: 'linear-gradient(135deg,#0A0510,#160818)',  heroGradient: 'linear-gradient(135deg,#160818,#620830,#A01858)' },
   blue:       { id: 'blue',       label: 'Huzur',     icon: '🕊️', isDark: false, accent: '#7BAFD4',  accentRgb: '123, 175, 212', background: '#F0F4F7',  surface: 'rgba(240,246,250,0.88)', textPrimary: '#2A3C50',  textSecondary: '#6B90AB', blob1: '#A5CCDF', blob2: '#A8D5B2', blob3: '#F5E0A0', metaThemeColor: '#F0F4F7', gradient: 'linear-gradient(135deg,#F0F4F7,#E8EFF5)', heroGradient: 'linear-gradient(135deg,#4D8AB0,#6BAED4,#7BAFD4)' },
@@ -367,7 +451,7 @@ export const THEMES: Record<string, ThemeDefinition> = {
   nebula:     { id: 'nebula',     label: 'Gece Gülü', icon: '🌹', isDark: true,  accent: '#D4628A',  accentRgb: '212, 98, 138',  background: '#0A0510',  surface: 'rgba(20,10,28,0.78)',    textPrimary: '#FFE8F0',  textSecondary: '#D490B0', blob1: '#801848', blob2: '#D4628A', blob3: '#9B3060', metaThemeColor: '#0A0510', gradient: 'linear-gradient(135deg,#0A0510,#160818)',  heroGradient: 'linear-gradient(135deg,#160818,#620830,#A01858)' },
 };
 
-export const THEME_IDS = ['dusk', 'void', 'midnightRose', 'sakura', 'serenity', 'bordo', 'kizil', 'altin', 'amber', 'orman', 'cam', 'lavanta', 'mor', 'lacivert', 'safran'];
+export const THEME_IDS = ['paper', 'ink', 'glacier', 'forest', 'safran', 'roseNight'];
 export type ThemeId = keyof typeof THEMES;
 
 /** Apply a theme to the document root */

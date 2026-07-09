@@ -1,8 +1,8 @@
 import React from 'react';
-import { PieChart, Clock, Beaker, FileText, Sparkles, ArrowLeft, RefreshCw } from 'lucide-react';
+import { Beaker, FileText, Lightbulb, Sparkles, ArrowLeft, RefreshCw, WalletCards } from 'lucide-react';
 import { ReportData } from '../types';
 
-type TabId = 'ana' | 'rapor' | 'deneysel' | 'gelecek' | 'yapayzeka';
+type TabId = 'ana' | 'rapor' | 'analiz' | 'plan' | 'zeka';
 
 interface Flag {
     value: string;
@@ -24,11 +24,11 @@ interface LedgerSidebarProps {
 }
 
 const NAV_ITEMS = [
-    { id: 'ana',       label: 'Özet',    Icon: PieChart   },
+    { id: 'ana',       label: 'Özet',    Icon: Lightbulb  },
     { id: 'rapor',     label: 'Rapor',   Icon: FileText   },
-    { id: 'deneysel',  label: 'Analiz',  Icon: Beaker     },
-    { id: 'gelecek',   label: 'Gelecek', Icon: Clock      },
-    { id: 'yapayzeka', label: 'Zeka',    Icon: Sparkles   },
+    { id: 'analiz',    label: 'Analiz',  Icon: Beaker     },
+    { id: 'plan',      label: 'Plan',    Icon: WalletCards },
+    { id: 'zeka',      label: 'Zeka',    Icon: Sparkles   },
 ] as const;
 
 export const LedgerSidebar: React.FC<LedgerSidebarProps> = ({
