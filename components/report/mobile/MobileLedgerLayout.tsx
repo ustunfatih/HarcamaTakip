@@ -154,6 +154,8 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
       <MobileSummaryInsightsTab
         reportData={reportData}
         reportBrief={reportBrief}
+        selectedFlag={selectedFlag}
+        FLAGS={FLAGS}
       />
     );
   }, [FLAGS, activeTab, isSummaryShare, reportBrief, reportData, selectedFlag, visibleMissingTransactions.length]);
