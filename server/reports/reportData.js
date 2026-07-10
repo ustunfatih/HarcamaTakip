@@ -69,15 +69,34 @@ export const fetchTransactions = async (budgetId, startDate, endDate, flagFilter
   const data = await fetchYNAB(`/budgets/${budgetId}/transactions?${params}`);
   const transactions = data.data.transactions;
 
-  return transactions.filter(t => {
+  const matchingTransactions = transactions.filter(t => {
     const tDate = t.date;
     const isNotTransfer = !t.transfer_account_id;
-    const isNotSplitParent = t.category_name !== 'Split';
     const isNotDeleted = !t.deleted;
     const matchesAccount = !accountId || accountId === 'all' || t.account_id === accountId;
     const matchesFlag = matchesTransactionFlag(t, flagFilter);
 
-    return tDate >= startDate && tDate <= endDate && isNotTransfer && isNotSplitParent && isNotDeleted && matchesAccount && matchesFlag;
+    return tDate >= startDate && tDate <= endDate && isNotTransfer && isNotDeleted && matchesAccount && matchesFlag;
+  });
+
+  // YNAB returns a parent row named "Split" plus child rows. The parent is
+  // bookkeeping only; promote non-deleted children into normal report rows.
+  return matchingTransactions.flatMap((transaction) => {
+    if (transaction.category_name !== 'Split' || !Array.isArray(transaction.subtransactions)) {
+      return [transaction];
+    }
+
+    return transaction.subtransactions
+      .filter((child) => !child.deleted)
+      .map((child) => ({
+        ...transaction,
+        id: child.id,
+        amount: child.amount,
+        category_id: child.category_id,
+        category_name: child.category_name || 'Kategorisiz',
+        payee_name: child.payee_name || transaction.payee_name,
+        memo: child.memo || transaction.memo,
+      }));
   });
 };
 
