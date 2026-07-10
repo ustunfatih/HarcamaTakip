@@ -60,6 +60,7 @@ describe('buildMonthlyIntelligence', () => {
     };
 
     const intelligence = buildMonthlyIntelligence({
+      referenceDate: new Date(2026, 5, 15),
       reportData,
       selectedTransactions,
       previousTransactions,
