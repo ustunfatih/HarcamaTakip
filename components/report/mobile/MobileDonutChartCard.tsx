@@ -69,7 +69,7 @@ export const MobileDonutChartCard: React.FC<MobileDonutChartCardProps> = ({
 
   return (
     <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
-      <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.4px]" style={{ color: 'var(--ledger-ink-3)' }}>
+      <div className="mb-3 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>
         Dağılım
       </div>
       <div className="flex items-center gap-4">

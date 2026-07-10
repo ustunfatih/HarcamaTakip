@@ -24,7 +24,7 @@ const FutureMonthlyBarChart: React.FC<{ months: FuturePaymentMonth[] }> = ({ mon
   return (
     <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
       <div className="flex items-baseline justify-between">
-        <div className="text-[11px] font-bold uppercase tracking-[0.4px]" style={{ color: 'var(--ledger-ink-3)' }}>
+        <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>
           Gelecek {months.length} Ay
         </div>
         <div className="font-ledger-mono text-[11px]" style={{ color: 'var(--ledger-ink-3)' }}>
@@ -94,7 +94,7 @@ const FutureMonthlyBarChart: React.FC<{ months: FuturePaymentMonth[] }> = ({ mon
           style={{ background: 'var(--ledger-sunken)' }}
         >
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-[0.3px]" style={{ color: 'var(--ledger-ink-3)' }}>
+            <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>
               {selected.label}
             </div>
             <div className="mt-0.5 text-[11px]" style={{ color: 'var(--ledger-ink-2)' }}>
@@ -152,8 +152,21 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
 
   return (
     <div className="px-4 pb-24">
+      <p className="display-l mb-4 mt-1">
+        <span style={{ color: 'var(--ink-narrative)' }}>Önümüzdeki 30 günde </span>
+        <span style={{ color: 'var(--ledger-ink-1)' }}>{formatWholeCurrency(total30)}</span>
+        <span style={{ color: 'var(--ink-narrative)' }}> planlı ödemen var</span>
+        {fixed > 0 ? (
+          <>
+            <span style={{ color: 'var(--ink-narrative)' }}> — </span>
+            <span style={{ color: 'var(--ledger-ink-1)' }}>{formatWholeCurrency(fixed)}</span>
+            <span style={{ color: 'var(--ink-narrative)' }}>'si sabit</span>
+          </>
+        ) : null}
+        <span style={{ color: 'var(--ink-narrative)' }}>.</span>
+      </p>
       <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
-        <div className="text-[11px] font-bold uppercase tracking-[0.4px]" style={{ color: 'var(--ledger-ink-3)' }}>Önümüzdeki 30 Gün</div>
+        <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Önümüzdeki 30 Gün</div>
         <div className="mt-1 flex items-baseline gap-2">
           <div className="font-ledger-mono text-[32px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>
             {formatWholeCurrency(total30)}
@@ -168,7 +181,7 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
             { label: 'Tahmin', value: forecast },
           ].map((item) => (
             <div key={item.label} className="flex-1 rounded-xl px-3 py-2.5" style={{ background: 'var(--ledger-sunken)' }}>
-              <div className="text-[10px] font-bold uppercase tracking-[0.3px]" style={{ color: 'var(--ledger-ink-3)' }}>{item.label}</div>
+              <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>{item.label}</div>
               <div className="mt-1 font-ledger-mono text-[14px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>
                 {formatWholeCurrency(item.value)}
               </div>
@@ -180,7 +193,7 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
       <FutureMonthlyBarChart months={reportData.futurePaymentsByMonth ?? []} />
 
       <div className="rounded-[20px] py-1.5" style={{ background: 'var(--ledger-surface)' }}>
-        <div className="px-[18px] pb-2 pt-2 text-[11px] font-bold uppercase tracking-[0.4px]" style={{ color: 'var(--ledger-ink-3)' }}>Takvim</div>
+        <div className="px-[18px] pb-2 pt-2 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Takvim</div>
         {upcoming30.map((item, index) => (
           <div
             key={item.id}

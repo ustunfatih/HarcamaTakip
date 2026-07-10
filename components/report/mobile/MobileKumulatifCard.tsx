@@ -99,7 +99,7 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
       <div className="mb-1 flex items-start justify-between gap-3">
         <div>
           <div
-            className="text-[11px] font-bold uppercase tracking-[0.4px]"
+            className="label-caps"
             style={{ color: 'var(--ledger-ink-3)' }}
           >
             Kümülatif

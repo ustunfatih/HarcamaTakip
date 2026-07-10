@@ -1,5 +1,4 @@
 import React from 'react';
-import { BarChart2, FileText, Lightbulb, PieChart, Sparkles, WalletCards } from 'lucide-react';
 import { ReportTabId } from './types';
 
 interface MobileTabBarProps {
@@ -19,12 +18,12 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
     return null;
   }
 
-  const tabs: Array<{ id: ReportTabId; label: string; Icon: typeof PieChart }> = [
-    { id: 'ana', label: 'Özet', Icon: Lightbulb as typeof PieChart },
-    { id: 'rapor', label: 'Rapor', Icon: FileText as typeof PieChart },
-    { id: 'analiz', label: 'Analiz', Icon: BarChart2 as typeof PieChart },
-    { id: 'plan', label: 'Plan', Icon: WalletCards as typeof PieChart },
-    { id: 'zeka', label: 'Zeka', Icon: Sparkles as typeof PieChart },
+  const tabs: Array<{ id: ReportTabId; label: string }> = [
+    { id: 'ana', label: 'Özet' },
+    { id: 'rapor', label: 'Rapor' },
+    { id: 'analiz', label: 'Analiz' },
+    { id: 'plan', label: 'Plan' },
+    { id: 'zeka', label: 'Zeka' },
   ];
 
   return (
@@ -53,23 +52,22 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
             style={{
               flex: 1,
               display: 'flex',
-              flexDirection: 'column',
+              flexDirection: 'row',
               alignItems: 'center',
-              gap: 3,
-              padding: '8px 0',
+              justifyContent: 'center',
+              gap: 5,
+              padding: '12px 0',
               background: 'transparent',
               color: isActive ? 'var(--theme-accent)' : 'var(--ledger-ink-3)',
             }}
           >
-            <tab.Icon size={20} strokeWidth={isActive ? 2.25 : 1.75} />
-            <span
-              style={{
-                fontFamily: 'var(--font-body)',
-                fontSize: 10,
-                fontWeight: isActive ? 700 : 500,
-                letterSpacing: 0.3,
-              }}
-            >
+            {isActive ? (
+              <span
+                aria-hidden="true"
+                style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--theme-accent)' }}
+              />
+            ) : null}
+            <span className="label-caps" style={{ fontSize: 11 }}>
               {tab.label}
             </span>
           </button>
