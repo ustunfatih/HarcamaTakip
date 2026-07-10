@@ -19,5 +19,6 @@ export default async function handler(req, res) {
   const session = requireMobileSession(req, res);
   if (!session) return;
 
+  res.setHeader('X-Mobile-Schema-Version', '1');
   sendJson(res, 200, session);
 }
