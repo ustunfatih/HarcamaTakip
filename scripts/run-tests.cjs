@@ -117,7 +117,17 @@ function ensureEnvironment() {
 }
 
 function compileTests(outDir) {
-  const EXCLUDED_DIRS = new Set(['node_modules', 'dist', '.git', '.vitest-dist']);
+  // Never compile agent/editor worktrees. They can contain duplicated test
+  // files whose relative imports resolve outside the clean test output tree.
+  const EXCLUDED_DIRS = new Set([
+    'node_modules',
+    'dist',
+    '.git',
+    '.vitest-dist',
+    '.claude',
+    '.agents',
+    '.codex',
+  ]);
   const testFiles = [];
 
   const walk = (dirPath) => {
@@ -144,16 +154,24 @@ function compileTests(outDir) {
     throw new Error('No test files found');
   }
 
-  const program = ts.createProgram(testFiles, {
+  const localTypeFiles = fs.existsSync(path.join(process.cwd(), 'types'))
+    ? fs.readdirSync(path.join(process.cwd(), 'types'))
+      .filter((file) => file.endsWith('.d.ts'))
+      .map((file) => path.join(process.cwd(), 'types', file))
+    : [];
+
+  const program = ts.createProgram([...testFiles, ...localTypeFiles], {
     module: ts.ModuleKind.CommonJS,
     target: ts.ScriptTarget.ES2020,
     esModuleInterop: true,
     outDir,
     rootDir: process.cwd(),
     moduleResolution: ts.ModuleResolutionKind.NodeJs,
+    ignoreDeprecations: '6.0',
     resolveJsonModule: true,
     allowSyntheticDefaultImports: true,
     typeRoots: [path.join(process.cwd(), 'types'), path.join(process.cwd(), 'node_modules/@types')],
+    types: ['node'],
   });
 
   const emitResult = program.emit();

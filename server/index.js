@@ -15,6 +15,8 @@ import { handler as handleShareEvent } from '../api/share-event.js';
 import familySettingsHandler from '../api/family-settings.js';
 import kisiHandler from '../api/kisi.js';
 import transactionPayeeHandler from '../api/transactions/payee.js';
+import { handleLogin, handleLogout, handleAuthStatus } from './authHandler.js';
+import { requireAuth } from './authMiddleware.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -100,6 +102,10 @@ const handleProxy = async (req, res) => {
   writeNodeResponse(res, response);
 };
 
+const handleProtectedProxy = async (req, res) => {
+  await requireAuth(req, res, handleProxy);
+};
+
 const readRequestBody = (req) => new Promise((resolve, reject) => {
   let body = '';
 
@@ -151,6 +157,23 @@ const server = createServer((req, res) => {
   const nonce = generateNonce();
   const handled = applySecurityMiddleware(req, res, nonce);
   if (handled) return; // Preflight request was handled
+
+  if (req.url === '/api/auth/login') {
+    handleLogin(req, decorateResponse(res)).catch((error) => {
+      logger.error({ err: error }, 'Login route failed');
+      if (!res.headersSent) res.statusCode = 500;
+      res.end(JSON.stringify({ error: 'Internal server error' }));
+    });
+    return;
+  }
+  if (req.url === '/api/auth/status') {
+    handleAuthStatus(req, decorateResponse(res));
+    return;
+  }
+  if (req.url === '/api/auth/logout') {
+    handleLogout(req, decorateResponse(res));
+    return;
+  }
 
   // Mobile-only API routes. These are intentionally separate from the legacy web API flow.
   if (req.url.startsWith('/api/mobile/v1/me')) {
@@ -309,7 +332,11 @@ const server = createServer((req, res) => {
     apiRateLimiter(req, res, () => { allowed = true; });
     if (!allowed) return; // Rate limited, response already sent
 
-    handleProxy(req, res);
+    handleProtectedProxy(req, res).catch((error) => {
+      logger.error({ err: error }, 'Protected YNAB proxy failed');
+      if (!res.headersSent) res.statusCode = 500;
+      res.end(JSON.stringify({ error: 'Internal server error' }));
+    });
     return;
   }
 

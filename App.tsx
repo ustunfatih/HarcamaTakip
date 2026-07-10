@@ -13,6 +13,8 @@ import { useReportData } from './hooks/useReportData';
 import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 import ReportConfig from './components/ReportConfig';
 import { ReportTabId } from './components/report/mobile/types';
+import { Login } from './components/Login';
+import { useAuth } from './hooks/useAuth';
 // Lazy-loaded so Framer Motion (~120KB) is only bundled when a report is shown
 const ReportView = lazy(() => import('./components/ReportView'));
 
@@ -154,6 +156,7 @@ class LazyImportErrorBoundary extends React.Component<LazyImportErrorBoundaryPro
 }
 
 const App: React.FC = () => {
+  const { isAuthenticated, isLoading: isAuthLoading, error: authError, checkAuth } = useAuth();
   const { isUpdateAvailable, applyUpdate } = useServiceWorker();
   const { shouldShowPrompt, dismissPrompt } = useIOSInstallPrompt();
 
@@ -188,7 +191,7 @@ const App: React.FC = () => {
     forceRefresh,
     retry,
     resetView,
-  } = useReportData();
+  } = useReportData(isAuthenticated);
   const { lastCachedAt, refresh: refreshCacheStatus } = useApiCacheStatus();
 
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -328,6 +331,13 @@ const App: React.FC = () => {
       onReload={handleReloadApp}
     />
   );
+
+  if (isAuthLoading) {
+    return <div className="min-h-screen flex items-center justify-center"><Loader size={48} /></div>;
+  }
+  if (!isAuthenticated) {
+    return <Login initialError={authError} onLoginSuccess={() => { void checkAuth(); }} />;
+  }
 
   return (
     isBootstrapping ? (

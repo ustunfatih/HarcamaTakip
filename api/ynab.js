@@ -1,4 +1,5 @@
 import { proxyRequest, writeNodeResponse, getClientId } from '../server/ynabProxy.js';
+import { requireAuth } from '../server/authMiddleware.js';
 import { applyCredentialCors, handleCorsPreflight, sendJsonError } from './_shared/httpSecurity.js';
 
 export async function handler(req, res) {
@@ -11,14 +12,16 @@ export async function handler(req, res) {
     return;
   }
 
-  const clientId = getClientId(req.headers, req.socket?.remoteAddress);
-  const response = await proxyRequest({
-    method: req.method,
-    url: req.url,
-    headers: req.headers,
-    clientId,
+  await requireAuth(req, res, async () => {
+    const clientId = getClientId(req.headers, req.socket?.remoteAddress);
+    const response = await proxyRequest({
+      method: req.method,
+      url: req.url,
+      headers: req.headers,
+      clientId,
+    });
+    writeNodeResponse(res, response);
   });
-  writeNodeResponse(res, response);
 }
 
 export default handler;
