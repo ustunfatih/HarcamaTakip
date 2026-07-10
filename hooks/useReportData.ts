@@ -351,7 +351,7 @@ interface UseReportDataReturn {
   resetView: (message?: string) => void;
 }
 
-export const useReportData = (): UseReportDataReturn => {
+export const useReportData = (enabled = true): UseReportDataReturn => {
   const hasInitializedRef = useRef(false);
   const reportRequestIdRef = useRef(0);
   const activeAbortControllerRef = useRef<AbortController | null>(null);
@@ -1248,6 +1248,7 @@ export const useReportData = (): UseReportDataReturn => {
   }, [budgets, endDate, generateReport, reportData, selectedFlag, startDate]);
 
   useEffect(() => {
+    if (!enabled) return;
     if (hasInitializedRef.current) return;
 
     const shared = new URLSearchParams(window.location.search).get('data') || window.location.hash.split('data=')[1];
@@ -1287,7 +1288,7 @@ export const useReportData = (): UseReportDataReturn => {
         hasInitializedRef.current = true;
       });
     }
-  }, [loadInitialData, restoreLocalSnapshot]);
+  }, [enabled, loadInitialData, restoreLocalSnapshot]);
 
   const refreshFromLocalSnapshot = useCallback(async () => {
     preferLocalSnapshotRef.current = true;

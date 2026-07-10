@@ -11,7 +11,7 @@
  * Requires CRON_SECRET for authentication.
  */
 
-import { getUserByFlag, getReportSettings } from '../../server/reports/config.js';
+import { getUserByFlag, getReportSettings } from './config.js';
 import {
   fetchTransactions,
   fetchBudgetCategories,
@@ -19,10 +19,10 @@ import {
   getWeekDateRange,
   getReportRangePlan,
   aggregateByCategory,
-} from '../../server/reports/reportData.js';
-import { generateGeminiSummary } from '../../server/reports/analyzer.js';
-import { buildReportBrief } from '../../server/reports/reportBrief.js';
-import { generateReportHTML } from '../../server/reports/htmlReportGenerator.js';
+} from './reportData.js';
+import { generateGeminiSummary } from './analyzer.js';
+import { buildReportBrief } from './reportBrief.js';
+import { generateReportHTML } from './htmlReportGenerator.js';
 
 export const config = {
   maxDuration: 60,

@@ -1,0 +1,41 @@
+import { createLogoutCookie, createSession, createSessionCookie, getSessionFromCookie, validateSession } from './sessionManager.js';
+
+const readBody = async (req) => {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') return JSON.parse(req.body || '{}');
+  return new Promise((resolve, reject) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk.toString(); });
+    req.on('end', () => {
+      try { resolve(JSON.parse(body || '{}')); } catch (error) { reject(error); }
+    });
+    req.on('error', reject);
+  });
+};
+
+export async function handleLogin(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed', message: 'Use POST for this endpoint' });
+  if (!process.env.ACCESS_CODE || !process.env.SESSION_SECRET) {
+    return res.status(503).json({ error: 'Authentication unavailable', message: 'Sunucu kimlik doğrulama ayarları eksik.' });
+  }
+
+  try {
+    const body = await readBody(req);
+    if (body.accessCode !== process.env.ACCESS_CODE) {
+      return res.status(401).json({ error: 'Invalid access code', message: 'Erişim kodu geçersiz.' });
+    }
+    res.setHeader('Set-Cookie', createSessionCookie(createSession()));
+    return res.status(200).json({ success: true, expiresIn: 30 * 24 * 60 * 60 });
+  } catch {
+    return res.status(400).json({ error: 'Invalid request', message: 'Giriş isteği işlenemedi.' });
+  }
+}
+
+export function handleAuthStatus(req, res) {
+  return res.status(200).json({ authenticated: validateSession(getSessionFromCookie(req.headers)) });
+}
+
+export function handleLogout(req, res) {
+  res.setHeader('Set-Cookie', createLogoutCookie());
+  return res.status(200).json({ success: true });
+}
