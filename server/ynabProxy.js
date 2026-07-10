@@ -157,7 +157,9 @@ async function proxyRequest({ method, url, headers, clientId }) {
       const responseHeaders = {
         'Content-Type': 'application/json',
         'Cache-Control': response.ok
-          ? `public, max-age=0, s-maxage=${Math.floor(CACHE_TTL_MS / 1000)}, stale-while-revalidate=${Math.floor(CACHE_TTL_MS / 1000)}`
+          // ponytail: edge cache is shared across all clients by design (single-token, single
+          // household); the long SWR window lets Vercel's edge mask cold starts after idle
+          ? `public, max-age=0, s-maxage=${Math.floor(CACHE_TTL_MS / 1000)}, stale-while-revalidate=3600`
           : 'no-store',
         'X-Cache': response.ok ? 'MISS' : 'BYPASS',
       };

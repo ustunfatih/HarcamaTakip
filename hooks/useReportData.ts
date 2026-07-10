@@ -584,6 +584,7 @@ export const useReportData = (): UseReportDataReturn => {
 
       const isActiveRequest = () => requestId === reportRequestIdRef.current && !abortController.signal.aborted;
       const service = new YNABService();
+      service.servedStaleData = false;
       const budgetMonth = toBudgetMonth(useEnd);
       const merchantRules = loadMerchantRules();
       const scheduledPromise: Promise<YNABScheduledTransaction[]> = canUseLocalSnapshot && localSnapshot
@@ -1040,6 +1041,9 @@ export const useReportData = (): UseReportDataReturn => {
             scheduledRaw
               ? 'Zamanlanmış işlemler komut merkezi için yüklendi.'
               : 'Zamanlanmış işlemler alınamadı; ileriye dönük analiz sınırlı.',
+            ...(service.servedStaleData
+              ? ['Bağlantı yavaş: son bilinen veriler gösteriliyor.']
+              : []),
           ],
         },
       };
@@ -1069,6 +1073,9 @@ export const useReportData = (): UseReportDataReturn => {
       if (!isActiveRequest()) return;
       setReportData(nextReportData);
       setReportBrief(nextReportBrief);
+      if (service.servedStaleData) {
+        setError('Bağlantı yavaş: son bilinen veriler gösteriliyor.');
+      }
       try {
         const serialized = compressData(nextReportData);
         const writeSnapshot = () => {
@@ -1120,7 +1127,10 @@ export const useReportData = (): UseReportDataReturn => {
         rateLimitUntilRef.current = Date.now() + err.retryAfter * 1000;
       }
       setError(err.message || 'Hata oluştu.');
-      setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+      // Only block the UI with the full error screen when there is nothing to show
+      if (!hasPriorData) {
+        setLastError(err instanceof Error ? err : new Error(err.message || 'Hata oluştu.'));
+      }
     } finally {
       if (requestId === reportRequestIdRef.current && activeAbortControllerRef.current === abortController) {
         activeAbortControllerRef.current = null;

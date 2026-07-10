@@ -24,12 +24,14 @@ export interface RequestOptions {
   noCache?: boolean;
 }
 
+// Client must outlast the server's 30s YNAB upstream timeout (server/ynabProxy.js)
+// so we receive the definitive 504 instead of aborting a still-running function.
 const ENDPOINT_POLICIES: Record<EndpointKey, RequestPolicy> = {
-  budgets: { timeoutMs: 10000, retries: 1, retryDelaysMs: [400], jitterRatio: 0.25 },
-  accounts: { timeoutMs: 12000, retries: 1, retryDelaysMs: [500], jitterRatio: 0.25 },
-  categories: { timeoutMs: 15000, retries: 1, retryDelaysMs: [600], jitterRatio: 0.25 },
-  transactions: { timeoutMs: 20000, retries: 2, retryDelaysMs: [700, 1500], jitterRatio: 0.25 },
-  scheduledTransactions: { timeoutMs: 18000, retries: 2, retryDelaysMs: [700, 1400], jitterRatio: 0.25 },
+  budgets: { timeoutMs: 35000, retries: 1, retryDelaysMs: [400], jitterRatio: 0.25 },
+  accounts: { timeoutMs: 35000, retries: 1, retryDelaysMs: [500], jitterRatio: 0.25 },
+  categories: { timeoutMs: 35000, retries: 1, retryDelaysMs: [600], jitterRatio: 0.25 },
+  transactions: { timeoutMs: 35000, retries: 1, retryDelaysMs: [1000], jitterRatio: 0.25 },
+  scheduledTransactions: { timeoutMs: 35000, retries: 1, retryDelaysMs: [1000], jitterRatio: 0.25 },
 };
 
 // Custom error types for better error handling
@@ -78,6 +80,9 @@ export class RateLimitError extends Error {
 
 export class YNABService {
   private readonly deltaCachePrefix = 'harcama-takip:ynab-delta:';
+
+  // Set when a transient failure was masked by serving last-known cached data.
+  public servedStaleData = false;
 
   private getHeaders() {
     return {
@@ -134,10 +139,20 @@ export class YNABService {
   ): Promise<T[]> {
     const cached = options?.noCache ? null : this.getDeltaCache<T>(cacheKey);
     const requestUrl = this.buildDeltaUrl(url, cached?.serverKnowledge);
-    const response = await this.fetchWithRetry(requestUrl, {
-      headers: this.getHeaders(),
-    }, endpoint, options);
-    const data = await this.handleResponse(response);
+    let data: any;
+    try {
+      const response = await this.fetchWithRetry(requestUrl, {
+        headers: this.getHeaders(),
+      }, endpoint, options);
+      data = await this.handleResponse(response);
+    } catch (error) {
+      // ponytail: serve last-known data on transient failure; auth/rate-limit/abort still throw
+      if (cached?.items?.length && (error instanceof TimeoutError || error instanceof NetworkError)) {
+        this.servedStaleData = true;
+        return cached.items;
+      }
+      throw error;
+    }
     const incoming = (data.data?.[dataKey] || []) as T[];
     const serverKnowledge = typeof data.data?.server_knowledge === 'number'
       ? data.data.server_knowledge
