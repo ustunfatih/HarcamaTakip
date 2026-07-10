@@ -11,6 +11,7 @@ struct SummaryView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 header
+                ReportFilterBar()
                 narrative
                 editorialSheet
                 comparison
@@ -35,7 +36,7 @@ struct SummaryView: View {
                     .tracking(1.4)
                     .foregroundStyle(store.selectedTheme.accent)
                 Text(report?.periodLabel ?? "Aylık görünüm")
-                    .font(.system(size: 32, weight: .black, design: .serif))
+                    .font(.system(size: 32, weight: .black, design: .default))
                     .foregroundStyle(store.selectedTheme.textPrimary)
             }
             Spacer()
@@ -65,7 +66,7 @@ struct SummaryView: View {
             .background(store.selectedTheme.sheetBackground, in: Capsule())
 
             Text(narrativeText)
-                .font(.system(size: 25, weight: .bold, design: .serif))
+                .font(.system(size: 25, weight: .bold, design: .default))
                 .foregroundStyle(store.selectedTheme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 

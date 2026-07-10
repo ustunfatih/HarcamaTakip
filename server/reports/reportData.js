@@ -64,18 +64,39 @@ export const updateTransactionPayee = async (budgetId, transactionId, payeeName)
  * Fetch transactions for a budget within a date range.
  * Filters by flag to isolate per-user data.
  */
-export const fetchTransactions = async (budgetId, startDate, endDate, flagFilter) => {
+export const fetchTransactions = async (budgetId, startDate, endDate, flagFilter, accountId = null) => {
   const params = new URLSearchParams({ since_date: startDate });
   const data = await fetchYNAB(`/budgets/${budgetId}/transactions?${params}`);
   const transactions = data.data.transactions;
 
-  return transactions.filter(t => {
+  const matchingTransactions = transactions.filter(t => {
     const tDate = t.date;
     const isNotTransfer = !t.transfer_account_id;
     const isNotDeleted = !t.deleted;
+    const matchesAccount = !accountId || accountId === 'all' || t.account_id === accountId;
     const matchesFlag = matchesTransactionFlag(t, flagFilter);
 
-    return tDate >= startDate && tDate <= endDate && isNotTransfer && isNotDeleted && matchesFlag;
+    return tDate >= startDate && tDate <= endDate && isNotTransfer && isNotDeleted && matchesAccount && matchesFlag;
+  });
+
+  // YNAB returns a parent row named "Split" plus child rows. The parent is
+  // bookkeeping only; promote non-deleted children into normal report rows.
+  return matchingTransactions.flatMap((transaction) => {
+    if (transaction.category_name !== 'Split' || !Array.isArray(transaction.subtransactions)) {
+      return [transaction];
+    }
+
+    return transaction.subtransactions
+      .filter((child) => !child.deleted)
+      .map((child) => ({
+        ...transaction,
+        id: child.id,
+        amount: child.amount,
+        category_id: child.category_id,
+        category_name: child.category_name || 'Kategorisiz',
+        payee_name: child.payee_name || transaction.payee_name,
+        memo: child.memo || transaction.memo,
+      }));
   });
 };
 
@@ -103,7 +124,7 @@ export const aggregateByCategory = (transactions) => {
   const categoryMap = {};
 
   for (const t of transactions) {
-    if (t.amount >= 0) continue; // skip inflows for spending report
+    if (t.amount >= 0 || t.category_name === 'Split' || t.transfer_account_id || t.deleted) continue; // spending rows only
 
     const catName = t.category_name || 'Kategorisiz';
     const catId = t.category_id || catName;
@@ -147,7 +168,7 @@ export const aggregateByPayee = (transactions) => {
   const payeeMap = {};
 
   for (const t of transactions) {
-    if (t.amount >= 0) continue;
+    if (t.amount >= 0 || t.category_name === 'Split' || t.transfer_account_id || t.deleted) continue;
 
     const payeeName = t.payee_name || 'Bilinmeyen Satıcı';
     const key = t.payee_id || payeeName;

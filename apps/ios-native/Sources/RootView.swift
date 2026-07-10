@@ -142,6 +142,22 @@ struct AppShellView: View {
         .tint(store.selectedTheme.accent)
         .toolbarBackground(store.selectedTheme.background, for: .tabBar)
         .toolbarColorScheme(store.selectedTheme.isDark ? .dark : .light, for: .tabBar)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 36)
+                .onEnded { value in
+                    let width = UIScreen.main.bounds.width
+                    let startedAtEdge = value.startLocation.x < 32 || value.startLocation.x > width - 32
+                    let horizontal = abs(value.translation.width) > abs(value.translation.height) * 1.25
+                    guard startedAtEdge, horizontal, abs(value.translation.width) > 70 else { return }
+                    let tabs = AppTab.allCases
+                    guard let index = tabs.firstIndex(of: selectedTab) else { return }
+                    if value.translation.width < 0, index < tabs.count - 1 {
+                        withAnimation(.snappy) { selectedTab = tabs[index + 1] }
+                    } else if value.translation.width > 0, index > 0 {
+                        withAnimation(.snappy) { selectedTab = tabs[index - 1] }
+                    }
+                }
+        )
         .overlay(alignment: .top) {
             if store.isUsingCachedData {
                 Text("Çevrimdışı · son kayıt gösteriliyor")
