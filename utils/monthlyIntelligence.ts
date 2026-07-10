@@ -50,6 +50,7 @@ type BuildInput = {
   scheduledTransactions: ExpandedScheduledTransaction[];
   futurePaymentsByMonth: FuturePaymentMonth[];
   accountSnapshots: AccountSnapshot[];
+  referenceDate?: Date;
 };
 
 const formatMoney = (amount: number, symbol = '₺') => `${symbol}${moneyFormatter.format(Math.round(amount))}`;
@@ -255,10 +256,11 @@ const buildSpendingTempo = (
   reportData: ReportData,
   selectedTransactions: YNABTransaction[],
   previousTransactions: YNABTransaction[],
-  symbol: string
+  symbol: string,
+  referenceDate: Date
 ): SpendingTempoInsight => {
   const totalDays = inclusiveDays(reportData.startDate, reportData.endDate);
-  const today = new Date();
+  const today = referenceDate;
   const end = parseDate(reportData.endDate);
   const effectiveEnd = today < end ? today : end;
   const elapsedDays = Math.min(totalDays, Math.max(1, Math.round((effectiveEnd.getTime() - parseDate(reportData.startDate).getTime()) / 86_400_000) + 1));
@@ -499,17 +501,18 @@ export const buildMonthlyIntelligence = ({
   scheduledTransactions,
   futurePaymentsByMonth,
   accountSnapshots,
+  referenceDate,
 }: BuildInput): MonthlyIntelligence => {
+  const now = referenceDate ?? new Date();
   const symbol = reportData.currencySymbol || '₺';
   const spendingDrivers = buildSpendingDrivers(selectedTransactions, previousTransactions, symbol);
   const merchantBehavior = buildMerchantBehavior(selectedTransactions, previousTransactions, historyTransactions, symbol);
   const fixedCostDrift = buildFixedCostDrift(selectedTransactions, previousTransactions, scheduledTransactions, symbol);
-  const spendingTempo = buildSpendingTempo(reportData, selectedTransactions, previousTransactions, symbol);
+  const spendingTempo = buildSpendingTempo(reportData, selectedTransactions, previousTransactions, symbol, now);
   const anomalyTimeline = buildAnomalyTimeline(selectedTransactions, spendingDrivers, spendingTempo, fixedCostDrift, reportData, symbol);
   const householdComparison = buildHouseholdComparison(selectedTransactions);
   const categoryExplanations = buildCategoryExplanations(reportData, previousTransactions, symbol);
   const narrative = buildNarrative(reportData, spendingDrivers, merchantBehavior, spendingTempo, fixedCostDrift, symbol);
-  const now = new Date();
   const in30Days = new Date(now);
   in30Days.setDate(now.getDate() + 30);
   const upcoming30 = scheduledTransactions.filter((transaction) => {
@@ -525,7 +528,7 @@ export const buildMonthlyIntelligence = ({
   const warningCount = accountSnapshots.filter((account) => account.balance < 0 || Math.abs(account.unclearedBalance) > 500).length;
 
   return {
-    generatedAt: new Date().toISOString(),
+    generatedAt: now.toISOString(),
     narrative,
     spendingDrivers,
     merchantBehavior,
