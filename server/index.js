@@ -10,6 +10,8 @@ import { apiRateLimiter } from './rateLimiter.js';
 import aiSummaryHandler from '../api/reports/ai-summary.js';
 import meHandler from '../api/me.js';
 import mobileReportBootstrapHandler from '../api/mobile/report/bootstrap.js';
+import mobileV1MeHandler from '../api/mobile/v1/me.js';
+import mobileV1ReportBootstrapHandler from '../api/mobile/v1/report/bootstrap.js';
 import { getBudgets, saveBudgets } from './budgetStorage.js';
 import { handler as handleShareEvent } from '../api/share-event.js';
 import familySettingsHandler from '../api/family-settings.js';
@@ -153,6 +155,30 @@ const server = createServer((req, res) => {
   if (handled) return; // Preflight request was handled
 
   // Mobile-only API routes. These are intentionally separate from the legacy web API flow.
+  if (req.url.startsWith('/api/mobile/v1/me')) {
+    handleApiRoute(mobileV1MeHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Versioned mobile session route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' }));
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/api/mobile/v1/report/bootstrap')) {
+    handleApiRoute(mobileV1ReportBootstrapHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Versioned mobile report bootstrap route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' }));
+    });
+    return;
+  }
+
   if (req.url.startsWith('/api/me')) {
     handleApiRoute(meHandler, req, res).catch((error) => {
       logger.error({ err: error }, 'Mobile session route failed');

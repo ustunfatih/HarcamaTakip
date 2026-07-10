@@ -12,6 +12,8 @@ export type MobileSession = {
 export type ReportMetric = {
   label: string;
   value: string;
+  numericValue?: number;
+  unit?: 'currency' | 'count';
   detail: string;
   tone: 'blue' | 'green' | 'amber';
 };
@@ -24,12 +26,14 @@ export type ReportFocusArea = {
 export type ReportPayeeBreakdown = {
   name: string;
   amount: string;
+  amountValue?: number;
 };
 
 export type ReportCategoryBreakdown = {
   id: string;
   name: string;
   amount: string;
+  amountValue?: number;
   transactionCount: number;
   shareLabel: string;
   payees: ReportPayeeBreakdown[];
@@ -48,7 +52,10 @@ export type ReportComparisonChart = {
   currentLabel: string;
   previousLabel: string;
   currentTotal: string;
+  currentTotalValue?: number;
   previousTotal: string;
+  previousTotalValue?: number;
+  deltaAmount?: number;
   deltaLabel: string;
   deltaTone: 'good' | 'bad' | 'neutral';
   points: ReportComparisonPoint[];
