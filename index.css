@@ -107,19 +107,40 @@
   --shell-rail-width: 17rem;
   --shell-aside-width: 22rem;
 
-  /* Ledger / Vault semantic foundation */
-  --ledger-bg: #F6F7FB;
+  /* Ledger / Vault semantic foundation — Kağıt (warm paper) */
+  --ledger-bg: #F4F1EA;
   --ledger-surface: #FFFFFF;
-  --ledger-sunken: #EEF1F7;
-  --ledger-hairline: rgba(15, 23, 42, 0.12);
-  --ledger-ink-1: #0F172A;
-  --ledger-ink-2: #334155;
-  --ledger-ink-3: #64748B;
-  --ledger-ink-inverse: #F8FAFC;
-  --ledger-bar: var(--theme-accent, #2F6BFF);
-  --ledger-pos: #0E9F6E;
-  --ledger-neg: #D14343;
-  --ledger-warn: #C27A0A;
+  --ledger-sunken: #ECE8DD;
+  --ledger-hairline: rgba(20, 20, 20, 0.10);
+  --ledger-ink-1: #141414;
+  --ledger-ink-2: #5F5B50;
+  --ledger-ink-3: #98937F;
+  --ledger-ink-inverse: #F8F7F3;
+  --ledger-bar: var(--theme-accent, #2145DE);
+  --ledger-pos: #0E7A54;
+  --ledger-neg: #C23E2E;
+  --ledger-warn: #A56A08;
+
+  /* Editorial display scale (approved Özet redesign) */
+  --display-xl: 800 34px/1.05 var(--font-title);
+  --display-xl-tracking: -0.03em;
+  --display-l: 700 21px/1.35 var(--font-title);
+  --display-l-tracking: -0.01em;
+  --label-caps: 700 10px/1.2 var(--font-body);
+  --label-caps-tracking: 0.08em;
+  --num-strong: 800 17px/1.2 var(--font-financial);
+  /* Muted color for narrative connective words — display sizes only (low contrast) */
+  --ink-narrative: #8A8578;
+
+  /* Ledger sheet — the contrasting bottom panel; inverted (light) in dark themes */
+  --sheet-bg: #FFFFFF;
+  --sheet-ink-1: #141414;
+  --sheet-ink-2: #5F5B50;
+  --sheet-ink-3: #98937F;
+  --sheet-hairline: #E0DCCF;
+  --sheet-pos: #0E7A54;
+  --sheet-neg: #C23E2E;
+  --sheet-warn: #A56A08;
 
   --ledger-radius-xs: 0.5rem;
   --ledger-radius-sm: 0.75rem;
@@ -200,14 +221,14 @@
   --font-serif: Georgia, 'Times New Roman', serif;
 
   /* Ledger Design System — warm paper palette */
-  --ledger-bg:        #F6F5F2;
+  --ledger-bg:        #F4F1EA;
   --ledger-surface:   #FFFFFF;
-  --ledger-sunken:    #EFEDE7;
-  --ledger-hairline:  rgba(17, 17, 17, 0.08);
-  --ledger-ink:       #111111;
-  --ledger-ink2:      #3D3D3D;
-  --ledger-ink3:      #6E6E6E;
-  --ledger-ink4:      #9A9A9A;
+  --ledger-sunken:    #ECE8DD;
+  --ledger-hairline:  rgba(20, 20, 20, 0.10);
+  --ledger-ink:       #141414;
+  --ledger-ink2:      #3D3B34;
+  --ledger-ink3:      #6E6A5E;
+  --ledger-ink4:      #98937F;
   --ledger-bar:       #D4D1C8;
   --ledger-pos:       #1B5E4A;
   --ledger-neg:       #B23A2C;
@@ -267,15 +288,15 @@
   --chart-current: var(--theme-accent);
   --chart-previous: rgba(226, 232, 240, 0.35);
 
-  /* Ledger dark palette */
-  --ledger-bg:        #0E0E10;
-  --ledger-surface:   #17171A;
-  --ledger-sunken:    #0A0A0C;
-  --ledger-hairline:  rgba(255, 255, 255, 0.08);
-  --ledger-ink:       #F3F1EC;
+  /* Ledger dark palette — Gece (neutral near-black) */
+  --ledger-bg:        #0B0B0C;
+  --ledger-surface:   #151517;
+  --ledger-sunken:    #060607;
+  --ledger-hairline:  rgba(255, 255, 255, 0.10);
+  --ledger-ink:       #FFFFFF;
   --ledger-ink2:      #C9C7C1;
-  --ledger-ink3:      #8A8884;
-  --ledger-ink4:      #5C5A55;
+  --ledger-ink3:      #9A9AA0;
+  --ledger-ink4:      #6E6E73;
   --ledger-bar:       #2A2A2F;
   --ledger-pos:       #7FD4B4;
   --ledger-neg:       #E88B7D;
@@ -303,34 +324,62 @@
   --card-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   --card-shadow-elevated: 0 12px 48px rgba(0, 0, 0, 0.5);
 
-  --ledger-bg: #090B11;
-  --ledger-surface: #111523;
-  --ledger-sunken: #070A13;
-  --ledger-hairline: rgba(148, 163, 184, 0.24);
-  --ledger-ink-1: #E2E8F0;
-  --ledger-ink-2: #CBD5E1;
-  --ledger-ink-3: #94A3B8;
-  --ledger-ink-inverse: #0B1220;
-  --ledger-bar: var(--theme-accent, #64D2FF);
+  --ledger-bg: #0B0B0C;
+  --ledger-surface: #151517;
+  --ledger-sunken: #060607;
+  --ledger-hairline: rgba(255, 255, 255, 0.10);
+  --ledger-ink-1: #FFFFFF;
+  --ledger-ink-2: #C9C7C1;
+  --ledger-ink-3: #9A9AA0;
+  --ledger-ink-inverse: #111111;
+  --ledger-bar: var(--theme-accent, #FF4D3D);
   --ledger-pos: #30D158;
-  --ledger-neg: #FF6B6B;
-  --ledger-warn: #FFB84D;
+  --ledger-neg: #FF6B5E;
+  --ledger-warn: #E8A13C;
+  --ink-narrative: #9A9AA0;
+
+  /* Inverted light sheet on the dark canvas */
+  --sheet-bg: #F5F4F0;
+  --sheet-ink-1: #111111;
+  --sheet-ink-2: #55534C;
+  --sheet-ink-3: #8E8E93;
+  --sheet-hairline: #D6D4CD;
+  --sheet-pos: #0E9F6E;
+  --sheet-neg: #D14343;
+  --sheet-warn: #C27A0A;
 }
 
 :root[data-theme='dark'] {
-  --ledger-bg: #090B11;
-  --ledger-surface: #111523;
-  --ledger-sunken: #070A13;
-  --ledger-hairline: rgba(148, 163, 184, 0.24);
-  --ledger-ink-1: #E2E8F0;
-  --ledger-ink-2: #CBD5E1;
-  --ledger-ink-3: #94A3B8;
-  --ledger-ink-inverse: #0B1220;
-  --ledger-bar: var(--theme-accent, #64D2FF);
+  --ledger-bg: #0B0B0C;
+  --ledger-surface: #151517;
+  --ledger-sunken: #060607;
+  --ledger-hairline: rgba(255, 255, 255, 0.10);
+  --ledger-ink-1: #FFFFFF;
+  --ledger-ink-2: #C9C7C1;
+  --ledger-ink-3: #9A9AA0;
+  --ledger-ink-inverse: #111111;
+  --ledger-bar: var(--theme-accent, #FF4D3D);
   --ledger-pos: #30D158;
-  --ledger-neg: #FF6B6B;
-  --ledger-warn: #FFB84D;
+  --ledger-neg: #FF6B5E;
+  --ledger-warn: #E8A13C;
+  --ink-narrative: #9A9AA0;
+
+  /* Inverted light sheet on the dark canvas */
+  --sheet-bg: #F5F4F0;
+  --sheet-ink-1: #111111;
+  --sheet-ink-2: #55534C;
+  --sheet-ink-3: #8E8E93;
+  --sheet-hairline: #D6D4CD;
+  --sheet-pos: #0E9F6E;
+  --sheet-neg: #D14343;
+  --sheet-warn: #C27A0A;
 }
+
+/* Editorial display utilities */
+.display-xl { font: var(--display-xl); letter-spacing: var(--display-xl-tracking); }
+.display-l { font: var(--display-l); letter-spacing: var(--display-l-tracking); }
+.label-caps { font: var(--label-caps); letter-spacing: var(--label-caps-tracking); text-transform: uppercase; }
+.num-strong { font: var(--num-strong); font-variant-numeric: tabular-nums; }
 
 body {
   font-family: var(--font-body);

@@ -1,24 +1,43 @@
-import { ReportBrief, ReportData, YtdComparisonContext } from '../types';
+import { EffectiveBudget, ReportBrief, ReportData, YtdComparisonContext } from '../types';
 
-export type SummaryInsightTone = 'good' | 'watch' | 'bad' | 'neutral' | 'accent';
+export type NarrativeTone = 'muted' | 'strong' | 'pos' | 'neg';
 
-export interface SummaryInsight {
-  id: string;
-  eyebrow: string;
-  title: string;
-  body: string;
-  value?: string;
-  detail?: string;
-  tone: SummaryInsightTone;
+export interface NarrativeSegment {
+  text: string;
+  tone: NarrativeTone;
 }
 
-export interface SummaryInsightsModel {
-  greeting: string;
-  headline: string;
-  subline: string;
-  heroTone: SummaryInsightTone;
-  insights: SummaryInsight[];
-  action: SummaryInsight;
+export interface OzetChip {
+  id: 'daily' | 'budget' | 'days';
+  text: string;
+}
+
+export interface OzetMover {
+  categoryId: string;
+  label: string;
+  pctText: string | null;
+  amountText: string;
+  direction: 'up' | 'down';
+}
+
+export interface OzetYtd {
+  status: 'loading' | 'ready' | 'error';
+  totalText?: string;
+  deltaText?: string;
+  direction?: 'up' | 'down';
+  errorText?: string;
+}
+
+export interface OzetNarrativeModel {
+  monthShort: string;
+  dateTop: string;
+  dateBottom: string;
+  narrative: NarrativeSegment[];
+  chips: OzetChip[];
+  ytd: OzetYtd;
+  movers: OzetMover[];
+  upcoming: { countText: string; totalText: string } | null;
+  budgetRisk: { label: string; pctText: string; level: 'high' | 'watch' | 'low' } | null;
 }
 
 const moneyFormatter = new Intl.NumberFormat('tr-TR', {
@@ -26,13 +45,15 @@ const moneyFormatter = new Intl.NumberFormat('tr-TR', {
   minimumFractionDigits: 0,
 });
 
-const dateFormatter = new Intl.DateTimeFormat('tr-TR', {
-  month: 'long',
-  day: 'numeric',
+const pctFormatter = new Intl.NumberFormat('tr-TR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
 });
 
 const formatMoney = (value: number, symbol = '₺') =>
   `${symbol}${moneyFormatter.format(Math.round(value))}`;
+
+const formatPct = (value: number) => `%${pctFormatter.format(Math.abs(value))}`;
 
 const parseDate = (value: string) => {
   const [year, month, day] = value.split('-').map(Number);
@@ -44,170 +65,196 @@ const inclusiveDays = (startDate: string, endDate: string) => {
   return Math.max(1, Math.round(diff / 86_400_000) + 1);
 };
 
-const getElapsedDays = (startDate: string, endDate: string) => {
-  const today = new Date();
+const getElapsedDays = (startDate: string, endDate: string, now: Date) => {
   const rangeStart = parseDate(startDate);
   const rangeEnd = parseDate(endDate);
-  const effectiveEnd = today < rangeEnd ? today : rangeEnd;
+  const effectiveEnd = now < rangeEnd ? now : rangeEnd;
   const diff = effectiveEnd.getTime() - rangeStart.getTime();
   return Math.max(1, Math.round(diff / 86_400_000) + 1);
 };
 
-const formatSignedPct = (value: number | null | undefined) => {
-  if (value === null || value === undefined || !Number.isFinite(value)) return 'yeni';
-  const rounded = Math.round(value);
-  return `${rounded >= 0 ? '+' : ''}${rounded}%`;
+const greetingFor = (now: Date) => {
+  const hour = now.getHours();
+  if (hour < 6) return 'İyi geceler';
+  if (hour < 12) return 'Günaydın';
+  if (hour < 18) return 'İyi günler';
+  return 'İyi akşamlar';
 };
 
-const buildYtdInsight = (ytd: YtdComparisonContext | undefined, symbol: string): SummaryInsight => {
-  if (!ytd || ytd.status === 'loading') {
-    return {
-      id: 'ytd',
-      eyebrow: 'YTD',
-      title: 'Yıl karşılaştırması hazırlanıyor',
-      body: 'Bugünkü tarihe kadar bu yıl ile geçen yıl aynı günü arka planda karşılaştırıyorum.',
-      detail: 'İlk ekranı bekletmez',
-      tone: 'neutral',
-    };
-  }
+const isCurrentMonthPeriod = (startDate: string, endDate: string, now: Date) => {
+  const start = parseDate(startDate);
+  const end = parseDate(endDate);
+  return (
+    start.getFullYear() === now.getFullYear() &&
+    start.getMonth() === now.getMonth() &&
+    start.getDate() === 1 &&
+    end.getMonth() === now.getMonth() &&
+    end.getFullYear() === now.getFullYear()
+  );
+};
 
+const buildYtd = (ytd: YtdComparisonContext | undefined, symbol: string): OzetYtd => {
+  if (!ytd || ytd.status === 'loading') return { status: 'loading' };
   if (ytd.status === 'error') {
-    return {
-      id: 'ytd',
-      eyebrow: 'YTD',
-      title: 'Yıllık karşılaştırma alınamadı',
-      body: ytd.errorMessage || 'Bu içgörü daha sonra tekrar denenebilir.',
-      detail: 'Özet yine kullanılabilir',
-      tone: 'watch',
-    };
+    return { status: 'error', errorText: 'Şu an hesaplanamadı' };
   }
-
   const delta = ytd.deltaAmount ?? 0;
-  const isLower = delta <= 0;
-  const current = ytd.currentTotal ?? 0;
-  const previous = ytd.previousTotal ?? 0;
-  const driver = ytd.topDriver?.label;
-
+  const pct = ytd.deltaPct;
+  const direction: 'up' | 'down' = delta > 0 ? 'up' : 'down';
+  const pctPart = pct !== null && pct !== undefined && Number.isFinite(pct)
+    ? formatPct(pct)
+    : formatMoney(Math.abs(delta), symbol);
   return {
-    id: 'ytd',
-    eyebrow: 'YTD',
-    title: isLower ? 'Bu yıl aynı güne göre daha sakin' : 'Bu yıl aynı güne göre daha yüksek',
-    body: `${formatMoney(current, symbol)} bu yıl, ${formatMoney(previous, symbol)} geçen yıl aynı güne kadar. ${driver ? `Farkı en çok ${driver} taşıyor.` : 'Belirgin tek bir sürücü yok.'}`,
-    value: `${isLower ? '-' : '+'}${formatMoney(Math.abs(delta), symbol)}`,
-    detail: `Bugün vs geçen yıl aynı tarih · ${formatSignedPct(ytd.deltaPct)}`,
-    tone: isLower ? 'good' : 'watch',
+    status: 'ready',
+    totalText: formatMoney(ytd.currentTotal ?? 0, symbol),
+    deltaText: `geçen yıla göre ${delta > 0 ? '+' : '−'}${pctPart}`,
+    direction,
   };
 };
 
-export const buildSummaryInsights = ({
+// Preferred source: same-day-window movers from the report brief (fair mid-month comparison).
+export const selectBriefMovers = (
+  comparison: ReportBrief['fixedMonthlyComparison'] | undefined,
+  symbol: string,
+  limit = 3,
+  minAmount = 250
+): OzetMover[] => {
+  if (!comparison?.topMovers?.length) return [];
+  return comparison.topMovers
+    .filter((driver) => Math.abs(driver.amountDelta) >= minAmount)
+    .slice(0, limit)
+    .map((driver) => {
+      const pct = driver.previousAmount > 0
+        ? (driver.amountDelta / driver.previousAmount) * 100
+        : null;
+      return {
+        categoryId: driver.id,
+        label: driver.label,
+        // Suppress absurd percentages from near-zero baselines; the ₺ amount carries the row
+        pctText: pct !== null && Math.abs(pct) <= 300
+          ? `${driver.amountDelta > 0 ? '+' : '−'}${formatPct(pct)}`
+          : null,
+        amountText: formatMoney(Math.abs(driver.amountDelta), symbol),
+        direction: driver.amountDelta > 0 ? 'up' : 'down' as const,
+      };
+    });
+};
+
+// Fallback: largest absolute ₺ movers vs previous equal period (full-period comparison,
+// biased mid-month — only used when the brief is unavailable, e.g. shared views).
+export const selectMovers = (
+  categories: ReportData['categories'],
+  symbol: string,
+  limit = 3,
+  minAmount = 250,
+  minPct = 10
+): OzetMover[] => {
+  return categories
+    .filter((cat) => typeof cat.previousAmount === 'number')
+    .map((cat) => {
+      const delta = cat.totalAmount - (cat.previousAmount as number);
+      return { cat, delta };
+    })
+    .filter(({ cat, delta }) => {
+      const pct = cat.trendPct;
+      return Math.abs(delta) >= minAmount || (typeof pct === 'number' && Math.abs(pct) >= minPct && Math.abs(delta) >= minAmount / 2);
+    })
+    .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+    .slice(0, limit)
+    .map(({ cat, delta }) => ({
+      categoryId: cat.categoryId,
+      label: cat.categoryName,
+      pctText: typeof cat.trendPct === 'number' && Number.isFinite(cat.trendPct)
+        ? `${delta > 0 ? '+' : '−'}${formatPct(cat.trendPct)}`
+        : null,
+      amountText: formatMoney(Math.abs(delta), symbol),
+      direction: delta > 0 ? 'up' : 'down',
+    }));
+};
+
+export const buildOzetNarrative = ({
   reportData,
   reportBrief,
-  ytdContext,
+  effectiveBudget,
+  now = new Date(),
 }: {
   reportData: ReportData;
   reportBrief: ReportBrief | null;
-  ytdContext?: YtdComparisonContext;
-}): SummaryInsightsModel => {
+  effectiveBudget?: EffectiveBudget;
+  now?: Date;
+}): OzetNarrativeModel => {
   const symbol = reportData.currencySymbol || '₺';
+  const periodStart = parseDate(reportData.startDate);
   const periodDays = inclusiveDays(reportData.startDate, reportData.endDate);
-  const elapsedDays = getElapsedDays(reportData.startDate, reportData.endDate);
-  const dailyAverage = reportData.totalSpent / Math.max(1, elapsedDays);
-  const projectedTotal = dailyAverage * periodDays;
-  const monthlyTempo = reportData.monthlyIntelligence?.spendingTempo;
-  const comparison = reportBrief?.fixedMonthlyComparison;
-  const monthlyDelta = comparison?.deltaAmount ?? 0;
-  const isMonthlyLower = monthlyDelta <= 0;
-  const budgetRisk = reportBrief?.budgetRiskCategories[0];
-  const upcomingTotal = reportData.monthlyIntelligence?.scheduledCommand.next30DaysTotal
-    ?? reportData.upcomingScheduled?.reduce((sum, item) => sum + Math.max(0, -item.amount / 1000), 0)
-    ?? 0;
-  const topDriver = reportBrief?.growthDrivers[0] ?? reportData.monthlyIntelligence?.spendingDrivers[0];
-  const topDriverReason = topDriver
-    ? ('reason' in topDriver ? topDriver.reason : topDriver.explanation)
-    : undefined;
-  const actionTitle = budgetRisk
-    ? `${budgetRisk.categoryName} için frene bas`
-    : topDriver
-      ? `${topDriver.label} detayını kontrol et`
-      : 'Bugünkü ritmi koru';
+  const elapsedDays = getElapsedDays(reportData.startDate, reportData.endDate, now);
+  const daysLeft = Math.max(0, periodDays - elapsedDays);
+  const tempo = reportData.monthlyIntelligence?.spendingTempo;
+  const dailyAverage = tempo?.dailyAverage ?? reportData.totalSpent / Math.max(1, elapsedDays);
+  const projectedTotal = tempo?.projectedTotal ?? dailyAverage * periodDays;
+  const currentMonth = isCurrentMonthPeriod(reportData.startDate, reportData.endDate, now);
 
-  const headlineTone: SummaryInsightTone = budgetRisk?.riskLevel === 'high'
-    ? 'bad'
-    : monthlyTempo?.status === 'fast'
-      ? 'watch'
-      : isMonthlyLower
-        ? 'good'
-        : 'accent';
-
-  const insights: SummaryInsight[] = [
-    {
-      id: 'pace',
-      eyebrow: 'Tempo',
-      title: monthlyTempo?.status === 'fast'
-        ? 'Ay sonu temposu hızlandı'
-        : monthlyTempo?.status === 'calm'
-          ? 'Ay sonu temposu rahatladı'
-          : 'Ay sonu temposu dengede',
-      body: monthlyTempo?.explanation
-        || `Bu hız korunursa ay sonu yaklaşık ${formatMoney(projectedTotal, symbol)} seviyesinde kapanır.`,
-      value: formatMoney(projectedTotal, symbol),
-      detail: `${elapsedDays}/${periodDays} gün · ${formatMoney(dailyAverage, symbol)} günlük ort.`,
-      tone: monthlyTempo?.status === 'fast' ? 'watch' : monthlyTempo?.status === 'calm' ? 'good' : 'neutral',
-    },
-    {
-      id: 'month-to-date',
-      eyebrow: 'Ay Karşılaştırması',
-      title: isMonthlyLower ? 'Geçen aya göre daha az harcama' : 'Geçen aya göre harcama yükseldi',
-      body: comparison?.driverSummary || 'Aynı güne kadar olan aylık fark hesaplandı.',
-      value: `${isMonthlyLower ? '-' : '+'}${formatMoney(Math.abs(monthlyDelta), symbol)}`,
-      detail: comparison ? `${comparison.currentRange.shortLabel} vs ${comparison.previousRange.shortLabel}` : 'Aynı gün karşılaştırması',
-      tone: isMonthlyLower ? 'good' : 'watch',
-    },
-    buildYtdInsight(ytdContext ?? reportData.ytdContext, symbol),
-    {
-      id: 'budget-risk',
-      eyebrow: 'Bütçe',
-      title: budgetRisk
-        ? `${budgetRisk.categoryName} risk bölgesinde`
-        : 'Bütçe tarafı şimdilik sakin',
-      body: budgetRisk?.actionText || 'Belirgin bir bütçe aşımı riski görünmüyor.',
-      value: budgetRisk ? `%${Math.round(budgetRisk.projectedUsagePct)}` : 'OK',
-      detail: budgetRisk ? 'Ay sonu tahmini kullanım' : 'Riskli kategori yok',
-      tone: budgetRisk?.riskLevel === 'high' ? 'bad' : budgetRisk?.riskLevel === 'watch' ? 'watch' : 'good',
-    },
-    {
-      id: 'upcoming',
-      eyebrow: 'Yaklaşan',
-      title: upcomingTotal > 0 ? 'Önümüzdeki 30 gün ödeme baskısı var' : 'Yaklaşan ödeme baskısı düşük',
-      body: reportData.monthlyIntelligence?.scheduledCommand.pressureText || 'Zamanlanmış ödemeler özetleniyor.',
-      value: formatMoney(upcomingTotal, symbol),
-      detail: `${reportData.monthlyIntelligence?.scheduledCommand.upcomingCount ?? reportData.upcomingScheduled?.length ?? 0} ödeme`,
-      tone: upcomingTotal > dailyAverage * 7 ? 'watch' : 'neutral',
-    },
+  // Narrative sentence
+  const narrative: NarrativeSegment[] = [
+    { text: `${greetingFor(now)}. `, tone: 'muted' },
+    { text: currentMonth ? 'Bu ay ' : 'Bu dönemde ', tone: 'muted' },
+    { text: formatMoney(reportData.totalSpent, symbol), tone: 'strong' },
+    { text: ' harcadın', tone: 'muted' },
   ];
 
+  const comparison = reportBrief?.fixedMonthlyComparison;
+  if (comparison && comparison.deltaPct !== null && Number.isFinite(comparison.deltaPct) && comparison.previousTotal > 0) {
+    const lower = comparison.deltaAmount <= 0;
+    narrative.push({ text: ' — geçen ayın bugününe göre ', tone: 'muted' });
+    narrative.push({
+      text: `${formatPct(comparison.deltaPct)} daha ${lower ? 'az' : 'fazla'}`,
+      tone: lower ? 'pos' : 'neg',
+    });
+  }
+  narrative.push({ text: '.', tone: 'muted' });
+
+  if (currentMonth && daysLeft > 0) {
+    narrative.push({ text: ' Bu tempoyla ay sonu ', tone: 'muted' });
+    narrative.push({ text: `≈ ${formatMoney(projectedTotal, symbol)}`, tone: 'strong' });
+    narrative.push({ text: '.', tone: 'muted' });
+  }
+
+  // Stat chips
+  const chips: OzetChip[] = [
+    { id: 'daily', text: `${formatMoney(dailyAverage, symbol)}/gün` },
+  ];
+  if (effectiveBudget?.hasData && effectiveBudget.monthlyTotal > 0) {
+    const usedPct = Math.round((reportData.totalSpent / effectiveBudget.monthlyTotal) * 100);
+    chips.push({ id: 'budget', text: `bütçenin %${usedPct}'i` });
+  }
+  chips.push({
+    id: 'days',
+    text: daysLeft > 0 ? `${daysLeft} gün kaldı` : `${elapsedDays}/${periodDays} gün`,
+  });
+
+  // Ledger sheet content
+  const upcomingTotal = reportData.monthlyIntelligence?.scheduledCommand.next30DaysTotal ?? 0;
+  const upcomingCount = reportData.monthlyIntelligence?.scheduledCommand.upcomingCount ?? 0;
+  const risk = reportBrief?.budgetRiskCategories?.[0];
+
   return {
-    greeting: dateFormatter.format(new Date()),
-    headline: headlineTone === 'bad'
-      ? 'Bugün bütçede dikkat isteyen bir gün.'
-      : headlineTone === 'watch'
-        ? 'Harcamalar biraz hızlanmış görünüyor.'
-        : headlineTone === 'good'
-          ? 'Genel tempo bugün iyi görünüyor.'
-          : 'Finansal tablo okunabilir ve dengede.',
-    subline: `${formatMoney(reportData.totalSpent, symbol)} harcandı. ${isMonthlyLower ? 'Geçen aya göre daha sakin bir çizgi var.' : 'Geçen aya göre farkı yaratan kalemleri izlemek iyi olur.'}`,
-    heroTone: headlineTone,
-    insights,
-    action: {
-      id: 'action',
-      eyebrow: 'Bugünün Aksiyonu',
-      title: actionTitle,
-      body: budgetRisk?.actionText
-        || topDriverReason
-        || reportData.monthlyIntelligence?.narrative.actionFocus
-        || 'Günün sonunda en büyük iki kategoriye bakmak yeterli olacak.',
-      detail: 'Tek net adım',
-      tone: budgetRisk?.riskLevel === 'high' ? 'bad' : 'accent',
-    },
+    monthShort: new Intl.DateTimeFormat('tr-TR', { month: 'short' }).format(currentMonth ? now : periodStart),
+    dateTop: `${new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' }).format(now)}, ${new Intl.DateTimeFormat('tr-TR', { weekday: 'long' }).format(now)}`,
+    dateBottom: String(now.getFullYear()),
+    narrative,
+    chips,
+    ytd: buildYtd(reportData.ytdContext, symbol),
+    movers: comparison?.topMovers?.length
+      ? selectBriefMovers(comparison, symbol)
+      : selectMovers(reportData.categories, symbol),
+    upcoming: upcomingCount > 0
+      ? { countText: `${upcomingCount} ödeme`, totalText: formatMoney(upcomingTotal, symbol) }
+      : null,
+    budgetRisk: risk
+      ? {
+          label: risk.categoryName,
+          pctText: `%${Math.round(risk.projectedUsagePct)}`,
+          level: risk.riskLevel === 'high' ? 'high' : risk.riskLevel === 'watch' ? 'watch' : 'low',
+        }
+      : null,
   };
 };

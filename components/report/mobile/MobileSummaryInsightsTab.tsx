@@ -1,153 +1,193 @@
 import React, { useMemo } from 'react';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CalendarDays, CheckCircle2, Clock3, Gauge, Landmark, Target } from 'lucide-react';
+import { CalendarDays, Flame, Wallet } from 'lucide-react';
 import { ReportBrief, ReportData } from '../../../types';
-import { buildSummaryInsights, SummaryInsight, SummaryInsightTone } from '../../../utils/summaryInsights';
+import { buildOzetNarrative, OzetChip } from '../../../utils/summaryInsights';
+import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
+import { ReportFlagOption } from './types';
 
 interface MobileSummaryInsightsTabProps {
   reportData: ReportData;
   reportBrief: ReportBrief | null;
+  selectedFlag: string;
+  FLAGS: ReportFlagOption[];
 }
 
-const toneStyles: Record<SummaryInsightTone, { color: string; bg: string; Icon: typeof Gauge }> = {
-  good: { color: 'var(--ledger-pos)', bg: 'color-mix(in srgb, var(--ledger-pos) 13%, transparent)', Icon: CheckCircle2 },
-  watch: { color: 'var(--ledger-warn)', bg: 'color-mix(in srgb, var(--ledger-warn) 14%, transparent)', Icon: AlertTriangle },
-  bad: { color: 'var(--ledger-neg)', bg: 'color-mix(in srgb, var(--ledger-neg) 13%, transparent)', Icon: ArrowUpRight },
-  neutral: { color: 'var(--ledger-ink-3)', bg: 'var(--ledger-sunken)', Icon: CalendarDays },
-  accent: { color: 'var(--theme-accent)', bg: 'color-mix(in srgb, var(--theme-accent) 14%, transparent)', Icon: Gauge },
+const chipIcons: Record<OzetChip['id'], typeof Flame> = {
+  daily: Flame,
+  budget: Wallet,
+  days: CalendarDays,
 };
 
-const iconForInsight = (id: string, tone: SummaryInsightTone) => {
-  if (id === 'pace') return Gauge;
-  if (id === 'month-to-date') return ArrowDownRight;
-  if (id === 'ytd') return Landmark;
-  if (id === 'budget-risk') return Target;
-  if (id === 'upcoming') return Clock3;
-  return toneStyles[tone].Icon;
+const narrativeToneColor: Record<string, string> = {
+  muted: 'var(--ink-narrative)',
+  strong: 'var(--ledger-ink-1)',
+  pos: 'var(--ledger-pos)',
+  neg: 'var(--ledger-neg)',
 };
 
-const InsightCard: React.FC<{ insight: SummaryInsight; featured?: boolean }> = ({ insight, featured = false }) => {
-  const tone = toneStyles[insight.tone];
-  const Icon = iconForInsight(insight.id, insight.tone);
+const SheetLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="label-caps" style={{ color: 'var(--sheet-ink-3)' }}>
+    {children}
+  </div>
+);
 
-  return (
-    <article
-      className={featured ? 'rounded-[24px] p-5' : 'rounded-[20px] p-4'}
-      style={{
-        background: featured
-          ? 'linear-gradient(135deg, var(--theme-accent), color-mix(in srgb, var(--theme-accent) 72%, black))'
-          : 'var(--ledger-surface)',
-        color: featured ? '#fff' : 'var(--ledger-ink-1)',
-        boxShadow: featured ? '0 18px 38px rgba(15, 23, 42, 0.12)' : '0 1px 2px rgba(15, 23, 42, 0.03)',
-      }}
-    >
-      <div className="flex items-start gap-3">
-        <div
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-[13px]"
-          style={{
-            background: featured ? 'rgba(255,255,255,0.16)' : tone.bg,
-            color: featured ? '#fff' : tone.color,
-          }}
-        >
-          <Icon size={17} strokeWidth={2.25} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div
-            className="text-[9px] font-black uppercase tracking-[0.22em]"
-            style={{ color: featured ? 'rgba(255,255,255,0.72)' : tone.color }}
-          >
-            {insight.eyebrow}
-          </div>
-          <div
-            className={featured ? 'mt-2 text-[22px] font-black leading-[1.12] tracking-[-0.5px]' : 'mt-1 text-[15px] font-black leading-snug tracking-[-0.15px]'}
-            style={{ color: featured ? '#fff' : 'var(--ledger-ink-1)' }}
-          >
-            {insight.title}
-          </div>
-          <p
-            className={featured ? 'mt-3 text-[13px] font-semibold leading-6' : 'mt-1.5 text-[12px] font-semibold leading-5'}
-            style={{ color: featured ? 'rgba(255,255,255,0.78)' : 'var(--ledger-ink-3)' }}
-          >
-            {insight.body}
-          </p>
-        </div>
-      </div>
-
-      {(insight.value || insight.detail) && (
-        <div
-          className="mt-4 flex items-end justify-between gap-3 border-t pt-3"
-          style={{ borderColor: featured ? 'rgba(255,255,255,0.18)' : 'var(--ledger-hairline)' }}
-        >
-          {insight.value ? (
-            <div
-              className={featured ? 'font-ledger-mono text-[24px] font-black tracking-[-0.4px]' : 'font-ledger-mono text-[18px] font-black tracking-[-0.2px]'}
-              style={{ color: featured ? '#fff' : tone.color }}
-            >
-              {insight.value}
-            </div>
-          ) : <span />}
-          {insight.detail ? (
-            <div
-              className="max-w-[52%] text-right text-[10px] font-bold uppercase leading-4 tracking-[0.08em]"
-              style={{ color: featured ? 'rgba(255,255,255,0.65)' : 'var(--ledger-ink-3)' }}
-            >
-              {insight.detail}
-            </div>
-          ) : null}
-        </div>
-      )}
-    </article>
-  );
-};
-
-export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> = ({ reportData, reportBrief }) => {
+export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> = ({
+  reportData,
+  reportBrief,
+  selectedFlag,
+  FLAGS,
+}) => {
+  const effectiveBudget = useEffectiveBudget(selectedFlag);
   const model = useMemo(
-    () => buildSummaryInsights({ reportData, reportBrief, ytdContext: reportData.ytdContext }),
-    [reportBrief, reportData]
+    () => buildOzetNarrative({ reportData, reportBrief, effectiveBudget }),
+    [reportBrief, reportData, effectiveBudget]
   );
-  const [paceInsight, monthInsight, ytdInsight, budgetInsight, upcomingInsight] = model.insights;
+  const selectedUser = FLAGS.find((f) => f.value === selectedFlag);
+  const userLabel = selectedUser && selectedUser.value !== '' ? selectedUser.label : 'Tümü';
 
   return (
-    <div className="px-4 pb-24">
-      <section className="pt-1">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <div>
-            <div className="text-[10px] font-black uppercase tracking-[0.24em]" style={{ color: 'var(--ledger-ink-3)' }}>
-              {model.greeting}
-            </div>
-            <h1
-              className="mt-1 max-w-[18rem] text-[33px] font-black leading-[0.98] tracking-[-1.1px]"
-              style={{ color: 'var(--ledger-ink-1)' }}
-            >
-              {model.headline}
-            </h1>
+    <div className="flex flex-col" style={{ minHeight: 'calc(100dvh - 210px)' }}>
+      <section className="px-5 pt-2">
+        <div className="flex items-start justify-between">
+          <div className="display-xl" style={{ color: 'var(--ledger-ink-1)' }}>
+            {model.monthShort}
+            <span style={{ color: 'var(--theme-accent)' }}>.</span>
           </div>
-          <div
-            className="hidden h-14 w-14 place-items-center rounded-[18px] sm:grid"
-            style={{
-              background: 'color-mix(in srgb, var(--theme-accent) 12%, transparent)',
-              color: 'var(--theme-accent)',
-            }}
+          <div className="text-right text-[12px] font-medium leading-[1.4]" style={{ color: 'var(--ledger-ink-3)' }}>
+            {model.dateTop}
+            <br />
+            {model.dateBottom}
+          </div>
+        </div>
+
+        <div
+          className="mt-3.5 inline-flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5"
+          style={{ background: 'var(--ledger-surface)', border: '1px solid var(--ledger-hairline)' }}
+        >
+          <span
+            className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold text-white"
+            style={{ background: 'var(--theme-accent)' }}
             aria-hidden="true"
           >
-            <Gauge size={24} />
-          </div>
+            {userLabel.charAt(0).toUpperCase()}
+          </span>
+          <span className="text-[12px] font-semibold" style={{ color: 'var(--ledger-ink-2)' }}>
+            {userLabel}
+          </span>
         </div>
-        <p className="mb-4 max-w-[22rem] text-[14px] font-semibold leading-6" style={{ color: 'var(--ledger-ink-3)' }}>
-          {model.subline}
+
+        <p className="display-l mt-4 mb-0">
+          {model.narrative.map((segment, index) => (
+            <span key={index} style={{ color: narrativeToneColor[segment.tone] }}>
+              {segment.text}
+            </span>
+          ))}
         </p>
+
+        <div className="mb-5 mt-3.5 flex flex-wrap gap-x-4 gap-y-1.5">
+          {model.chips.map((chip) => {
+            const Icon = chipIcons[chip.id];
+            return (
+              <span
+                key={chip.id}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold"
+                style={{ color: 'var(--ledger-ink-3)' }}
+              >
+                <Icon size={12} strokeWidth={2.5} aria-hidden="true" />
+                {chip.text}
+              </span>
+            );
+          })}
+        </div>
       </section>
 
-      {paceInsight ? <div className="mb-2"><InsightCard insight={paceInsight} featured /></div> : null}
+      <section
+        className="flex-1 px-5 pt-[18px]"
+        style={{ background: 'var(--sheet-bg)', borderRadius: '24px 24px 0 0', paddingBottom: 110 }}
+      >
+        <SheetLabel>Yılbaşından bu yana</SheetLabel>
+        <div
+          className="flex items-baseline justify-between gap-3 pb-3 pt-1.5"
+          style={{ borderBottom: '1px dotted var(--sheet-hairline)' }}
+        >
+          {model.ytd.status === 'loading' ? (
+            <span
+              className="inline-block h-4 w-32 animate-pulse rounded"
+              style={{ background: 'var(--sheet-hairline)' }}
+              aria-label="Yıllık karşılaştırma hesaplanıyor"
+            />
+          ) : model.ytd.status === 'error' ? (
+            <span className="text-[13px] font-semibold" style={{ color: 'var(--sheet-ink-3)' }}>
+              {model.ytd.errorText}
+            </span>
+          ) : (
+            <>
+              <span className="num-strong" style={{ color: 'var(--sheet-ink-1)' }}>
+                {model.ytd.totalText}
+              </span>
+              <span
+                className="text-[12px] font-bold"
+                style={{ color: model.ytd.direction === 'up' ? 'var(--sheet-neg)' : 'var(--sheet-pos)' }}
+              >
+                {model.ytd.deltaText}
+              </span>
+            </>
+          )}
+        </div>
 
-      <div className="grid grid-cols-1 gap-2">
-        {[monthInsight, ytdInsight, budgetInsight, upcomingInsight].filter(Boolean).map((insight) => (
-          <InsightCard key={insight.id} insight={insight} />
-        ))}
-      </div>
+        <div className="pt-3">
+          <SheetLabel>{'Bu ay öne çıkanlar'}</SheetLabel>
+        </div>
+        <div
+          className="pb-3 pt-1.5"
+          style={{ borderBottom: '1px dotted var(--sheet-hairline)' }}
+        >
+          {model.movers.length === 0 ? (
+            <div className="text-[13px] font-semibold leading-7" style={{ color: 'var(--sheet-ink-3)' }}>
+              Geçen aya göre belirgin bir değişim yok.
+            </div>
+          ) : (
+            model.movers.map((mover) => (
+              <div key={mover.categoryId} className="flex items-center justify-between gap-3 leading-7">
+                <span className="truncate text-[13px] font-semibold" style={{ color: 'var(--sheet-ink-1)' }}>
+                  {mover.label}
+                </span>
+                <span
+                  className="shrink-0 text-[13px] font-semibold"
+                  style={{ color: mover.direction === 'up' ? 'var(--sheet-neg)' : 'var(--sheet-pos)' }}
+                >
+                  {mover.pctText ? `${mover.pctText} · ` : ''}
+                  {mover.amountText}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
 
-      <div className="mt-2">
-        <InsightCard insight={model.action} />
-      </div>
+        <div className="flex gap-4 pt-3">
+          <div className="min-w-0 flex-1">
+            <SheetLabel>Yaklaşan</SheetLabel>
+            <div className="mt-1 text-[13px] font-bold" style={{ color: 'var(--sheet-ink-1)' }}>
+              {model.upcoming ? `${model.upcoming.countText} · ${model.upcoming.totalText}` : 'Planlı ödeme yok'}
+            </div>
+          </div>
+          <div className="min-w-0 flex-1">
+            <SheetLabel>Bütçe riski</SheetLabel>
+            <div
+              className="mt-1 truncate text-[13px] font-bold"
+              style={{
+                color: !model.budgetRisk || model.budgetRisk.level === 'low'
+                  ? 'var(--sheet-pos)'
+                  : model.budgetRisk.level === 'high'
+                    ? 'var(--sheet-neg)'
+                    : 'var(--sheet-warn)',
+              }}
+            >
+              {model.budgetRisk ? `${model.budgetRisk.label} → ${model.budgetRisk.pctText}` : 'Risk görünmüyor'}
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };

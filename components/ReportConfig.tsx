@@ -113,11 +113,11 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                     </div>
 
                     {/* Hero */}
-                    <h1 className="text-[40px] sm:text-5xl font-black tracking-[-0.045em] leading-[1.05] uppercase text-gray-900 dark:text-white mb-3">
-                        Analizi<br />
-                        <span style={accentTextStyle}>Hazırlayın</span>
+                    <h1 className="text-[40px] sm:text-5xl font-extrabold tracking-[-0.03em] leading-[1.05] mb-3" style={{ color: 'var(--ledger-ink-1)' }}>
+                        Analizi hazırlayın
+                        <span style={accentTextStyle}>.</span>
                     </h1>
-                    <p className="text-sm font-medium leading-relaxed text-gray-500 dark:text-gray-400 mb-8 max-w-sm">
+                    <p className="text-[15px] font-semibold leading-relaxed mb-8 max-w-sm" style={{ color: 'var(--ink-narrative)' }}>
                         Bütçe, hesap ve kullanıcı seçimini yapın, ardından analizi başlatın.
                     </p>
 
@@ -261,8 +261,8 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
 
                     {/* Error */}
                     {error && (
-                        <div role="alert" className="mt-4 flex items-center gap-3 text-red-500 text-xs font-black bg-red-50 dark:bg-red-500/10 p-4 rounded-2xl border border-red-100 dark:border-red-500/20">
-                            <AlertCircle size={16} /><span>{error.toUpperCase()}</span>
+                        <div role="alert" className="mt-4 flex items-center gap-3 text-[13px] font-semibold p-4 rounded-2xl" style={{ color: 'var(--ledger-neg)', background: 'color-mix(in srgb, var(--ledger-neg) 9%, transparent)' }}>
+                            <AlertCircle size={16} className="flex-shrink-0" /><span>{error}</span>
                         </div>
                     )}
 
@@ -276,8 +276,8 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                         >
                             {isLoading ? <Loader size={22} /> : 'Analizi Başlat'}
                         </button>
-                        <p className="text-center text-[9.5px] text-gray-400 mt-4 uppercase font-black tracking-[0.2em] opacity-30">
-                            YNAB CLOUD SYNC ACTIVE
+                        <p className="label-caps text-center mt-4 opacity-40" style={{ color: 'var(--ledger-ink-3)' }}>
+                            YNAB bulut senkronu aktif
                         </p>
                     </div>
 

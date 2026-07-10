@@ -47,8 +47,28 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
     }));
   }, [FLAGS, reportData.categories]);
 
+  const busiestDay = useMemo(() => {
+    const fullNames = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+    const total = dowData.reduce((sum, row) => sum + row.amount, 0);
+    if (total <= 0) return null;
+    const maxIndex = dowData.reduce((best, row, index) => (row.amount > dowData[best].amount ? index : best), 0);
+    return {
+      name: fullNames[maxIndex],
+      pct: Math.round((dowData[maxIndex].amount / total) * 100),
+    };
+  }, [dowData]);
+
   return (
     <div className="px-4 pb-24">
+      {busiestDay ? (
+        <p className="display-l mb-4 mt-1">
+          <span style={{ color: 'var(--ink-narrative)' }}>En yoğun günün </span>
+          <span style={{ color: 'var(--ledger-ink-1)' }}>{busiestDay.name}</span>
+          <span style={{ color: 'var(--ink-narrative)' }}> — haftalık harcamanın </span>
+          <span style={{ color: 'var(--ledger-ink-1)' }}>%{busiestDay.pct}'i</span>
+          <span style={{ color: 'var(--ink-narrative)' }}>.</span>
+        </p>
+      ) : null}
       <div className="mb-2">
         <MobileKumulatifCard reportData={reportData} />
       </div>
@@ -57,7 +77,7 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
 
       <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
         <div className="mb-3 flex items-center justify-between gap-3">
-          <div className="text-[11px] font-bold uppercase tracking-[0.4px]" style={{ color: 'var(--ledger-ink-3)' }}>Hafta Ritmi</div>
+          <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Hafta Ritmi</div>
           <div className="font-ledger-mono text-[10px]" style={{ color: 'var(--ledger-ink-3)' }}>
             ort. {formatWholeCurrency(dowData.reduce((sum, row) => sum + row.amount, 0) / 7)}
           </div>
@@ -93,7 +113,7 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
       </div>
 
       <div className="rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
-        <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.4px]" style={{ color: 'var(--ledger-ink-3)' }}>Kim Harcadı</div>
+        <div className="mb-3 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Kim Harcadı</div>
         <div className="mb-3 flex h-2 overflow-hidden rounded">
           {whoSplit.map((row, index) => (
             <div
