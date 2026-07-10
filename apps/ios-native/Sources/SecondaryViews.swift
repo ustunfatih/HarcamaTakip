@@ -137,10 +137,14 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("Oturum") {
-                    TextField("Geliştirme oturum anahtarı", text: $token)
+                    TextField("Mobil oturum anahtarı", text: $token)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    Button("Oturum anahtarını kaydet", action: saveToken)
+                    Text("Bu alan YNAB API anahtarını değil, backend üzerinde tanımlı mobil oturum anahtarını kabul eder.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    LabeledContent("Sunucu", value: store.apiClient.configuration.baseURLString)
+                    Button("Bağlantıyı kaydet ve dene", action: saveToken)
                     if let session = store.session {
                         LabeledContent("Kullanıcı", value: session.displayName)
                         LabeledContent("Rol", value: session.roles.joined(separator: ", "))
@@ -173,7 +177,10 @@ struct SettingsView: View {
 
     private func saveToken() {
         store.saveDevelopmentToken(token)
-        Task { await store.load() }
+        Task {
+            await store.load()
+            if store.report != nil { dismiss() }
+        }
     }
 }
 

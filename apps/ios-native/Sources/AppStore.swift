@@ -18,7 +18,7 @@ final class AppStore {
     var isRefreshing = false
     var isUsingCachedData = false
     var errorMessage: String?
-    var selectedTheme: AppTheme = .glacier
+    var selectedTheme: AppTheme = .paper
     var apiToken = ""
 
     let apiClient: APIClient
@@ -29,7 +29,7 @@ final class AppStore {
         self.apiClient = apiClient
         self.keychain = keychain
         modelContext = ModelContext(modelContainer)
-        selectedTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "glacier") ?? .glacier
+        selectedTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "paper") ?? .paper
     }
 
     var hasLiveConfiguration: Bool {
@@ -52,11 +52,7 @@ final class AppStore {
         }
 
         guard hasLiveConfiguration, let token = storedToken else {
-            if report == nil {
-                report = DemoData.report
-                isUsingCachedData = false
-                loadState = .loaded
-            }
+            loadState = .failed("Canlı veriyi görmek için Ayarlar ekranına mobil oturum anahtarınızı girin.")
             return
         }
 
@@ -70,13 +66,18 @@ final class AppStore {
             saveCachedReport(nextReport)
             loadState = .loaded
         } catch {
+            errorMessage = userFacingMessage(for: error)
             if report == nil {
-                report = DemoData.report
+                loadState = .failed(errorMessage ?? "Canlı rapor alınamadı.")
+            } else {
+                isUsingCachedData = true
                 loadState = .loaded
             }
-            isUsingCachedData = true
-            errorMessage = userFacingMessage(for: error)
         }
+    }
+
+    func retry() async {
+        await load()
     }
 
     func refresh() async {

@@ -11,8 +11,8 @@ struct SummaryView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 header
-                hero
-                metrics
+                narrative
+                editorialSheet
                 comparison
                 categorySection
                 focusSection
@@ -28,68 +28,89 @@ struct SummaryView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "wallet.pass.fill")
-                .font(.title2.weight(.bold))
-                .foregroundStyle(store.selectedTheme.accent)
-                .frame(width: 48, height: 48)
-                .background(store.selectedTheme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Aylık rapor")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
-                Text("HarcamaTakip")
-                    .font(.title2.weight(.black))
-                if let session = report?.session {
-                    Text("\(session.displayName) · \(session.roles.contains("owner") ? "Yönetici" : "Görüntüleyici")")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                Text("HARCAMATAKİP")
+                    .font(.caption2.weight(.black))
+                    .tracking(1.4)
+                    .foregroundStyle(store.selectedTheme.accent)
+                Text(report?.periodLabel ?? "Aylık görünüm")
+                    .font(.system(size: 32, weight: .black, design: .serif))
+                    .foregroundStyle(store.selectedTheme.textPrimary)
             }
             Spacer()
+            Button { Task { await store.refresh() } } label: {
+                Image(systemName: store.isRefreshing ? "arrow.triangle.2.circlepath" : "arrow.clockwise")
+                    .font(.body.weight(.bold))
+                    .foregroundStyle(store.selectedTheme.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .background(store.selectedTheme.sheetBackground, in: Circle())
+            }
+            .disabled(store.isRefreshing)
+            .accessibilityLabel("Raporu yenile")
         }
-        .padding(.top, 8)
+        .padding(.top, 12)
     }
 
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(report?.periodLabel ?? "Rapor hazırlanıyor")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(store.selectedTheme.accent)
-                Spacer()
-                Button("Yenile", systemImage: "arrow.clockwise") {
-                    Task { await store.refresh() }
-                }
-                .labelStyle(.iconOnly)
-                .disabled(store.isRefreshing)
-                .accessibilityLabel("Raporu yenile")
+    private var narrative: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                Image(systemName: "person.crop.circle.fill")
+                Text(report?.session.displayName ?? "Aile")
             }
-            Text("Finansını daha sakin ve net gör.")
-                .font(.title.weight(.black))
-                .foregroundStyle(.primary)
-            Text(report?.lastSyncedAtLabel ?? "Rapor verisi hazırlanıyor")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            .font(.caption.weight(.bold))
+            .foregroundStyle(store.selectedTheme.textSecondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(store.selectedTheme.sheetBackground, in: Capsule())
+
+            Text(narrativeText)
+                .font(.system(size: 25, weight: .bold, design: .serif))
+                .foregroundStyle(store.selectedTheme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(report?.lastSyncedAtLabel ?? "Veri hazırlanıyor")
+                .font(.caption)
+                .foregroundStyle(store.selectedTheme.textSecondary)
         }
-        .padding(22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(store.selectedTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(alignment: .topTrailing) {
-            Image(systemName: "chart.xyaxis.line")
-                .font(.system(size: 44, weight: .black))
-                .foregroundStyle(store.selectedTheme.accent.opacity(0.22))
-                .padding(20)
+    }
+
+    private var narrativeText: String {
+        let total = report?.metrics.first?.value ?? "Bu dönem"
+        let category = report?.categories.first?.name ?? "en büyük kategorinde"
+        return "Bu dönemde \(total) harcadın. En büyük hareket \(category) tarafında."
+    }
+
+    private var editorialSheet: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                EditorialChip(title: "Günlük tempo", value: report?.metrics.dropFirst().first?.value ?? "—", theme: store.selectedTheme)
+                EditorialChip(title: "Kategori", value: report?.categories.first?.shareLabel ?? "—", theme: store.selectedTheme)
+            }
+            .padding(.bottom, 18)
+            editorialLine(title: "Yılbaşından bu yana", value: report?.comparison?.currentTotal ?? "—")
+            editorialLine(title: "Bu ay öne çıkan", value: report?.categories.first?.name ?? "Veri bekleniyor")
+            editorialLine(title: "Bütçe riski", value: report?.focusAreas.first?.title ?? "Risk görünmüyor")
         }
+        .padding(18)
+        .background(store.selectedTheme.sheetBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func editorialLine(title: String, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(.caption).foregroundStyle(store.selectedTheme.sheetTextSecondary)
+            Spacer(minLength: 12)
+            Text(value).font(.subheadline.weight(.bold)).foregroundStyle(store.selectedTheme.sheetTextPrimary)
+        }
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Rectangle().fill(store.selectedTheme.hairline).frame(height: 1) }
     }
 
     private var metrics: some View {
-        GlassEffectContainer(spacing: 10) {
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                ForEach(report?.metrics ?? []) { metric in
-                    MetricCard(metric: metric, accent: accent(for: metric.tone))
-                }
+        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+            ForEach(report?.metrics ?? []) { metric in
+                MetricCard(metric: metric, accent: accent(for: metric.tone))
             }
         }
     }
@@ -173,6 +194,30 @@ private struct SectionHeading: View {
             Text(title).font(.headline.weight(.bold))
             Text(subtitle).font(.caption).foregroundStyle(.secondary)
         }
+    }
+}
+
+private struct EditorialChip: View {
+    let title: String
+    let value: String
+    let theme: AppTheme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title.uppercased())
+                .font(.caption2.weight(.bold))
+                .tracking(0.6)
+                .foregroundStyle(theme.sheetTextSecondary)
+            Text(value)
+                .font(.subheadline.weight(.black))
+                .foregroundStyle(theme.sheetTextPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(theme.sheetBackground)
+        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
