@@ -3,6 +3,14 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/api/mobile/v1/me",
+      "destination": "/api/me"
+    },
+    {
+      "source": "/api/mobile/v1/report/bootstrap",
+      "destination": "/api/mobile/report/bootstrap"
+    },
+    {
       "source": "/api/ynab/:path*",
       "destination": "/api/ynab"
     },

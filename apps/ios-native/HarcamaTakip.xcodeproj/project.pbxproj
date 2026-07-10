@@ -1,0 +1,451 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		10901AB1DE9C85B4FB21CA35 /* SecondaryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40A443F6A67F97B89A8E1161 /* SecondaryViews.swift */; };
+		1AE0850AFBB13366106E9DE5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24FE83E9314B1E10E924BE99 /* Theme.swift */; };
+		1FA58FB02DD78E031D216435 /* AppStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33B706AE213487603775A0B5 /* AppStore.swift */; };
+		225755F3EB1ABD6A159902F1 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = F95D0B1048B44ACF9F81168D /* Models.swift */; };
+		2944913F77F784FE06BC5B1F /* HarcamaTakipApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FC362F41409EBBCD90F81B9 /* HarcamaTakipApp.swift */; };
+		42831D866E87646AF6185588 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E63BDBE4881FA2196223989 /* RootView.swift */; };
+		5C77C8EA9B96027AC1B2D396 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9ED243D458CE4F903D321B1 /* KeychainStore.swift */; };
+		6F36DDE44795BCEC4A3CC093 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED383AFCB538948E68B38E6 /* APIClient.swift */; };
+		98E68F44E2B9033AA006D398 /* SummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A29304B2011BB04F83295DC9 /* SummaryView.swift */; };
+		B11F3D8F8AF5CC4E50E38661 /* HarcamaTakipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0006CF4BD7FD656B1C24015F /* HarcamaTakipTests.swift */; };
+		E69C8F5597B5982A6225572B /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84DC20057F97E2E9ACC28501 /* Glass.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		DDD0CB22880FE8E59CF8706F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 43371D865710EB8F4AD7966A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E603274D462E80F74B065E05;
+			remoteInfo = HarcamaTakip;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0006CF4BD7FD656B1C24015F /* HarcamaTakipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarcamaTakipTests.swift; sourceTree = "<group>"; };
+		24FE83E9314B1E10E924BE99 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		33B706AE213487603775A0B5 /* AppStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStore.swift; sourceTree = "<group>"; };
+		40A443F6A67F97B89A8E1161 /* SecondaryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecondaryViews.swift; sourceTree = "<group>"; };
+		533EEEB3E9E57E4FB1DCC32C /* HarcamaTakip.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HarcamaTakip.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5FC362F41409EBBCD90F81B9 /* HarcamaTakipApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarcamaTakipApp.swift; sourceTree = "<group>"; };
+		6E63BDBE4881FA2196223989 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		84DC20057F97E2E9ACC28501 /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
+		A29304B2011BB04F83295DC9 /* SummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryView.swift; sourceTree = "<group>"; };
+		A9ED243D458CE4F903D321B1 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		C96337E202D5A5F0C402E9B3 /* HarcamaTakipTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HarcamaTakipTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		DED383AFCB538948E68B38E6 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		F95D0B1048B44ACF9F81168D /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		6224584B0A6C769F17ACAB97 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				0006CF4BD7FD656B1C24015F /* HarcamaTakipTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		C0C782D491693E9B9862393C /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				DED383AFCB538948E68B38E6 /* APIClient.swift */,
+				33B706AE213487603775A0B5 /* AppStore.swift */,
+				84DC20057F97E2E9ACC28501 /* Glass.swift */,
+				5FC362F41409EBBCD90F81B9 /* HarcamaTakipApp.swift */,
+				A9ED243D458CE4F903D321B1 /* KeychainStore.swift */,
+				F95D0B1048B44ACF9F81168D /* Models.swift */,
+				6E63BDBE4881FA2196223989 /* RootView.swift */,
+				40A443F6A67F97B89A8E1161 /* SecondaryViews.swift */,
+				A29304B2011BB04F83295DC9 /* SummaryView.swift */,
+				24FE83E9314B1E10E924BE99 /* Theme.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		CE0388EFA743AB90F416526A = {
+			isa = PBXGroup;
+			children = (
+				C0C782D491693E9B9862393C /* Sources */,
+				6224584B0A6C769F17ACAB97 /* Tests */,
+				F183596DB81F19EB0417B736 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F183596DB81F19EB0417B736 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				533EEEB3E9E57E4FB1DCC32C /* HarcamaTakip.app */,
+				C96337E202D5A5F0C402E9B3 /* HarcamaTakipTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4B00B437E86EB0771275F58E /* HarcamaTakipTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AECA0A13CC059A9C7F18A116 /* Build configuration list for PBXNativeTarget "HarcamaTakipTests" */;
+			buildPhases = (
+				9CF907A9F6BA84D7D240F0C7 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				9145B4102C32F3FDDDBA6927 /* PBXTargetDependency */,
+			);
+			name = HarcamaTakipTests;
+			packageProductDependencies = (
+			);
+			productName = HarcamaTakipTests;
+			productReference = C96337E202D5A5F0C402E9B3 /* HarcamaTakipTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		E603274D462E80F74B065E05 /* HarcamaTakip */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0E8D4809C70A531A6505BC66 /* Build configuration list for PBXNativeTarget "HarcamaTakip" */;
+			buildPhases = (
+				B236A52443CC81B9CD833C40 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HarcamaTakip;
+			packageProductDependencies = (
+			);
+			productName = HarcamaTakip;
+			productReference = 533EEEB3E9E57E4FB1DCC32C /* HarcamaTakip.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		43371D865710EB8F4AD7966A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					4B00B437E86EB0771275F58E = {
+						DevelopmentTeam = "";
+					};
+					E603274D462E80F74B065E05 = {
+						DevelopmentTeam = "";
+					};
+				};
+			};
+			buildConfigurationList = 617CE679B95DF14F9F7F1C6D /* Build configuration list for PBXProject "HarcamaTakip" */;
+			developmentRegion = tr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				tr,
+			);
+			mainGroup = CE0388EFA743AB90F416526A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = F183596DB81F19EB0417B736 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E603274D462E80F74B065E05 /* HarcamaTakip */,
+				4B00B437E86EB0771275F58E /* HarcamaTakipTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9CF907A9F6BA84D7D240F0C7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B11F3D8F8AF5CC4E50E38661 /* HarcamaTakipTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B236A52443CC81B9CD833C40 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6F36DDE44795BCEC4A3CC093 /* APIClient.swift in Sources */,
+				1FA58FB02DD78E031D216435 /* AppStore.swift in Sources */,
+				E69C8F5597B5982A6225572B /* Glass.swift in Sources */,
+				2944913F77F784FE06BC5B1F /* HarcamaTakipApp.swift in Sources */,
+				5C77C8EA9B96027AC1B2D396 /* KeychainStore.swift in Sources */,
+				225755F3EB1ABD6A159902F1 /* Models.swift in Sources */,
+				42831D866E87646AF6185588 /* RootView.swift in Sources */,
+				10901AB1DE9C85B4FB21CA35 /* SecondaryViews.swift in Sources */,
+				98E68F44E2B9033AA006D398 /* SummaryView.swift in Sources */,
+				1AE0850AFBB13366106E9DE5 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		9145B4102C32F3FDDDBA6927 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E603274D462E80F74B065E05 /* HarcamaTakip */;
+			targetProxy = DDD0CB22880FE8E59CF8706F /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		396CDFC104B343010D95D2F3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = HarcamaTakip;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = (
+					UIInterfaceOrientationPortrait,
+				);
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = (
+					UIInterfaceOrientationPortrait,
+					UIInterfaceOrientationPortraitUpsideDown,
+					UIInterfaceOrientationLandscapeLeft,
+					UIInterfaceOrientationLandscapeRight,
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ustunfatih.harcamatakip;
+				PRODUCT_NAME = HarcamaTakip;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		44315252F07CBDE53584EC45 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = HarcamaTakip;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = (
+					UIInterfaceOrientationPortrait,
+				);
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = (
+					UIInterfaceOrientationPortrait,
+					UIInterfaceOrientationPortraitUpsideDown,
+					UIInterfaceOrientationLandscapeLeft,
+					UIInterfaceOrientationLandscapeRight,
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ustunfatih.harcamatakip;
+				PRODUCT_NAME = HarcamaTakip;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BAC9669362F6796A634B073C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ustunfatih.harcamatakip.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HarcamaTakip.app/HarcamaTakip";
+			};
+			name = Debug;
+		};
+		C61FA09B7F11F9E3AAEF54B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ustunfatih.harcamatakip.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/HarcamaTakip.app/HarcamaTakip";
+			};
+			name = Release;
+		};
+		C85374D49C2E4BB895432E18 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		DF819F0D480936E8BFD6451E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0E8D4809C70A531A6505BC66 /* Build configuration list for PBXNativeTarget "HarcamaTakip" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				396CDFC104B343010D95D2F3 /* Debug */,
+				44315252F07CBDE53584EC45 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		617CE679B95DF14F9F7F1C6D /* Build configuration list for PBXProject "HarcamaTakip" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C85374D49C2E4BB895432E18 /* Debug */,
+				DF819F0D480936E8BFD6451E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AECA0A13CC059A9C7F18A116 /* Build configuration list for PBXNativeTarget "HarcamaTakipTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BAC9669362F6796A634B073C /* Debug */,
+				C61FA09B7F11F9E3AAEF54B8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 43371D865710EB8F4AD7966A /* Project object */;
+}

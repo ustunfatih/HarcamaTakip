@@ -153,6 +153,30 @@ const server = createServer((req, res) => {
   if (handled) return; // Preflight request was handled
 
   // Mobile-only API routes. These are intentionally separate from the legacy web API flow.
+  if (req.url.startsWith('/api/mobile/v1/me')) {
+    handleApiRoute(meHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Versioned mobile session route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' }));
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/api/mobile/v1/report/bootstrap')) {
+    handleApiRoute(mobileReportBootstrapHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Versioned mobile report bootstrap route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' }));
+    });
+    return;
+  }
+
   if (req.url.startsWith('/api/me')) {
     handleApiRoute(meHandler, req, res).catch((error) => {
       logger.error({ err: error }, 'Mobile session route failed');

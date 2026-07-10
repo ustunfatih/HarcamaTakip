@@ -1,0 +1,136 @@
+import SwiftUI
+
+enum AppTab: String, CaseIterable, Identifiable {
+    case summary, report, analysis, future, intelligence
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .summary: return "Özet"
+        case .report: return "Rapor"
+        case .analysis: return "Analiz"
+        case .future: return "Plan"
+        case .intelligence: return "Zeka"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .summary: return "sparkles"
+        case .report: return "chart.bar.xaxis"
+        case .analysis: return "waveform.path.ecg"
+        case .future: return "calendar.badge.clock"
+        case .intelligence: return "lightbulb.max"
+        }
+    }
+}
+
+struct RootView: View {
+    @Environment(AppStore.self) private var store
+    @State private var selectedTab: AppTab = .summary
+    @State private var isSettingsPresented = false
+
+    var body: some View {
+        Group {
+            if store.report == nil && store.loadState == .loading {
+                LaunchView()
+            } else {
+                AppShellView(selectedTab: $selectedTab, isSettingsPresented: $isSettingsPresented)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(store.selectedTheme.background.ignoresSafeArea())
+        .preferredColorScheme(store.selectedTheme.isDark ? .dark : .light)
+        .task { await store.load() }
+        .sheet(isPresented: $isSettingsPresented) {
+            SettingsView()
+        }
+    }
+}
+
+struct LaunchView: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        ZStack {
+            store.selectedTheme.background.ignoresSafeArea()
+            VStack(spacing: 18) {
+                Image(systemName: "wallet.pass.fill")
+                    .font(.system(size: 38, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 76, height: 76)
+                    .background(store.selectedTheme.accent, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                Text("HarcamaTakip")
+                    .font(.largeTitle.weight(.black))
+                ProgressView("Bütçeniz yükleniyor…")
+                    .tint(store.selectedTheme.accent)
+                    .font(.caption.weight(.semibold))
+            }
+            .padding(36)
+            .glassEffectIfAvailable(tint: store.selectedTheme.accent.opacity(0.16))
+        }
+    }
+}
+
+struct AppShellView: View {
+    @Environment(AppStore.self) private var store
+    @Binding var selectedTab: AppTab
+    @Binding var isSettingsPresented: Bool
+
+    var body: some View {
+        TabView(selection: $selectedTab) {
+            ForEach(AppTab.allCases) { tab in
+                NavigationStack {
+                    tabContent(tab)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button("Ayarlar", systemImage: "person.crop.circle") {
+                                    isSettingsPresented = true
+                                }
+                                .accessibilityLabel("Ayarları aç")
+                            }
+                        }
+                }
+                .tabItem { Label(tab.title, systemImage: tab.symbol) }
+                .tag(tab)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(store.selectedTheme.background.ignoresSafeArea())
+        .tint(store.selectedTheme.accent)
+        .overlay(alignment: .top) {
+            if store.isUsingCachedData {
+                Text("Çevrimdışı · son kayıt gösteriliyor")
+                    .font(.caption2.weight(.bold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(.thinMaterial, in: Capsule())
+                    .padding(.top, 4)
+                    .accessibilityLabel("Çevrimdışı. Son kayıt gösteriliyor.")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func tabContent(_ tab: AppTab) -> some View {
+        switch tab {
+        case .summary: SummaryView()
+        case .report: ReportView()
+        case .analysis: AnalysisView()
+        case .future: FutureView()
+        case .intelligence: IntelligenceView()
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func glassEffectIfAvailable(tint: Color) -> some View {
+        if #available(iOS 26, *) {
+            self.glassEffect(.regular.tint(tint), in: .rect(cornerRadius: 28))
+        } else {
+            self.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        }
+    }
+}

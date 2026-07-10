@@ -112,7 +112,10 @@ const buildDailyCumulativeComparison = (currentTransactions, previousTransaction
     currentLabel: 'Bu ay',
     previousLabel: 'Geçen ay',
     currentTotal: formatMoney(currentRunning),
+    currentTotalValue: currentRunning,
     previousTotal: formatMoney(previousRunning),
+    previousTotalValue: previousRunning,
+    deltaAmount: delta,
     deltaLabel: delta === 0 ? 'Geçen ayla aynı seviyede' : `${formatMoney(Math.abs(delta))} ${deltaPrefix}`,
     deltaTone,
     points,
@@ -197,11 +200,13 @@ export const buildMobileReportBootstrap = async (session) => {
       id: category.categoryId,
       name: formatCategoryName(category.categoryName),
       amount: formatMoney(category.totalAmount),
+      amountValue: category.totalAmount,
       transactionCount: category.transactions.length,
       shareLabel: `%${share}`,
       payees: aggregatePayees(category.transactions).slice(0, 8).map((payee) => ({
         name: payee.name,
         amount: formatMoney(payee.total),
+        amountValue: payee.total,
       })),
     };
   });
@@ -218,6 +223,8 @@ export const buildMobileReportBootstrap = async (session) => {
       {
         label: 'Aylık harcama',
         value: formatMoney(totalSpent),
+        numericValue: totalSpent,
+        unit: 'currency',
         detail: deltaPercent === null
           ? 'Önceki dönem verisi yok'
           : `Önceki eş aralığa göre ${deltaPercent >= 0 ? '+' : ''}${deltaPercent}%`,
@@ -226,12 +233,16 @@ export const buildMobileReportBootstrap = async (session) => {
       {
         label: 'Günlük ortalama',
         value: formatMoney(dailyAverage),
+        numericValue: dailyAverage,
+        unit: 'currency',
         detail: `${dayCount} günlük seçili aralık`,
         tone: 'green',
       },
       {
         label: 'İşlem',
         value: String(selectedTransactions.length),
+        numericValue: selectedTransactions.length,
+        unit: 'count',
         detail: topCategory ? `En büyük kategori: ${formatCategoryName(topCategory.categoryName)}` : 'Harcama işlemi bulunamadı',
         tone: 'amber',
       },
