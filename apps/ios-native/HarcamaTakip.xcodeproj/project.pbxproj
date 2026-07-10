@@ -138,10 +138,10 @@
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					4B00B437E86EB0771275F58E = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = 23BJ9QDJAH;
 					};
 					E603274D462E80F74B065E05 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = 23BJ9QDJAH;
 					};
 				};
 			};
@@ -329,7 +329,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 23BJ9QDJAH;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -393,7 +393,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 23BJ9QDJAH;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
