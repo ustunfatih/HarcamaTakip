@@ -7,7 +7,8 @@ import { proxyRequest, writeNodeResponse, getClientId } from './ynabProxy.js';
 import { applySecurityMiddleware, generateNonce } from './securityMiddleware.js';
 import logger, { requestLoggingMiddleware } from './logger.js';
 import { apiRateLimiter } from './rateLimiter.js';
-import aiSummaryHandler from '../api/reports/ai-summary.js';
+import aiSummaryHandler from './reports/aiSummaryHandler.js';
+import previewHandler from './reports/previewHandler.js';
 import meHandler from '../api/me.js';
 import mobileReportBootstrapHandler from '../api/mobile/report/bootstrap.js';
 import { getBudgets, saveBudgets } from './budgetStorage.js';
@@ -256,6 +257,18 @@ const server = createServer((req, res) => {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
       }
       res.end(JSON.stringify({ summary: null }));
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/api/reports/preview')) {
+    handleApiRoute(previewHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Report preview route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      }
+      res.end(JSON.stringify({ error: 'Internal server error' }));
     });
     return;
   }

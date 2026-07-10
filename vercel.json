@@ -7,6 +7,14 @@
       "destination": "/api/auth?action=:action"
     },
     {
+      "source": "/api/reports/ai-summary",
+      "destination": "/api/reports?action=ai-summary"
+    },
+    {
+      "source": "/api/reports/preview",
+      "destination": "/api/reports?action=preview"
+    },
+    {
       "source": "/api/mobile/v1/me",
       "destination": "/api/me"
     },
