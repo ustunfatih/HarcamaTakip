@@ -29,6 +29,23 @@ const getMonthToDateRange = (timezone) => {
   };
 };
 
+const getPreviousMonthRange = (timezone) => {
+  const today = getTodayInTimezone(timezone);
+  const year = today.getMonth() === 0 ? today.getFullYear() - 1 : today.getFullYear();
+  const month = today.getMonth() === 0 ? 11 : today.getMonth() - 1;
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return {
+    start: toDateString(new Date(year, month, 1)),
+    end: toDateString(new Date(year, month, lastDay)),
+  };
+};
+
+const resolveSelectedRange = (settings, options = {}) => {
+  if (options.start && options.end) return { start: options.start, end: options.end };
+  if (options.datePreset === 'prevMonth') return getPreviousMonthRange(settings.timezone);
+  return getMonthToDateRange(settings.timezone);
+};
+
 const formatMoney = (amount) => (
   new Intl.NumberFormat('tr-TR', {
     style: 'currency',
@@ -161,17 +178,18 @@ const buildWeekdayRhythm = (transactions) => {
   };
 };
 
-export const buildMobileReportBootstrap = async (session) => {
+export const buildMobileReportBootstrap = async (session, options = {}) => {
   const settings = getReportSettings();
-  const selectedRange = getMonthToDateRange(settings.timezone);
+  const selectedRange = resolveSelectedRange(settings, options);
   const rangePlan = getReportRangePlan(selectedRange.start, selectedRange.end);
-  const budgetId = await resolveBudgetId(session, settings);
-  const flagFilter = resolveFlagFilter(session);
+  const budgetId = options.budgetId || await resolveBudgetId(session, settings);
+  const flagFilter = options.flag === 'all' ? null : (options.flag || resolveFlagFilter(session));
   const allTransactions = await fetchTransactions(
     budgetId,
     rangePlan.superset.start,
     rangePlan.superset.end,
     flagFilter,
+    options.accountId || null,
   );
   const selectedTransactions = allTransactions.filter((transaction) => (
     transaction.date >= rangePlan.selected.start && transaction.date <= rangePlan.selected.end

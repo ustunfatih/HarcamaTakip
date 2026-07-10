@@ -23,7 +23,14 @@ export default async function handler(req, res) {
   try {
     res.setHeader('X-Mobile-Schema-Version', '1');
     res.setHeader('Cache-Control', 'private, max-age=60, stale-while-revalidate=300');
-    sendJson(res, 200, await buildMobileReportBootstrap(session));
+    sendJson(res, 200, await buildMobileReportBootstrap(session, {
+      budgetId: req.query?.budgetId,
+      accountId: req.query?.accountId,
+      flag: req.query?.flag,
+      datePreset: req.query?.datePreset,
+      start: req.query?.start,
+      end: req.query?.end,
+    }));
   } catch (error) {
     sendJsonError(
       res,

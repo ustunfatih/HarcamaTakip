@@ -13,6 +13,15 @@ struct APIConfiguration: Sendable {
     }
 }
 
+struct MobileReportFilters: Sendable, Equatable {
+    var budgetId: String?
+    var accountId: String?
+    var flag: String?
+    var datePreset: String?
+    var start: String?
+    var end: String?
+}
+
 enum APIClientError: LocalizedError {
     case missingBaseURL
     case invalidURL
@@ -44,8 +53,48 @@ final class APIClient: @unchecked Sendable {
         try await request(path: "/api/mobile/v1/me", token: token)
     }
 
-    func getReportBootstrap(token: String) async throws -> MobileReportBootstrap {
-        try await request(path: "/api/mobile/v1/report/bootstrap", token: token)
+    func getReportBootstrap(token: String, filters: MobileReportFilters = .init(budgetId: nil, accountId: nil, flag: nil, datePreset: nil, start: nil, end: nil)) async throws -> MobileReportBootstrap {
+        var components = URLComponents(string: configuration.baseURLString + "/api/mobile/v1/report/bootstrap")
+        let values: [(String, String?)] = [
+            ("budgetId", filters.budgetId),
+            ("accountId", filters.accountId),
+            ("flag", filters.flag),
+            ("datePreset", filters.datePreset),
+            ("start", filters.start),
+            ("end", filters.end),
+        ]
+        components?.queryItems = values.compactMap { key, value in
+            guard let value, !value.isEmpty else { return nil }
+            return URLQueryItem(name: key, value: value)
+        }
+        return try await request(path: components?.url?.absoluteString ?? "", token: token)
+    }
+
+    func generateAI(token: String, prompt: String) async throws -> String {
+        guard let url = URL(string: configuration.baseURLString + "/api/ai/generate") else {
+            throw APIClientError.invalidURL
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 35
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.httpBody = try JSONEncoder().encode(AIPromptRequest(prompt: prompt))
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let error as URLError {
+            if error.code == .cancelled { throw error }
+            throw APIClientError.network(error.code == .timedOut ? "AI yanıtı zaman aşımına uğradı." : "AI servisine bağlanılamadı.")
+        }
+        guard let httpResponse = response as? HTTPURLResponse else { throw APIClientError.invalidResponse }
+        guard (200..<300).contains(httpResponse.statusCode) else {
+            let payload = try? JSONDecoder().decode(APIErrorPayload.self, from: data)
+            throw APIClientError.http(status: httpResponse.statusCode, message: payload?.message ?? payload?.error?.detail ?? "AI yanıtı alınamadı.")
+        }
+        return try JSONDecoder().decode(AIResponse.self, from: data).text
     }
 
     private func request<T: Decodable>(path: String, token: String) async throws -> T {
@@ -80,6 +129,9 @@ final class APIClient: @unchecked Sendable {
         return try JSONDecoder().decode(T.self, from: data)
     }
 }
+
+private struct AIPromptRequest: Encodable { let prompt: String }
+private struct AIResponse: Decodable { let text: String }
 
 private struct APIErrorPayload: Decodable {
     let message: String?

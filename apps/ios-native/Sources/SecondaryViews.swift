@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 struct ReportView: View {
@@ -7,6 +8,7 @@ struct ReportView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 PageHeader(kicker: "Rapor", title: "Detaylı harcama görünümü", subtitle: store.report?.periodLabel ?? "Dönem seçin")
+                ReportFilterBar()
                 GlassSurface {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Karşılaştırma").font(.headline.weight(.bold))
@@ -16,7 +18,6 @@ struct ReportView: View {
                         ComparisonBars(points: store.report?.comparison?.points ?? [])
                     }
                 }
-                FilterPlaceholder()
                 if let report = store.report {
                     ForEach(report.categories) { category in
                         CategorySummaryLine(category: category)
@@ -96,6 +97,9 @@ struct FutureView: View {
 struct IntelligenceView: View {
     @Environment(AppStore.self) private var store
     @State private var question = ""
+    @State private var answer = ""
+    @State private var isAsking = false
+    @FocusState private var questionFocused: Bool
 
     var body: some View {
         ScrollView {
@@ -107,11 +111,21 @@ struct IntelligenceView: View {
                         Text("Raporuna sor").font(.headline.weight(.bold))
                         TextField("Örneğin: En çok nerede arttı?", text: $question, axis: .vertical)
                             .textFieldStyle(.roundedBorder)
+                            .focused($questionFocused)
+                            .submitLabel(.send)
+                            .onSubmit { submitQuestion() }
                         Button("Yanıt hazırla", systemImage: "arrow.up.circle.fill") {
-                            // Connect to the server AI query endpoint after the native report contract is expanded.
+                            submitQuestion()
                         }
                         .buttonStyle(.glassProminent)
-                        .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(isAsking || question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        if isAsking { ProgressView("Yanıt hazırlanıyor…").font(.caption) }
+                        if !answer.isEmpty {
+                            Text(answer)
+                                .font(.body)
+                                .foregroundStyle(store.selectedTheme.textPrimary)
+                                .textSelection(.enabled)
+                        }
                     }
                 }
                 Text("AI çalışmadığında deterministik rapor özeti gösterilir.")
@@ -124,6 +138,31 @@ struct IntelligenceView: View {
         .background(store.selectedTheme.background.ignoresSafeArea())
         .navigationTitle("Zeka")
         .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Klavye", systemImage: "keyboard.chevron.compact.down") {
+                    questionFocused = false
+                }
+                .accessibilityLabel("Klavyeyi kapat")
+            }
+        }
+    }
+
+    private func submitQuestion() {
+        let trimmed = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !isAsking else { return }
+        questionFocused = false
+        isAsking = true
+        answer = ""
+        Task {
+            defer { isAsking = false }
+            do {
+                answer = try await store.askAI(trimmed)
+                question = ""
+            } catch {
+                answer = error.localizedDescription
+            }
+        }
     }
 }
 
@@ -222,16 +261,46 @@ private struct InsightCard: View {
     }
 }
 
-private struct FilterPlaceholder: View {
+struct ReportFilterBar: View {
+    @Environment(AppStore.self) private var store
+
     var body: some View {
-        HStack {
-            Label("Bu ay", systemImage: "calendar")
-            Spacer()
-            Label("Tümü", systemImage: "line.3.horizontal.decrease.circle")
+        VStack(alignment: .leading, spacing: 9) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    filterButton(label: "Tümü", value: "all", selected: store.selectedFlag == "all")
+                    if let session = store.session {
+                        filterButton(label: session.displayName, value: session.flag ?? session.userId, selected: store.selectedFlag != "all")
+                    }
+                }
+            }
+            HStack {
+                Menu {
+                    Button("Bu ay") { Task { await store.applyReportFilters(datePreset: "thisMonth") } }
+                    Button("Geçen ay") { Task { await store.applyReportFilters(datePreset: "prevMonth") } }
+                } label: {
+                    Label(store.selectedDatePreset == "prevMonth" ? "Geçen ay" : "Bu ay", systemImage: "calendar")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                Spacer()
+                if store.isRefreshing { ProgressView().controlSize(.small) }
+            }
         }
-        .font(.subheadline.weight(.semibold))
-        .padding(14)
-        .background(.thinMaterial, in: Capsule())
+    }
+
+    private func filterButton(label: String, value: String, selected: Bool) -> some View {
+        Button {
+            Task { await store.applyReportFilters(flag: value) }
+        } label: {
+            Text(label)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(selected ? store.selectedTheme.background : store.selectedTheme.textPrimary)
+                .padding(.horizontal, 13)
+                .padding(.vertical, 8)
+                .background(selected ? store.selectedTheme.textPrimary : store.selectedTheme.sheetBackground, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -258,20 +327,20 @@ private struct ComparisonBars: View {
     let points: [ReportComparisonPoint]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(points.prefix(8)) { point in
-                HStack(spacing: 8) {
-                    Text(point.label).font(.caption2).frame(width: 20, alignment: .leading)
-                    GeometryReader { proxy in
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(store.selectedTheme.accent.gradient)
-                            .frame(width: max(8, proxy.size.width * min((point.current ?? 0) / 45_000, 1)))
-                    }
-                    .frame(height: 10)
+        Chart {
+            ForEach(points) { point in
+                if let current = point.current {
+                    LineMark(x: .value("Gün", point.label), y: .value("Bu ay", current))
+                        .foregroundStyle(store.selectedTheme.accent)
+                        .interpolationMethod(.catmullRom)
                 }
+                LineMark(x: .value("Gün", point.label), y: .value("Geçen ay", point.previous))
+                    .foregroundStyle(store.selectedTheme.textSecondary)
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
             }
         }
-        .frame(height: CGFloat(min(points.count, 8) * 18))
+        .chartYAxis(.hidden)
+        .frame(height: 170)
         .accessibilityLabel("Günlük kümülatif harcama karşılaştırması")
     }
 }
@@ -281,12 +350,13 @@ private struct WeekdayBars: View {
     let points: [ReportWeekdayPoint]
 
     var body: some View {
+        let maximum = max(points.map(\.amountValue).max() ?? 1, 1)
         HStack(alignment: .bottom, spacing: 8) {
             ForEach(points) { point in
                 VStack(spacing: 6) {
                     RoundedRectangle(cornerRadius: 5)
                         .fill(store.selectedTheme.accent.gradient)
-                        .frame(height: CGFloat(max(12, point.share)))
+                        .frame(height: max(12, CGFloat(point.amountValue / maximum) * 120))
                     Text(point.shortLabel).font(.caption2)
                 }
                 .frame(maxWidth: .infinity)

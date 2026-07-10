@@ -20,6 +20,9 @@ final class AppStore {
     var errorMessage: String?
     var selectedTheme: AppTheme = .paper
     var apiToken = ""
+    var selectedFlag = ""
+    var selectedDatePreset = "thisMonth"
+    var selectedAccountId = "all"
 
     let apiClient: APIClient
     private let keychain: KeychainStore
@@ -58,7 +61,7 @@ final class AppStore {
 
         do {
             async let sessionResponse = apiClient.getSession(token: token)
-            async let reportResponse = apiClient.getReportBootstrap(token: token)
+            async let reportResponse = apiClient.getReportBootstrap(token: token, filters: reportFilters)
             session = try await sessionResponse
             let nextReport = try await reportResponse
             report = nextReport
@@ -80,6 +83,13 @@ final class AppStore {
         await load()
     }
 
+    func applyReportFilters(flag: String? = nil, datePreset: String? = nil, accountId: String? = nil) async {
+        if let flag { selectedFlag = flag }
+        if let datePreset { selectedDatePreset = datePreset }
+        if let accountId { selectedAccountId = accountId }
+        await refresh()
+    }
+
     func refresh() async {
         guard hasLiveConfiguration, let token = storedToken else {
             errorMessage = "Canlı bağlantı için Ayarlar ekranında sunucu adresi ve oturum anahtarı tanımlayın."
@@ -92,7 +102,7 @@ final class AppStore {
 
         do {
             async let sessionResponse = apiClient.getSession(token: token)
-            async let reportResponse = apiClient.getReportBootstrap(token: token)
+            async let reportResponse = apiClient.getReportBootstrap(token: token, filters: reportFilters)
             session = try await sessionResponse
             let nextReport = try await reportResponse
             report = nextReport
@@ -113,6 +123,23 @@ final class AppStore {
         }
     }
 
+    func askAI(_ question: String) async throws -> String {
+        guard let token = storedToken, !token.isEmpty else {
+            throw APIClientError.http(status: 401, message: "AI soruları için önce mobil oturum anahtarınızı kaydedin.")
+        }
+        let reportContext = report.map { current in
+            "Dönem: \(current.periodLabel)\nÖzet: \(current.metrics.map { "\($0.label): \($0.value)" }.joined(separator: ", "))\nKategoriler: \(current.categories.map { "\($0.name): \($0.amount) (\($0.transactionCount) işlem)" }.joined(separator: ", "))"
+        } ?? "Rapor verisi yok"
+        let prompt = """
+        Sen HarcamaTakip uygulamasında Türkçe konuşan kişisel finans yardımcısısın.
+        Kullanıcı rapor bağlamı:
+        \(reportContext)
+        Kullanıcı sorusu: \(question)
+        En fazla 3-4 cümleyle, net ve Türkçe yanıt ver.
+        """
+        return try await apiClient.generateAI(token: token, prompt: prompt)
+    }
+
     func clearLocalData() {
         try? modelContext.delete(model: CachedReportRecord.self)
         try? modelContext.save()
@@ -131,6 +158,17 @@ final class AppStore {
         let descriptor = FetchDescriptor<CachedReportRecord>(sortBy: [SortDescriptor(\CachedReportRecord.savedAt, order: .reverse)])
         guard let record = try? modelContext.fetch(descriptor).first else { return nil }
         return try? JSONDecoder().decode(MobileReportBootstrap.self, from: record.payload)
+    }
+
+    private var reportFilters: MobileReportFilters {
+        MobileReportFilters(
+            budgetId: nil,
+            accountId: selectedAccountId,
+            flag: selectedFlag.isEmpty ? nil : selectedFlag,
+            datePreset: selectedDatePreset,
+            start: nil,
+            end: nil
+        )
     }
 
     private func saveCachedReport(_ report: MobileReportBootstrap) {
