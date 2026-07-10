@@ -3,19 +3,20 @@ import Foundation
 struct APIConfiguration: Sendable {
     let baseURLString: String
 
+    static let productionBaseURLString = "https://butce.ustunfatih.com"
+
     static func fromBundle() -> APIConfiguration {
         let configured = Bundle.main.object(forInfoDictionaryKey: "API_BASE_URL") as? String
-        #if DEBUG
-        return APIConfiguration(baseURLString: configured?.isEmpty == false ? configured! : "http://localhost:4173")
-        #else
-        return APIConfiguration(baseURLString: configured ?? "")
-        #endif
+        return APIConfiguration(
+            baseURLString: configured?.isEmpty == false ? configured! : productionBaseURLString
+        )
     }
 }
 
 enum APIClientError: LocalizedError {
     case missingBaseURL
     case invalidURL
+    case network(String)
     case http(status: Int, message: String)
     case invalidResponse
 
@@ -23,6 +24,7 @@ enum APIClientError: LocalizedError {
         switch self {
         case .missingBaseURL: return "Sunucu adresi yapılandırılmamış."
         case .invalidURL: return "Sunucu adresi geçersiz."
+        case .network(let message): return message
         case .http(_, let message): return message
         case .invalidResponse: return "Sunucudan beklenmeyen bir yanıt geldi."
         }
@@ -54,14 +56,26 @@ final class APIClient: @unchecked Sendable {
 
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
+        request.timeoutInterval = 35
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
 
-        let (data, response) = try await session.data(for: request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let error as URLError {
+            if error.code == .cancelled { throw error }
+            if error.code == .timedOut {
+                throw APIClientError.network("Sunucu yanıtı zaman aşımına uğradı. Yenilemek için tekrar deneyin.")
+            }
+            throw APIClientError.network("Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edin.")
+        }
         guard let httpResponse = response as? HTTPURLResponse else { throw APIClientError.invalidResponse }
         guard (200..<300).contains(httpResponse.statusCode) else {
             let payload = try? JSONDecoder().decode(APIErrorPayload.self, from: data)
-            throw APIClientError.http(status: httpResponse.statusCode, message: payload?.message ?? "İstek başarısız oldu (\(httpResponse.statusCode)).")
+            let detail = payload?.message ?? payload?.error?.detail
+            throw APIClientError.http(status: httpResponse.statusCode, message: detail ?? "İstek başarısız oldu (\(httpResponse.statusCode)).")
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
@@ -69,4 +83,9 @@ final class APIClient: @unchecked Sendable {
 
 private struct APIErrorPayload: Decodable {
     let message: String?
+    let error: NestedAPIError?
+
+    struct NestedAPIError: Decodable {
+        let detail: String?
+    }
 }

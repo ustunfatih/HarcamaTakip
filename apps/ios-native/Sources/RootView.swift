@@ -33,8 +33,15 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            if store.report == nil && store.loadState == .loading {
-                LaunchView()
+            if store.report == nil {
+                switch store.loadState {
+                case .loading, .idle:
+                    LaunchView()
+                case .failed(let message):
+                    ConnectionRequiredView(message: message, isSettingsPresented: $isSettingsPresented)
+                case .loaded:
+                    LaunchView()
+                }
             } else {
                 AppShellView(selectedTab: $selectedTab, isSettingsPresented: $isSettingsPresented)
             }
@@ -73,6 +80,40 @@ struct LaunchView: View {
     }
 }
 
+struct ConnectionRequiredView: View {
+    @Environment(AppStore.self) private var store
+    let message: String
+    @Binding var isSettingsPresented: Bool
+
+    var body: some View {
+        ZStack {
+            store.selectedTheme.background.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 20) {
+                Image(systemName: "arrow.triangle.2.circlepath.circle")
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundStyle(store.selectedTheme.accent)
+                Text("Canlı rapor bağlantısı gerekli")
+                    .font(.title2.weight(.black))
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button("Ayarları aç", systemImage: "gearshape.fill") {
+                    isSettingsPresented = true
+                }
+                .buttonStyle(.glassProminent)
+                Button("Tekrar dene", systemImage: "arrow.clockwise") {
+                    Task { await store.retry() }
+                }
+                .buttonStyle(.glass)
+            }
+            .padding(28)
+            .frame(maxWidth: 420, alignment: .leading)
+            .glassEffectIfAvailable(tint: store.selectedTheme.accent.opacity(0.14))
+            .padding(24)
+        }
+    }
+}
+
 struct AppShellView: View {
     @Environment(AppStore.self) private var store
     @Binding var selectedTab: AppTab
@@ -99,6 +140,8 @@ struct AppShellView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(store.selectedTheme.background.ignoresSafeArea())
         .tint(store.selectedTheme.accent)
+        .toolbarBackground(store.selectedTheme.background, for: .tabBar)
+        .toolbarColorScheme(store.selectedTheme.isDark ? .dark : .light, for: .tabBar)
         .overlay(alignment: .top) {
             if store.isUsingCachedData {
                 Text("Çevrimdışı · son kayıt gösteriliyor")
