@@ -158,9 +158,8 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
         <span style={{ color: 'var(--ink-narrative)' }}> planlı ödemen var</span>
         {fixed > 0 ? (
           <>
-            <span style={{ color: 'var(--ink-narrative)' }}> — </span>
+            <span style={{ color: 'var(--ink-narrative)' }}> — sabit kısmı </span>
             <span style={{ color: 'var(--ledger-ink-1)' }}>{formatWholeCurrency(fixed)}</span>
-            <span style={{ color: 'var(--ink-narrative)' }}>'si sabit</span>
           </>
         ) : null}
         <span style={{ color: 'var(--ink-narrative)' }}>.</span>

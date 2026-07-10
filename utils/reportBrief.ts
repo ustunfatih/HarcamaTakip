@@ -278,7 +278,8 @@ const buildComparison = (
   const deltaAmount = currentTotal - previousTotal;
   const deltaPct = previousTotal > 0 ? (deltaAmount / previousTotal) * 100 : null;
   const direction = toDirection(currentTotal, previousTotal);
-  const categoryDrivers = compareGroups(currentTransactions, previousTransactions, 'category')
+  const rankedDrivers = compareGroups(currentTransactions, previousTransactions, 'category');
+  const categoryDrivers = rankedDrivers
     .filter((driver) => driver.amountDelta > 0)
     .slice(0, 3);
   const driverSummary = buildDriverSummary(categoryDrivers, currencySymbol);
@@ -301,6 +302,7 @@ const buildComparison = (
     driverSummary,
     actionText: buildActionText(direction, categoryDrivers),
     topDrivers: categoryDrivers,
+    topMovers: rankedDrivers.slice(0, 4),
     chart: [
       { label: 'Önceki', value: previousTotal, tone: 'previous' },
       { label: 'Şimdi', value: currentTotal, tone: 'current' },

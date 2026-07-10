@@ -112,7 +112,36 @@ const buildYtd = (ytd: YtdComparisonContext | undefined, symbol: string): OzetYt
   };
 };
 
-// Largest absolute ₺ movers vs previous period, both directions, noise-filtered.
+// Preferred source: same-day-window movers from the report brief (fair mid-month comparison).
+export const selectBriefMovers = (
+  comparison: ReportBrief['fixedMonthlyComparison'] | undefined,
+  symbol: string,
+  limit = 3,
+  minAmount = 250
+): OzetMover[] => {
+  if (!comparison?.topMovers?.length) return [];
+  return comparison.topMovers
+    .filter((driver) => Math.abs(driver.amountDelta) >= minAmount)
+    .slice(0, limit)
+    .map((driver) => {
+      const pct = driver.previousAmount > 0
+        ? (driver.amountDelta / driver.previousAmount) * 100
+        : null;
+      return {
+        categoryId: driver.id,
+        label: driver.label,
+        // Suppress absurd percentages from near-zero baselines; the ₺ amount carries the row
+        pctText: pct !== null && Math.abs(pct) <= 300
+          ? `${driver.amountDelta > 0 ? '+' : '−'}${formatPct(pct)}`
+          : null,
+        amountText: formatMoney(Math.abs(driver.amountDelta), symbol),
+        direction: driver.amountDelta > 0 ? 'up' : 'down' as const,
+      };
+    });
+};
+
+// Fallback: largest absolute ₺ movers vs previous equal period (full-period comparison,
+// biased mid-month — only used when the brief is unavailable, e.g. shared views).
 export const selectMovers = (
   categories: ReportData['categories'],
   symbol: string,
@@ -214,7 +243,9 @@ export const buildOzetNarrative = ({
     narrative,
     chips,
     ytd: buildYtd(reportData.ytdContext, symbol),
-    movers: selectMovers(reportData.categories, symbol),
+    movers: comparison?.topMovers?.length
+      ? selectBriefMovers(comparison, symbol)
+      : selectMovers(reportData.categories, symbol),
     upcoming: upcomingCount > 0
       ? { countText: `${upcomingCount} ödeme`, totalText: formatMoney(upcomingTotal, symbol) }
       : null,

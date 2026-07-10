@@ -1,6 +1,6 @@
 import { describe, expect, it } from '../scripts/vitest-lite.cjs';
 import { ReportData } from '../types';
-import { buildOzetNarrative, selectMovers } from './summaryInsights';
+import { buildOzetNarrative, selectBriefMovers, selectMovers } from './summaryInsights';
 
 const makeCategory = (
   categoryId: string,
@@ -40,6 +40,26 @@ describe('selectMovers', () => {
   it('filters noise below the amount floor', () => {
     const movers = selectMovers([makeCategory('a', 'Kahve', 300, 200, 50)], '₺');
     expect(movers.length).toBe(0);
+  });
+});
+
+describe('selectBriefMovers', () => {
+  it('maps same-day-window drivers in both directions with pct from previous amount', () => {
+    const movers = selectBriefMovers(
+      {
+        topMovers: [
+          { id: 'category-market', label: 'Market', scope: 'category', amountDelta: 3150, currentAmount: 10650, previousAmount: 7500, direction: 'up', reason: '' },
+          { id: 'category-akaryakit', label: 'Akaryakıt', scope: 'category', amountDelta: -940, currentAmount: 4260, previousAmount: 5200, direction: 'down', reason: '' },
+          { id: 'category-kahve', label: 'Kahve', scope: 'category', amountDelta: 120, currentAmount: 320, previousAmount: 200, direction: 'up', reason: '' },
+        ],
+      } as any,
+      '₺'
+    );
+    expect(movers.length).toBe(2);
+    expect(movers[0].direction).toBe('up');
+    expect(movers[0].pctText).toBe('+%42');
+    expect(movers[1].direction).toBe('down');
+    expect(movers[1].amountText).toBe('₺940');
   });
 });
 

@@ -147,6 +147,8 @@ export interface ReportBriefComparison {
   driverSummary: string;
   actionText: string;
   topDrivers: ReportBriefDriver[];
+  /** Largest same-day-window movers in BOTH directions (topDrivers is increases-only). */
+  topMovers?: ReportBriefDriver[];
   chart: Array<{
     label: string;
     value: number;

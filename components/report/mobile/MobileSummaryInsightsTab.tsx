@@ -46,7 +46,7 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
   const userLabel = selectedUser && selectedUser.value !== '' ? selectedUser.label : 'Tümü';
 
   return (
-    <div className="pb-24">
+    <div className="flex flex-col" style={{ minHeight: 'calc(100dvh - 210px)' }}>
       <section className="px-5 pt-2">
         <div className="flex items-start justify-between">
           <div className="display-xl" style={{ color: 'var(--ledger-ink-1)' }}>
@@ -102,8 +102,8 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
       </section>
 
       <section
-        className="px-5 pb-5 pt-[18px]"
-        style={{ background: 'var(--sheet-bg)', borderRadius: '24px 24px 0 0', minHeight: '40vh' }}
+        className="flex-1 px-5 pt-[18px]"
+        style={{ background: 'var(--sheet-bg)', borderRadius: '24px 24px 0 0', paddingBottom: 110 }}
       >
         <SheetLabel>Yılbaşından bu yana</SheetLabel>
         <div

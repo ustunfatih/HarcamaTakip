@@ -685,7 +685,7 @@
 
 /* Primary Button */
 .glass-button-primary {
-  background: var(--hig-blue);
+  background: var(--theme-accent, var(--hig-blue));
   color: white;
   border: none;
   box-shadow: var(--glass-shadow-md);
