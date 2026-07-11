@@ -1,9 +1,10 @@
-import Charts
 import SwiftUI
 
+/// Özet (Ana) tab — the editorial narrative summary. Mirrors the web
+/// MobileSummaryInsightsTab: hero sentence, YTD, top movers, upcoming payments,
+/// and the budget-risk chip. The dense category list lives in the Rapor tab.
 struct SummaryView: View {
     @Environment(AppStore.self) private var store
-    @State private var expandedCategoryID: String?
 
     private var report: MobileReportBootstrap? { store.report }
 
@@ -14,9 +15,13 @@ struct SummaryView: View {
                 ReportFilterBar()
                 narrative
                 editorialSheet
-                comparison
-                categorySection
-                focusSection
+                if let upcoming = report?.upcoming {
+                    upcomingChip(upcoming)
+                }
+                moversSection
+                if let comparison = report?.comparison {
+                    CumulativeComparisonCard(comparison: comparison)
+                }
             }
             .padding(.horizontal, 18)
             .padding(.bottom, 28)
@@ -36,7 +41,7 @@ struct SummaryView: View {
                     .tracking(1.4)
                     .foregroundStyle(store.selectedTheme.accent)
                 Text(report?.periodLabel ?? "Aylık görünüm")
-                    .font(.system(size: 32, weight: .black, design: .default))
+                    .font(.system(size: 32, weight: .black))
                     .foregroundStyle(store.selectedTheme.textPrimary)
             }
             Spacer()
@@ -66,7 +71,7 @@ struct SummaryView: View {
             .background(store.selectedTheme.sheetBackground, in: Capsule())
 
             Text(narrativeText)
-                .font(.system(size: 25, weight: .bold, design: .default))
+                .font(.system(size: 25, weight: .bold))
                 .foregroundStyle(store.selectedTheme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -78,6 +83,9 @@ struct SummaryView: View {
 
     private var narrativeText: String {
         let total = report?.metrics.first?.value ?? "Bu dönem"
+        if let delta = report?.comparison?.deltaLabel, !delta.isEmpty {
+            return "Bu dönemde \(total) harcadın. Önceki döneme göre \(delta.lowercased())."
+        }
         let category = report?.categories.first?.name ?? "en büyük kategorinde"
         return "Bu dönemde \(total) harcadın. En büyük hareket \(category) tarafında."
     }
@@ -86,115 +94,104 @@ struct SummaryView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 EditorialChip(title: "Günlük tempo", value: report?.metrics.dropFirst().first?.value ?? "—", theme: store.selectedTheme)
-                EditorialChip(title: "Kategori", value: report?.categories.first?.shareLabel ?? "—", theme: store.selectedTheme)
+                EditorialChip(title: "Kategori payı", value: report?.categories.first?.shareLabel ?? "—", theme: store.selectedTheme)
             }
             .padding(.bottom, 18)
-            editorialLine(title: "Yılbaşından bu yana", value: report?.comparison?.currentTotal ?? "—")
-            editorialLine(title: "Bu ay öne çıkan", value: report?.categories.first?.name ?? "Veri bekleniyor")
-            editorialLine(title: "Bütçe riski", value: report?.focusAreas.first?.title ?? "Risk görünmüyor")
+            editorialLine(title: "Yılbaşından bu yana", value: report?.ytd?.totalLabel ?? "—", detail: report?.ytd?.deltaLabel)
+            editorialLine(title: "Bütçe riski", value: budgetRiskValue, detail: nil)
+            editorialLine(title: "En büyük kategori", value: report?.categories.first?.name ?? "Veri bekleniyor", detail: nil, isLast: true)
         }
         .padding(18)
         .background(store.selectedTheme.sheetBackground)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
-    private func editorialLine(title: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).font(.caption).foregroundStyle(store.selectedTheme.sheetTextSecondary)
-            Spacer(minLength: 12)
-            Text(value).font(.subheadline.weight(.bold)).foregroundStyle(store.selectedTheme.sheetTextPrimary)
-        }
-        .padding(.vertical, 12)
-        .overlay(alignment: .bottom) { Rectangle().fill(store.selectedTheme.hairline).frame(height: 1) }
+    private var budgetRiskValue: String {
+        guard let risk = report?.budgetRisk else { return "Risk görünmüyor" }
+        return "\(risk.label) · %\(risk.percent)"
     }
 
-    private var metrics: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-            ForEach(report?.metrics ?? []) { metric in
-                MetricCard(metric: metric, accent: accent(for: metric.tone))
+    private func editorialLine(title: String, value: String, detail: String?, isLast: Bool = false) -> some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.caption).foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                Spacer(minLength: 12)
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(value).font(.subheadline.weight(.bold)).foregroundStyle(store.selectedTheme.sheetTextPrimary)
+                    if let detail {
+                        Text(detail).font(.caption2).foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                    }
+                }
+            }
+            .padding(.vertical, 12)
+            if !isLast {
+                Rectangle().fill(store.selectedTheme.hairline).frame(height: 1)
+            }
+        }
+    }
+
+    private func upcomingChip(_ upcoming: MobileUpcoming) -> some View {
+        GlassSurface(tint: store.selectedTheme.accent.opacity(0.08)) {
+            HStack(spacing: 12) {
+                Image(systemName: "calendar.badge.clock")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(store.selectedTheme.accent)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Önümüzdeki 30 gün")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                    Text("\(upcoming.next30DaysCount) planlı ödeme · \(Money.format(upcoming.next30DaysTotalValue))")
+                        .font(.subheadline.weight(.bold))
+                }
+                Spacer()
             }
         }
     }
 
     @ViewBuilder
-    private var comparison: some View {
-        if let comparison = report?.comparison {
-            GlassSurface(tint: store.selectedTheme.accent.opacity(0.08)) {
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(comparison.title).font(.headline.weight(.bold))
-                        Text(comparison.subtitle).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Chart(comparison.points) { point in
-                        LineMark(x: .value("Gün", point.label), y: .value("Bu ay", point.current ?? 0))
-                            .foregroundStyle(store.selectedTheme.accent)
-                            .interpolationMethod(.catmullRom)
-                        LineMark(x: .value("Gün", point.label), y: .value("Geçen ay", point.previous))
-                            .foregroundStyle(.secondary.opacity(0.45))
-                            .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
-                    }
-                    .frame(height: 170)
-                    .chartYAxis(.hidden)
-                    .accessibilityLabel("\(comparison.title). \(comparison.deltaLabel)")
-                    HStack {
-                        Text(comparison.currentTotal).font(.title3.weight(.black)).monospacedDigit()
-                        Spacer()
-                        Text(comparison.deltaLabel).font(.caption.weight(.bold)).foregroundStyle(comparison.deltaTone == "good" ? .green : .orange)
-                    }
+    private var moversSection: some View {
+        let movers = report?.movers ?? []
+        if !movers.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                ReportSectionHeader(title: "Öne çıkan değişimler", subtitle: "Önceki döneme göre")
+                ForEach(movers) { mover in
+                    MoverRow(mover: mover)
                 }
             }
-        }
-    }
-
-    private var categorySection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeading(title: "Kategori dağılımı", subtitle: "En çok harcama yapılan alanlar")
-            ForEach(report?.categories ?? []) { category in
-                CategoryRow(category: category, isExpanded: expandedCategoryID == category.id) {
-                    withAnimation(.snappy) {
-                        expandedCategoryID = expandedCategoryID == category.id ? nil : category.id
-                    }
-                }
-            }
-        }
-    }
-
-    private var focusSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeading(title: "Odak alanları", subtitle: "Bu dönemin öne çıkan başlıkları")
-            ForEach(report?.focusAreas ?? []) { area in
-                GlassSurface(tint: store.selectedTheme.accent.opacity(0.06)) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "arrow.up.right")
-                            .foregroundStyle(store.selectedTheme.accent)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(area.title).font(.subheadline.weight(.bold))
-                            Text(area.body).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func accent(for tone: String) -> Color {
-        switch tone {
-        case "green": return .green
-        case "amber": return .orange
-        default: return store.selectedTheme.accent
         }
     }
 }
 
-private struct SectionHeading: View {
-    let title: String
-    let subtitle: String
+private struct MoverRow: View {
+    @Environment(AppStore.self) private var store
+    let mover: MobileMover
+
+    private var up: Bool { mover.direction == "up" }
+    private var color: Color {
+        up ? Color(red: 0.86, green: 0.24, blue: 0.24) : Color(red: 0.13, green: 0.63, blue: 0.36)
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.headline.weight(.bold))
-            Text(subtitle).font(.caption).foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            Image(systemName: up ? "arrow.up.right" : "arrow.down.right")
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(color)
+                .frame(width: 28, height: 28)
+                .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            Text(mover.name).font(.subheadline.weight(.semibold)).foregroundStyle(store.selectedTheme.sheetTextPrimary)
+            Spacer()
+            VStack(alignment: .trailing, spacing: 1) {
+                Text("\(up ? "+" : "")\(Money.format(mover.changeAmountValue))")
+                    .font(.subheadline.weight(.bold)).monospacedDigit()
+                    .foregroundStyle(color)
+                if let pct = mover.changePercent {
+                    Text("%\(pct)").font(.caption2).foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                }
+            }
         }
+        .padding(14)
+        .background(store.selectedTheme.sheetBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -219,67 +216,5 @@ private struct EditorialChip: View {
         .padding(12)
         .background(theme.sheetBackground)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-    }
-}
-
-private struct CategoryRow: View {
-    @Environment(AppStore.self) private var store
-    let category: ReportCategoryBreakdown
-    let isExpanded: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    Image(systemName: "cart.fill")
-                        .foregroundStyle(store.selectedTheme.accent)
-                        .frame(width: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(category.name).font(.subheadline.weight(.bold))
-                        Text("\(category.transactionCount) işlem · \(category.payees.count) satıcı")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(category.amount).font(.subheadline.weight(.bold)).monospacedDigit()
-                        Text(category.shareLabel).font(.caption2).foregroundStyle(.secondary)
-                    }
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
-                }
-                if isExpanded {
-                    VStack(spacing: 8) {
-                        ForEach(category.payees) { payee in
-                            HStack {
-                                Text(payee.name).font(.caption)
-                                Spacer()
-                                Text(payee.amount).font(.caption.weight(.semibold)).monospacedDigit()
-                            }
-                            .padding(.leading, 40)
-                        }
-                    }
-                }
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .glassEffectIfAvailable(tint: store.selectedTheme.accent.opacity(0.05))
-        .accessibilityValue(isExpanded ? "Açık" : "Kapalı")
-    }
-}
-
-private extension View {
-    @ViewBuilder
-    func glassEffectIfAvailable(tint: Color) -> some View {
-        if #available(iOS 26, *) {
-            self.glassEffect(.regular.tint(tint), in: .rect(cornerRadius: 20))
-        } else {
-            self.background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        }
     }
 }

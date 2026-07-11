@@ -15,17 +15,25 @@ struct HarcamaTakipApp: App {
 
         let apiClient = APIClient(configuration: .fromBundle())
         let keychain = KeychainStore(service: "com.ustunfatih.harcamatakip")
-        _store = State(initialValue: AppStore(
+        let store = AppStore(
             apiClient: apiClient,
             keychain: keychain,
             modelContainer: modelContainer
-        ))
+        )
+        _store = State(initialValue: store)
+
+        // Register the background refresh task before the app finishes launching.
+        BackgroundRefresh.register()
+        BackgroundRefresh.store = store
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environment(store)
+                .task {
+                    if store.isBackgroundRefreshEnabled { BackgroundRefresh.schedule() }
+                }
         }
         .modelContainer(modelContainer)
     }

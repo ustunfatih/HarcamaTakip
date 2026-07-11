@@ -12,6 +12,8 @@
  */
 
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { getMobileSessionFromRequest } from '../../server/mobileAuth.js';
+import { getSessionFromCookie, validateSession } from '../../server/sessionManager.js';
 
 export const config = {
   maxDuration: 30,
@@ -19,10 +21,21 @@ export const config = {
 
 const GEMINI_MODELS = ['gemini-2.0-flash', 'gemini-2.0-flash-lite'];
 
+// Accept either an authenticated web session (cookie) or a mobile bearer token.
+// Without this gate the endpoint is open to the internet and burns AI quota.
+const isAuthenticated = (req) => (
+  Boolean(getMobileSessionFromRequest(req)) ||
+  validateSession(getSessionFromCookie(req.headers))
+);
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (!isAuthenticated(req)) {
+    return res.status(401).json({ error: 'Unauthorized', message: 'Bu uç nokta için oturum gerekli.' });
   }
 
   const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;

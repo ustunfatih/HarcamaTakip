@@ -1,5 +1,10 @@
 import Foundation
 
+// Schema v2 payload from GET /api/mobile/v1/report/bootstrap.
+// All fields added after v1 are optional so an older payload still decodes and
+// a newer payload never crashes an older build. Numeric fields are plain
+// optionals (NOT `= nil`, which Swift would exclude from Codable synthesis).
+
 struct MobileSession: Codable, Sendable, Equatable {
     let userId: String
     let displayName: String
@@ -13,8 +18,8 @@ struct ReportMetric: Codable, Sendable, Identifiable, Equatable {
     var id: String { label }
     let label: String
     let value: String
-    let numericValue: Double? = nil
-    let unit: String? = nil
+    let numericValue: Double?
+    let unit: String?
     let detail: String
     let tone: String
 }
@@ -29,16 +34,20 @@ struct ReportPayeeBreakdown: Codable, Sendable, Identifiable, Equatable {
     var id: String { name }
     let name: String
     let amount: String
-    let amountValue: Double? = nil
+    let amountValue: Double?
+    let transactionCount: Int?
 }
 
 struct ReportCategoryBreakdown: Codable, Sendable, Identifiable, Equatable {
     let id: String
     let name: String
     let amount: String
-    let amountValue: Double? = nil
+    let amountValue: Double?
     let transactionCount: Int
     let shareLabel: String
+    let sharePercent: Int?
+    let previousAmountValue: Double?
+    let budgetTargetValue: Double?
     let payees: [ReportPayeeBreakdown]
 }
 
@@ -56,10 +65,10 @@ struct ReportComparisonChart: Codable, Sendable, Equatable {
     let currentLabel: String
     let previousLabel: String
     let currentTotal: String
-    let currentTotalValue: Double? = nil
+    let currentTotalValue: Double?
     let previousTotal: String
-    let previousTotalValue: Double? = nil
-    let deltaAmount: Double? = nil
+    let previousTotalValue: Double?
+    let deltaAmount: Double?
     let deltaLabel: String
     let deltaTone: String
     let points: [ReportComparisonPoint]
@@ -84,6 +93,84 @@ struct ReportWeekdayRhythm: Codable, Sendable, Equatable {
     let points: [ReportWeekdayPoint]
 }
 
+// MARK: - Schema v2 additions
+
+struct MobileTransaction: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let date: String
+    let payee: String
+    let categoryId: String
+    let categoryName: String
+    let amountValue: Double
+    let flagColor: String?
+    let accountName: String?
+    let needsPayee: Bool?
+}
+
+struct MobileYTD: Codable, Sendable, Equatable {
+    let totalValue: Double
+    let totalLabel: String
+    let deltaValue: Double
+    let deltaLabel: String
+}
+
+struct MobileMover: Codable, Sendable, Identifiable, Equatable {
+    var id: String { name }
+    let name: String
+    let changeAmountValue: Double
+    let changePercent: Int?
+    let direction: String
+}
+
+struct MobileUpcomingItem: Codable, Sendable, Identifiable, Equatable {
+    var id: String { "\(date)-\(payee)-\(amountValue)" }
+    let date: String
+    let payee: String
+    let amountValue: Double
+    let isRecurring: Bool
+    let categoryName: String
+}
+
+struct MobileUpcomingMonth: Codable, Sendable, Identifiable, Equatable {
+    var id: String { month }
+    let month: String
+    let label: String
+    let totalValue: Double
+    let items: [MobileUpcomingItem]
+}
+
+struct MobileUpcoming: Codable, Sendable, Equatable {
+    let next30DaysTotalValue: Double
+    let next30DaysCount: Int
+    let months: [MobileUpcomingMonth]
+}
+
+struct MobileBudgetRisk: Codable, Sendable, Equatable {
+    let label: String
+    let percent: Int
+    let overrunTotalValue: Double
+    let count: Int
+}
+
+struct MobileFlagOption: Codable, Sendable, Identifiable, Equatable {
+    var id: String { value }
+    let value: String
+    let label: String
+}
+
+struct MobilePersonSplit: Codable, Sendable, Identifiable, Equatable {
+    var id: String { value }
+    let value: String
+    let label: String
+    let amountValue: Double
+    let percent: Int
+}
+
+struct MobileAccount: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let name: String
+}
+
 struct MobileReportBootstrap: Codable, Sendable, Equatable {
     let session: MobileSession
     let periodLabel: String
@@ -93,6 +180,49 @@ struct MobileReportBootstrap: Codable, Sendable, Equatable {
     let weekdayRhythm: ReportWeekdayRhythm?
     let categories: [ReportCategoryBreakdown]
     let focusAreas: [ReportFocusArea]
+    // v2 (all optional)
+    let schemaVersion: Int?
+    let budgetId: String?
+    let transactions: [MobileTransaction]?
+    let ytd: MobileYTD?
+    let movers: [MobileMover]?
+    let upcoming: MobileUpcoming?
+    let budgetRisk: MobileBudgetRisk?
+    let personSplit: [MobilePersonSplit]?
+    let flags: [MobileFlagOption]?
+    let accounts: [MobileAccount]?
+}
+
+// Pure search/filter projections over the payload — testable without AppStore.
+extension MobileReportBootstrap {
+    func transactions(forCategoryId categoryId: String) -> [MobileTransaction] {
+        (transactions ?? []).filter { $0.categoryId == categoryId }
+    }
+
+    var missingPayeeTransactions: [MobileTransaction] {
+        (transactions ?? []).filter { $0.needsPayee == true }
+    }
+
+    /// Case/locale-insensitive search across payee, category, and amount digits.
+    func searchTransactions(_ query: String) -> [MobileTransaction] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        return (transactions ?? []).filter { txn in
+            txn.payee.localizedCaseInsensitiveContains(trimmed)
+                || txn.categoryName.localizedCaseInsensitiveContains(trimmed)
+                || String(Int(txn.amountValue.rounded())).contains(trimmed)
+        }
+    }
+
+    /// Categories whose name or any payee name matches the query.
+    func searchCategories(_ query: String) -> [ReportCategoryBreakdown] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        return categories.filter { category in
+            category.name.localizedCaseInsensitiveContains(trimmed)
+                || category.payees.contains { $0.name.localizedCaseInsensitiveContains(trimmed) }
+        }
+    }
 }
 
 enum DemoData {
@@ -110,9 +240,9 @@ enum DemoData {
         periodLabel: "1 Haziran - 9 Temmuz",
         lastSyncedAtLabel: "Demo veri · yerel önizleme",
         metrics: [
-            ReportMetric(label: "Aylık harcama", value: "₺42.850", detail: "Önceki eş aralığa göre -8%", tone: "blue"),
-            ReportMetric(label: "Günlük ortalama", value: "₺4.761", detail: "9 günlük seçili aralık", tone: "green"),
-            ReportMetric(label: "İşlem", value: "38", detail: "En büyük kategori: Market", tone: "amber")
+            ReportMetric(label: "Aylık harcama", value: "₺42.850", numericValue: 42_850, unit: "currency", detail: "Önceki eş aralığa göre -8%", tone: "blue"),
+            ReportMetric(label: "Günlük ortalama", value: "₺4.761", numericValue: 4_761, unit: "currency", detail: "9 günlük seçili aralık", tone: "green"),
+            ReportMetric(label: "İşlem", value: "38", numericValue: 38, unit: "count", detail: "En büyük kategori: Market", tone: "amber")
         ],
         comparison: ReportComparisonChart(
             title: "Aylık kümülatif",
@@ -120,7 +250,10 @@ enum DemoData {
             currentLabel: "Bu ay",
             previousLabel: "Geçen ay",
             currentTotal: "₺42.850",
+            currentTotalValue: 42_850,
             previousTotal: "₺46.620",
+            previousTotalValue: 46_620,
+            deltaAmount: -3_770,
             deltaLabel: "₺3.770 daha az",
             deltaTone: "good",
             points: (1...9).map { day in
@@ -140,15 +273,56 @@ enum DemoData {
             }
         ),
         categories: [
-            ReportCategoryBreakdown(id: "market", name: "Market", amount: "₺15.420", transactionCount: 14, shareLabel: "%36", payees: [ReportPayeeBreakdown(name: "Migros", amount: "₺7.820"), ReportPayeeBreakdown(name: "CarrefourSA", amount: "₺4.100"), ReportPayeeBreakdown(name: "Diğer", amount: "₺3.500")]),
-            ReportCategoryBreakdown(id: "ulasim", name: "Ulaşım", amount: "₺8.640", transactionCount: 8, shareLabel: "%20", payees: [ReportPayeeBreakdown(name: "Shell", amount: "₺4.620"), ReportPayeeBreakdown(name: "Uber", amount: "₺2.120")]),
-            ReportCategoryBreakdown(id: "ev", name: "Ev", amount: "₺7.300", transactionCount: 5, shareLabel: "%17", payees: [ReportPayeeBreakdown(name: "IKEA", amount: "₺3.900"), ReportPayeeBreakdown(name: "Koçtaş", amount: "₺2.100")]),
-            ReportCategoryBreakdown(id: "yemek", name: "Yemek", amount: "₺6.820", transactionCount: 7, shareLabel: "%16", payees: [ReportPayeeBreakdown(name: "Yemeksepeti", amount: "₺3.480"), ReportPayeeBreakdown(name: "Kahve Dünyası", amount: "₺1.740")])
+            ReportCategoryBreakdown(id: "market", name: "Market", amount: "₺15.420", amountValue: 15_420, transactionCount: 14, shareLabel: "%36", sharePercent: 36, previousAmountValue: 14_100, budgetTargetValue: 15_000, payees: [ReportPayeeBreakdown(name: "Migros", amount: "₺7.820", amountValue: 7_820, transactionCount: 6), ReportPayeeBreakdown(name: "CarrefourSA", amount: "₺4.100", amountValue: 4_100, transactionCount: 4), ReportPayeeBreakdown(name: "Diğer", amount: "₺3.500", amountValue: 3_500, transactionCount: 4)]),
+            ReportCategoryBreakdown(id: "ulasim", name: "Ulaşım", amount: "₺8.640", amountValue: 8_640, transactionCount: 8, shareLabel: "%20", sharePercent: 20, previousAmountValue: 9_000, budgetTargetValue: nil, payees: [ReportPayeeBreakdown(name: "Shell", amount: "₺4.620", amountValue: 4_620, transactionCount: 5), ReportPayeeBreakdown(name: "Uber", amount: "₺2.120", amountValue: 2_120, transactionCount: 3)]),
+            ReportCategoryBreakdown(id: "ev", name: "Ev", amount: "₺7.300", amountValue: 7_300, transactionCount: 5, shareLabel: "%17", sharePercent: 17, previousAmountValue: 6_800, budgetTargetValue: 7_000, payees: [ReportPayeeBreakdown(name: "IKEA", amount: "₺3.900", amountValue: 3_900, transactionCount: 2), ReportPayeeBreakdown(name: "Koçtaş", amount: "₺2.100", amountValue: 2_100, transactionCount: 3)]),
+            ReportCategoryBreakdown(id: "yemek", name: "Yemek", amount: "₺6.820", amountValue: 6_820, transactionCount: 7, shareLabel: "%16", sharePercent: 16, previousAmountValue: 7_200, budgetTargetValue: nil, payees: [ReportPayeeBreakdown(name: "Yemeksepeti", amount: "₺3.480", amountValue: 3_480, transactionCount: 4), ReportPayeeBreakdown(name: "Kahve Dünyası", amount: "₺1.740", amountValue: 1_740, transactionCount: 3)])
         ],
         focusAreas: [
             ReportFocusArea(title: "1. Market", body: "₺15.420 harcama · 14 işlem"),
             ReportFocusArea(title: "2. Ulaşım", body: "₺8.640 harcama · 8 işlem"),
             ReportFocusArea(title: "3. Ev", body: "₺7.300 harcama · 5 işlem")
+        ],
+        schemaVersion: 2,
+        budgetId: "demo-budget",
+        transactions: [
+            MobileTransaction(id: "t1", date: "2026-07-09", payee: "Migros", categoryId: "market", categoryName: "Market", amountValue: 842.5, flagColor: "fatih", accountName: "Bonus", needsPayee: false),
+            MobileTransaction(id: "t2", date: "2026-07-08", payee: "Shell", categoryId: "ulasim", categoryName: "Ulaşım", amountValue: 620, flagColor: nil, accountName: "Nakit", needsPayee: false)
+        ],
+        ytd: MobileYTD(totalValue: 284_000, totalLabel: "₺284.000", deltaValue: 18_000, deltaLabel: "Geçen yıla göre +7%"),
+        movers: [
+            MobileMover(name: "Market", changeAmountValue: 1_320, changePercent: 9, direction: "up"),
+            MobileMover(name: "Ulaşım", changeAmountValue: -360, changePercent: -4, direction: "down"),
+            MobileMover(name: "Yemek", changeAmountValue: -380, changePercent: -5, direction: "down")
+        ],
+        upcoming: MobileUpcoming(
+            next30DaysTotalValue: 4_200,
+            next30DaysCount: 3,
+            months: [
+                MobileUpcomingMonth(month: "2026-07", label: "Temmuz 2026", totalValue: 1_200, items: [
+                    MobileUpcomingItem(date: "2026-07-20", payee: "Kira", amountValue: 1_200, isRecurring: true, categoryName: "Ev")
+                ]),
+                MobileUpcomingMonth(month: "2026-08", label: "Ağustos 2026", totalValue: 3_000, items: [
+                    MobileUpcomingItem(date: "2026-08-01", payee: "Sigorta", amountValue: 1_800, isRecurring: false, categoryName: "Sigorta"),
+                    MobileUpcomingItem(date: "2026-08-20", payee: "Kira", amountValue: 1_200, isRecurring: true, categoryName: "Ev")
+                ])
+            ]
+        ),
+        budgetRisk: MobileBudgetRisk(label: "Market", percent: 103, overrunTotalValue: 420, count: 1),
+        personSplit: [
+            MobilePersonSplit(value: "fatih", label: "Fatih", amountValue: 24_000, percent: 56),
+            MobilePersonSplit(value: "purple", label: "Şengül", amountValue: 12_850, percent: 30),
+            MobilePersonSplit(value: "orange", label: "Barış", amountValue: 6_000, percent: 14)
+        ],
+        flags: [
+            MobileFlagOption(value: "", label: "Tümü"),
+            MobileFlagOption(value: "orange", label: "Barış"),
+            MobileFlagOption(value: "purple", label: "Şengül"),
+            MobileFlagOption(value: "fatih", label: "Fatih")
+        ],
+        accounts: [
+            MobileAccount(id: "acc1", name: "Bonus"),
+            MobileAccount(id: "acc2", name: "Nakit")
         ]
     )
 }

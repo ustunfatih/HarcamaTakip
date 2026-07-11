@@ -1,6 +1,6 @@
 import { applyCredentialCors, handleCorsPreflight, sendJson, sendJsonError } from '../../_shared/httpSecurity.js';
 import { requireMobileSession } from '../../../server/mobileAuth.js';
-import { buildMobileReportBootstrap } from '../../../server/mobileReportBootstrap.js';
+import { buildMobileReportBootstrap, MOBILE_SCHEMA_VERSION } from '../../../server/mobileReportBootstrap.js';
 
 export default async function handler(req, res) {
   if (handleCorsPreflight(req, res, { methods: 'GET,OPTIONS' })) {
@@ -21,7 +21,7 @@ export default async function handler(req, res) {
   if (!session) return;
 
   try {
-    res.setHeader('X-Mobile-Schema-Version', '1');
+    res.setHeader('X-Mobile-Schema-Version', String(MOBILE_SCHEMA_VERSION));
     res.setHeader('Cache-Control', 'private, max-age=60, stale-while-revalidate=300');
     sendJson(res, 200, await buildMobileReportBootstrap(session, {
       budgetId: req.query?.budgetId,

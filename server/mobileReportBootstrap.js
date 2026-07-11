@@ -1,11 +1,19 @@
 import { getReportSettings } from './reports/config.js';
 import {
-  aggregatePayees,
   aggregateByCategory,
+  fetchAccounts,
   fetchBudgets,
+  fetchScheduledTransactions,
   fetchTransactions,
   getReportRangePlan,
+  matchesTransactionFlag,
 } from './reports/reportData.js';
+import { getBudgets } from './budgetStorage.js';
+import { computeEffectiveBudget, prorateMonthlyTarget } from './budgets/effectiveBudget.js';
+import { buildUpcomingPayments } from './reports/scheduledPayments.js';
+import { FAMILY_FLAGS } from './familyFlags.js';
+
+export const MOBILE_SCHEMA_VERSION = 2;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -178,19 +186,177 @@ const buildWeekdayRhythm = (transactions) => {
   };
 };
 
+const aggregatePayeesWithCounts = (transactions) => {
+  const stats = {};
+  for (const transaction of transactions) {
+    const name = transaction.payee_name || 'Bilinmeyen Satıcı';
+    if (!stats[name]) stats[name] = { name, total: 0, count: 0 };
+    stats[name].total += Math.abs(transaction.amount) / 1000;
+    stats[name].count += 1;
+  }
+  return Object.values(stats).sort((a, b) => b.total - a.total);
+};
+
+// Full category list (no cap) with share %, previous-period amount for trend
+// badges, prorated budget target, and top-8 payees with counts.
+const buildCategoryList = (categories, previousCategories, totalSpent, proratedTargets) => {
+  const previousById = new Map(previousCategories.map((c) => [c.categoryId, c.totalAmount]));
+  return categories.map((category) => {
+    const share = totalSpent > 0 ? Math.round((category.totalAmount / totalSpent) * 100) : 0;
+    const target = proratedTargets[category.categoryId];
+    return {
+      id: category.categoryId,
+      name: formatCategoryName(category.categoryName),
+      amount: formatMoney(category.totalAmount),
+      amountValue: category.totalAmount,
+      transactionCount: category.transactions.length,
+      shareLabel: `%${share}`,
+      sharePercent: share,
+      previousAmountValue: previousById.get(category.categoryId) ?? 0,
+      budgetTargetValue: target != null && target > 0 ? target : null,
+      payees: aggregatePayeesWithCounts(category.transactions).slice(0, 8).map((payee) => ({
+        name: payee.name,
+        amount: formatMoney(payee.total),
+        amountValue: payee.total,
+        transactionCount: payee.count,
+      })),
+    };
+  });
+};
+
+// payee_name null/empty/whitespace, excluding transfers (mirrors utils/missingPayee.ts).
+const isMissingPayee = (t) => {
+  if (t.transfer_account_id) return false;
+  const name = t.payee_name;
+  if (name && name.trim().toLowerCase().startsWith('transfer')) return false;
+  return !name || name.trim().length === 0;
+};
+
+// Flat transaction list powering iOS search + payee drill-down.
+const buildTransactionList = (transactions, accountNamesById) => (
+  transactions
+    .filter((t) => t.amount < 0 && t.category_name !== 'Split' && !t.transfer_account_id && !t.deleted)
+    .map((t) => ({
+      id: t.id,
+      date: t.date,
+      payee: t.payee_name || 'Bilinmeyen Satıcı',
+      categoryId: t.category_id || t.category_name || 'uncategorized',
+      categoryName: formatCategoryName(t.category_name),
+      amountValue: Math.abs(t.amount) / 1000,
+      flagColor: t.flag_color || null,
+      accountName: accountNamesById.get(t.account_id) || null,
+      needsPayee: isMissingPayee(t),
+    }))
+    .sort((a, b) => b.date.localeCompare(a.date))
+);
+
+// Top 3 categories by absolute change vs the previous aligned period.
+const buildMovers = (categories, previousCategories) => {
+  const previousById = new Map(previousCategories.map((c) => [c.categoryId, c.totalAmount]));
+  return categories
+    .map((category) => {
+      const previous = previousById.get(category.categoryId) ?? 0;
+      const changeAmountValue = category.totalAmount - previous;
+      const changePercent = previous > 0 ? Math.round((changeAmountValue / previous) * 100) : null;
+      return {
+        name: formatCategoryName(category.categoryName),
+        changeAmountValue,
+        changePercent,
+        direction: changeAmountValue > 0 ? 'up' : changeAmountValue < 0 ? 'down' : 'flat',
+      };
+    })
+    .filter((mover) => Math.abs(mover.changeAmountValue) > 0)
+    .sort((a, b) => Math.abs(b.changeAmountValue) - Math.abs(a.changeAmountValue))
+    .slice(0, 3);
+};
+
+// Categories over their prorated target → the summary/analysis risk chip.
+const buildBudgetRisk = (categories, proratedTargets) => {
+  const overruns = [];
+  for (const category of categories) {
+    const target = proratedTargets[category.categoryId];
+    if (target != null && target > 0 && category.totalAmount > target) {
+      overruns.push({
+        name: formatCategoryName(category.categoryName),
+        percent: Math.round((category.totalAmount / target) * 100),
+        overrun: category.totalAmount - target,
+      });
+    }
+  }
+  if (overruns.length === 0) return null;
+  overruns.sort((a, b) => b.overrun - a.overrun);
+  return {
+    label: overruns[0].name,
+    percent: overruns[0].percent,
+    overrunTotalValue: overruns.reduce((sum, item) => sum + item.overrun, 0),
+    count: overruns.length,
+  };
+};
+
+const sumSpending = (transactions) => (
+  aggregateByCategory(transactions).reduce((sum, category) => sum + category.totalAmount, 0)
+);
+
+// Per-person spending split (mirrors the web whoSplit). Uses the same flag
+// matcher so Fatih's special flag-name rule is respected.
+const buildPersonSplit = (transactions) => {
+  const rows = FAMILY_FLAGS.filter((flag) => flag.value).map((flag) => {
+    const total = transactions
+      .filter((t) => t.amount < 0 && t.category_name !== 'Split' && !t.transfer_account_id && matchesTransactionFlag(t, flag.value))
+      .reduce((sum, t) => sum + Math.abs(t.amount) / 1000, 0);
+    return { value: flag.value, label: flag.label, amountValue: total };
+  }).filter((row) => row.amountValue > 0);
+
+  const sum = rows.reduce((total, row) => total + row.amountValue, 0) || 1;
+  return rows
+    .sort((a, b) => b.amountValue - a.amountValue)
+    .map((row) => ({ ...row, percent: Math.round((row.amountValue / sum) * 100) }));
+};
+
+// Year-to-date spend vs the same span last year, computed from one wide fetch.
+const buildYtd = (ytdTransactions, today) => {
+  const year = today.getFullYear();
+  const thisYearStart = `${year}-01-01`;
+  const todayStr = toDateString(today);
+  const lastYearStart = `${year - 1}-01-01`;
+  const sameDayLastYear = `${year - 1}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+  const current = ytdTransactions.filter((t) => t.date >= thisYearStart && t.date <= todayStr);
+  const previous = ytdTransactions.filter((t) => t.date >= lastYearStart && t.date <= sameDayLastYear);
+  const currentTotal = sumSpending(current);
+  const previousTotal = sumSpending(previous);
+  const deltaValue = currentTotal - previousTotal;
+  const deltaPercent = previousTotal > 0 ? Math.round((deltaValue / previousTotal) * 100) : null;
+
+  return {
+    totalValue: currentTotal,
+    totalLabel: formatMoney(currentTotal),
+    deltaValue,
+    deltaLabel: previousTotal > 0
+      ? `Geçen yıla göre ${deltaValue >= 0 ? '+' : ''}${deltaPercent}%`
+      : 'Geçen yıl verisi yok',
+  };
+};
+
 export const buildMobileReportBootstrap = async (session, options = {}) => {
   const settings = getReportSettings();
   const selectedRange = resolveSelectedRange(settings, options);
   const rangePlan = getReportRangePlan(selectedRange.start, selectedRange.end);
   const budgetId = options.budgetId || await resolveBudgetId(session, settings);
   const flagFilter = options.flag === 'all' ? null : (options.flag || resolveFlagFilter(session));
-  const allTransactions = await fetchTransactions(
-    budgetId,
-    rangePlan.superset.start,
-    rangePlan.superset.end,
-    flagFilter,
-    options.accountId || null,
-  );
+  const effectiveFlagValue = options.flag === 'all' ? '' : (options.flag ?? resolveFlagFilter(session) ?? '');
+  const accountId = options.accountId || null;
+  const today = getTodayInTimezone(settings.timezone);
+  const ytdStart = `${today.getFullYear() - 1}-01-01`;
+
+  const [allTransactions, ytdTransactions, accounts, scheduled, storedBudgets] = await Promise.all([
+    fetchTransactions(budgetId, rangePlan.superset.start, rangePlan.superset.end, flagFilter, accountId),
+    fetchTransactions(budgetId, ytdStart, toDateString(today), flagFilter, accountId),
+    fetchAccounts(budgetId).catch(() => []),
+    fetchScheduledTransactions(budgetId).catch(() => []),
+    getBudgets().catch(() => []),
+  ]);
+  const accountNamesById = new Map(accounts.map((account) => [account.id, account.name]));
   const selectedTransactions = allTransactions.filter((transaction) => (
     transaction.date >= rangePlan.selected.start && transaction.date <= rangePlan.selected.end
   ));
@@ -211,26 +377,23 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
   const topCategory = categories[0];
   const dayCount = getRangeDayCount(rangePlan.selected.start, rangePlan.selected.end);
   const dailyAverage = dayCount > 0 ? totalSpent / dayCount : 0;
-  const categoryBreakdown = categories.slice(0, 6).map((category) => {
-    const share = totalSpent > 0 ? Math.round((category.totalAmount / totalSpent) * 100) : 0;
 
-    return {
-      id: category.categoryId,
-      name: formatCategoryName(category.categoryName),
-      amount: formatMoney(category.totalAmount),
-      amountValue: category.totalAmount,
-      transactionCount: category.transactions.length,
-      shareLabel: `%${share}`,
-      payees: aggregatePayees(category.transactions).slice(0, 8).map((payee) => ({
-        name: payee.name,
-        amount: formatMoney(payee.total),
-        amountValue: payee.total,
-      })),
-    };
-  });
+  const effectiveBudget = computeEffectiveBudget(storedBudgets, effectiveFlagValue);
+  const proratedTargets = {};
+  if (effectiveBudget.hasData) {
+    for (const [catId, monthly] of Object.entries(effectiveBudget.categoryTargets)) {
+      if (monthly > 0) {
+        proratedTargets[catId] = prorateMonthlyTarget(monthly, rangePlan.selected.start, rangePlan.selected.end);
+      }
+    }
+  }
+
+  const categoryList = buildCategoryList(categories, previousCategories, totalSpent, proratedTargets);
 
   return {
     session,
+    schemaVersion: MOBILE_SCHEMA_VERSION,
+    budgetId,
     periodLabel: `${formatDateLabel(rangePlan.selected.start)} - ${formatDateLabel(rangePlan.selected.end)}`,
     lastSyncedAtLabel: `Canlı YNAB verisi · ${new Intl.DateTimeFormat('tr-TR', {
       hour: '2-digit',
@@ -271,10 +434,18 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
       rangePlan.selected.end,
     ),
     weekdayRhythm: buildWeekdayRhythm(selectedTransactions),
-    categories: categoryBreakdown,
+    categories: categoryList,
     focusAreas: categories.slice(0, 3).map((category, index) => ({
       title: `${index + 1}. ${formatCategoryName(category.categoryName)}`,
       body: `${formatMoney(category.totalAmount)} harcama · ${category.transactions.length} işlem`,
     })),
+    transactions: buildTransactionList(selectedTransactions, accountNamesById),
+    ytd: buildYtd(ytdTransactions, today),
+    movers: buildMovers(categories, previousCategories),
+    upcoming: buildUpcomingPayments(scheduled, today, 12),
+    budgetRisk: buildBudgetRisk(categories, proratedTargets),
+    personSplit: buildPersonSplit(selectedTransactions),
+    flags: FAMILY_FLAGS,
+    accounts,
   };
 };

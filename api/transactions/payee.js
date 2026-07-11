@@ -1,7 +1,16 @@
 import { updateTransactionPayee } from '../../server/reports/reportData.js';
 import { applyCredentialCors, handleCorsPreflight, sendJson, sendJsonError } from '../_shared/httpSecurity.js';
+import { getMobileSessionFromRequest } from '../../server/mobileAuth.js';
+import { getSessionFromCookie, validateSession } from '../../server/sessionManager.js';
 
 const MAX_BODY_BYTES = 8 * 1024;
+
+// Accept a logged-in web session (cookie) or a mobile bearer token. Without
+// this the endpoint allows unauthenticated writes to YNAB.
+const isAuthenticated = (req) => (
+  Boolean(getMobileSessionFromRequest(req)) ||
+  validateSession(getSessionFromCookie(req.headers))
+);
 
 const readRawBody = async (req) => {
   if (typeof req.body === 'string') return req.body;
@@ -35,6 +44,11 @@ export async function handler(req, res) {
 
   if (req.method !== 'PUT') {
     sendJsonError(res, 405, 'Method not allowed', 'Only PUT is supported');
+    return;
+  }
+
+  if (!isAuthenticated(req)) {
+    sendJsonError(res, 401, 'Unauthorized', 'Bu işlem için oturum gerekli.');
     return;
   }
 

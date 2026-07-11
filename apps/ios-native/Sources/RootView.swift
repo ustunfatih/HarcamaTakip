@@ -24,11 +24,30 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .intelligence: return "lightbulb.max"
         }
     }
+
+    // DEBUG-only: `-tab rapor|analiz|plan|zeka|ozet` picks the first tab shown,
+    // so each screen can be screenshotted directly during development.
+    static func initialFromLaunchArgs() -> AppTab {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let index = args.firstIndex(of: "-tab"), index + 1 < args.count {
+            switch args[index + 1] {
+            case "rapor": return .report
+            case "analiz": return .analysis
+            case "plan": return .future
+            case "zeka": return .intelligence
+            default: return .summary
+            }
+        }
+        #endif
+        return .summary
+    }
 }
 
 struct RootView: View {
     @Environment(AppStore.self) private var store
-    @State private var selectedTab: AppTab = .summary
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var selectedTab: AppTab = AppTab.initialFromLaunchArgs()
     @State private var isSettingsPresented = false
 
     var body: some View {
@@ -49,10 +68,53 @@ struct RootView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(store.selectedTheme.background.ignoresSafeArea())
         .preferredColorScheme(store.selectedTheme.isDark ? .dark : .light)
+        .overlay {
+            if store.isLocked {
+                LockView()
+            }
+        }
         .task { await store.load() }
+        .task(id: store.isLocked) {
+            if store.isLocked { await store.unlock() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background: store.handleBackground()
+            case .active: store.handleForeground()
+            default: break
+            }
+        }
         .sheet(isPresented: $isSettingsPresented) {
             SettingsView()
         }
+    }
+}
+
+/// Blur + biometric gate shown when the app is locked. Financial data deserves
+/// it — a native advantage the PWA can't offer.
+struct LockView: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
+            VStack(spacing: 18) {
+                Image(systemName: "faceid")
+                    .font(.system(size: 44, weight: .bold))
+                    .foregroundStyle(store.selectedTheme.accent)
+                Text("HarcamaTakip kilitli")
+                    .font(.title2.weight(.black))
+                Text("Devam etmek için kimliğinizi doğrulayın.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Button("Kilidi aç", systemImage: "lock.open.fill") {
+                    Task { await store.unlock() }
+                }
+                .buttonStyle(.borderedProminent)
+            }
+            .padding(28)
+        }
+        .transition(.opacity)
     }
 }
 
@@ -140,6 +202,7 @@ struct AppShellView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(store.selectedTheme.background.ignoresSafeArea())
         .tint(store.selectedTheme.accent)
+        .onChange(of: selectedTab) { _, _ in Haptics.selection() }
         .toolbarBackground(store.selectedTheme.background, for: .tabBar)
         .toolbarColorScheme(store.selectedTheme.isDark ? .dark : .light, for: .tabBar)
         .simultaneousGesture(
@@ -177,7 +240,7 @@ struct AppShellView: View {
         case .summary: SummaryView()
         case .report: ReportView()
         case .analysis: AnalysisView()
-        case .future: FutureView()
+        case .future: PlanView()
         case .intelligence: IntelligenceView()
         }
     }
