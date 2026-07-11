@@ -16,6 +16,7 @@
     "preview:static": "vite preview",
     "start": "node server/index.js",
     "test": "node ./scripts/run-tests.cjs",
+    "test:mobile": "node ./scripts/test-mobile-bootstrap.mjs",
     "perf:baseline": "node ./scripts/perf-baseline.cjs",
     "perf:compare": "node ./scripts/perf-compare.cjs",
     "perf:ci": "npm run build && npm run perf:baseline && npm run perf:compare && npm run perf:budget",

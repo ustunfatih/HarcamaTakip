@@ -8,12 +8,15 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: 23BJ9QDJAH
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
 targets:
   HarcamaTakip:
     type: application
     platform: iOS
     sources:
       - path: Sources
+      - path: Shared
       - path: Supporting/Assets.xcassets
     settings:
       base:
@@ -21,21 +24,60 @@ targets:
         PRODUCT_NAME: HarcamaTakip
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: HarcamaTakip
-        INFOPLIST_KEY_API_BASE_URL: https://butce.ustunfatih.com
-        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
-        INFOPLIST_KEY_UISupportedInterfaceOrientations:
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Supporting/Info.plist
+      properties:
+        CFBundleDisplayName: HarcamaTakip
+        API_BASE_URL: https://butce.ustunfatih.com
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        NSFaceIDUsageDescription: Uygulamayı açarken kimliğinizi doğrulamak için Face ID kullanılır.
+        UIBackgroundModes:
+          - fetch
+          - processing
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.ustunfatih.harcamatakip.refresh
+        UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad:
+        "UISupportedInterfaceOrientations~ipad":
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+    entitlements:
+      path: Supporting/HarcamaTakip.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.ustunfatih.harcamatakip
+    dependencies:
+      - target: HarcamaTakipWidget
+        embed: true
     scheme:
       testTargets:
         - HarcamaTakipTests
+  HarcamaTakipWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ustunfatih.harcamatakip.widget
+        PRODUCT_NAME: HarcamaTakipWidget
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: HarcamaTakip
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/HarcamaTakipWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.ustunfatih.harcamatakip
   HarcamaTakipTests:
     type: bundle.unit-test
     platform: iOS

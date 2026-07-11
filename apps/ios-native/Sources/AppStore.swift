@@ -1,4 +1,5 @@
 import Foundation
+import LocalAuthentication
 import Observation
 import SwiftData
 
@@ -23,6 +24,17 @@ final class AppStore {
     var selectedFlag = ""
     var selectedDatePreset = "thisMonth"
     var selectedAccountId = "all"
+    var selectedStart: String?
+    var selectedEnd: String?
+
+    // Background refresh + local notifications
+    var isBackgroundRefreshEnabled: Bool = UserDefaults.standard.bool(forKey: "bgRefresh")
+
+    // Face ID / Touch ID app lock
+    var isAppLockEnabled: Bool = UserDefaults.standard.bool(forKey: "appLock")
+    var isLocked = false
+    private var backgroundedAt: Date?
+    private let lockGraceSeconds: TimeInterval = 60
 
     let apiClient: APIClient
     private let keychain: KeychainStore
@@ -33,6 +45,7 @@ final class AppStore {
         self.keychain = keychain
         modelContext = ModelContext(modelContainer)
         selectedTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "paper") ?? .paper
+        isLocked = isAppLockEnabled
     }
 
     var hasLiveConfiguration: Bool {
@@ -45,6 +58,24 @@ final class AppStore {
 
     func load() async {
         guard loadState != .loading else { return }
+
+        #if DEBUG
+        // DEBUG + launch arg only: seed demo data so the UI can be inspected
+        // without a live token. Never runs in Release/TestFlight builds.
+        if ProcessInfo.processInfo.arguments.contains("-uiPreview") {
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-theme"), i + 1 < args.count,
+               let theme = AppTheme(rawValue: args[i + 1]) {
+                selectedTheme = theme
+            }
+            report = DemoData.report
+            session = DemoData.session
+            isUsingCachedData = false
+            loadState = .loaded
+            return
+        }
+        #endif
+
         loadState = .loading
         errorMessage = nil
 
@@ -67,6 +98,7 @@ final class AppStore {
             report = nextReport
             isUsingCachedData = false
             saveCachedReport(nextReport)
+            WidgetSnapshot.write(from: nextReport)
             loadState = .loaded
         } catch {
             errorMessage = userFacingMessage(for: error)
@@ -85,8 +117,18 @@ final class AppStore {
 
     func applyReportFilters(flag: String? = nil, datePreset: String? = nil, accountId: String? = nil) async {
         if let flag { selectedFlag = flag }
-        if let datePreset { selectedDatePreset = datePreset }
+        if let datePreset {
+            selectedDatePreset = datePreset
+            if datePreset != "custom" { selectedStart = nil; selectedEnd = nil }
+        }
         if let accountId { selectedAccountId = accountId }
+        await refresh()
+    }
+
+    func applyCustomRange(start: String, end: String) async {
+        selectedStart = start
+        selectedEnd = end
+        selectedDatePreset = "custom"
         await refresh()
     }
 
@@ -108,6 +150,8 @@ final class AppStore {
             report = nextReport
             isUsingCachedData = false
             saveCachedReport(nextReport)
+            WidgetSnapshot.write(from: nextReport)
+            Haptics.success()
         } catch {
             isUsingCachedData = true
             errorMessage = userFacingMessage(for: error)
@@ -147,6 +191,76 @@ final class AppStore {
         return try await apiClient.generateAI(token: token, prompt: prompt)
     }
 
+    // MARK: - Background refresh
+
+    func setBackgroundRefresh(_ enabled: Bool) async {
+        if enabled {
+            let granted = await BackgroundRefresh.requestAuthorization()
+            isBackgroundRefreshEnabled = granted
+            UserDefaults.standard.set(granted, forKey: "bgRefresh")
+            if granted { BackgroundRefresh.schedule() }
+        } else {
+            isBackgroundRefreshEnabled = false
+            UserDefaults.standard.set(false, forKey: "bgRefresh")
+        }
+    }
+
+    // MARK: - App lock (Face ID / Touch ID)
+
+    func setAppLock(_ enabled: Bool) {
+        isAppLockEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: "appLock")
+        if !enabled { isLocked = false }
+    }
+
+    /// Call when the app returns to the foreground: relock if it was in the
+    /// background longer than the grace period.
+    func handleForeground() {
+        guard isAppLockEnabled else { return }
+        if let backgroundedAt, Date().timeIntervalSince(backgroundedAt) > lockGraceSeconds {
+            isLocked = true
+        }
+        backgroundedAt = nil
+    }
+
+    func handleBackground() {
+        guard isAppLockEnabled else { return }
+        backgroundedAt = Date()
+    }
+
+    /// Prompt for biometrics (falls back to device passcode). Unlocks on success.
+    func unlock() async {
+        guard isAppLockEnabled, isLocked else { return }
+        let context = LAContext()
+        context.localizedFallbackTitle = "Parola kullan"
+        let reason = "HarcamaTakip'i açmak için kimliğinizi doğrulayın."
+        var authError: NSError?
+        let policy: LAPolicy = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &authError)
+            ? .deviceOwnerAuthenticationWithBiometrics
+            : .deviceOwnerAuthentication
+        do {
+            if try await context.evaluatePolicy(policy, localizedReason: reason) {
+                isLocked = false
+            }
+        } catch {
+            // Stay locked; the overlay's button lets the user retry.
+        }
+    }
+
+    /// Set a missing payee, then refresh so the row disappears. budgetId comes
+    /// from the report payload; falls back to the session default.
+    func updatePayee(transactionId: String, payeeName: String) async throws {
+        guard let token = storedToken, !token.isEmpty else {
+            throw APIClientError.http(status: 401, message: "Bu işlem için önce mobil oturum anahtarınızı kaydedin.")
+        }
+        let budgetId = report?.budgetId ?? session?.defaultBudgetId
+        guard let budgetId, !budgetId.isEmpty else {
+            throw APIClientError.http(status: 400, message: "Bütçe bilgisi bulunamadı.")
+        }
+        try await apiClient.updatePayee(token: token, budgetId: budgetId, transactionId: transactionId, payeeName: payeeName)
+        await refresh()
+    }
+
     func clearLocalData() {
         try? modelContext.delete(model: CachedReportRecord.self)
         try? modelContext.save()
@@ -168,14 +282,28 @@ final class AppStore {
     }
 
     private var reportFilters: MobileReportFilters {
-        MobileReportFilters(
+        let isCustom = selectedDatePreset == "custom"
+        return MobileReportFilters(
             budgetId: nil,
             accountId: selectedAccountId,
             flag: selectedFlag.isEmpty ? nil : selectedFlag,
             datePreset: selectedDatePreset,
-            start: nil,
-            end: nil
+            start: isCustom ? selectedStart : nil,
+            end: isCustom ? selectedEnd : nil
         )
+    }
+
+    /// Lightweight connectivity probe for Settings ("Bağlantıyı test et").
+    func testConnection() async -> String {
+        guard let token = storedToken, !token.isEmpty else {
+            return "Önce mobil oturum anahtarını kaydedin."
+        }
+        do {
+            let session = try await apiClient.getSession(token: token)
+            return "Bağlantı başarılı · \(session.displayName)"
+        } catch {
+            return userFacingMessage(for: error)
+        }
     }
 
     private func saveCachedReport(_ report: MobileReportBootstrap) {
@@ -188,6 +316,37 @@ final class AppStore {
     private func userFacingMessage(for error: Error) -> String {
         if let apiError = error as? APIClientError { return apiError.localizedDescription }
         return "Canlı rapor alınamadı. Son kayıt gösteriliyor; bağlantıyı kontrol edip tekrar deneyin."
+    }
+}
+
+// Derived read helpers over the v2 payload, used by the tab views. Pure
+// projections of `report`; no side effects.
+extension AppStore {
+    var reportTransactions: [MobileTransaction] { report?.transactions ?? [] }
+
+    var flags: [MobileFlagOption] {
+        report?.flags ?? [
+            MobileFlagOption(value: "", label: "Tümü"),
+            MobileFlagOption(value: "orange", label: "Barış"),
+            MobileFlagOption(value: "purple", label: "Şengül"),
+            MobileFlagOption(value: "fatih", label: "Fatih"),
+        ]
+    }
+
+    var accounts: [MobileAccount] { report?.accounts ?? [] }
+
+    var upcomingMonths: [MobileUpcomingMonth] { report?.upcoming?.months ?? [] }
+
+    func transactions(forCategoryId categoryId: String) -> [MobileTransaction] {
+        report?.transactions(forCategoryId: categoryId) ?? []
+    }
+
+    func searchTransactions(_ query: String) -> [MobileTransaction] {
+        report?.searchTransactions(query) ?? []
+    }
+
+    func searchCategories(_ query: String) -> [ReportCategoryBreakdown] {
+        report?.searchCategories(query) ?? []
     }
 }
 

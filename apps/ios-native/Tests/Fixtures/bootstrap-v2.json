@@ -1,0 +1,139 @@
+{
+  "session": {
+    "userId": "fatih",
+    "displayName": "Fatih",
+    "tenantKey": "family-budget",
+    "flag": "fatih",
+    "roles": ["owner"]
+  },
+  "schemaVersion": 2,
+  "budgetId": "budget-abc",
+  "periodLabel": "1 Temmuz - 11 Temmuz",
+  "lastSyncedAtLabel": "Canlı YNAB verisi · 14:20 itibarıyla",
+  "metrics": [
+    { "label": "Aylık harcama", "value": "₺12.500", "numericValue": 12500, "unit": "currency", "detail": "Önceki eş aralığa göre +8%", "tone": "blue" },
+    { "label": "Günlük ortalama", "value": "₺1.136", "numericValue": 1136.36, "unit": "currency", "detail": "11 günlük seçili aralık", "tone": "green" },
+    { "label": "İşlem", "value": "42", "numericValue": 42, "unit": "count", "detail": "En büyük kategori: Market", "tone": "amber" }
+  ],
+  "comparison": {
+    "title": "Aylık kümülatif",
+    "subtitle": "Bu ay vs geçen ay",
+    "currentLabel": "Bu ay",
+    "previousLabel": "Geçen ay",
+    "currentTotal": "₺12.500",
+    "currentTotalValue": 12500,
+    "previousTotal": "₺11.600",
+    "previousTotalValue": 11600,
+    "deltaAmount": 900,
+    "deltaLabel": "₺900 daha fazla",
+    "deltaTone": "bad",
+    "points": [
+      { "index": 1, "label": "1", "current": 400, "previous": 380 },
+      { "index": 2, "label": "2", "current": 950, "previous": 900 },
+      { "index": 3, "label": "3", "current": null, "previous": 1400 }
+    ]
+  },
+  "weekdayRhythm": {
+    "title": "Haftalık dağılım",
+    "subtitle": "Günlere göre harcama ritmi",
+    "averageLabel": "₺1.785 ortalama",
+    "busiestDayLabel": "Cumartesi en yoğun gün",
+    "points": [
+      { "index": 0, "shortLabel": "PAZ", "fullLabel": "Pazar", "amount": "₺1.200", "amountValue": 1.2, "transactionCount": 5, "share": 60 },
+      { "index": 6, "shortLabel": "CMT", "fullLabel": "Cumartesi", "amount": "₺2.000", "amountValue": 2.0, "transactionCount": 8, "share": 100 }
+    ]
+  },
+  "categories": [
+    {
+      "id": "market",
+      "name": "Market",
+      "amount": "₺5.000",
+      "amountValue": 5000,
+      "transactionCount": 15,
+      "shareLabel": "%40",
+      "sharePercent": 40,
+      "previousAmountValue": 4500,
+      "budgetTargetValue": 4800,
+      "payees": [
+        { "name": "Migros", "amount": "₺3.000", "amountValue": 3000, "transactionCount": 9 },
+        { "name": "BİM", "amount": "₺2.000", "amountValue": 2000, "transactionCount": 6 }
+      ]
+    },
+    {
+      "id": "ulasim",
+      "name": "Ulaşım",
+      "amount": "₺2.500",
+      "amountValue": 2500,
+      "transactionCount": 10,
+      "shareLabel": "%20",
+      "sharePercent": 20,
+      "previousAmountValue": 2600,
+      "budgetTargetValue": null,
+      "payees": [
+        { "name": "Shell", "amount": "₺2.500", "amountValue": 2500, "transactionCount": 10 }
+      ]
+    }
+  ],
+  "focusAreas": [
+    { "title": "1. Market", "body": "₺5.000 harcama · 15 işlem" },
+    { "title": "2. Ulaşım", "body": "₺2.500 harcama · 10 işlem" }
+  ],
+  "transactions": [
+    { "id": "t1", "date": "2026-07-10", "payee": "Migros", "categoryId": "market", "categoryName": "Market", "amountValue": 350.5, "flagColor": "fatih", "accountName": "Bonus", "needsPayee": false },
+    { "id": "t2", "date": "2026-07-09", "payee": "Shell", "categoryId": "ulasim", "categoryName": "Ulaşım", "amountValue": 500, "flagColor": null, "accountName": null, "needsPayee": false },
+    { "id": "t3", "date": "2026-07-08", "payee": "Bilinmeyen Satıcı", "categoryId": "market", "categoryName": "Market", "amountValue": 120, "flagColor": null, "accountName": "Bonus", "needsPayee": true }
+  ],
+  "ytd": {
+    "totalValue": 84000,
+    "totalLabel": "₺84.000",
+    "deltaValue": 6000,
+    "deltaLabel": "Geçen yıla göre +8%"
+  },
+  "movers": [
+    { "name": "Market", "changeAmountValue": 500, "changePercent": 11, "direction": "up" },
+    { "name": "Ulaşım", "changeAmountValue": -100, "changePercent": -4, "direction": "down" }
+  ],
+  "upcoming": {
+    "next30DaysTotalValue": 3200,
+    "next30DaysCount": 2,
+    "months": [
+      {
+        "month": "2026-07",
+        "label": "Temmuz 2026",
+        "totalValue": 1200,
+        "items": [
+          { "date": "2026-07-20", "payee": "Kira", "amountValue": 1200, "isRecurring": true, "categoryName": "Ev" }
+        ]
+      },
+      {
+        "month": "2026-08",
+        "label": "Ağustos 2026",
+        "totalValue": 2000,
+        "items": [
+          { "date": "2026-08-01", "payee": "Sigorta", "amountValue": 800, "isRecurring": false, "categoryName": "Sigorta" },
+          { "date": "2026-08-20", "payee": "Kira", "amountValue": 1200, "isRecurring": true, "categoryName": "Ev" }
+        ]
+      }
+    ]
+  },
+  "budgetRisk": {
+    "label": "Market",
+    "percent": 104,
+    "overrunTotalValue": 200,
+    "count": 1
+  },
+  "personSplit": [
+    { "value": "fatih", "label": "Fatih", "amountValue": 8000, "percent": 64 },
+    { "value": "purple", "label": "Şengül", "amountValue": 4500, "percent": 36 }
+  ],
+  "flags": [
+    { "value": "", "label": "Tümü" },
+    { "value": "orange", "label": "Barış" },
+    { "value": "purple", "label": "Şengül" },
+    { "value": "fatih", "label": "Fatih" }
+  ],
+  "accounts": [
+    { "id": "acc1", "name": "Bonus" },
+    { "id": "acc2", "name": "Nakit" }
+  ]
+}

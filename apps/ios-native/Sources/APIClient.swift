@@ -128,10 +128,42 @@ final class APIClient: @unchecked Sendable {
         }
         return try JSONDecoder().decode(T.self, from: data)
     }
+
+    /// Set a transaction's payee (the "missing payee" fix). PUT /api/transactions/payee.
+    func updatePayee(token: String, budgetId: String, transactionId: String, payeeName: String) async throws {
+        guard let url = URL(string: configuration.baseURLString + "/api/transactions/payee") else {
+            throw APIClientError.invalidURL
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.httpBody = try JSONEncoder().encode(PayeeUpdateRequest(budgetId: budgetId, transactionId: transactionId, payeeName: payeeName))
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let error as URLError {
+            if error.code == .cancelled { throw error }
+            throw APIClientError.network(error.code == .timedOut ? "İstek zaman aşımına uğradı." : "Sunucuya bağlanılamadı.")
+        }
+        guard let httpResponse = response as? HTTPURLResponse else { throw APIClientError.invalidResponse }
+        guard (200..<300).contains(httpResponse.statusCode) else {
+            let payload = try? JSONDecoder().decode(APIErrorPayload.self, from: data)
+            throw APIClientError.http(status: httpResponse.statusCode, message: payload?.message ?? payload?.error?.detail ?? "Satıcı güncellenemedi.")
+        }
+    }
 }
 
 private struct AIPromptRequest: Encodable { let prompt: String }
 private struct AIResponse: Decodable { let text: String }
+private struct PayeeUpdateRequest: Encodable {
+    let budgetId: String
+    let transactionId: String
+    let payeeName: String
+}
 
 private struct APIErrorPayload: Decodable {
     let message: String?

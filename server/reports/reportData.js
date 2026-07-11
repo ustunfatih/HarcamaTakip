@@ -117,6 +117,27 @@ export const fetchBudgets = async () => {
 };
 
 /**
+ * Fetch on-budget, non-closed accounts for the account filter.
+ * Returns [{ id, name }].
+ */
+export const fetchAccounts = async (budgetId) => {
+  const data = await fetchYNAB(`/budgets/${budgetId}/accounts`);
+  return (data.data.accounts || [])
+    .filter((account) => !account.deleted && !account.closed && account.on_budget)
+    .map((account) => ({ id: account.id, name: account.name }));
+};
+
+/**
+ * Fetch scheduled (future/recurring) transactions for the Plan tab.
+ * Returns the raw YNAB scheduled_transactions array; expansion happens in
+ * server/reports/scheduledPayments.js.
+ */
+export const fetchScheduledTransactions = async (budgetId) => {
+  const data = await fetchYNAB(`/budgets/${budgetId}/scheduled_transactions`);
+  return data.data.scheduled_transactions || [];
+};
+
+/**
  * Aggregate transactions into category spending objects.
  * Replicates the logic from htmlGenerator.ts and useReportData.ts.
  */
