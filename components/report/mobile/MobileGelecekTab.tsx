@@ -138,14 +138,16 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
   if (upcoming30.length === 0) {
     return (
       <div className="px-4 py-10">
-        <div className="rounded-[20px] p-6 text-center" style={{ background: 'var(--ledger-surface)' }}>
-          <div className="text-sm font-semibold" style={{ color: 'var(--ledger-ink-3)' }}>Yaklaşan ödeme yok</div>
+        <div className="ledger-empty-state">
+          <div className="text-[16px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>Yaklaşan ödeme yok</div>
+          <div className="mx-auto mt-2 max-w-[32ch] text-[14px] leading-6">Önümüzdeki 30 gün içinde planlanmış veya tekrarlayan bir ödeme görünmüyor.</div>
         </div>
       </div>
     );
   }
 
   const total30 = upcoming30.reduce((sum, item) => sum + Math.abs(item.amount) / 1000, 0);
+  const total14 = upcoming30.filter((item) => item.daysUntil <= 14).reduce((sum, item) => sum + Math.abs(item.amount) / 1000, 0);
   const fixed = upcoming30.filter((item) => item.isRecurring).reduce((sum, item) => sum + Math.abs(item.amount) / 1000, 0);
   const variable = total30 - fixed;
   const forecast = reportData.historicalMonthlyAverage || total30;
@@ -153,8 +155,8 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
   return (
     <div className="px-4 pb-24">
       <p className="display-l mb-4 mt-1">
-        <span style={{ color: 'var(--ink-narrative)' }}>Önümüzdeki 30 günde </span>
-        <span style={{ color: 'var(--ledger-ink-1)' }}>{formatWholeCurrency(total30)}</span>
+        <span style={{ color: 'var(--ink-narrative)' }}>Önümüzdeki 14 günde </span>
+        <span style={{ color: 'var(--ledger-ink-1)' }}>{formatWholeCurrency(total14)}</span>
         <span style={{ color: 'var(--ink-narrative)' }}> planlı ödemen var</span>
         {fixed > 0 ? (
           <>
@@ -165,12 +167,12 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
         <span style={{ color: 'var(--ink-narrative)' }}>.</span>
       </p>
       <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
-        <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Önümüzdeki 30 Gün</div>
+        <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Önümüzdeki 14 gün</div>
         <div className="mt-1 flex items-baseline gap-2">
           <div className="font-ledger-mono text-[32px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>
-            {formatWholeCurrency(total30)}
+            {formatWholeCurrency(total14)}
           </div>
-          <span className="font-ledger-mono text-[11px]" style={{ color: 'var(--ledger-ink-3)' }}>/ {upcoming30.length} ödeme</span>
+          <span className="font-ledger-mono text-[12px]" style={{ color: 'var(--ledger-ink-3)' }}>/ {upcoming30.filter((item) => item.daysUntil <= 14).length} ödeme</span>
         </div>
 
         <div className="mt-3 flex gap-2">
@@ -192,17 +194,18 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
       <FutureMonthlyBarChart months={reportData.futurePaymentsByMonth ?? []} />
 
       <div className="rounded-[20px] py-1.5" style={{ background: 'var(--ledger-surface)' }}>
-        <div className="px-[18px] pb-2 pt-2 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Takvim</div>
-        {upcoming30.map((item, index) => (
-          <div
-            key={item.id}
-            className="flex items-center gap-3 px-[18px] py-2.5"
-            style={{ borderTop: index === 0 ? 'none' : '0.5px solid var(--ledger-hairline)' }}
-          >
+        <div className="px-[18px] pb-2 pt-3 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Ödeme takvimi</div>
+        {upcoming30.map((item, index) => {
+          const group = item.daysUntil <= 7 ? 'Bu hafta' : item.daysUntil <= 14 ? 'Bu ayın devamı' : 'Daha sonra';
+          const previous = upcoming30[index - 1];
+          const previousGroup = previous ? (previous.daysUntil <= 7 ? 'Bu hafta' : previous.daysUntil <= 14 ? 'Bu ayın devamı' : 'Daha sonra') : null;
+          return <React.Fragment key={item.id}>
+          {group !== previousGroup ? <div className="border-t px-[18px] pb-1 pt-4 text-[13px] font-bold" style={{ borderColor: 'var(--ledger-hairline)', color: 'var(--ledger-ink-2)' }}>{group}</div> : null}
+          <div className="flex items-center gap-3 px-[18px] py-2.5" style={{ borderTop: '0.5px solid var(--ledger-hairline)' }}>
             <div className="grid h-[42px] w-[42px] place-items-center rounded-xl" style={{ background: 'var(--ledger-sunken)' }}>
               <div className="text-center">
                 <div className="font-ledger-mono text-[16px] font-extrabold leading-none" style={{ color: 'var(--ledger-ink-1)' }}>{item.daysUntil}</div>
-                <div className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.4px]" style={{ color: 'var(--ledger-ink-3)' }}>GÜN</div>
+                <div className="mt-0.5 text-[10px] font-semibold" style={{ color: 'var(--ledger-ink-3)' }}>gün</div>
               </div>
             </div>
             <div className="min-w-0 flex-1">
@@ -223,11 +226,11 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
                       letterSpacing: 0.3,
                     }}
                   >
-                    SABİT
+                    Tekrarlayan
                   </span>
                 ) : null}
-                <span className="font-ledger-mono text-[10px]" style={{ color: 'var(--ledger-ink-3)' }}>
-                  %{item.isRecurring ? 100 : 75} güven
+                <span className="text-[11px] font-semibold" style={{ color: item.isRecurring ? 'var(--ledger-pos)' : item.daysUntil <= 7 ? 'var(--ledger-warn)' : 'var(--ledger-ink-3)' }}>
+                  {item.isRecurring ? 'Hazır' : item.daysUntil <= 7 ? 'Bakiyeyi kontrol et' : 'Planlanmadı'}
                 </span>
               </div>
             </div>
@@ -235,7 +238,8 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
               {formatWholeCurrency(Math.abs(item.amount) / 1000)}
             </div>
           </div>
-        ))}
+          </React.Fragment>;
+        })}
       </div>
     </div>
   );

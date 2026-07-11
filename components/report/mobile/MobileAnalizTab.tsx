@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { ReportData, YNABTransaction } from '../../../types';
 import { ReportFlagOption } from './types';
-import { MobileDonutChartCard } from './MobileDonutChartCard';
 import { MobileKumulatifCard } from './MobileKumulatifCard';
 
 const formatWholeCurrency = (value: number) =>
@@ -16,6 +15,21 @@ interface MobileAnalizTabProps {
 }
 
 export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FLAGS }) => {
+  const latestComparison = reportData.comparisonData?.[reportData.comparisonData.length - 1];
+  const comparisonDelta = latestComparison && latestComparison.current !== null
+    ? latestComparison.current - latestComparison.previous
+    : null;
+  const comparisonPct = latestComparison && comparisonDelta !== null && latestComparison.previous > 0
+    ? (comparisonDelta! / latestComparison.previous) * 100
+    : null;
+  const topDrivers = useMemo(() => Object.entries(reportData.categoryTrends ?? {})
+    .map(([categoryId, trend]) => ({
+      categoryId,
+      name: reportData.categories.find((category) => category.categoryId === categoryId)?.categoryName ?? 'Kategori',
+      change: trend.changePercentage,
+    }))
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+    .slice(0, 3), [reportData.categories, reportData.categoryTrends]);
   const dowData = useMemo(() => {
     const stats = reportData.dayOfWeekStats?.length === 7 ? reportData.dayOfWeekStats : Array(7).fill(0);
     return [
@@ -60,6 +74,28 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
 
   return (
     <div className="px-4 pb-24">
+      <section className="mb-3 rounded-[22px] p-5" style={{ background: 'var(--ledger-surface)' }}>
+        <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Dönem karşılaştırması</div>
+        {comparisonDelta === null ? (
+          <div className="mt-2 text-[14px] leading-6" style={{ color: 'var(--ledger-ink-2)' }}>
+            Karşılaştırma için önceki döneme ait yeterli veri bulunmuyor.
+          </div>
+        ) : (
+          <>
+            <div className="mt-2 text-[22px] font-bold leading-tight" style={{ color: 'var(--ledger-ink-1)' }}>
+              Önceki döneme göre {formatWholeCurrency(Math.abs(comparisonDelta))} {comparisonDelta <= 0 ? 'daha az' : 'daha fazla'} harcadın.
+            </div>
+            {comparisonPct !== null ? <div className="mt-2 text-[13px] font-semibold" style={{ color: comparisonDelta <= 0 ? 'var(--ledger-pos)' : 'var(--ledger-neg)' }}>%{Math.abs(comparisonPct).toFixed(0)} değişim</div> : null}
+          </>
+        )}
+      </section>
+
+      {topDrivers.length > 0 ? (
+        <section className="mb-3 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
+          <div className="label-caps mb-2" style={{ color: 'var(--ledger-ink-3)' }}>Değişimi etkileyenler</div>
+          {topDrivers.map((driver) => <div key={driver.categoryId} className="flex items-center justify-between border-t py-2 first:border-t-0" style={{ borderColor: 'var(--ledger-hairline)' }}><span className="text-[14px] font-semibold" style={{ color: 'var(--ledger-ink-1)' }}>{driver.name}</span><span className="font-ledger-mono text-[12px] font-bold" style={{ color: driver.change > 0 ? 'var(--ledger-neg)' : 'var(--ledger-pos)' }}>{driver.change > 0 ? '+' : ''}{driver.change.toFixed(0)}%</span></div>)}
+        </section>
+      ) : null}
       {busiestDay ? (
         <p className="display-l mb-4 mt-1">
           <span style={{ color: 'var(--ink-narrative)' }}>En yoğun günün </span>
@@ -72,8 +108,6 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
       <div className="mb-2">
         <MobileKumulatifCard reportData={reportData} />
       </div>
-
-      <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} />
 
       <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
         <div className="mb-3 flex items-center justify-between gap-3">

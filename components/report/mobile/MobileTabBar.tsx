@@ -1,5 +1,6 @@
 import React from 'react';
 import { ReportTabId } from './types';
+import { REPORT_TABS } from './constants';
 
 interface MobileTabBarProps {
   activeTab: ReportTabId;
@@ -18,17 +19,10 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
     return null;
   }
 
-  const tabs: Array<{ id: ReportTabId; label: string }> = [
-    { id: 'ana', label: 'Özet' },
-    { id: 'rapor', label: 'Rapor' },
-    { id: 'analiz', label: 'Analiz' },
-    { id: 'plan', label: 'Plan' },
-    { id: 'zeka', label: 'Zeka' },
-  ];
-
   return (
-    <div
+    <nav
       className="fixed inset-x-0 bottom-0 z-50 flex"
+      aria-label="Rapor bölümleri"
       style={{
         background: 'var(--ledger-bg)',
         paddingTop: 6,
@@ -36,8 +30,9 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         boxShadow: '0 -1px 0 var(--ledger-hairline)',
       }}
     >
-      {tabs.map((tab) => {
+      {REPORT_TABS.map((tab) => {
         const isActive = activeTab === tab.id;
+        const Icon = tab.Icon;
         return (
           <button
             key={tab.id}
@@ -52,27 +47,26 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
             style={{
               flex: 1,
               display: 'flex',
-              flexDirection: 'row',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
               gap: 5,
-              padding: '12px 0',
-              background: 'transparent',
+              minHeight: 52,
+              padding: '7px 2px',
+              background: isActive ? 'color-mix(in srgb, var(--theme-accent) 12%, transparent)' : 'transparent',
               color: isActive ? 'var(--theme-accent)' : 'var(--ledger-ink-3)',
+              borderRadius: 12,
+              margin: '0 2px',
+              transition: 'transform 180ms ease, background-color 180ms ease, color 180ms ease',
             }}
           >
-            {isActive ? (
-              <span
-                aria-hidden="true"
-                style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--theme-accent)' }}
-              />
-            ) : null}
-            <span className="label-caps" style={{ fontSize: 11 }}>
+            <Icon size={19} strokeWidth={isActive ? 2.4 : 1.8} aria-hidden="true" />
+            <span style={{ fontSize: 11, fontWeight: isActive ? 700 : 600, lineHeight: 1.1 }}>
               {tab.label}
             </span>
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 };
