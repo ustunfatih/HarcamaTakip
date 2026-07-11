@@ -22,6 +22,13 @@ describe('Startup timeout reliability contract', () => {
     assertNotContains("document.addEventListener('visibilitychange'");
     assertNotContains("resetView(LOADING_TIMEOUT_MESSAGE)");
   });
+
+  it('keeps a restored report visible during its background refresh', () => {
+    const expectedGuard = "if (!preferBackgroundRefresh) {\n          setStep(2);";
+    if (!useReportDataSource.includes(expectedGuard)) {
+      throw new Error('Background startup refresh can replace the restored report with configuration UI');
+    }
+  });
 });
 
 export {};

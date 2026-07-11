@@ -9,6 +9,7 @@ const loadAuthHandler = async () => {
 const originalEnvironment = {
   ACCESS_CODE: process.env.ACCESS_CODE,
   MOBILE_DEV_TOKEN: process.env.MOBILE_DEV_TOKEN,
+  PWA_AUTO_LOGIN: process.env.PWA_AUTO_LOGIN,
   SESSION_SECRET: process.env.SESSION_SECRET,
 };
 
@@ -21,6 +22,7 @@ const restoreEnvironmentValue = (key: keyof typeof originalEnvironment) => {
 afterEach(() => {
   restoreEnvironmentValue('ACCESS_CODE');
   restoreEnvironmentValue('MOBILE_DEV_TOKEN');
+  restoreEnvironmentValue('PWA_AUTO_LOGIN');
   restoreEnvironmentValue('SESSION_SECRET');
 });
 
@@ -41,6 +43,26 @@ const login = async (accessCode: unknown) => {
     },
   };
   await handleLogin({ method: 'POST', body: { accessCode } }, response);
+  return result;
+};
+
+const authStatus = async (cookie?: string) => {
+  const { handleAuthStatus } = await loadAuthHandler();
+  const result: { statusCode?: number; body?: Record<string, unknown>; cookie?: string } = {};
+  const response = {
+    status(statusCode: number) {
+      result.statusCode = statusCode;
+      return this;
+    },
+    json(body: Record<string, unknown>) {
+      result.body = body;
+      return this;
+    },
+    setHeader(name: string, value: string) {
+      if (name === 'Set-Cookie') result.cookie = value;
+    },
+  };
+  handleAuthStatus({ headers: cookie ? { cookie } : {} }, response);
   return result;
 };
 
@@ -87,5 +109,31 @@ describe('PWA login credentials', () => {
     const result = await login('dev-token');
 
     if (result.statusCode !== 503) throw new Error('Expected missing SESSION_SECRET to disable login');
+  });
+});
+
+describe('PWA automatic login', () => {
+  it('creates a session without prompting when explicitly enabled', async () => {
+    process.env.PWA_AUTO_LOGIN = 'true';
+    process.env.MOBILE_DEV_TOKEN = 'dev-token';
+    process.env.SESSION_SECRET = 'test-session-secret';
+
+    const result = await authStatus();
+
+    if (result.statusCode !== 200 || result.body?.authenticated !== true || result.body?.autoLogin !== true || !result.cookie) {
+      throw new Error(`Expected automatic session creation, received ${JSON.stringify(result)}`);
+    }
+  });
+
+  it('does not bypass login unless automatic login is enabled', async () => {
+    process.env.PWA_AUTO_LOGIN = 'false';
+    process.env.MOBILE_DEV_TOKEN = 'dev-token';
+    process.env.SESSION_SECRET = 'test-session-secret';
+
+    const result = await authStatus();
+
+    if (result.body?.authenticated !== false || result.cookie) {
+      throw new Error('Expected login barrier to remain enabled');
+    }
   });
 });
