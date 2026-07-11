@@ -115,7 +115,14 @@ final class AppStore {
     }
 
     func saveDevelopmentToken(_ token: String) {
-        let normalized = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        var normalized = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if normalized.count >= 2 {
+            let first = normalized.first
+            let last = normalized.last
+            if (first == "\"" && last == "\"") || (first == "'" && last == "'") {
+                normalized = String(normalized.dropFirst().dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
         if normalized.isEmpty {
             keychain.delete(key: KeychainStore.sessionTokenKey)
         } else {

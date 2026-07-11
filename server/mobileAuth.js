@@ -1,10 +1,24 @@
 const TOKEN_PREFIX = 'Bearer ';
 
+const normalizeToken = (value) => {
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (trimmed.length >= 2) {
+    const first = trimmed[0];
+    const last = trimmed[trimmed.length - 1];
+    if ((first === '"' && last === '"') || (first === "'" && last === "'")) {
+      return trimmed.slice(1, -1).trim();
+    }
+  }
+  return trimmed;
+};
+
 const getDevUsers = () => {
-  if (!process.env.MOBILE_DEV_TOKEN) return [];
+  const token = normalizeToken(process.env.MOBILE_DEV_TOKEN);
+  if (!token) return [];
 
   return [{
-    token: process.env.MOBILE_DEV_TOKEN,
+    token,
     userId: process.env.MOBILE_DEV_USER_ID || 'fatih',
     displayName: process.env.MOBILE_DEV_DISPLAY_NAME || 'Fatih',
     tenantKey: process.env.MOBILE_DEV_TENANT_KEY || 'family-budget',
@@ -16,20 +30,25 @@ const getDevUsers = () => {
 
 const parseUsers = () => {
   const raw = process.env.MOBILE_USERS_JSON;
-  if (!raw) return getDevUsers();
+  const developmentUsers = getDevUsers();
+  if (!raw) return developmentUsers;
 
   try {
     const parsed = JSON.parse(raw);
     const users = Array.isArray(parsed) ? parsed : parsed.users;
-    if (!Array.isArray(users)) return getDevUsers();
-    return users.filter((user) => (
+    if (!Array.isArray(users)) return developmentUsers;
+    const configuredUsers = users.filter((user) => (
       user &&
       typeof user === 'object' &&
-      typeof user.token === 'string' &&
+      Boolean(normalizeToken(user.token)) &&
       typeof user.userId === 'string' &&
       typeof user.displayName === 'string' &&
       typeof user.tenantKey === 'string'
-    ));
+    )).map((user) => ({ ...user, token: normalizeToken(user.token) }));
+
+    // Keep the single-user Vercel shorthand usable during migration even when
+    // an older MOBILE_USERS_JSON value is still configured.
+    return [...developmentUsers, ...configuredUsers];
   } catch (error) {
     console.error('[mobile-auth] Failed to parse MOBILE_USERS_JSON:', error instanceof Error ? error.message : error);
     return getDevUsers();

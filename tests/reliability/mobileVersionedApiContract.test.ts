@@ -28,4 +28,12 @@ describe('versioned mobile API contract', () => {
     if (!reportSource.includes('numericValue: totalSpent')) throw new Error('Missing raw metric value');
     if (!reportSource.includes('amountValue: category.totalAmount')) throw new Error('Missing raw category value');
   });
+
+  it('keeps the development token usable alongside a users JSON configuration', () => {
+    const authSource = read('server/mobileAuth.js');
+    if (!authSource.includes('return [...developmentUsers, ...configuredUsers]')) {
+      throw new Error('MOBILE_DEV_TOKEN must remain usable when MOBILE_USERS_JSON is configured');
+    }
+    if (!authSource.includes('normalizeToken')) throw new Error('Mobile tokens are not normalized');
+  });
 });

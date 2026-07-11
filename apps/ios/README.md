@@ -50,6 +50,11 @@ Otherwise it falls back to local demo data so simulator design work remains avai
 MOBILE_DEV_TOKEN=dev-token npm run start
 ```
 
+For Vercel, add `MOBILE_DEV_TOKEN` under the **Production** environment and
+redeploy afterward. Vercel environment variable changes only apply to new
+deployments. The native app expects this exact token as a bearer token; it is
+not the YNAB API key, `ACCESS_CODE`, or `SESSION_SECRET`.
+
 2. For iOS Simulator, development builds default to `http://localhost:4173` when `extra.apiBaseUrl` is empty.
    Set `extra.apiBaseUrl` in `app.json` only when testing a device or remote backend.
 
