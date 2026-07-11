@@ -36,7 +36,16 @@ export async function handleLogin(req, res) {
 }
 
 export function handleAuthStatus(req, res) {
-  return res.status(200).json({ authenticated: validateSession(getSessionFromCookie(req.headers)) });
+  const authenticated = validateSession(getSessionFromCookie(req.headers));
+  const autoLoginEnabled = process.env.PWA_AUTO_LOGIN?.trim().toLowerCase() === 'true';
+  const mobileDevToken = normalizeMobileToken(process.env.MOBILE_DEV_TOKEN);
+
+  if (!authenticated && autoLoginEnabled && mobileDevToken && process.env.SESSION_SECRET) {
+    res.setHeader('Set-Cookie', createSessionCookie(createSession()));
+    return res.status(200).json({ authenticated: true, autoLogin: true });
+  }
+
+  return res.status(200).json({ authenticated });
 }
 
 export function handleLogout(req, res) {

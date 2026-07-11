@@ -1172,7 +1172,11 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         setAccounts(accs);
         const target = accs.find((a) => a.name.toLowerCase().includes('bonus'))?.id || accs[0]?.id || 'all';
         setSelectedAccount(target);
-        setStep(2);
+        // A restored snapshot is already a usable report. Keep it visible while
+        // the live refresh runs instead of sending the user back to configuration.
+        if (!preferBackgroundRefresh) {
+          setStep(2);
+        }
         shouldClearLoading = false;
         await generateReport(startDate, endDate, selectedFlag, tr.id, target, undefined, preferBackgroundRefresh);
       } else {
