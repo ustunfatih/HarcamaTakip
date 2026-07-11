@@ -22,7 +22,6 @@ import {
 } from '../types';
 import {
   CURRENCY_SYMBOLS,
-  compressData,
   decompressData,
   getCurrencyCode,
   getCurrencySymbol,
@@ -38,6 +37,7 @@ import {
   normalizeTransactionsForReport,
 } from '../utils/reportBrief';
 import { getCapDay } from '../components/report/mobile/kumulatifUtils';
+import { LOCAL_SNAPSHOT_STORAGE_KEY, parseLocalSnapshot, serializeLocalSnapshot } from '../utils/localSnapshot';
 import { buildFuturePaymentMonths } from '../utils/futurePayments';
 import { buildMonthlyIntelligence } from '../utils/monthlyIntelligence';
 
@@ -45,7 +45,6 @@ const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', '
 const SAFE_TO_SPEND_DAYS = 30;
 const MIN_GENERATE_INTERVAL_MS = 1200;
 const SCHEDULED_CACHE_TTL_MS = 5 * 60 * 1000;
-const LOCAL_SNAPSHOT_STORAGE_KEY = 'harcama-takip:last-report-snapshot';
 
 type ScheduledCacheEntry = {
   cachedAt: number;
@@ -398,8 +397,12 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
     try {
       const snapshot = localStorage.getItem(LOCAL_SNAPSHOT_STORAGE_KEY);
       if (!snapshot) return false;
-      const restored = decompressData(snapshot);
-      if (!restored) return false;
+      const restored = parseLocalSnapshot(snapshot);
+      if (!restored) {
+        // Stale/lossy snapshot from an older app version — drop it.
+        localStorage.removeItem(LOCAL_SNAPSHOT_STORAGE_KEY);
+        return false;
+      }
       setReportData(restored);
       setStep(3);
       setIsSharedView(false);
@@ -542,7 +545,9 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       const secondsLeft = Math.max(1, Math.ceil((rateLimitUntilRef.current - Date.now()) / 1000));
       const rateLimitError = new RateLimitError(secondsLeft);
       setError(rateLimitError.message);
-      setLastError(rateLimitError);
+      // Only take over the screen when there is no report to keep showing —
+      // e.g. a filter tap during a rate-limit window must not blank the app.
+      if (!reportData) setLastError(rateLimitError);
       return;
     }
 
@@ -578,6 +583,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         if (requestId === reportRequestIdRef.current) {
           setError('Bütçe seçimi yapılamadı.');
           setIsLoading(false);
+          setIsBackgroundRefreshing(false);
         }
         return;
       }
@@ -1077,7 +1083,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         setError('Bağlantı yavaş: son bilinen veriler gösteriliyor.');
       }
       try {
-        const serialized = compressData(nextReportData);
+        const serialized = serializeLocalSnapshot(nextReportData);
         const writeSnapshot = () => {
           try {
             localStorage.setItem(LOCAL_SNAPSHOT_STORAGE_KEY, serialized);
@@ -1254,6 +1260,10 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
   useEffect(() => {
     if (!enabled) return;
     if (hasInitializedRef.current) return;
+    // Mark initialized BEFORE any await: state updates during loadInitialData change
+    // this effect's deps and re-fire it, which used to spawn competing init chains
+    // that aborted/throttled each other's generateReport and left the app stuck.
+    hasInitializedRef.current = true;
 
     const shared = new URLSearchParams(window.location.search).get('data') || window.location.hash.split('data=')[1];
     if (shared) {
@@ -1272,7 +1282,6 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         setError('Link hatalı.');
       }
       setIsBootstrapping(false);
-      hasInitializedRef.current = true;
     } else {
       const hadSnapshot = restoreLocalSnapshot();
       if (hadSnapshot) {
@@ -1284,12 +1293,10 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         await loadInitialData(hadSnapshot);
         if (!hadSnapshot) setIsBootstrapping(false);
         setIsBackgroundRefreshing(false);
-        hasInitializedRef.current = true;
       };
       initialize().catch(() => {
         setIsBootstrapping(false);
         setIsBackgroundRefreshing(false);
-        hasInitializedRef.current = true;
       });
     }
   }, [enabled, loadInitialData, restoreLocalSnapshot]);

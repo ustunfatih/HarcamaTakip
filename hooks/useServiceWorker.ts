@@ -92,15 +92,20 @@ export const useServiceWorker = () => {
 
   // Apply update by reloading
   const applyUpdate = useCallback(() => {
-    if (state.registration?.waiting) {
-      // Tell the waiting service worker to take over
-      state.registration.waiting.postMessage('skipWaiting');
-
-      // Reload page when new SW takes over
+    const waiting = state.registration?.waiting;
+    if (waiting) {
+      // Tell the waiting service worker to take over, then reload
+      waiting.postMessage('skipWaiting');
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         window.location.reload();
-      });
+      }, { once: true });
+      // Fallback in case controllerchange never fires
+      window.setTimeout(() => window.location.reload(), 3000);
+      return;
     }
+    // sw.js self-activates via skipWaiting(), so there is usually no waiting
+    // worker by the time the user taps "Güncelle" — a plain reload applies it.
+    window.location.reload();
   }, [state.registration]);
 
   // Clear API cache
