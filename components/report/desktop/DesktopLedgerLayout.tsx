@@ -15,32 +15,25 @@ import { MissingPayeeSheet } from '../../MissingPayeeSheet';
 import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTransactions';
 import { LedgerMobileSearchPanel } from '../mobile/LedgerMobileSearchPanel';
 import { getCategoryIcon } from '../mobile/getCategoryIcon';
+import { REPORT_TABS } from '../mobile/constants';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const DL = {
-  bg:       '#F6F5F2',
-  sidebar:  '#EEECE6',
-  surface:  '#FFFFFF',
-  sunken:   '#EFEDE7',
-  hl:       'rgba(17,17,17,0.08)',
-  hl2:      'rgba(17,17,17,0.14)',
-  ink:      '#111111',
-  ink2:     '#3D3D3D',
-  ink3:     '#6E6E6E',
-  ink4:     '#9A9A9A',
-  bar:      '#D4D1C8',
-  pos:      '#1B5E4A',
-  neg:      '#B23A2C',
-  warn:     '#B7842A',
+  bg:       'var(--ledger-bg)',
+  sidebar:  'var(--ledger-sunken)',
+  surface:  'var(--ledger-surface)',
+  sunken:   'var(--ledger-sunken)',
+  hl:       'var(--ledger-hairline)',
+  hl2:      'var(--ledger-hairline)',
+  ink:      'var(--ledger-ink-1)',
+  ink2:     'var(--ledger-ink-2)',
+  ink3:     'var(--ledger-ink-3)',
+  ink4:     'var(--ledger-ink-3)',
+  bar:      'var(--ledger-bar)',
+  pos:      'var(--ledger-pos)',
+  neg:      'var(--ledger-neg)',
+  warn:     'var(--ledger-warn)',
 } as const;
-
-const ACCENTS: Record<string, string> = {
-  amber:   '#9A6A1E',
-  forest:  '#1B5E4A',
-  ink:     '#2A2A2A',
-  oxblood: '#7A2E2A',
-  navy:    '#14325E',
-};
 
 const MUTED_PALETTE = ['#7C8C74','#B07A6B','#8C7A9A','#C8A36F','#6B8C94','#9A8476','#7689A8','#A8856B','#748C84','#9A7A7A','#8C9474','#6B7A8C'];
 
@@ -109,7 +102,7 @@ const DTrend: React.FC<{ pct?: number }> = ({ pct }) => {
 };
 
 // ─── Topbar ───────────────────────────────────────────────────────────────────
-const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string) => void; onOpenBudgetSettings?: () => void; onRefresh?: () => void; isRefreshing?: boolean }> = ({ accent, accentKey, onAccent, onOpenBudgetSettings, onRefresh, isRefreshing }) => (
+const Topbar: React.FC<{ accent: string; onOpenBudgetSettings?: () => void; onRefresh?: () => void; isRefreshing?: boolean }> = ({ accent, onOpenBudgetSettings, onRefresh, isRefreshing }) => (
   <div style={{ height: 48, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0 }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <div style={{ width: 22, height: 22, borderRadius: 2, background: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-serif)', fontSize: 14, color: '#fff', fontStyle: 'italic' }}>H</div>
@@ -122,11 +115,6 @@ const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string
       <Search size={13} color={DL.ink4} />
       <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: DL.ink4, flex: 1 }}>İşlem, satıcı, kategori…</span>
       <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4, padding: '1px 5px', border: `0.5px solid ${DL.hl2}`, borderRadius: 2 }}>⌘K</span>
-    </div>
-    <div style={{ display: 'flex', gap: 5, paddingLeft: 14, borderLeft: `0.5px solid ${DL.hl}`, marginLeft: 4 }}>
-      {Object.entries(ACCENTS).map(([k, v]) => (
-        <button key={k} onClick={() => onAccent(k)} style={{ width: 16, height: 16, borderRadius: 8, background: v, border: 'none', cursor: 'pointer', padding: 0, boxShadow: accentKey === k ? `0 0 0 1.5px ${DL.bg}, 0 0 0 2.5px ${DL.ink}` : 'none' }} title={k} />
-      ))}
     </div>
     {onRefresh && (
       <button
@@ -158,13 +146,6 @@ const Topbar: React.FC<{ accent: string; accentKey: string; onAccent: (k: string
 
 // ─── Sidebar ──────────────────────────────────────────────────────────────────
 type TabId = 'ana' | 'rapor' | 'analiz' | 'plan' | 'zeka';
-const NAV_ITEMS: Array<{ id: TabId; label: string; sub: string; Icon: React.FC<{ size: number; color: string }> }> = [
-  { id: 'ana',       label: 'Özet',   sub: 'Genel görünüm',  Icon: ({ size, color }) => <PieChart size={size} color={color} strokeWidth={1.75} /> },
-  { id: 'rapor',     label: 'Rapor',  sub: 'Aylık anlatı',   Icon: ({ size, color }) => <FileText size={size} color={color} strokeWidth={1.75} /> },
-  { id: 'analiz',    label: 'Analiz', sub: 'Finansal lab',   Icon: ({ size, color }) => <Beaker   size={size} color={color} strokeWidth={1.75} /> },
-  { id: 'plan',      label: 'Plan',   sub: 'Yaklaşan akış',  Icon: ({ size, color }) => <Clock    size={size} color={color} strokeWidth={1.75} /> },
-  { id: 'zeka',      label: 'Zeka',   sub: 'AI içgörüler',   Icon: ({ size, color }) => <Sparkles size={size} color={color} strokeWidth={1.75} /> },
-];
 
 const Sidebar: React.FC<{
   accent: string;
@@ -181,24 +162,24 @@ const Sidebar: React.FC<{
   return (
   <div style={{ width: 216, background: DL.sidebar, borderRight: `0.5px solid ${DL.hl}`, display: 'flex', flexDirection: 'column', padding: '14px 0', flexShrink: 0, overflowY: 'auto' }}>
     <div style={{ padding: '0 18px 8px' }}><DLabel>Görünüm</DLabel></div>
-    {NAV_ITEMS.map(({ id, label, sub, Icon }) => {
+    {REPORT_TABS.map(({ id, label, subtitle, Icon }) => {
       const active = activeTab === id;
       return (
         <button key={id} onClick={() => setActiveTab(id)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px', background: 'transparent', border: 'none', cursor: 'pointer', borderLeft: `2px solid ${active ? accent : 'transparent'}`, textAlign: 'left' }}>
           <Icon size={14} color={active ? DL.ink : DL.ink3} />
           <div>
             <div style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, fontWeight: active ? 700 : 500, color: active ? DL.ink : DL.ink2 }}>{label}</div>
-            <div style={{ fontFamily: 'var(--font-body)', fontSize: 10, color: DL.ink4 }}>{sub}</div>
+            <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink4 }}>{subtitle}</div>
           </div>
         </button>
       );
     })}
     <div style={{ padding: '16px 18px 8px', marginTop: 6, borderTop: `0.5px solid ${DL.hl}` }}><DLabel>Kullanıcı</DLabel></div>
-    {[{ value: 'all', label: 'Tümü', icon: 'T' }, ...FLAGS.map(f => ({ ...f, icon: f.label[0] }))].map(f => {
+    {FLAGS.map(f => ({ ...f, icon: f.label[0] })).map(f => {
       const active = selectedFlag === f.value;
       return (
         <button key={f.value} onClick={() => handleFlagChange(f.value)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 18px', background: active ? 'rgba(17,17,17,0.04)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
-          <div style={{ width: 18, height: 18, borderRadius: 9, background: f.value === 'all' ? DL.ink : DL.bar, color: f.value === 'all' ? '#fff' : DL.ink2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-body)', fontSize: 9, fontWeight: 700, flexShrink: 0 }}>{f.icon}</div>
+          <div style={{ width: 20, height: 20, borderRadius: 6, background: active ? accent : DL.bar, color: active ? '#fff' : DL.ink2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 700, flexShrink: 0 }}>{f.icon}</div>
           <span style={{ flex: 1, fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: active ? 700 : 500, color: DL.ink }}>{f.label}</span>
         </button>
       );
@@ -584,8 +565,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   onOpenReportBrief, gelecekPanel, deneyselPanel, yapayZekaPanel, onOpenBudgetSettings,
   onRefresh, isRefreshing, selectedBudget = '',
 }) => {
-  const [accentKey, setAccentKey] = useState('amber');
-  const accent = ACCENTS[accentKey] ?? ACCENTS.amber;
+  const accent = 'var(--theme-accent, #176B5B)';
 
   const [isMissingPayeeOpen, setIsMissingPayeeOpen] = useState(false);
   const [resolvedMissingPayeeIds, setResolvedMissingPayeeIds] = useState<Set<string>>(new Set());
@@ -618,8 +598,12 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
         <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
           {!isSharedView ? (
             <>
-              <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />
-              <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} />
+              {visibleMissingTransactions.length > 0 && <MissingPayeeCard count={visibleMissingTransactions.length} onOpen={() => setIsMissingPayeeOpen(true)} />}
+              <LedgerMobileSearchPanel reportData={reportData} disabled={false} onTransactionClick={onTransactionClick} />
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: DL.ink2 }}>
+                {reportData.categories.slice(0, 3).map(category => category.categoryName).join(', ')} harcamaların en yoğun olduğu kategoriler.
+              </div>
+              <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />
             </>
           ) : (
             <div className="rounded-2xl border border-black/5 bg-white/70 px-4 py-3 text-sm font-semibold text-gray-500 dark:border-white/10 dark:bg-zinc-900/60 dark:text-gray-400">
@@ -629,20 +613,15 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
         </div>
       );
     }
-    // ana — overview
+    // ana — plain-language overview
     return (
       <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {!isSharedView && visibleMissingTransactions.length > 0 && (
-          <MissingPayeeCard count={visibleMissingTransactions.length} onOpen={() => setIsMissingPayeeOpen(true)} />
-        )}
-        {!isSharedView && (
-          <LedgerMobileSearchPanel reportData={reportData} disabled={false} onTransactionClick={onTransactionClick} />
-        )}
+        {!isSharedView && <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />}
+        {!isSharedView && <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} />}
         {reportData.comparisonData?.length ? (
           <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} />
         ) : null}
         <DayOfWeekChart reportData={reportData} />
-        <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />
       </div>
     );
   }, [activeTab, reportData, accent, isSharedView, deneyselPanel, gelecekPanel, yapayZekaPanel, onTransactionClick, desktopCategoryTargets, visibleMissingTransactions.length]);
@@ -654,7 +633,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     >
       {/* Centered shell: caps line lengths on wide monitors so charts keep readable proportions */}
       <div style={{ width: '100%', maxWidth: 1560, display: 'flex', flexDirection: 'column', background: DL.bg, borderLeft: `0.5px solid ${DL.hl2}`, borderRight: `0.5px solid ${DL.hl2}` }}>
-        <Topbar accent={accent} accentKey={accentKey} onAccent={setAccentKey} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
+        <Topbar accent={accent} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
         <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
           {!isSharedView && (
             <Sidebar

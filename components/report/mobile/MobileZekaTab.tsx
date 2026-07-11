@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Bell, Check, Send, Sparkles, Target, TrendingUp, RefreshCw } from 'lucide-react';
+import { ArrowRight, Bell, Check, Send, MessageCircle, Target, TrendingUp, RefreshCw } from 'lucide-react';
 import { ReportBrief, ReportData } from '../../../types';
 import { QAPair, buildQueryPrompt, callAI } from '../../../utils/aiQuery';
 
@@ -90,26 +90,28 @@ export const MobileZekaTab: React.FC<MobileZekaTabProps> = ({ reportData, report
   return (
     <div className="px-4 pb-24">
       <div
-        className="mb-2 rounded-[24px] p-[22px] text-white"
+        className="mb-3 rounded-[24px] p-[22px]"
         style={{
-          background: 'linear-gradient(135deg, var(--theme-accent), color-mix(in srgb, var(--theme-accent) 78%, black))',
+          background: 'color-mix(in srgb, var(--theme-accent) 12%, var(--ledger-surface))',
+          border: '1px solid color-mix(in srgb, var(--theme-accent) 22%, transparent)',
+          color: 'var(--ledger-ink-1)',
         }}
       >
-        <div className="mb-3 flex items-center gap-1.5 opacity-90">
-          <Sparkles size={14} />
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.5px]">BU AY NASIL GİDİYOR</span>
+        <div className="mb-3 flex items-center gap-2" style={{ color: 'var(--theme-accent)' }}>
+          <MessageCircle size={17} />
+          <span className="text-[13px] font-bold">Bu ay nasıl gidiyor?</span>
         </div>
         <div className="text-[22px] font-bold leading-[1.25] tracking-[-0.3px]">
           Geçen aya göre <span style={{ textDecoration: 'underline', textDecorationThickness: '2px', textUnderlineOffset: 3 }}>{formatWholeCurrency(Math.abs(comparisonDelta))} {comparisonDelta <= 0 ? 'daha az' : 'daha fazla'}</span> harcadın. {budgetOverrun > 0 ? 'Bütçe aşımı izlenmeli.' : 'Bütçe dengesi korunuyor.'}
         </div>
-        <div className="mt-4 flex gap-4 border-t border-white/20 pt-3.5">
+        <div className="mt-4 flex gap-4 border-t pt-3.5" style={{ borderColor: 'var(--ledger-hairline)' }}>
           {[
             { label: 'KAZANÇ', value: Math.max(0, -comparisonDelta) },
             { label: 'AŞIM', value: budgetOverrun },
             { label: 'TAHMİN', value: forecast },
           ].map((stat) => (
             <div key={stat.label}>
-              <div className="font-ledger-mono text-[9px] uppercase tracking-[0.5px] opacity-80">{stat.label}</div>
+              <div className="text-[11px] font-semibold" style={{ color: 'var(--ledger-ink-3)' }}>{stat.label.toLocaleLowerCase('tr-TR')}</div>
               <div className="mt-1 font-ledger-mono text-[15px] font-bold">{formatWholeCurrency(stat.value)}</div>
             </div>
           ))}
@@ -162,8 +164,8 @@ export const MobileZekaTab: React.FC<MobileZekaTabProps> = ({ reportData, report
                   style={{ background: 'var(--ledger-bg)', color: 'var(--ledger-ink-2)', border: '1px solid rgba(0,0,0,0.06)' }}
                 >
                   <div className="mb-1 flex items-center gap-1">
-                    <Sparkles size={10} color="var(--theme-accent)" />
-                    <span className="text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--theme-accent)' }}>AI</span>
+                    <MessageCircle size={12} color="var(--theme-accent)" />
+                    <span className="text-[11px] font-bold" style={{ color: 'var(--theme-accent)' }}>Zeka</span>
                   </div>
                   {pair.cevap}
                 </div>
@@ -177,7 +179,7 @@ export const MobileZekaTab: React.FC<MobileZekaTabProps> = ({ reportData, report
       <div className="mt-3 rounded-full overflow-hidden" style={{ background: 'var(--ledger-surface)' }}>
         {isExpanded ? (
           <div className="flex items-center gap-2 px-4 py-2.5">
-            <Sparkles size={14} color="var(--theme-accent)" className="shrink-0" />
+            <MessageCircle size={14} color="var(--theme-accent)" className="shrink-0" />
             <input
               ref={inputRef}
               type="text"
@@ -213,7 +215,7 @@ export const MobileZekaTab: React.FC<MobileZekaTabProps> = ({ reportData, report
             className="flex w-full items-center gap-2 px-4 py-3"
             onClick={handleExpand}
           >
-            <Sparkles size={14} color="var(--theme-accent)" />
+            <MessageCircle size={14} color="var(--theme-accent)" />
             <span className="flex-1 text-left text-[13px]" style={{ color: 'var(--ledger-ink-3)' }}>
               Harcamalarınız hakkında sorun…
             </span>
@@ -231,9 +233,10 @@ export const MobileZekaTab: React.FC<MobileZekaTabProps> = ({ reportData, report
       {isExpanded && qaPairs.length === 0 && !queryLoading && (
         <div className="mt-2 flex flex-wrap gap-2">
           {[
-            'En çok harcadığım kategori?',
-            'Geçen aya göre durum nasıl?',
+            'Neden bu ay daha fazla harcadım?',
             'Nerede tasarruf edebilirim?',
+            'Bütçe içinde kalacak mıyım?',
+            'Yaklaşan ödemelerim neler?',
           ].map((suggestion) => (
             <button
               key={suggestion}

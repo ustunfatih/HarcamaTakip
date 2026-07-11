@@ -1,19 +1,15 @@
-# HarcamaTakip Design System (Neo-Glass Bold)
+# HarcamaTakip design system (Friendly ledger)
 
 ## 1) Direction
-- **Style**: Neo-Glass Bold
-- **Tone**: high-contrast, confident, editorial‑meets‑fintech
-- **Principles**: clarity over decoration, bold color for emphasis, glass for depth, motion for meaning
+- **Style**: warm editorial household ledger
+- **Tone**: trustworthy, friendly, colorful through meaning rather than decoration
+- **Principles**: conclusions before charts, progressive disclosure, readable type, stable financial colors, motion for feedback
 
 ## 2) Typography
-- **Display**: Clash Display (headlines, hero, top KPIs)
-- **Body**: Inter (content, labels, UI)
+- **Display and body**: bundled Geist variable
+- **Financial figures**: bundled Geist Mono variable with tabular figures
 
-### Loading Fonts (required)
-- Add font files to `public/fonts/`:
-  - `ClashDisplay-Variable.woff2` (or weights 400/500/600/700)
-  - `Inter-Variable.woff2` (or weights 400/500/600/700)
-- Ensure licensing covers web embedding.
+The font files live in `public/fonts/`; report components must use the shared font tokens rather than naming unbundled families.
 
 ### Suggested sizes
 - Hero number: 48–72px, weight 700–800
@@ -28,7 +24,7 @@
 - **Glass**: `rgba(255,255,255,0.65)`
 
 ### Accents
-- **Electric Blue**: `#2F6BFF`
+- **Brand teal**: `#176B5B`
 - **Cyan**: `#20D9FF`
 - **Lime**: `#7CFF6B`
 - **Coral**: `#FF6B6B`
@@ -36,9 +32,9 @@
 - **Magenta**: `#FF5AB6`
 
 ### Usage
-- Use **one primary accent per section**.
-- Secondary accents only for secondary actions or chart differentiation.
-- Avoid multi‑accent overload in a single card.
+- The user accent controls selection and actions only.
+- Green, amber, and red have stable positive, warning, and negative meanings.
+- Muted category colors are reserved for categorical differentiation.
 
 ## 4) Layout & Spacing
 - Use `content-wrap` for page containers.

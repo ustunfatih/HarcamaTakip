@@ -353,14 +353,14 @@ export const THEMES: Record<string, ThemeDefinition> = {
     chartPalette: ['#d4700a', '#0a70d4', '#8ab020', '#a04400', '#7040b0', '#0aa090', '#d44060', '#409040'],
   },
 
-  /** Kağıt — warm paper, near-black ink, cobalt accent. Default light editorial finance. */
+  /** Kağıt — warm paper, near-black ink, deep-teal accent. Default light editorial finance. */
   paper: {
     id: 'paper',
     label: 'Kağıt',
     icon: '▤',
     isDark: false,
-    accent: '#2145DE',
-    accentRgb: '33, 69, 222',
+    accent: '#176B5B',
+    accentRgb: '23, 107, 91',
     background: '#F4F1EA',
     surface: 'rgba(255, 255, 255, 0.94)',
     textPrimary: '#141414',
@@ -370,8 +370,8 @@ export const THEMES: Record<string, ThemeDefinition> = {
     blob3: '#C7D8CE',
     metaThemeColor: '#F4F1EA',
     gradient: 'linear-gradient(135deg, #F4F1EA, #ECE8DD)',
-    heroGradient: 'linear-gradient(135deg, #141414 0%, #2145DE 58%, #7796FF 100%)',
-    chartPalette: ['#2145DE', '#1B7A5B', '#C97A2B', '#8B6FB5', '#567D8A', '#A35B5B', '#B59A41', '#4D6B55'],
+    heroGradient: 'linear-gradient(135deg, #123A32 0%, #176B5B 58%, #69A99A 100%)',
+    chartPalette: ['#176B5B', '#597A9B', '#C97A2B', '#8B6FB5', '#6B8C94', '#A35B5B', '#B59A41', '#4D6B55'],
   },
 
   /** Gece — neutral near-black canvas, signal-red accent. Default dark editorial finance. */

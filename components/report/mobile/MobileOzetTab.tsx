@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { LayoutGrid } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ReportData } from '../../../types';
 import { WeeklyRecapCard } from '../../WeeklyRecapCard';
 import { MissingPayeeCard } from '../../MissingPayeeCard';
@@ -9,9 +9,7 @@ import { MobileDonutChartCard } from './MobileDonutChartCard';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
 import { MobileKumulatifCard } from './MobileKumulatifCard';
-
-const INITIAL_CATEGORY_BATCH = 24;
-const CATEGORY_BATCH_SIZE = 20;
+import { REDESIGN_CATEGORY_PREVIEW_COUNT } from './constants';
 
 interface MobileOzetTabProps {
   reportData: ReportData;
@@ -32,7 +30,7 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
   missingPayeeCount = 0,
   onOpenMissingPayee,
 }) => {
-  const [visibleCount, setVisibleCount] = useState(INITIAL_CATEGORY_BATCH);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const effectiveBudget = useEffectiveBudget(selectedFlag);
 
   const proratedCategoryTargets = useMemo(() => {
@@ -48,9 +46,10 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
     return result;
   }, [effectiveBudget, reportData.startDate, reportData.endDate]);
   const visibleCategories = useMemo(
-    () => reportData.categories.slice(0, visibleCount),
-    [reportData.categories, visibleCount]
+    () => showAllCategories ? reportData.categories : reportData.categories.slice(0, REDESIGN_CATEGORY_PREVIEW_COUNT),
+    [reportData.categories, showAllCategories]
   );
+  const topCategories = reportData.categories.slice(0, 3).map((category) => category.categoryName).filter(Boolean);
 
   return (
     <div className="pb-24">
@@ -86,6 +85,12 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
         <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} />
       </div>
 
+      <p className="ledger-readable px-4 pb-2 text-[14px] font-medium leading-6" style={{ color: 'var(--ledger-ink-2)' }}>
+        {topCategories.length > 0
+          ? `Harcamaların en çok ${topCategories.join(', ')} kategorilerinde yoğunlaştı.`
+          : 'Bu tarih aralığında kategorilere ayrılmış harcama bulunmuyor.'}
+      </p>
+
       <div className="flex items-center justify-between px-4 py-3">
         <div
           style={{
@@ -106,7 +111,7 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
             color: 'var(--ledger-ink-3)',
           }}
         >
-          {reportData.categories.length} · harcama ⇅
+          {reportData.categories.length} kategori
         </div>
       </div>
 
@@ -121,12 +126,14 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
         ))}
       </section>
 
-      {reportData.categories.length > visibleCategories.length ? (
+      {reportData.categories.length > REDESIGN_CATEGORY_PREVIEW_COUNT ? (
         <div className="px-4 pt-3">
           <button
             type="button"
-            onClick={() => setVisibleCount((count) => Math.min(count + CATEGORY_BATCH_SIZE, reportData.categories.length))}
-            className="w-full rounded-2xl px-4 py-3 text-left"
+            onClick={() => setShowAllCategories((current) => !current)}
+            className="w-full min-h-11 rounded-2xl px-4 py-3 text-left"
+            aria-expanded={showAllCategories}
+            aria-controls="categories-section"
             style={{
               background: 'var(--ledger-surface)',
               color: 'var(--ledger-ink-2)',
@@ -137,8 +144,8 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
             }}
           >
             <span className="inline-flex items-center gap-2">
-              <LayoutGrid size={14} />
-              {Math.min(CATEGORY_BATCH_SIZE, reportData.categories.length - visibleCategories.length)} kategori daha yükle
+              {showAllCategories ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              {showAllCategories ? 'Daha az kategori göster' : `Tüm kategorileri gör (${reportData.categories.length})`}
             </span>
           </button>
         </div>

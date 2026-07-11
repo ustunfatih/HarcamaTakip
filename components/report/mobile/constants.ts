@@ -1,8 +1,9 @@
-import { Beaker, FileText, Lightbulb, Sparkles, WalletCards } from 'lucide-react';
+import { BarChart3, CalendarClock, FileText, House, MessageCircle } from 'lucide-react';
 import { ReportTabId } from './types';
 
 export const INITIAL_CATEGORY_BATCH = 24;
 export const CATEGORY_BATCH_SIZE = 20;
+export const REDESIGN_CATEGORY_PREVIEW_COUNT = 8;
 
 export const DATE_OPTIONS = [
   { id: 'thisMonth', label: 'Bu Ay', compact: 'BA' },
@@ -19,11 +20,11 @@ export const COMPACT_DATE_OPTIONS = DATE_OPTIONS.map((option) => ({
 }));
 
 export const REPORT_TABS = [
-  { id: 'ana', Icon: Lightbulb, label: 'Özet', subtitle: 'İlk bakış' },
-  { id: 'rapor', Icon: FileText, label: 'Rapor', subtitle: 'Aylık rapor' },
-  { id: 'analiz', Icon: Beaker, label: 'Analiz', subtitle: 'Finansal lab' },
-  { id: 'plan', Icon: WalletCards, label: 'Plan', subtitle: 'Yaklaşan akış' },
-  { id: 'zeka', Icon: Sparkles, label: 'Zeka', subtitle: 'AI içgörüler' },
+  { id: 'ana', Icon: House, label: 'Özet', subtitle: 'Durumumuz nasıl?' },
+  { id: 'rapor', Icon: FileText, label: 'Rapor', subtitle: 'Para nereye gitti?' },
+  { id: 'analiz', Icon: BarChart3, label: 'Analiz', subtitle: 'Ne değişti?' },
+  { id: 'plan', Icon: CalendarClock, label: 'Plan', subtitle: 'Sırada ne var?' },
+  { id: 'zeka', Icon: MessageCircle, label: 'Zeka', subtitle: 'Bana açıkla' },
 ] as const;
 
 export const TAB_ORDER: ReportTabId[] = ['ana', 'rapor', 'analiz', 'plan', 'zeka'];

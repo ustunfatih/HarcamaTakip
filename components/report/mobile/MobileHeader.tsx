@@ -39,8 +39,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           onClick={() => setStep(2)}
           aria-label="Geri"
           style={{
-            width: 36,
-            height: 36,
+            width: 44,
+            height: 44,
             borderRadius: 12,
             background: 'var(--ledger-surface)',
             display: 'grid',
@@ -54,11 +54,10 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           <div
             style={{
               fontFamily: 'var(--font-title)',
-              fontSize: 10,
+              fontSize: 12,
               color: 'var(--ledger-ink-3)',
               fontWeight: 600,
-              letterSpacing: 0.5,
-              textTransform: 'uppercase',
+              letterSpacing: 0.1,
             }}
           >
             {turkishMonth(reportData.startDate)}
@@ -84,8 +83,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             disabled={isRefreshing}
             aria-label="Verileri yenile"
             style={{
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               borderRadius: 12,
               background: 'var(--ledger-surface)',
               display: 'grid',
@@ -105,8 +104,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             onClick={onOpenBudgetSettings}
             aria-label="Bütçe ayarları"
             style={{
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
               borderRadius: 12,
               background: 'var(--ledger-surface)',
               display: 'grid',

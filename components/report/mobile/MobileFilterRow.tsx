@@ -52,11 +52,13 @@ export const MobileFilterRow: React.FC<MobileFilterRowProps> = ({
               type="button"
               onClick={() => handleFlagChange(flag.value)}
               className="shrink-0 whitespace-nowrap"
+              aria-pressed={isActive}
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
-                padding: '7px 12px',
+                minHeight: 44,
+                padding: '8px 12px',
                 borderRadius: 999,
                 background: isActive ? 'var(--ledger-ink-1)' : 'var(--ledger-surface)',
                 color: isActive ? 'var(--ledger-bg)' : 'var(--ledger-ink-2)',
@@ -90,11 +92,13 @@ export const MobileFilterRow: React.FC<MobileFilterRowProps> = ({
         <button
           type="button"
           onClick={onDatePress}
+          aria-label={`Tarih aralığı: ${selectedDate.label}. Değiştirmek için dokunun.`}
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 6,
-            padding: '7px 12px',
+            minHeight: 44,
+            padding: '8px 12px',
             borderRadius: 999,
             background: 'var(--ledger-surface)',
             color: 'var(--ledger-ink-1)',
@@ -120,11 +124,13 @@ export const MobileFilterRow: React.FC<MobileFilterRowProps> = ({
         <button
           type="button"
           onClick={onSearchClick}
+          aria-label="İşlem, satıcı veya kategori ara"
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 6,
-            padding: '7px 12px',
+            minHeight: 44,
+            padding: '8px 12px',
             borderRadius: 999,
             background: 'var(--ledger-surface)',
             color: 'var(--ledger-ink-2)',

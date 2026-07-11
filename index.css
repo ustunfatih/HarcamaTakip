@@ -116,8 +116,8 @@
   --ledger-ink-2: #5F5B50;
   --ledger-ink-3: #98937F;
   --ledger-ink-inverse: #F8F7F3;
-  --ledger-bar: var(--theme-accent, #2145DE);
-  --ledger-pos: #0E7A54;
+  --ledger-bar: var(--theme-accent, #176B5B);
+  --ledger-pos: #167458;
   --ledger-neg: #C23E2E;
   --ledger-warn: #A56A08;
 
@@ -126,7 +126,7 @@
   --display-xl-tracking: -0.03em;
   --display-l: 700 21px/1.35 var(--font-title);
   --display-l-tracking: -0.01em;
-  --label-caps: 700 10px/1.2 var(--font-body);
+  --label-caps: 700 12px/1.25 var(--font-body);
   --label-caps-tracking: 0.08em;
   --num-strong: 800 17px/1.2 var(--font-financial);
   /* Muted color for narrative connective words — display sizes only (low contrast) */
@@ -205,7 +205,7 @@
 
   --neo-ink: #0B0D12;
   --neo-surface: #F4F7FF;
-  --neo-blue: #2F6BFF;
+  --neo-blue: #176B5B;
   --neo-cyan: #20D9FF;
   --neo-lime: #7CFF6B;
   --neo-coral: #FF6B6B;
@@ -378,7 +378,7 @@
 /* Editorial display utilities */
 .display-xl { font: var(--display-xl); letter-spacing: var(--display-xl-tracking); }
 .display-l { font: var(--display-l); letter-spacing: var(--display-l-tracking); }
-.label-caps { font: var(--label-caps); letter-spacing: var(--label-caps-tracking); text-transform: uppercase; }
+.label-caps { font: var(--label-caps); letter-spacing: 0.01em; text-transform: none; }
 .num-strong { font: var(--num-strong); font-variant-numeric: tabular-nums; }
 
 body {
@@ -393,6 +393,32 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+button, [role='button'], a, input, select, textarea {
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease, transform 180ms ease;
+}
+
+button:not(:disabled):active, [role='button']:not([aria-disabled='true']):active {
+  transform: translateY(1px) scale(0.985);
+}
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--theme-accent, #176B5B) 72%, white);
+  outline-offset: 3px;
+}
+
+.ledger-empty-state {
+  border-radius: 20px;
+  padding: 28px 22px;
+  background: var(--ledger-surface);
+  color: var(--ledger-ink-2);
+  text-align: center;
+}
+
+.ledger-readable {
+  max-width: 65ch;
+  text-wrap: pretty;
 }
 
 html {
