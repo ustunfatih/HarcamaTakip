@@ -1,6 +1,6 @@
 const TOKEN_PREFIX = 'Bearer ';
 
-const normalizeToken = (value) => {
+export const normalizeMobileToken = (value) => {
   if (typeof value !== 'string') return '';
   const trimmed = value.trim();
   if (trimmed.length >= 2) {
@@ -14,7 +14,7 @@ const normalizeToken = (value) => {
 };
 
 const getDevUsers = () => {
-  const token = normalizeToken(process.env.MOBILE_DEV_TOKEN);
+  const token = normalizeMobileToken(process.env.MOBILE_DEV_TOKEN);
   if (!token) return [];
 
   return [{
@@ -40,11 +40,11 @@ const parseUsers = () => {
     const configuredUsers = users.filter((user) => (
       user &&
       typeof user === 'object' &&
-      Boolean(normalizeToken(user.token)) &&
+      Boolean(normalizeMobileToken(user.token)) &&
       typeof user.userId === 'string' &&
       typeof user.displayName === 'string' &&
       typeof user.tenantKey === 'string'
-    )).map((user) => ({ ...user, token: normalizeToken(user.token) }));
+    )).map((user) => ({ ...user, token: normalizeMobileToken(user.token) }));
 
     // Keep the single-user Vercel shorthand usable during migration even when
     // an older MOBILE_USERS_JSON value is still configured.

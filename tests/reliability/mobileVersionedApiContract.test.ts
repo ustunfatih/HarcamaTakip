@@ -34,6 +34,6 @@ describe('versioned mobile API contract', () => {
     if (!authSource.includes('return [...developmentUsers, ...configuredUsers]')) {
       throw new Error('MOBILE_DEV_TOKEN must remain usable when MOBILE_USERS_JSON is configured');
     }
-    if (!authSource.includes('normalizeToken')) throw new Error('Mobile tokens are not normalized');
+    if (!authSource.includes('normalizeMobileToken')) throw new Error('Mobile tokens are not normalized');
   });
 });

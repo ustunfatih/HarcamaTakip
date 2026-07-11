@@ -1,4 +1,5 @@
 import { createLogoutCookie, createSession, createSessionCookie, getSessionFromCookie, validateSession } from './sessionManager.js';
+import { normalizeMobileToken } from './mobileAuth.js';
 
 const readBody = async (req) => {
   if (req.body && typeof req.body === 'object') return req.body;
@@ -15,13 +16,16 @@ const readBody = async (req) => {
 
 export async function handleLogin(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed', message: 'Use POST for this endpoint' });
-  if (!process.env.ACCESS_CODE || !process.env.SESSION_SECRET) {
+  const accessCode = typeof process.env.ACCESS_CODE === 'string' ? process.env.ACCESS_CODE : '';
+  const mobileDevToken = normalizeMobileToken(process.env.MOBILE_DEV_TOKEN);
+  if ((!accessCode && !mobileDevToken) || !process.env.SESSION_SECRET) {
     return res.status(503).json({ error: 'Authentication unavailable', message: 'Sunucu kimlik doğrulama ayarları eksik.' });
   }
 
   try {
     const body = await readBody(req);
-    if (body.accessCode !== process.env.ACCESS_CODE) {
+    const submittedCode = typeof body.accessCode === 'string' ? body.accessCode.trim() : '';
+    if ((!accessCode || submittedCode !== accessCode) && (!mobileDevToken || submittedCode !== mobileDevToken)) {
       return res.status(401).json({ error: 'Invalid access code', message: 'Erişim kodu geçersiz.' });
     }
     res.setHeader('Set-Cookie', createSessionCookie(createSession()));
