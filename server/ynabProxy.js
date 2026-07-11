@@ -1,6 +1,6 @@
 import { logAPIRequest, logAPIResponse, logError } from './logger.js';
 
-const YNAB_BASE_URL = 'https://api.ynab.com/v1';
+const YNAB_BASE_URL = process.env.YNAB_BASE_URL || 'https://api.ynab.com/v1';
 const CACHE_TTL_MS = 60 * 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX = 60;

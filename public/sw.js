@@ -7,7 +7,7 @@
  */
 
 // Bump this when cache behavior/format changes.
-const CACHE_VERSION = 'v9';
+const CACHE_VERSION = 'v10';
 const STATIC_CACHE_NAME = `harcama-takip-static-${CACHE_VERSION}`;
 const API_CACHE_NAME = `harcama-takip-api-${CACHE_VERSION}`;
 const CACHE_PREFIXES = ['harcama-takip-static-', 'harcama-takip-api-'];
@@ -311,7 +311,10 @@ self.addEventListener('fetch', (event) => {
       (async () => {
         const now = Date.now();
         const cache = await caches.open(API_CACHE_NAME);
-        const cachedResponse = await cache.match(request);
+        // Force refresh (pull-to-refresh) sends Cache-Control: no-cache —
+        // bypass the SW cache entirely so the user actually gets fresh data.
+        const wantsFresh = (request.headers.get('cache-control') || '').includes('no-cache');
+        const cachedResponse = wantsFresh ? undefined : await cache.match(request);
         const cachedAtMs = cachedResponse ? parseCachedAtMs(cachedResponse) : null;
         const isWithinHardTTL = Boolean(cachedResponse && cachedAtMs && now - cachedAtMs <= API_CACHE_HARD_TTL_MS);
         const isWithinSoftTTL = Boolean(cachedResponse && cachedAtMs && now - cachedAtMs <= API_CACHE_SOFT_TTL_MS);
@@ -348,8 +351,13 @@ self.addEventListener('fetch', (event) => {
         // No usable cache — fetch from network
         try {
           const networkResponse = await fetch(request);
-          if (!networkResponse.ok && isWithinHardTTL && STALE_IF_ERROR_STATUS_CODES.has(networkResponse.status)) {
-            return cloneCachedResponseWithMeta(cachedResponse, 'stale-error-hit');
+          if (!networkResponse.ok && STALE_IF_ERROR_STATUS_CODES.has(networkResponse.status)) {
+            // Serve last-known data on server errors (including no-cache refreshes).
+            const fallback = await cache.match(request);
+            const fallbackCachedAt = fallback ? parseCachedAtMs(fallback) : null;
+            if (fallback && fallbackCachedAt && now - fallbackCachedAt <= API_CACHE_HARD_TTL_MS) {
+              return cloneCachedResponseWithMeta(fallback, 'stale-error-hit');
+            }
           }
           cacheApiResponse(request, networkResponse.clone()).catch((error) => {
             console.warn('[SW] Failed to cache API response:', error);

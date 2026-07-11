@@ -31,7 +31,7 @@ describe('Service worker reliability contract', () => {
   });
 
   it('bounds missing-script recovery without relying solely on sessionStorage', () => {
-    assertContains("const CACHE_VERSION = 'v9';");
+    assertContains("const CACHE_VERSION = 'v10';");
     assertContains("var SW_RECOVER_PARAM = 'sw-recover';");
     assertContains('url.searchParams.set(SW_RECOVER_PARAM, String(nextAttempts));');
     assertContains('url.searchParams.delete(SW_RECOVER_PARAM);');
@@ -44,6 +44,10 @@ describe('Service worker reliability contract', () => {
   it('applies stale-if-error API fallback only for transient/server failures', () => {
     assertContains('const STALE_IF_ERROR_STATUS_CODES = new Set([408, 429, 500, 502, 503, 504]);');
     assertContains("STALE_IF_ERROR_STATUS_CODES.has(networkResponse.status)");
-    assertContains("cloneCachedResponseWithMeta(cachedResponse, 'stale-error-hit')");
+    assertContains("cloneCachedResponseWithMeta(fallback, 'stale-error-hit')");
+  });
+
+  it('bypasses the API cache when the client requests fresh data', () => {
+    assertContains("request.headers.get('cache-control') || '').includes('no-cache')");
   });
 });
