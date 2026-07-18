@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { ChevronRight, HelpCircle } from 'lucide-react';
 
 interface MissingPayeeCardProps {
@@ -10,9 +11,11 @@ export const MissingPayeeCard: React.FC<MissingPayeeCardProps> = ({ count, onOpe
   if (count === 0) return null;
 
   return (
-    <button
+    <motion.button
       type="button"
       onClick={onOpen}
+      whileHover={{ scale: 1.01 }}
+      whileTap={{ scale: 0.98 }}
       style={{
         width: '100%',
         display: 'flex',
@@ -37,7 +40,7 @@ export const MissingPayeeCard: React.FC<MissingPayeeCardProps> = ({ count, onOpe
         {count} işlemin satıcı bilgisi eksik
       </span>
       <ChevronRight size={16} color="var(--ledger-ink-3)" />
-    </button>
+    </motion.button>
   );
 };
 

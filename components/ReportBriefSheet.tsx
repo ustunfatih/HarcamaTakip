@@ -505,7 +505,12 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                 />
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-4 [touch-action:pan-y] [-webkit-overflow-scrolling:touch] md:px-6">
+              <motion.div
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-4 [touch-action:pan-y] [-webkit-overflow-scrolling:touch] md:px-6"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.15 }}
+              >
                 {!brief ? (
                   <div className="rounded-3xl border border-black/5 dark:border-white/10 bg-white/80 dark:bg-zinc-900/60 p-6 text-center">
                     <div className="text-sm font-semibold text-gray-500 dark:text-gray-400">Rapor özeti hazırlanıyor...</div>
@@ -763,7 +768,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                     </GlassEffect>
                   </div>
                 )}
-              </div>
+              </motion.div>
             </GlassEffect>
           </motion.div>
         </motion.div>

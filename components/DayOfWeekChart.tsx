@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
 import { LazyRender } from './ui';
@@ -8,6 +9,7 @@ const FULL = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 
 
 export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportData }) => {
   const [sel, setSel] = useState<number | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   const data = useMemo(() => {
     const stats = reportData?.dayOfWeekStats?.length === 7 ? [...reportData.dayOfWeekStats] : Array(7).fill(0);
@@ -44,12 +46,11 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
 
   const avg = data.reduce((s, d) => s + d.amt, 0) / 7;
 
-  // Function to get color based on percentage (Lighter to Darker)
+  // Intensity ramp built from the single theme accent so every chart shares
+  // one ink color; green/red stay reserved for semantic deltas.
   const getBarColor = (perc: number) => {
-    if (perc < 25) return 'rgba(47, 107, 255, 0.2)';
-    if (perc < 50) return 'rgba(47, 107, 255, 0.4)';
-    if (perc < 75) return 'rgba(47, 107, 255, 0.7)';
-    return 'rgba(47, 107, 255, 0.95)';
+    const mix = perc < 25 ? 20 : perc < 50 ? 40 : perc < 75 ? 70 : 95;
+    return `color-mix(in srgb, var(--theme-accent, #176B5B) ${mix}%, transparent)`;
   };
 
   return (
@@ -78,16 +79,24 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
             >
               {/* Value Label on Top (Visible on hover or selection) */}
               <div className={`absolute -top-6 left-1/2 -translate-x-1/2 transition-opacity duration-300 ${sel === i ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
-                <span className="text-hig-caption2 font-black text-[#2F6BFF] whitespace-nowrap font-financial">{formatCurrency(d.amt).split(',')[0]}</span>
+                <span className="text-hig-caption2 font-black whitespace-nowrap font-financial" style={{ color: 'var(--theme-accent, #176B5B)' }}>{formatCurrency(d.amt).split(',')[0]}</span>
               </div>
 
               <div className="w-full flex items-end justify-center h-24">
-                <div
-                  className={`w-full max-w-[24px] rounded-full transition-all duration-500 shadow-sm ${sel === i ? 'ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-zinc-900 scale-x-110' : ''}`}
-                  style={{ height: `${Math.max(d.perc, 8)}%`, backgroundColor: getBarColor(d.perc) }}
-                />
+                {/* Outer wrapper owns the draw-in height so the inner bar keeps its CSS hover/selection transitions */}
+                <motion.div
+                  className="w-full max-w-[24px] flex items-end"
+                  initial={prefersReducedMotion ? false : { height: '0%' }}
+                  animate={{ height: `${Math.max(d.perc, 8)}%` }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 26, delay: 0.25 + i * 0.06 }}
+                >
+                  <div
+                    className={`w-full h-full rounded-full transition-all duration-500 shadow-sm ${sel === i ? 'ring-2 ring-offset-2 dark:ring-offset-zinc-900 scale-x-110' : ''}`}
+                    style={{ backgroundColor: getBarColor(d.perc), ...(sel === i ? { '--tw-ring-color': 'var(--theme-accent, #176B5B)' } as React.CSSProperties : {}) }}
+                  />
+                </motion.div>
               </div>
-              <span className={`text-hig-caption2 font-black mt-3 transition-colors ${sel === i ? 'text-[#2F6BFF]' : 'text-gray-400'}`}>
+              <span className={`text-hig-caption2 font-black mt-3 transition-colors ${sel === i ? '' : 'text-gray-400'}`} style={sel === i ? { color: 'var(--theme-accent, #176B5B)' } : undefined}>
                 {d.n}
               </span>
             </button>
