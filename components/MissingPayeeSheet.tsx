@@ -145,9 +145,9 @@ export const MissingPayeeSheet: React.FC<MissingPayeeSheetProps> = ({
               maxHeight: '80vh', display: 'flex', flexDirection: 'column', overflowY: 'auto',
               paddingBottom: 'max(24px, env(safe-area-inset-bottom))',
             }}
-            initial={{ y: 60, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 60, opacity: 0 }}
+            initial={{ y: 60, opacity: 0, scale: 0.96 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 60, opacity: 0, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 280, damping: 26 }}
           >
             <div
@@ -169,24 +169,36 @@ export const MissingPayeeSheet: React.FC<MissingPayeeSheetProps> = ({
               </button>
             </div>
 
-            <div style={{ padding: '4px 20px 20px' }}>
+            <motion.div
+              style={{ padding: '4px 20px 20px' }}
+              initial="hidden"
+              animate="show"
+              variants={{ show: { transition: { staggerChildren: 0.05, delayChildren: 0.12 } } }}
+            >
               {transactions.length === 0 ? (
                 <p style={{ padding: '24px 0', textAlign: 'center', fontFamily: 'var(--font-body)', fontSize: 13, color: 'var(--ledger-ink-3)' }}>
                   Hepsi tamam 🎉
                 </p>
               ) : (
                 transactions.map((t) => (
-                  <MissingPayeeRow
+                  <motion.div
                     key={t.id}
-                    transaction={t}
-                    flagOption={resolveFlagOption(t, FLAGS)}
-                    payeeSuggestions={payeeSuggestions}
-                    budgetId={budgetId}
-                    onResolved={onResolved}
-                  />
+                    variants={{
+                      hidden: { opacity: 0, y: 10 },
+                      show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 280, damping: 26 } },
+                    }}
+                  >
+                    <MissingPayeeRow
+                      transaction={t}
+                      flagOption={resolveFlagOption(t, FLAGS)}
+                      payeeSuggestions={payeeSuggestions}
+                      budgetId={budgetId}
+                      onResolved={onResolved}
+                    />
+                  </motion.div>
                 ))
               )}
-            </div>
+            </motion.div>
           </motion.div>
         </motion.div>
       )}

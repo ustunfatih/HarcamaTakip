@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { PieChart, Clock, Beaker, FileText, Sparkles, Search, Bell, RefreshCw, ChevronDown, ChevronUp, Settings } from 'lucide-react';
 import { ReportBrief, ReportBriefHighlight, ReportData } from '../../../types';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
@@ -6,7 +7,6 @@ import { useStatementDays } from '../../../hooks/useStatementDays';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
 import { statementWindow, daysUntilCutoff } from '../../../utils/statementWindow';
 import { formatDateRange } from '../../../utils';
-import { MonthComparisonChart } from '../../MonthComparisonChart';
 import { DayOfWeekChart } from '../../DayOfWeekChart';
 import { ReportBriefEntryCard } from '../../ReportBriefEntryCard';
 import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
@@ -16,6 +16,8 @@ import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTrans
 import { LedgerMobileSearchPanel } from '../mobile/LedgerMobileSearchPanel';
 import { getCategoryIcon } from '../mobile/getCategoryIcon';
 import { REPORT_TABS } from '../mobile/constants';
+import { ledgerItem, ledgerItemStagger, ledgerStagger, ledgerSubItem, ledgerViewExit, useCountUp } from './ledgerMotion';
+import { HeroTrendCard, type LedgerKpiId } from './HeroTrendCard';
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const DL = {
@@ -64,10 +66,11 @@ const useDateOptions = (selectedFlag: string) => {
 };
 
 // ─── Primitive components ─────────────────────────────────────────────────────
-const DNum: React.FC<{ value: number; size?: number; color?: string; dec?: boolean }> = ({
-  value, size = 20, color = DL.ink, dec = true,
+const DNum: React.FC<{ value: number; size?: number; color?: string; dec?: boolean; countUp?: boolean }> = ({
+  value, size = 20, color = DL.ink, dec = true, countUp = false,
 }) => {
-  const abs = Math.abs(value);
+  const shown = useCountUp(value, { enabled: countUp, delay: 250 });
+  const abs = Math.abs(shown);
   const str = abs.toLocaleString('tr-TR', {
     minimumFractionDigits: dec ? 2 : 0,
     maximumFractionDigits: dec ? 2 : 0,
@@ -75,7 +78,7 @@ const DNum: React.FC<{ value: number; size?: number; color?: string; dec?: boole
   const [whole, cents] = dec ? str.split(',') : [str, null];
   return (
     <span style={{ fontFamily: 'var(--font-financial)', fontVariantNumeric: 'tabular-nums', fontSize: size, color, letterSpacing: -0.4, lineHeight: 1, whiteSpace: 'nowrap' }}>
-      {value < 0 && '−'}
+      {shown < 0 && '−'}
       <span style={{ fontSize: size * 0.62, opacity: 0.55, marginRight: 1 }}>₺</span>
       {whole}
       {dec && cents && <span style={{ opacity: 0.4, fontSize: size * 0.62 }}>,{cents}</span>}
@@ -90,6 +93,27 @@ const DLabel: React.FC<{ children: React.ReactNode; color?: string; size?: numbe
     {children}
   </span>
 );
+
+// Filled delta pill (reference style): soft green/red wash, bold percentage.
+// For spending, an increase is bad → red; a decrease is good → green.
+const DPill: React.FC<{ pct: number }> = ({ pct }) => {
+  const improved = pct <= 0;
+  const tone = improved ? DL.pos : DL.neg;
+  return (
+    <span
+      style={{
+        display: 'inline-flex', alignItems: 'center', gap: 3,
+        padding: '3px 8px', borderRadius: 999,
+        background: `color-mix(in srgb, ${tone} 13%, transparent)`,
+        color: tone,
+        fontFamily: 'var(--font-financial)', fontSize: 11, fontWeight: 700,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {improved ? '▼' : '▲'} {Math.abs(pct).toFixed(1)}%
+    </span>
+  );
+};
 
 const DTrend: React.FC<{ pct?: number }> = ({ pct }) => {
   if (!pct) return <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>—</span>;
@@ -206,7 +230,15 @@ const Sidebar: React.FC<{
 };
 
 // ─── KPI Row ──────────────────────────────────────────────────────────────────
-const KpiRow: React.FC<{ reportData: ReportData; accent: string; selectedFlag?: string; selectedDatePreset?: string }> = ({ reportData, accent, selectedFlag = '', selectedDatePreset = '' }) => {
+const KpiRow: React.FC<{
+  reportData: ReportData;
+  accent: string;
+  selectedFlag?: string;
+  selectedDatePreset?: string;
+  selectedKpi?: LedgerKpiId;
+  onSelectKpi?: (id: LedgerKpiId) => void;
+}> = ({ reportData, accent, selectedFlag = '', selectedDatePreset = '', selectedKpi, onSelectKpi }) => {
+  const prefersReducedMotion = useReducedMotion();
   const effectiveBudget = useEffectiveBudget(selectedFlag);
   const statementDays = useStatementDays();
   const statementDay = selectedFlag ? statementDays[selectedFlag] : undefined;
@@ -240,43 +272,90 @@ const KpiRow: React.FC<{ reportData: ReportData; accent: string; selectedFlag?: 
     ? (effectiveBudget.userLabel ?? `₺${Math.round(userProrated / 1000)}k hedef`)
     : (budgetTotal > 0 ? `₺${Math.round(budgetTotal / 1000)}k bütçe` : 'Bütçe yok');
 
-  const kpis = [
+  // Overall period delta vs the previous comparable period (cumulative series
+  // → the last point carries the totals). Powers the reference-style pills.
+  const overallDeltaPct = useMemo(() => {
+    const points = reportData.comparisonData;
+    if (!points?.length) return null;
+    const last = [...points].reverse().find(p => p.current !== null) ?? points[points.length - 1];
+    const curr = last?.current ?? 0;
+    const prev = last?.previous ?? 0;
+    return prev > 0 ? ((curr - prev) / prev) * 100 : null;
+  }, [reportData.comparisonData]);
+
+  const hasTrendSeries = Boolean(reportData.comparisonData?.length);
+
+  const kpis: Array<{
+    id: LedgerKpiId; label: string; value: number | null; hint: string;
+    big: boolean; dec: boolean; bar: boolean; suffix?: string | null; pillPct?: number | null; selectable: boolean;
+  }> = [
     {
+      id: 'total',
       label: 'Toplam Harcama',
       value: reportData.totalSpent,
       hint: cutoffCountdown !== null
         ? `${formatDateRange(reportData.startDate, reportData.endDate)} · Ekstre kesimine ${cutoffCountdown} gün`
         : formatDateRange(reportData.startDate, reportData.endDate),
-      big: true, dec: true, bar: false,
+      big: true, dec: true, bar: false, pillPct: overallDeltaPct, selectable: hasTrendSeries,
     },
-    { label: 'Bütçe Kullanımı', value: budgetPct, suffix: budgetPct !== null ? '%' : null, hint: budgetHint, bar: budgetPct !== null, dec: false, big: false },
-    { label: 'Günlük Ortalama', value: dailyAvg, hint: `${daysPassed} günde`, big: false, dec: false, bar: false },
-    { label: 'Ay Sonu Tahmini', value: forecast, hint: 'mevcut hız', big: false, dec: false, bar: false },
+    { id: 'budget', label: 'Bütçe Kullanımı', value: budgetPct, suffix: budgetPct !== null ? '%' : null, hint: budgetHint, bar: budgetPct !== null, dec: false, big: false, selectable: hasTrendSeries && budgetTotal > 0 },
+    { id: 'avg', label: 'Günlük Ortalama', value: dailyAvg, hint: `${daysPassed} günde`, big: false, dec: false, bar: false, selectable: hasTrendSeries },
+    { id: 'forecast', label: 'Ay Sonu Tahmini', value: forecast, hint: 'mevcut hız', big: false, dec: false, bar: false, pillPct: overallDeltaPct, selectable: hasTrendSeries },
   ];
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr 1fr 1fr', background: DL.bg, borderBottom: `0.5px solid ${DL.hl}`, flexShrink: 0 }}>
-      {kpis.map((k, i) => (
-        <div key={i} style={{ padding: '18px 22px', borderLeft: i > 0 ? `0.5px solid ${DL.hl}` : 'none' }}>
-          <DLabel>{k.label}</DLabel>
-          <div style={{ marginTop: 8, display: 'flex', alignItems: 'baseline', gap: 10 }}>
+    <motion.div variants={ledgerStagger(0.06, 0.05)} initial="hidden" animate="show" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr 1fr 1fr', gap: 12, padding: '16px 22px 4px', background: DL.bg, flexShrink: 0 }}>
+      {kpis.map((k) => {
+        const active = selectedKpi === k.id;
+        const clickable = k.selectable && Boolean(onSelectKpi);
+        return (
+        <motion.div
+          key={k.id}
+          variants={ledgerItemStagger()}
+          onClick={clickable ? () => onSelectKpi?.(k.id) : undefined}
+          whileHover={clickable ? { y: -2 } : undefined}
+          whileTap={clickable ? { scale: 0.99 } : undefined}
+          role={clickable ? 'button' : undefined}
+          tabIndex={clickable ? 0 : undefined}
+          onKeyDown={clickable ? (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelectKpi?.(k.id); } } : undefined}
+          aria-pressed={clickable ? active : undefined}
+          style={{
+            padding: '16px 18px',
+            background: DL.surface,
+            border: `0.5px solid ${active ? `color-mix(in srgb, ${accent} 55%, transparent)` : DL.hl}`,
+            borderRadius: 12,
+            boxShadow: active ? `0 0 0 1px color-mix(in srgb, ${accent} 45%, transparent), 0 4px 12px rgba(17,17,17,0.06)` : '0 1px 2px rgba(17,17,17,0.04)',
+            cursor: clickable ? 'pointer' : 'default',
+          }}
+        >
+          <motion.div variants={ledgerSubItem} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <DLabel color={active ? DL.ink : DL.ink3}>{k.label}</DLabel>
+          </motion.div>
+          <motion.div variants={ledgerSubItem} style={{ marginTop: 8, display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
             {k.suffix === '%' && k.value !== null ? (
               <span style={{ fontFamily: 'var(--font-financial)', fontSize: k.big ? 38 : 26, fontWeight: 500, color: DL.ink, fontVariantNumeric: 'tabular-nums', letterSpacing: -0.5, lineHeight: 1 }}>%{k.value}</span>
             ) : k.value !== null ? (
-              <DNum value={k.value as number} size={k.big ? 36 : 24} color={DL.ink} dec={k.dec} />
+              <DNum value={k.value as number} size={k.big ? 36 : 24} color={DL.ink} dec={k.dec} countUp />
             ) : (
               <span style={{ fontFamily: 'var(--font-financial)', fontSize: 24, color: DL.ink4 }}>—</span>
             )}
-          </div>
-          <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, marginTop: 6 }}>{k.hint}</div>
+            {k.pillPct !== null && k.pillPct !== undefined && <DPill pct={k.pillPct} />}
+          </motion.div>
+          <motion.div variants={ledgerSubItem} style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, marginTop: 6 }}>{k.hint}</motion.div>
           {k.bar && k.value !== null && (
-            <div style={{ marginTop: 10, height: 3, background: DL.bar, borderRadius: 2 }}>
-              <div style={{ width: `${Math.min(k.value as number, 100)}%`, height: '100%', background: (k.value as number) > 100 ? DL.neg : accent, borderRadius: 2 }} />
-            </div>
+            <motion.div variants={ledgerSubItem} style={{ marginTop: 10, height: 3, background: DL.bar, borderRadius: 2 }}>
+              <motion.div
+                initial={prefersReducedMotion ? false : { width: 0 }}
+                animate={{ width: `${Math.min(k.value as number, 100)}%` }}
+                transition={{ duration: 0.6, ease: 'easeOut', delay: 0.45 }}
+                style={{ height: '100%', background: (k.value as number) > 100 ? DL.neg : accent, borderRadius: 2 }}
+              />
+            </motion.div>
           )}
-        </div>
-      ))}
-    </div>
+        </motion.div>
+        );
+      })}
+    </motion.div>
   );
 };
 
@@ -284,16 +363,18 @@ const KpiRow: React.FC<{ reportData: ReportData; accent: string; selectedFlag?: 
 const FilterBar: React.FC<{ accent: string; selectedFlag: string; selectedDatePreset: string; handleDatePreset: (p: string, customRange?: { start: string; end: string }) => void; reportData: ReportData }> = ({ accent, selectedFlag, selectedDatePreset, handleDatePreset, reportData }) => {
   const { options: dateOptions, onSelect: onSelectDate } = useDateOptions(selectedFlag);
   const comparison = useMemo(() => {
-    if (!reportData.comparisonData?.length) return null;
-    const last = reportData.comparisonData[reportData.comparisonData.length - 1];
-    const curr = (last?.current ?? 0);
-    const prev = (last?.previous ?? 0);
-    const diff = curr - prev;
+    const points = reportData.comparisonData;
+    if (!points?.length) return null;
+    // Compare at the last day that has data — trailing future days carry null.
+    const last = [...points].reverse().find(p => p.current !== null);
+    if (!last) return null;
+    const diff = (last.current ?? 0) - (last.previous ?? 0);
     return { diff, better: diff < 0 };
   }, [reportData.comparisonData]);
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 22px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0, gap: 0 }}>
+    <motion.div variants={ledgerStagger(0, 0.25)} initial="hidden" animate="show" style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 22px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0, gap: 0 }}>
+      <motion.div variants={ledgerItem} style={{ display: 'flex', alignItems: 'center', flex: 1, gap: 0 }}>
       <div style={{ display: 'flex' }}>
         {dateOptions.map(opt => {
           const active = selectedDatePreset === opt.id;
@@ -310,7 +391,8 @@ const FilterBar: React.FC<{ accent: string; selectedFlag: string; selectedDatePr
           {comparison.better ? '▼' : '▲'} ₺{Math.abs(Math.round(comparison.diff / 1000))}k geçen döneme göre
         </span>
       )}
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
 
@@ -318,6 +400,7 @@ const FilterBar: React.FC<{ accent: string; selectedFlag: string; selectedDatePr
 type SortKey = 'amount' | 'name' | 'trend' | 'count';
 
 const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTransactionClick: (catId: string, txId: string) => void; categoryTargets?: Record<string, number> }> = ({ reportData, accent, onTransactionClick, categoryTargets }) => {
+  const prefersReducedMotion = useReducedMotion();
   const [sort, setSort] = useState<SortKey>('amount');
   const [expanded, setExpanded] = useState<string | null>(null);
   const [group, setGroup] = useState('all');
@@ -439,7 +522,12 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
                           <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, fontWeight: 600, color: over ? DL.neg : DL.ink2 }}>%{Math.round(bPct ?? 0)}</span>
                         </div>
                         <div style={{ height: 3, background: DL.bar, borderRadius: 2, overflow: 'hidden' }}>
-                          <div style={{ height: '100%', width: `${Math.min(bPct ?? 0, 100)}%`, background: over ? DL.neg : color, borderRadius: 2 }} />
+                          <motion.div
+                            initial={prefersReducedMotion ? false : { width: 0 }}
+                            animate={{ width: `${Math.min(bPct ?? 0, 100)}%` }}
+                            transition={{ duration: 0.5, ease: 'easeOut', delay: 0.35 + Math.min(i, 10) * 0.04 }}
+                            style={{ height: '100%', background: over ? DL.neg : color, borderRadius: 2 }}
+                          />
                         </div>
                       </div>
                     ) : <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>—</span>}
@@ -487,9 +575,9 @@ const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief:
   const highlights = reportBrief?.positiveHighlights ?? [];
 
   return (
-    <div style={{ width: 300, borderLeft: `0.5px solid ${DL.hl}`, background: DL.bg, display: 'flex', flexDirection: 'column', overflowY: 'auto', flexShrink: 0 }}>
+    <motion.div variants={ledgerStagger(0.1, 0.35)} initial="hidden" animate="show" style={{ width: 300, borderLeft: `0.5px solid ${DL.hl}`, background: DL.bg, display: 'flex', flexDirection: 'column', overflowY: 'auto', flexShrink: 0 }}>
       {upcoming.length > 0 && (
-        <div style={{ padding: '16px 18px', borderBottom: `0.5px solid ${DL.hl}` }}>
+        <motion.div variants={ledgerItem} style={{ padding: '16px 18px', borderBottom: `0.5px solid ${DL.hl}` }}>
           <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 10 }}>
             <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18, color: DL.ink, letterSpacing: -0.2, lineHeight: 1, flex: 1 }}>Yaklaşan</div>
             <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>{upcoming.length} ödeme</span>
@@ -514,10 +602,10 @@ const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief:
               );
             })}
           </div>
-        </div>
+        </motion.div>
       )}
       {highlights.length > 0 && (
-        <div style={{ padding: '16px 18px' }}>
+        <motion.div variants={ledgerItem} style={{ padding: '16px 18px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
             <Sparkles size={12} color={accent} strokeWidth={1.75} />
             <DLabel color={accent} size={10}>Zeka</DLabel>
@@ -528,9 +616,9 @@ const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief:
               {h.description && <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, lineHeight: 1.45 }}>{h.description}</div>}
             </div>
           ))}
-        </div>
+        </motion.div>
       )}
-    </div>
+    </motion.div>
   );
 };
 
@@ -568,6 +656,8 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   const accent = 'var(--theme-accent, #176B5B)';
 
   const [isMissingPayeeOpen, setIsMissingPayeeOpen] = useState(false);
+  const [selectedKpi, setSelectedKpi] = useState<LedgerKpiId>('total');
+  const { options: heroDateOptions, onSelect: onSelectHeroDate } = useDateOptions(selectedFlag);
   const [resolvedMissingPayeeIds, setResolvedMissingPayeeIds] = useState<Set<string>>(new Set());
   const { missingTransactions, payeeSuggestions } = useMissingPayeeTransactions(reportData, selectedFlag);
   const visibleMissingTransactions = useMemo(
@@ -576,6 +666,21 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   );
 
   const desktopEffectiveBudget = useEffectiveBudget(selectedFlag);
+
+  const heroBudgetTotal = useMemo(() => {
+    const prorated = desktopEffectiveBudget.hasData && desktopEffectiveBudget.monthlyTotal > 0
+      ? prorateMonthlyTarget(desktopEffectiveBudget.monthlyTotal, reportData.startDate, reportData.endDate)
+      : 0;
+    const total = prorated > 0 ? prorated : (reportData.budgetOverview?.totalBudgeted ?? 0);
+    return total > 0 ? total : null;
+  }, [desktopEffectiveBudget, reportData.startDate, reportData.endDate, reportData.budgetOverview]);
+
+  const heroTotalDays = useMemo(() => {
+    const start = new Date(reportData.startDate);
+    const end = new Date(reportData.endDate);
+    return Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1);
+  }, [reportData.startDate, reportData.endDate]);
+
   const desktopCategoryTargets = useMemo(() => {
     if (!desktopEffectiveBudget.hasData || Object.keys(desktopEffectiveBudget.categoryTargets).length === 0) {
       return undefined;
@@ -589,44 +694,96 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     return result;
   }, [desktopEffectiveBudget, reportData.startDate, reportData.endDate]);
 
+  // Each tab's content is a stagger container: the tree remounts on tab
+  // switch, so the entrance wave replays per view but not on data refreshes.
   const mainContent = useMemo(() => {
-    if (activeTab === 'analiz') return <div style={{ padding: 22 }}>{deneyselPanel}</div>;
-    if (activeTab === 'plan')  return <div style={{ padding: 22 }}>{gelecekPanel}</div>;
-    if (activeTab === 'zeka') return <div style={{ padding: 22 }}>{yapayZekaPanel}</div>;
+    const contentStagger = ledgerStagger(0.08, 0.15);
+    if (activeTab === 'analiz') {
+      return (
+        <motion.div key="analiz" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+          <motion.div variants={ledgerItem}>{deneyselPanel}</motion.div>
+        </motion.div>
+      );
+    }
+    if (activeTab === 'plan') {
+      return (
+        <motion.div key="plan" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+          <motion.div variants={ledgerItem}>{gelecekPanel}</motion.div>
+        </motion.div>
+      );
+    }
+    if (activeTab === 'zeka') {
+      return (
+        <motion.div key="zeka" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+          <motion.div variants={ledgerItem}>{yapayZekaPanel}</motion.div>
+        </motion.div>
+      );
+    }
     if (activeTab === 'rapor') {
       return (
-        <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <motion.div key="rapor" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
           {!isSharedView ? (
             <>
-              {visibleMissingTransactions.length > 0 && <MissingPayeeCard count={visibleMissingTransactions.length} onOpen={() => setIsMissingPayeeOpen(true)} />}
-              <LedgerMobileSearchPanel reportData={reportData} disabled={false} onTransactionClick={onTransactionClick} />
-              <div style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: DL.ink2 }}>
+              {visibleMissingTransactions.length > 0 && (
+                <motion.div variants={ledgerItem}>
+                  <MissingPayeeCard count={visibleMissingTransactions.length} onOpen={() => setIsMissingPayeeOpen(true)} />
+                </motion.div>
+              )}
+              <motion.div variants={ledgerItem}>
+                <LedgerMobileSearchPanel reportData={reportData} disabled={false} onTransactionClick={onTransactionClick} />
+              </motion.div>
+              <motion.div variants={ledgerItem} style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: DL.ink2 }}>
                 {reportData.categories.slice(0, 3).map(category => category.categoryName).join(', ')} harcamaların en yoğun olduğu kategoriler.
-              </div>
-              <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />
+              </motion.div>
+              <motion.div variants={ledgerItem}>
+                <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />
+              </motion.div>
             </>
           ) : (
-            <div className="rounded-2xl border border-black/5 bg-white/70 px-4 py-3 text-sm font-semibold text-gray-500 dark:border-white/10 dark:bg-zinc-900/60 dark:text-gray-400">
+            <motion.div variants={ledgerItem} className="rounded-2xl border border-black/5 bg-white/70 px-4 py-3 text-sm font-semibold text-gray-500 dark:border-white/10 dark:bg-zinc-900/60 dark:text-gray-400">
               Bu paylaşım özet modundadır. Rapor ve işlem detayları gizlenmiştir.
-            </div>
+            </motion.div>
           )}
-        </div>
+        </motion.div>
       );
     }
     // ana — plain-language overview
     return (
-      <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {!isSharedView && <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />}
-        {!isSharedView && <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} />}
+      <motion.div key="ana" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
         {reportData.comparisonData?.length ? (
-          <MonthComparisonChart data={reportData.comparisonData} config={reportData.comparisonConfig} />
+          <motion.div variants={ledgerItem}>
+            <HeroTrendCard
+              data={reportData.comparisonData}
+              config={reportData.comparisonConfig}
+              metric={selectedKpi}
+              budgetTotal={heroBudgetTotal}
+              totalDays={heroTotalDays}
+              accent={accent}
+              dateOptions={heroDateOptions}
+              selectedDatePreset={selectedDatePreset}
+              onSelectDate={(id) => onSelectHeroDate(id, handleDatePreset)}
+            />
+          </motion.div>
         ) : null}
-        <DayOfWeekChart reportData={reportData} />
-      </div>
+        {!isSharedView && (
+          <motion.div variants={ledgerItem}>
+            <ReportBriefEntryCard brief={reportBrief} onOpen={onOpenReportBrief} />
+          </motion.div>
+        )}
+        {!isSharedView && (
+          <motion.div variants={ledgerItem}>
+            <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} />
+          </motion.div>
+        )}
+        <motion.div variants={ledgerItem}>
+          <DayOfWeekChart reportData={reportData} />
+        </motion.div>
+      </motion.div>
     );
-  }, [activeTab, reportData, accent, isSharedView, deneyselPanel, gelecekPanel, yapayZekaPanel, onTransactionClick, desktopCategoryTargets, visibleMissingTransactions.length]);
+  }, [activeTab, reportData, reportBrief, onOpenReportBrief, accent, isSharedView, deneyselPanel, gelecekPanel, yapayZekaPanel, onTransactionClick, desktopCategoryTargets, visibleMissingTransactions.length, selectedKpi, heroBudgetTotal, heroTotalDays, heroDateOptions, onSelectHeroDate, selectedDatePreset, handleDatePreset]);
 
   return (
+    <MotionConfig reducedMotion="user">
     <div
       className="hidden xl:flex"
       style={{ position: 'fixed', inset: 0, zIndex: 10, justifyContent: 'center', background: DL.sunken, fontFamily: 'var(--font-body)' }}
@@ -649,9 +806,20 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
             />
           )}
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <KpiRow reportData={reportData} accent={accent} selectedFlag={selectedFlag} selectedDatePreset={selectedDatePreset} />
-            <FilterBar accent={accent} selectedFlag={selectedFlag} selectedDatePreset={selectedDatePreset} handleDatePreset={handleDatePreset} reportData={reportData} />
-            <div style={{ flex: 1, overflowY: 'auto' }}>{mainContent}</div>
+            <KpiRow
+              reportData={reportData}
+              accent={accent}
+              selectedFlag={selectedFlag}
+              selectedDatePreset={selectedDatePreset}
+              selectedKpi={activeTab === 'ana' ? selectedKpi : undefined}
+              onSelectKpi={activeTab === 'ana' ? setSelectedKpi : undefined}
+            />
+            {activeTab !== 'ana' && (
+              <FilterBar accent={accent} selectedFlag={selectedFlag} selectedDatePreset={selectedDatePreset} handleDatePreset={handleDatePreset} reportData={reportData} />
+            )}
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              <AnimatePresence mode="wait">{mainContent}</AnimatePresence>
+            </div>
           </div>
           {!isSharedView && (
             <RightRail reportData={reportData} accent={accent} reportBrief={reportBrief} onOpenReportBrief={onOpenReportBrief} />
@@ -668,5 +836,6 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
         onResolved={(id) => setResolvedMissingPayeeIds(prev => new Set(prev).add(id))}
       />
     </div>
+    </MotionConfig>
   );
 };

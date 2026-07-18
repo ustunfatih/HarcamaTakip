@@ -157,13 +157,13 @@ export const MonthComparisonChart: React.FC<MonthComparisonChartProps> = ({ data
               <Area
                 type="monotone" dataKey="previous" name={previousLabel}
                 stroke="var(--chart-previous, #8E8E93)" strokeWidth={2} strokeDasharray="4 4"
-                fill="none" activeDot={false} isAnimationActive={!prefersReducedMotion} animationDuration={600}
+                fill="none" activeDot={false} isAnimationActive={!prefersReducedMotion} animationDuration={600} animationBegin={350}
               />
               <Area
                 type="monotone" dataKey="current" name={currentLabel}
                 stroke="var(--chart-current, #34C759)" strokeWidth={3} fillOpacity={1}
                 fill="url(#colorCurrent)" activeDot={{ r: 6, strokeWidth: 0, fill: 'var(--glass-tooltip-bg, #ffffff)' }}
-                dot={renderTodayMarker} isAnimationActive={!prefersReducedMotion} animationDuration={600} connectNulls={false}
+                dot={renderTodayMarker} isAnimationActive={!prefersReducedMotion} animationDuration={600} animationBegin={350} connectNulls={false}
               />
             </AreaChart>
           </ResponsiveContainer>
