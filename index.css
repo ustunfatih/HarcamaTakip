@@ -3072,3 +3072,82 @@ textarea::placeholder {
 [data-theme="light"] .neo-glass .hover\:bg-white\/5:hover {
   background-color: rgba(0, 0, 0, 0.05) !important;
 }
+
+/* ============================================================
+   Ledger redesign motion — mirrors the Claude Design prototype
+   ("Mobile finance app redesign" · Redesign Prototype.dc.html)
+   ============================================================ */
+
+@keyframes ledgerRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ledgerBarIn {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes ledgerWidthIn {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes ledgerDrawLine {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes ledgerSweepIn {
+  from { opacity: 0; transform: rotate(-70deg); }
+  to { opacity: 1; transform: rotate(0deg); }
+}
+
+@keyframes ledgerSheetUp {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes ledgerDetailIn {
+  from { opacity: 0; transform: scale(0.95) translateY(20px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ledgerPulseDot {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+.ledger-rise { animation: ledgerRise 360ms ease both; }
+.ledger-bar-in { animation: ledgerBarIn 500ms cubic-bezier(0.34, 1.4, 0.64, 1) both; transform-origin: bottom; }
+.ledger-width-in { animation: ledgerWidthIn 600ms cubic-bezier(0.3, 1, 0.4, 1) both; transform-origin: left; }
+.ledger-draw-line { stroke-dasharray: 1; animation: ledgerDrawLine 900ms ease-out 120ms both; }
+.ledger-sweep-in { transform-origin: 60px 60px; animation: ledgerSweepIn 700ms ease both; }
+.ledger-sheet-up { animation: ledgerSheetUp 400ms cubic-bezier(0.32, 1.2, 0.5, 1) both; }
+.ledger-detail-in { animation: ledgerDetailIn 340ms cubic-bezier(0.3, 1.1, 0.4, 1) both; }
+.ledger-pace-alert { animation: ledgerPulseDot 1.8s ease infinite; }
+
+/* Lite mode and reduced motion opt out of the whole set. */
+.ledger-lite .ledger-rise,
+.ledger-lite .ledger-bar-in,
+.ledger-lite .ledger-width-in,
+.ledger-lite .ledger-draw-line,
+.ledger-lite .ledger-sweep-in,
+.ledger-lite .ledger-sheet-up,
+.ledger-lite .ledger-detail-in,
+.ledger-lite .ledger-pace-alert {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ledger-rise,
+  .ledger-bar-in,
+  .ledger-width-in,
+  .ledger-draw-line,
+  .ledger-sweep-in,
+  .ledger-sheet-up,
+  .ledger-detail-in,
+  .ledger-pace-alert {
+    animation: none !important;
+  }
+}

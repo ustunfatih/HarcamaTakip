@@ -9,6 +9,8 @@ import { MobileDonutChartCard } from './MobileDonutChartCard';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
 import { MobileKumulatifCard } from './MobileKumulatifCard';
+import { MobileTopPayeesCard } from './MobileTopPayeesCard';
+import { MobileCategoryDetailSheet } from './MobileCategoryDetailSheet';
 import { REDESIGN_CATEGORY_PREVIEW_COUNT } from './constants';
 
 interface MobileOzetTabProps {
@@ -31,6 +33,7 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
   onOpenMissingPayee,
 }) => {
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [detailCategoryId, setDetailCategoryId] = useState<string | null>(null);
   const effectiveBudget = useEffectiveBudget(selectedFlag);
 
   const proratedCategoryTargets = useMemo(() => {
@@ -50,9 +53,18 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
     [reportData.categories, showAllCategories]
   );
   const topCategories = reportData.categories.slice(0, 3).map((category) => category.categoryName).filter(Boolean);
+  const detailCategory = useMemo(
+    () => reportData.categories.find((category) => category.categoryId === detailCategoryId) ?? null,
+    [detailCategoryId, reportData.categories]
+  );
+  const periodCaption = useMemo(() => {
+    const format = (value: string) =>
+      new Date(value).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+    return `${format(reportData.startDate)} – ${format(reportData.endDate)}`;
+  }, [reportData.startDate, reportData.endDate]);
 
   return (
-    <div className="pb-24">
+    <div className="ledger-rise pb-24">
       {isSummaryShare ? (
         <div className="px-4 pb-3">
           <div className="rounded-2xl border border-black/5 bg-white/70 px-4 py-3 text-hig-caption2 font-semibold text-gray-500 dark:border-white/10 dark:bg-zinc-900/60 dark:text-gray-400">
@@ -122,6 +134,7 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
             category={category}
             colorIndex={index}
             userCategoryTarget={proratedCategoryTargets[category.categoryId]}
+            onOpenDetail={isSummaryShare ? undefined : setDetailCategoryId}
           />
         ))}
       </section>
@@ -151,9 +164,22 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
         </div>
       ) : null}
 
-      <div className="px-4 pt-4">
+      {!isSummaryShare ? (
+        <div className="px-4 pt-3">
+          <MobileTopPayeesCard categories={reportData.categories} />
+        </div>
+      ) : null}
+
+      <div className="px-4 pt-3">
         <WeeklyRecapCard reportData={reportData} />
       </div>
+
+      <MobileCategoryDetailSheet
+        category={detailCategory}
+        periodCaption={periodCaption}
+        targetAmount={detailCategoryId ? proratedCategoryTargets[detailCategoryId] : undefined}
+        onClose={() => setDetailCategoryId(null)}
+      />
     </div>
   );
 };
