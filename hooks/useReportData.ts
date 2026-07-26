@@ -19,6 +19,7 @@ import {
   YNABScheduledTransaction,
   YNABTransaction,
   YtdComparisonContext,
+  YtdMonthlySeries,
 } from '../types';
 import {
   CURRENCY_SYMBOLS,
@@ -215,6 +216,18 @@ const isSpendTransaction = (transaction: YNABTransaction): boolean =>
 
 const sumSpending = (transactions: YNABTransaction[]): number =>
   transactions.reduce((sum, transaction) => sum + (isSpendTransaction(transaction) ? Math.abs(transaction.amount) / 1000 : 0), 0);
+
+/** Buckets spend into a 12-slot array indexed by calendar month (0 = Ocak). */
+const sumSpendingByMonth = (transactions: YNABTransaction[]): number[] => {
+  const months = new Array(12).fill(0);
+  transactions.forEach((transaction) => {
+    if (!isSpendTransaction(transaction)) return;
+    const monthIndex = Number(transaction.date.slice(5, 7)) - 1;
+    if (monthIndex < 0 || monthIndex > 11) return;
+    months[monthIndex] += Math.abs(transaction.amount) / 1000;
+  });
+  return months;
+};
 
 const buildTopCategoryDriver = (
   currentTransactions: YNABTransaction[],
@@ -447,6 +460,15 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         const deltaAmount = currentTotal - previousTotal;
         const deltaPct = previousTotal > 0 ? (deltaAmount / previousTotal) * 100 : null;
         const topDriver = buildTopCategoryDriver(currentTransactions, previousTransactions);
+        // Both years' transactions are already in hand — bucketing them by month
+        // gives the year-over-year chart its series without another request.
+        const monthlySeries: YtdMonthlySeries = {
+          current: sumSpendingByMonth(currentTransactions),
+          previous: sumSpendingByMonth(previousTransactions),
+          elapsedMonths: referenceEnd.getMonth() + 1,
+          currentYear: referenceEnd.getFullYear(),
+          previousYear: previousEnd.getFullYear(),
+        };
 
         setReportData((currentReportData) => {
           if (!currentReportData || options.requestId !== reportRequestIdRef.current) return currentReportData;
@@ -463,6 +485,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
               deltaAmount,
               deltaPct,
               topDriver,
+              monthlySeries,
             },
           };
         });

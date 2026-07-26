@@ -278,8 +278,23 @@ export interface ReportData {
   syncMetadata?: YNABSyncMetadata;
 }
 
+/**
+ * Per-month spend for the year-over-year chart. Both arrays are 12 long and
+ * indexed by calendar month (0 = Ocak); months with no data are 0. The current
+ * year is truncated at `elapsedMonths` so the chart does not draw empty bars
+ * for months that have not happened yet.
+ */
+export interface YtdMonthlySeries {
+  current: number[];
+  previous: number[];
+  elapsedMonths: number;
+  currentYear: number;
+  previousYear: number;
+}
+
 export interface YtdComparisonContext {
   status: 'loading' | 'ready' | 'error';
+  monthlySeries?: YtdMonthlySeries;
   currentStartDate?: string;
   currentEndDate?: string;
   previousStartDate?: string;

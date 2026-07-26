@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Moon, Palette, RefreshCw, Settings, Sun } from 'lucide-react';
 import { ReportData } from '../../../types';
-import { THEMES } from '../../../utils/themes';
+import { ThemeMode } from '../../../utils/themes';
 
 const turkishMonth = (value: string | Date) =>
   new Date(value).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }).toUpperCase();
@@ -11,6 +11,8 @@ interface MobileHeaderProps {
   setStep: (step: number) => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
   onOpenThemeSheet: () => void;
   onOpenBudgetSettings?: () => void;
   onRefresh?: () => void;
@@ -24,13 +26,15 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   setStep,
   toggleTheme,
   theme,
+  themeMode,
+  setThemeMode,
   onOpenThemeSheet,
   onOpenBudgetSettings,
   onRefresh,
   isRefreshing = false,
   isCompact = false,
 }) => {
-  const isDark = (THEMES[theme] || THEMES.paper).isDark;
+  const isDark = themeMode === 'dark';
 
   return (
     <div
@@ -144,8 +148,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
         <button
           type="button"
-          onClick={() => toggleTheme(isDark ? 'paper' : 'ink')}
-          aria-label="Temayı değiştir"
+          onClick={() => setThemeMode(isDark ? 'light' : 'dark')}
+          aria-label={isDark ? 'Aydınlık moda geç' : 'Karanlık moda geç'}
           style={{
             width: 36,
             height: 36,

@@ -1,5 +1,5 @@
 import React, { useId, useMemo } from 'react';
-import { ReportData } from '../../../types';
+import { ReportData, YtdMonthlySeries } from '../../../types';
 import { OzetYtd } from '../../../utils/summaryInsights';
 import { formatWholeCurrency } from './ledgerFormat';
 import { useCountUp } from './useCountUp';
@@ -183,6 +183,89 @@ export const MobileComparisonCard: React.FC<MobileComparisonCardProps> = ({ repo
           <span style={badgeStyle(ytd.direction !== 'up')}>{ytd.deltaText}</span>
         ) : null}
       </div>
+
+      {ytd.status === 'ready' && ytd.monthly ? <YearOverYearBars monthly={ytd.monthly} /> : null}
     </section>
+  );
+};
+
+const MONTH_LABELS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const BAR_TRACK_HEIGHT = 62;
+
+/**
+ * Twelve month-pairs: this year's bar in the accent next to last year's in the
+ * sunken tone. The current year stops at the elapsed month rather than drawing
+ * zero-height bars for months that have not happened.
+ */
+const YearOverYearBars: React.FC<{ monthly: YtdMonthlySeries }> = ({ monthly }) => {
+  const max = Math.max(...monthly.current, ...monthly.previous, 1);
+
+  return (
+    <div className="mt-2.5">
+      <div className="flex h-[80px] items-end gap-[5px]">
+        {MONTH_LABELS.map((label, index) => {
+          const currentValue = index < monthly.elapsedMonths ? monthly.current[index] ?? 0 : null;
+          const previousValue = monthly.previous[index] ?? 0;
+          const barBase: React.CSSProperties = {
+            width: '46%',
+            maxWidth: 9,
+            borderRadius: '3px 3px 0 0',
+            animationDelay: `${index * 35}ms`,
+            transition: 'height 450ms ease',
+          };
+          return (
+            <div key={label} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+              <div className="flex h-[62px] w-full items-end justify-center gap-[2px]">
+                <div
+                  className="ledger-bar-in"
+                  style={{
+                    ...barBase,
+                    background: 'var(--ledger-sunken)',
+                    border: '1px solid var(--ledger-hairline)',
+                    boxSizing: 'border-box',
+                    height: Math.max(4, (previousValue / max) * BAR_TRACK_HEIGHT),
+                  }}
+                />
+                <div
+                  className="ledger-bar-in"
+                  style={{
+                    ...barBase,
+                    background: currentValue === null ? 'transparent' : 'var(--theme-accent)',
+                    height: currentValue === null ? 0 : Math.max(4, (currentValue / max) * BAR_TRACK_HEIGHT),
+                  }}
+                />
+              </div>
+              <span className="text-[8px] font-bold uppercase" style={{ color: 'var(--ledger-ink-3)' }}>
+                {label}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex gap-3.5">
+        <span
+          className="inline-flex items-center gap-1.5 text-[10px] font-semibold"
+          style={{ color: 'var(--ledger-ink-3)' }}
+        >
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--theme-accent)' }} />
+          {monthly.currentYear}
+        </span>
+        <span
+          className="inline-flex items-center gap-1.5 text-[10px] font-semibold"
+          style={{ color: 'var(--ledger-ink-3)' }}
+        >
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: 2,
+              background: 'var(--ledger-sunken)',
+              border: '1px solid var(--ledger-hairline)',
+            }}
+          />
+          {monthly.previousYear}
+        </span>
+      </div>
+    </div>
   );
 };
