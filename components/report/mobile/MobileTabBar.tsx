@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { ReportTabId } from './types';
 import { REPORT_TABS } from './constants';
 
@@ -19,11 +20,15 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
     return null;
   }
 
-  return (
+  const tabBar = (
     <nav
       className="fixed inset-x-0 bottom-0 z-50 flex"
       aria-label="Rapor bölümleri"
       style={{
+        position: 'fixed',
+        left: 0,
+        right: 0,
+        bottom: 0,
         background: 'var(--ledger-bg)',
         paddingTop: 6,
         paddingBottom: 'max(22px, env(safe-area-inset-bottom))',
@@ -69,4 +74,6 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
       })}
     </nav>
   );
+
+  return typeof document === 'undefined' ? tabBar : createPortal(tabBar, document.body);
 };
