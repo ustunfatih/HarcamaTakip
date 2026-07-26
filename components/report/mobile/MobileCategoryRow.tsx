@@ -17,6 +17,8 @@ interface MobileCategoryRowProps {
   colorIndex: number;
   isDark?: boolean;
   userCategoryTarget?: number; // prorated monthly target set by the user
+  /** Opens the full-screen category detail; the link is hidden when omitted. */
+  onOpenDetail?: (categoryId: string) => void;
 }
 
 export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
@@ -24,6 +26,7 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
   colorIndex,
   isDark = false,
   userCategoryTarget,
+  onOpenDetail,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const Icon = getCategoryIcon(category.categoryName);
@@ -269,6 +272,26 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
               Bu dönemde net harcama yok
             </div>
           )}
+
+          {onOpenDetail ? (
+            <button
+              type="button"
+              onClick={() => onOpenDetail(category.categoryId)}
+              className="mt-1.5 w-full"
+              style={{
+                minHeight: 44,
+                borderRadius: 10,
+                border: 'none',
+                background: 'var(--ledger-sunken)',
+                color: 'var(--theme-accent)',
+                fontFamily: 'var(--font-body)',
+                fontSize: 12,
+                fontWeight: 700,
+              }}
+            >
+              Detay sayfasını aç →
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

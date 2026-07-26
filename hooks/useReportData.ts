@@ -1209,6 +1209,16 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
 
   const handleDatePreset = useCallback((preset: string, customRange?: { start: string; end: string }) => {
     if (preset === 'custom') {
+      // The redesigned date sheet supplies both ends up front; the legacy shell
+      // still calls this with no range to toggle its inline custom inputs.
+      if (customRange?.start && customRange?.end) {
+        setStartDate(customRange.start);
+        setEndDate(customRange.end);
+        setSelectedDatePreset('custom');
+        setShowCustomDateInput(false);
+        generateReport(customRange.start, customRange.end, undefined, undefined, undefined, 'custom', Boolean(reportData));
+        return;
+      }
       setShowCustomDateInput(!showCustomDateInput);
       return;
     }

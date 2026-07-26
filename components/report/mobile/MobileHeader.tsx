@@ -1,7 +1,6 @@
 import React from 'react';
-import { ArrowLeft, Moon, RefreshCw, Settings, Sun } from 'lucide-react';
+import { ArrowLeft, Moon, Palette, RefreshCw, Settings, Sun } from 'lucide-react';
 import { ReportData } from '../../../types';
-import { ThemePicker } from '../../ThemePicker';
 import { THEMES } from '../../../utils/themes';
 
 const turkishMonth = (value: string | Date) =>
@@ -12,9 +11,12 @@ interface MobileHeaderProps {
   setStep: (step: number) => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
+  onOpenThemeSheet: () => void;
   onOpenBudgetSettings?: () => void;
   onRefresh?: () => void;
   isRefreshing?: boolean;
+  /** Trims the header's vertical padding once the body scrolls. */
+  isCompact?: boolean;
 }
 
 export const MobileHeader: React.FC<MobileHeaderProps> = ({
@@ -22,16 +24,23 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   setStep,
   toggleTheme,
   theme,
+  onOpenThemeSheet,
   onOpenBudgetSettings,
   onRefresh,
   isRefreshing = false,
+  isCompact = false,
 }) => {
   const isDark = (THEMES[theme] || THEMES.paper).isDark;
 
   return (
     <div
-      className="sticky top-0 z-40 px-4 pt-1 pb-3"
-      style={{ background: 'var(--ledger-bg)' }}
+      className="px-4"
+      style={{
+        background: 'var(--ledger-bg)',
+        paddingTop: isCompact ? 2 : 4,
+        paddingBottom: isCompact ? 4 : 12,
+        transition: 'padding 220ms ease',
+      }}
     >
       <div className="flex items-center gap-2">
         <button
@@ -116,17 +125,22 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           </button>
         )}
 
-        <div
-          className="flex items-center justify-center"
+        <button
+          type="button"
+          onClick={onOpenThemeSheet}
+          aria-label="Tema seç"
+          aria-haspopup="dialog"
           style={{
             width: 36,
             height: 36,
             borderRadius: 12,
             background: 'var(--ledger-surface)',
+            display: 'grid',
+            placeItems: 'center',
           }}
         >
-          <ThemePicker currentTheme={theme} onThemeChange={toggleTheme} />
-        </div>
+          <Palette size={16} color="var(--ledger-ink-2)" />
+        </button>
 
         <button
           type="button"

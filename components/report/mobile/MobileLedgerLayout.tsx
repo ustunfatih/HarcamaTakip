@@ -1,7 +1,6 @@
-import React, { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ReportBrief, ReportData } from '../../../types';
 import { ReportBriefEntryCard } from '../../ReportBriefEntryCard';
-import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
 import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTransactions';
 import { MobileHeader } from './MobileHeader';
 import { MobileFilterRow } from './MobileFilterRow';
@@ -11,6 +10,9 @@ import { MobileGelecekTab } from './MobileGelecekTab';
 import { MobileZekaTab } from './MobileZekaTab';
 import { MobileTabBar } from './MobileTabBar';
 import { MobileSummaryInsightsTab } from './MobileSummaryInsightsTab';
+import { MobileDateRangeSheet } from './MobileDateRangeSheet';
+import { MobileThemeSheet } from './MobileThemeSheet';
+import { DATE_OPTIONS } from './constants';
 import { ReportFlagOption, ReportTabId } from './types';
 
 const ReportBriefSheet = lazy(() => import('../../ReportBriefSheet').then((module) => ({ default: module.ReportBriefSheet })));
@@ -61,6 +63,9 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
 }) => {
   const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
   const [isMissingPayeeOpen, setIsMissingPayeeOpen] = useState(false);
+  const [isDateSheetOpen, setIsDateSheetOpen] = useState(false);
+  const [isThemeSheetOpen, setIsThemeSheetOpen] = useState(false);
+  const [isHeaderCompact, setIsHeaderCompact] = useState(false);
   const [resolvedMissingPayeeIds, setResolvedMissingPayeeIds] = useState<Set<string>>(new Set());
   const searchAnchorRef = useRef<HTMLDivElement | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number; at: number } | null>(null);
@@ -69,6 +74,23 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   const visibleMissingTransactions = useMemo(
     () => missingTransactions.filter((t) => !resolvedMissingPayeeIds.has(t.id)),
     [missingTransactions, resolvedMissingPayeeIds]
+  );
+
+  // Collapse the filter row into a single summary pill once the page scrolls,
+  // with hysteresis so it can't flicker around the threshold.
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setIsHeaderCompact((current) => (current ? y >= 20 : y > 60));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const activeDateOption = useMemo(
+    () => DATE_OPTIONS.find((option) => option.id === selectedDatePreset) ?? DATE_OPTIONS[0],
+    [selectedDatePreset]
   );
 
   const handleSearchResultClick = (categoryId: string) => {
@@ -107,14 +129,7 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
 
   const tabBody = useMemo(() => {
     if (activeTab === 'analiz') {
-      return (
-        <div className="space-y-2 pb-24">
-          <div className="px-4">
-            <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} compact />
-          </div>
-          <MobileAnalizTab reportData={reportData} FLAGS={FLAGS} />
-        </div>
-      );
+      return <MobileAnalizTab reportData={reportData} FLAGS={FLAGS} />;
     }
     if (activeTab === 'plan') {
       return <MobileGelecekTab reportData={reportData} />;
@@ -156,23 +171,46 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         reportBrief={reportBrief}
         selectedFlag={selectedFlag}
         FLAGS={FLAGS}
+        setActiveTab={setActiveTab}
       />
     );
-  }, [FLAGS, activeTab, isSummaryShare, reportBrief, reportData, selectedFlag, visibleMissingTransactions.length]);
+  }, [FLAGS, activeTab, isSummaryShare, reportBrief, reportData, selectedFlag, setActiveTab, visibleMissingTransactions.length]);
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--ledger-bg)', paddingBottom: 96 }}>
+    <div
+      className={isLiteMode ? 'ledger-lite' : undefined}
+      style={{ minHeight: '100vh', background: 'var(--ledger-bg)', paddingBottom: 96 }}
+    >
       {/* lg: caps the column for windows between 1024px and the xl desktop layout; no effect on phones */}
       <div className="mx-auto w-full lg:max-w-2xl">
-        <MobileHeader reportData={reportData} setStep={setStep} toggleTheme={toggleTheme} theme={theme} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
+        {/* Header + filters stay pinned together, so the compact pill remains
+            reachable after the body scrolls. */}
+        <div
+          className="sticky top-0 z-40"
+          style={{ background: 'var(--ledger-bg)', borderBottom: '1px solid var(--ledger-hairline)' }}
+        >
+        <MobileHeader
+          reportData={reportData}
+          setStep={setStep}
+          toggleTheme={toggleTheme}
+          theme={theme}
+          onOpenThemeSheet={() => setIsThemeSheetOpen(true)}
+          onOpenBudgetSettings={onOpenBudgetSettings}
+          onRefresh={onRefresh}
+          isRefreshing={isRefreshing}
+          isCompact={isHeaderCompact}
+        />
         <MobileFilterRow
           selectedFlag={selectedFlag}
           handleFlagChange={handleFlagChange}
           FLAGS={FLAGS}
-          selectedDatePreset={selectedDatePreset}
-          handleDatePreset={handleDatePreset}
+          dateLabel={activeDateOption.label}
+          dateCompact={activeDateOption.compact}
+          onOpenDateSheet={() => setIsDateSheetOpen(true)}
           onSearchClick={() => searchAnchorRef.current?.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'start' })}
+          isCompact={isHeaderCompact}
         />
+        </div>
         <main
           style={{ touchAction: 'pan-y' }}
           onTouchStart={handleTouchStart}
@@ -187,6 +225,23 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         setActiveTab={setActiveTab}
         isSharedView={isSharedView}
         isLiteMode={isLiteMode}
+      />
+
+      <MobileDateRangeSheet
+        isOpen={isDateSheetOpen}
+        onClose={() => setIsDateSheetOpen(false)}
+        selectedFlag={selectedFlag}
+        selectedDatePreset={selectedDatePreset}
+        handleDatePreset={handleDatePreset}
+        startDate={reportData.startDate}
+        endDate={reportData.endDate}
+      />
+
+      <MobileThemeSheet
+        isOpen={isThemeSheetOpen}
+        onClose={() => setIsThemeSheetOpen(false)}
+        theme={theme}
+        toggleTheme={toggleTheme}
       />
 
       {isReportBriefOpen ? (

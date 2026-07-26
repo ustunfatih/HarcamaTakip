@@ -1,10 +1,16 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Bell, Check, Send, MessageCircle, Target, TrendingUp, RefreshCw } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Bell, Check, MessageCircle, Target, TrendingUp } from 'lucide-react';
 import { ReportBrief, ReportData } from '../../../types';
 import { QAPair, buildQueryPrompt, callAI } from '../../../utils/aiQuery';
+import { MobileAsistanComposer } from './MobileAsistanComposer';
+import { formatWholeCurrency } from './ledgerFormat';
 
-const formatWholeCurrency = (value: number) =>
-  `₺${Math.round(value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
+const SUGGESTIONS = [
+  'Neden bu ay daha fazla harcadım?',
+  'Nerede tasarruf edebilirim?',
+  'Bütçe içinde kalacak mıyım?',
+  'Yaklaşan ödemelerim neler?',
+];
 
 interface MobileZekaTabProps {
   reportData: ReportData;
@@ -25,11 +31,9 @@ export const MobileZekaTab: React.FC<MobileZekaTabProps> = ({ reportData, report
   const [queryText, setQueryText] = useState('');
   const [queryLoading, setQueryLoading] = useState(false);
   const [qaPairs, setQaPairs] = useState<QAPair[]>([]);
-  const [isExpanded, setIsExpanded] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleQuery = useCallback(async () => {
-    const trimmed = queryText.trim();
+  const ask = useCallback(async (question: string) => {
+    const trimmed = question.trim();
     if (!trimmed || queryLoading) return;
 
     setQueryLoading(true);
@@ -45,12 +49,7 @@ export const MobileZekaTab: React.FC<MobileZekaTabProps> = ({ reportData, report
     } finally {
       setQueryLoading(false);
     }
-  }, [queryText, queryLoading, reportData]);
-
-  const handleExpand = useCallback(() => {
-    setIsExpanded(true);
-    setTimeout(() => inputRef.current?.focus(), 50);
-  }, []);
+  }, [queryLoading, reportData]);
 
   const insights = useMemo(() => [
     {
@@ -88,7 +87,7 @@ export const MobileZekaTab: React.FC<MobileZekaTabProps> = ({ reportData, report
   ], [budgetOverrun, comparisonDelta, forecast, reportBrief?.fixedWeeklyComparison.summaryText]);
 
   return (
-    <div className="px-4 pb-24">
+    <div className="ledger-rise px-4" style={{ paddingBottom: 168 }}>
       <div
         className="mb-3 rounded-[24px] p-[22px]"
         style={{
@@ -175,88 +174,14 @@ export const MobileZekaTab: React.FC<MobileZekaTabProps> = ({ reportData, report
         </div>
       )}
 
-      {/* Question input */}
-      <div className="mt-3 rounded-full overflow-hidden" style={{ background: 'var(--ledger-surface)' }}>
-        {isExpanded ? (
-          <div className="flex items-center gap-2 px-4 py-2.5">
-            <MessageCircle size={14} color="var(--theme-accent)" className="shrink-0" />
-            <input
-              ref={inputRef}
-              type="text"
-              className="flex-1 bg-transparent text-[13px] outline-none"
-              style={{ color: 'var(--ledger-ink-1)' }}
-              placeholder="Harcamalarınız hakkında sorun…"
-              value={queryText}
-              onChange={(e) => setQueryText(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleQuery();
-                }
-              }}
-              disabled={queryLoading}
-            />
-            <button
-              type="button"
-              onClick={handleQuery}
-              disabled={queryLoading || !queryText.trim()}
-              className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full transition-opacity disabled:opacity-30"
-              style={{ background: 'var(--theme-accent)' }}
-            >
-              {queryLoading
-                ? <RefreshCw size={13} color="white" className="animate-spin" />
-                : <Send size={13} color="white" />
-              }
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="flex w-full items-center gap-2 px-4 py-3"
-            onClick={handleExpand}
-          >
-            <MessageCircle size={14} color="var(--theme-accent)" />
-            <span className="flex-1 text-left text-[13px]" style={{ color: 'var(--ledger-ink-3)' }}>
-              Harcamalarınız hakkında sorun…
-            </span>
-            <span
-              className="grid h-[30px] w-[30px] place-items-center rounded-full shrink-0"
-              style={{ background: 'var(--theme-accent)' }}
-            >
-              <ArrowRight size={14} color="white" strokeWidth={2.25} />
-            </span>
-          </button>
-        )}
-      </div>
-
-      {/* Suggestion chips (shown only when expanded and no Q&A yet) */}
-      {isExpanded && qaPairs.length === 0 && !queryLoading && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {[
-            'Neden bu ay daha fazla harcadım?',
-            'Nerede tasarruf edebilirim?',
-            'Bütçe içinde kalacak mıyım?',
-            'Yaklaşan ödemelerim neler?',
-          ].map((suggestion) => (
-            <button
-              key={suggestion}
-              type="button"
-              onClick={() => {
-                setQueryText(suggestion);
-                inputRef.current?.focus();
-              }}
-              className="rounded-full px-3 py-1.5 text-[12px] transition-colors"
-              style={{
-                background: 'var(--ledger-surface)',
-                color: 'var(--ledger-ink-3)',
-                border: '1px solid var(--ledger-border, rgba(0,0,0,0.08))',
-              }}
-            >
-              {suggestion}
-            </button>
-          ))}
-        </div>
-      )}
+      <MobileAsistanComposer
+        value={queryText}
+        onChange={setQueryText}
+        onSubmit={() => ask(queryText)}
+        isLoading={queryLoading}
+        suggestions={qaPairs.length === 0 && !queryLoading ? SUGGESTIONS : []}
+        onPickSuggestion={(suggestion) => ask(suggestion)}
+      />
     </div>
   );
 };

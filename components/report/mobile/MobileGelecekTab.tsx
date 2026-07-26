@@ -153,7 +153,7 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
   const forecast = reportData.historicalMonthlyAverage || total30;
 
   return (
-    <div className="px-4 pb-24">
+    <div className="ledger-rise px-4 pb-24">
       <p className="display-l mb-4 mt-1">
         <span style={{ color: 'var(--ink-narrative)' }}>Önümüzdeki 14 günde </span>
         <span style={{ color: 'var(--ledger-ink-1)' }}>{formatWholeCurrency(total14)}</span>

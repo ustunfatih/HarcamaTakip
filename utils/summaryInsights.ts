@@ -28,6 +28,26 @@ export interface OzetYtd {
   errorText?: string;
 }
 
+export interface OzetBudgetPace {
+  spent: number;
+  budgetTotal: number;
+  /** Share of the budget already spent, 0-based percentage (can exceed 100). */
+  usedPct: number;
+  /** Share of the period already elapsed, the "expected" level. */
+  pacePct: number;
+  /** True when spending has outrun the elapsed share of the period. */
+  isAhead: boolean;
+  daysLeft: number;
+  /** What is left to spend per remaining day; 0 once the budget is exhausted. */
+  dailyAllowance: number;
+  remaining: number;
+  spentText: string;
+  budgetTotalText: string;
+  dailyAllowanceText: string;
+  remainingText: string;
+  stateText: string;
+}
+
 export interface OzetNarrativeModel {
   monthShort: string;
   dateTop: string;
@@ -38,6 +58,8 @@ export interface OzetNarrativeModel {
   movers: OzetMover[];
   upcoming: { countText: string; totalText: string } | null;
   budgetRisk: { label: string; pctText: string; level: 'high' | 'watch' | 'low' } | null;
+  /** Null when no budget has been set for the active person/period. */
+  budgetPace: OzetBudgetPace | null;
 }
 
 const moneyFormatter = new Intl.NumberFormat('tr-TR', {
@@ -236,6 +258,34 @@ export const buildOzetNarrative = ({
   const upcomingCount = reportData.monthlyIntelligence?.scheduledCommand.upcomingCount ?? 0;
   const risk = reportBrief?.budgetRiskCategories?.[0];
 
+  // Budget pace — spend-so-far against how much of the period has elapsed.
+  const budgetTotal = effectiveBudget?.hasData ? effectiveBudget.monthlyTotal : 0;
+  let budgetPace: OzetBudgetPace | null = null;
+  if (budgetTotal > 0) {
+    const usedPct = (reportData.totalSpent / budgetTotal) * 100;
+    const pacePct = Math.min(100, (elapsedDays / Math.max(1, periodDays)) * 100);
+    const isAhead = usedPct > pacePct;
+    const remaining = Math.max(0, budgetTotal - reportData.totalSpent);
+    const dailyAllowance = remaining / Math.max(1, daysLeft);
+    budgetPace = {
+      spent: reportData.totalSpent,
+      budgetTotal,
+      usedPct,
+      pacePct,
+      isAhead,
+      daysLeft,
+      dailyAllowance,
+      remaining,
+      spentText: formatMoney(reportData.totalSpent, symbol),
+      budgetTotalText: formatMoney(budgetTotal, symbol),
+      dailyAllowanceText: formatMoney(dailyAllowance, symbol),
+      remainingText: formatMoney(remaining, symbol),
+      stateText: isAhead
+        ? `Beklenen temponun %${Math.round(usedPct - pacePct)} üzerinde`
+        : 'Tempoya göre dengede',
+    };
+  }
+
   return {
     monthShort: new Intl.DateTimeFormat('tr-TR', { month: 'short' }).format(currentMonth ? now : periodStart),
     dateTop: `${new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' }).format(now)}, ${new Intl.DateTimeFormat('tr-TR', { weekday: 'long' }).format(now)}`,
@@ -256,5 +306,6 @@ export const buildOzetNarrative = ({
           level: risk.riskLevel === 'high' ? 'high' : risk.riskLevel === 'watch' ? 'watch' : 'low',
         }
       : null,
+    budgetPace,
   };
 };

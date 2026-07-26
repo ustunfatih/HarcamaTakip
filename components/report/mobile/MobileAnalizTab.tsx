@@ -1,10 +1,9 @@
 import React, { useMemo } from 'react';
 import { ReportData, YNABTransaction } from '../../../types';
+import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
 import { ReportFlagOption } from './types';
-import { MobileKumulatifCard } from './MobileKumulatifCard';
-
-const formatWholeCurrency = (value: number) =>
-  `₺${Math.round(value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
+import { MobilePulseCards } from './MobilePulseCards';
+import { formatWholeCurrency } from './ledgerFormat';
 
 const sumNegativeTransactions = (transactions: YNABTransaction[]) =>
   transactions.reduce((sum, tx) => sum + Math.max(0, -(tx.amount / 1000)), 0);
@@ -72,42 +71,57 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
     };
   }, [dowData]);
 
-  return (
-    <div className="px-4 pb-24">
-      <section className="mb-3 rounded-[22px] p-5" style={{ background: 'var(--ledger-surface)' }}>
-        <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Dönem karşılaştırması</div>
-        {comparisonDelta === null ? (
-          <div className="mt-2 text-[14px] leading-6" style={{ color: 'var(--ledger-ink-2)' }}>
-            Karşılaştırma için önceki döneme ait yeterli veri bulunmuyor.
-          </div>
-        ) : (
-          <>
-            <div className="mt-2 text-[22px] font-bold leading-tight" style={{ color: 'var(--ledger-ink-1)' }}>
-              Önceki döneme göre {formatWholeCurrency(Math.abs(comparisonDelta))} {comparisonDelta <= 0 ? 'daha az' : 'daha fazla'} harcadın.
-            </div>
-            {comparisonPct !== null ? <div className="mt-2 text-[13px] font-semibold" style={{ color: comparisonDelta <= 0 ? 'var(--ledger-pos)' : 'var(--ledger-neg)' }}>%{Math.abs(comparisonPct).toFixed(0)} değişim</div> : null}
-          </>
-        )}
-      </section>
+  const pulseLead = useMemo(() => {
+    const riser = topDrivers.find((driver) => driver.change > 0);
+    const saver = topDrivers.find((driver) => driver.change < 0);
+    if (!riser && !saver) return null;
+    return { riser, saver };
+  }, [topDrivers]);
 
-      {topDrivers.length > 0 ? (
-        <section className="mb-3 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
-          <div className="label-caps mb-2" style={{ color: 'var(--ledger-ink-3)' }}>Değişimi etkileyenler</div>
-          {topDrivers.map((driver) => <div key={driver.categoryId} className="flex items-center justify-between border-t py-2 first:border-t-0" style={{ borderColor: 'var(--ledger-hairline)' }}><span className="text-[14px] font-semibold" style={{ color: 'var(--ledger-ink-1)' }}>{driver.name}</span><span className="font-ledger-mono text-[12px] font-bold" style={{ color: driver.change > 0 ? 'var(--ledger-neg)' : 'var(--ledger-pos)' }}>{driver.change > 0 ? '+' : ''}{driver.change.toFixed(0)}%</span></div>)}
-        </section>
-      ) : null}
-      {busiestDay ? (
-        <p className="display-l mb-4 mt-1">
-          <span style={{ color: 'var(--ink-narrative)' }}>En yoğun günün </span>
-          <span style={{ color: 'var(--ledger-ink-1)' }}>{busiestDay.name}</span>
-          <span style={{ color: 'var(--ink-narrative)' }}> — haftalık harcamanın </span>
-          <span style={{ color: 'var(--ledger-ink-1)' }}>%{busiestDay.pct}'i</span>
+  return (
+    <div className="ledger-rise px-4 pb-24">
+      {pulseLead ? (
+        <p className="display-l mb-3.5 mt-1">
+          <span style={{ color: 'var(--ink-narrative)' }}>Bu dönemin nabzı: </span>
+          {pulseLead.riser ? (
+            <span style={{ color: 'var(--ledger-ink-1)' }}>{pulseLead.riser.name} harcaman yükseldi</span>
+          ) : null}
+          {pulseLead.riser && pulseLead.saver ? (
+            <>
+              <span style={{ color: 'var(--ink-narrative)' }}>, {pulseLead.saver.name} kaleminde ise </span>
+              <span style={{ color: 'var(--ledger-pos)' }}>tasarruf</span>
+              <span style={{ color: 'var(--ink-narrative)' }}> var</span>
+            </>
+          ) : null}
+          {!pulseLead.riser && pulseLead.saver ? (
+            <>
+              <span style={{ color: 'var(--ledger-pos)' }}>{pulseLead.saver.name} kaleminde tasarruf</span>
+              <span style={{ color: 'var(--ink-narrative)' }}> var</span>
+            </>
+          ) : null}
+          <span style={{ color: 'var(--ink-narrative)' }}>.</span>
+        </p>
+      ) : comparisonDelta !== null ? (
+        <p className="display-l mb-3.5 mt-1">
+          <span style={{ color: 'var(--ink-narrative)' }}>Önceki döneme göre </span>
+          <span style={{ color: comparisonDelta <= 0 ? 'var(--ledger-pos)' : 'var(--ledger-neg)' }}>
+            {formatWholeCurrency(Math.abs(comparisonDelta))} {comparisonDelta <= 0 ? 'daha az' : 'daha fazla'}
+          </span>
+          <span style={{ color: 'var(--ink-narrative)' }}> harcadın</span>
+          {comparisonPct !== null ? (
+            <span style={{ color: 'var(--ink-narrative)' }}> — %{Math.abs(comparisonPct).toFixed(0)} değişim</span>
+          ) : null}
           <span style={{ color: 'var(--ink-narrative)' }}>.</span>
         </p>
       ) : null}
-      <div className="mb-2">
-        <MobileKumulatifCard reportData={reportData} />
-      </div>
+
+      <MobilePulseCards intelligence={reportData.monthlyIntelligence} />
+
+      {busiestDay ? (
+        <p className="mb-3 mt-1 px-1 text-[13px] font-semibold leading-6" style={{ color: 'var(--ledger-ink-2)' }}>
+          En yoğun günün {busiestDay.name} — haftalık harcamanın %{busiestDay.pct}'i.
+        </p>
+      ) : null}
 
       <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
         <div className="mb-3 flex items-center justify-between gap-3">
@@ -188,6 +202,11 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
             </div>
           );
         })}
+      </div>
+
+      {/* Full intelligence breakdown sits below the curated pulse cards. */}
+      <div className="mt-2">
+        <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} compact />
       </div>
     </div>
   );
