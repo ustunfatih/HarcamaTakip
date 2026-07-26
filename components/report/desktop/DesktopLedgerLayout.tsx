@@ -17,6 +17,13 @@ import { LedgerMobileSearchPanel } from '../mobile/LedgerMobileSearchPanel';
 import { getCategoryIcon } from '../mobile/getCategoryIcon';
 import { REPORT_TABS } from '../mobile/constants';
 import { DesktopThemeMenu } from './DesktopThemeMenu';
+import { DesktopCategoryDrawer } from './DesktopCategoryDrawer';
+import { DesktopAsistanView, DesktopContentColumn, DesktopGelecekView, DesktopNabizView } from './DesktopTabViews';
+import { MobileTopPayeesCard } from '../mobile/MobileTopPayeesCard';
+import { MobileComparisonCard } from '../mobile/MobileComparisonCard';
+import { MobileBudgetStatusCard } from '../mobile/MobileBudgetStatusCard';
+import { MobileDonutChartCard } from '../mobile/MobileDonutChartCard';
+import { buildOzetNarrative } from '../../../utils/summaryInsights';
 import { ThemeMode } from '../../../utils/themes';
 import { ledgerItem, ledgerItemStagger, ledgerStagger, ledgerSubItem, ledgerViewExit, useCountUp } from './ledgerMotion';
 import { HeroTrendCard, type LedgerKpiId } from './HeroTrendCard';
@@ -210,7 +217,7 @@ const Sidebar: React.FC<{
         </button>
       );
     })}
-    <div style={{ padding: '16px 18px 8px', marginTop: 6, borderTop: `0.5px solid ${DL.hl}` }}><DLabel>Kullanıcı</DLabel></div>
+    <div style={{ padding: '16px 18px 8px', marginTop: 6, borderTop: `0.5px solid ${DL.hl}` }}><DLabel>Kişiler</DLabel></div>
     {FLAGS.map(f => ({ ...f, icon: f.label[0] })).map(f => {
       const active = selectedFlag === f.value;
       return (
@@ -411,7 +418,7 @@ const FilterBar: React.FC<{ accent: string; selectedFlag: string; selectedDatePr
 // ─── Categories Table ─────────────────────────────────────────────────────────
 type SortKey = 'amount' | 'name' | 'trend' | 'count';
 
-const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTransactionClick: (catId: string, txId: string) => void; categoryTargets?: Record<string, number> }> = ({ reportData, accent, onTransactionClick, categoryTargets }) => {
+const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTransactionClick: (catId: string, txId: string) => void; categoryTargets?: Record<string, number>; onOpenDetail?: (categoryId: string) => void }> = ({ reportData, accent, onTransactionClick, categoryTargets, onOpenDetail }) => {
   const prefersReducedMotion = useReducedMotion();
   const [sort, setSort] = useState<SortKey>('amount');
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -439,7 +446,7 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
         const prev = pm.get(name) ?? { amount: 0, count: 0 };
         pm.set(name, { amount: prev.amount + amt, count: prev.count + 1 });
       });
-      m.set(cat.categoryId, Array.from(pm.entries()).map(([name, d]) => ({ name, ...d })).filter(x => x.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, 5));
+      m.set(cat.categoryId, Array.from(pm.entries()).map(([name, d]) => ({ name, ...d })).filter(x => x.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, 8));
     });
     return m;
   }, [reportData.categories]);
@@ -558,20 +565,32 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
                     )}
                   </td>
                 </tr>
-                {isOpen && merchants.map((m, j) => (
-                  <tr key={j} style={{ background: DL.sunken }}>
-                    <td style={{ borderBottom: `0.5px solid ${DL.hl}` }} />
-                    <td colSpan={2} style={{ padding: '7px 12px 7px 44px', borderBottom: `0.5px solid ${DL.hl}` }}>
-                      <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: DL.ink2 }}>{m.name}</span>
-                      <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4, marginLeft: 8 }}>{m.count} işlem</span>
+                {isOpen && (
+                  <tr style={{ background: DL.sunken }}>
+                    <td colSpan={7} style={{ padding: '10px 20px 14px 64px', borderBottom: `0.5px solid ${DL.hl}` }}>
+                      {/* Two-column payee breakdown, per the prototype's desktop Rapor. */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 28 }}>
+                        {merchants.map((m, j) => (
+                          <div key={j} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '7px 0', borderTop: `0.5px solid ${DL.hl}` }}>
+                            <span style={{ minWidth: 0 }}>
+                              <span style={{ display: 'block', fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: DL.ink2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
+                              <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>{m.count} işlem</span>
+                            </span>
+                            <DNum value={m.amount} size={12} color={DL.ink} dec={false} />
+                          </div>
+                        ))}
+                      </div>
+                      {onOpenDetail && (
+                        <button
+                          onClick={e => { e.stopPropagation(); onOpenDetail(cat.categoryId); }}
+                          style={{ marginTop: 10, padding: '7px 14px', border: 'none', borderRadius: 10, background: DL.bg, color: accent, fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
+                        >
+                          Detay panelini aç →
+                        </button>
+                      )}
                     </td>
-                    <td style={{ borderBottom: `0.5px solid ${DL.hl}` }} />
-                    <td style={{ padding: '7px 12px', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
-                      <DNum value={m.amount} size={12} color={DL.ink2} dec={false} />
-                    </td>
-                    <td colSpan={2} style={{ borderBottom: `0.5px solid ${DL.hl}` }} />
                   </tr>
-                ))}
+                )}
               </React.Fragment>
             );
           })}
@@ -652,9 +671,6 @@ interface DesktopLedgerLayoutProps {
   isSharedView: boolean;
   onTransactionClick: (categoryId: string, transactionId: string) => void;
   onOpenReportBrief: () => void;
-  gelecekPanel: React.ReactNode;
-  deneyselPanel: React.ReactNode;
-  yapayZekaPanel: React.ReactNode;
   onOpenBudgetSettings?: () => void;
   onRefresh?: () => void;
   isRefreshing?: boolean;
@@ -665,13 +681,14 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   reportData, reportBrief, selectedFlag, handleFlagChange, activeTab, setActiveTab,
   selectedDatePreset, handleDatePreset, FLAGS, isSharedView, onTransactionClick,
   theme, themeMode, toggleTheme, setThemeMode,
-  onOpenReportBrief, gelecekPanel, deneyselPanel, yapayZekaPanel, onOpenBudgetSettings,
+  onOpenReportBrief, onOpenBudgetSettings,
   onRefresh, isRefreshing, selectedBudget = '',
 }) => {
   const accent = 'var(--theme-accent, #176B5B)';
 
   const [isMissingPayeeOpen, setIsMissingPayeeOpen] = useState(false);
   const [selectedKpi, setSelectedKpi] = useState<LedgerKpiId>('total');
+  const [detailCategoryId, setDetailCategoryId] = useState<string | null>(null);
   const { options: heroDateOptions, onSelect: onSelectHeroDate } = useDateOptions(selectedFlag);
   const [resolvedMissingPayeeIds, setResolvedMissingPayeeIds] = useState<Set<string>>(new Set());
   const { missingTransactions, payeeSuggestions } = useMissingPayeeTransactions(reportData, selectedFlag);
@@ -681,6 +698,21 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   );
 
   const desktopEffectiveBudget = useEffectiveBudget(selectedFlag);
+
+  const detailCategory = useMemo(
+    () => reportData.categories.find(c => c.categoryId === detailCategoryId) ?? null,
+    [detailCategoryId, reportData.categories]
+  );
+  const periodCaption = useMemo(() => {
+    const fmt = (v: string) => new Date(v).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+    return `${fmt(reportData.startDate)} – ${fmt(reportData.endDate)}`;
+  }, [reportData.startDate, reportData.endDate]);
+
+  // Same Özet model the mobile tab uses, so both narratives stay in step.
+  const ozetModel = useMemo(
+    () => buildOzetNarrative({ reportData, reportBrief, effectiveBudget: desktopEffectiveBudget }),
+    [reportData, reportBrief, desktopEffectiveBudget]
+  );
 
   const heroBudgetTotal = useMemo(() => {
     const prorated = desktopEffectiveBudget.hasData && desktopEffectiveBudget.monthlyTotal > 0
@@ -716,27 +748,29 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     if (activeTab === 'analiz') {
       return (
         <motion.div key="analiz" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
-          <motion.div variants={ledgerItem}>{deneyselPanel}</motion.div>
+          <motion.div variants={ledgerItem}><DesktopNabizView reportData={reportData} FLAGS={FLAGS} /></motion.div>
         </motion.div>
       );
     }
     if (activeTab === 'plan') {
       return (
         <motion.div key="plan" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
-          <motion.div variants={ledgerItem}>{gelecekPanel}</motion.div>
+          <motion.div variants={ledgerItem}><DesktopGelecekView reportData={reportData} /></motion.div>
         </motion.div>
       );
     }
     if (activeTab === 'zeka') {
       return (
         <motion.div key="zeka" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
-          <motion.div variants={ledgerItem}>{yapayZekaPanel}</motion.div>
+          <motion.div variants={ledgerItem}><DesktopAsistanView reportData={reportData} reportBrief={reportBrief} /></motion.div>
         </motion.div>
       );
     }
     if (activeTab === 'rapor') {
       return (
-        <motion.div key="rapor" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <motion.div key="rapor" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+          <DesktopContentColumn>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {!isSharedView ? (
             <>
               {visibleMissingTransactions.length > 0 && (
@@ -747,11 +781,12 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
               <motion.div variants={ledgerItem}>
                 <LedgerMobileSearchPanel reportData={reportData} disabled={false} onTransactionClick={onTransactionClick} />
               </motion.div>
-              <motion.div variants={ledgerItem} style={{ fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: DL.ink2 }}>
-                {reportData.categories.slice(0, 3).map(category => category.categoryName).join(', ')} harcamaların en yoğun olduğu kategoriler.
+              <motion.div variants={ledgerItem} style={{ display: 'grid', gridTemplateColumns: '5fr 7fr', gap: 14, alignItems: 'start' }}>
+                <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} legendCount={6} />
+                <MobileTopPayeesCard categories={reportData.categories} limit={8} />
               </motion.div>
               <motion.div variants={ledgerItem}>
-                <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} />
+                <CategoriesTable reportData={reportData} accent={accent} onTransactionClick={onTransactionClick} categoryTargets={desktopCategoryTargets} onOpenDetail={setDetailCategoryId} />
               </motion.div>
             </>
           ) : (
@@ -759,12 +794,67 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
               Bu paylaşım özet modundadır. Rapor ve işlem detayları gizlenmiştir.
             </motion.div>
           )}
+          </div>
+          </DesktopContentColumn>
         </motion.div>
       );
     }
     // ana — plain-language overview
+    const narrativeToneColor: Record<string, string> = {
+      muted: 'var(--ink-narrative)',
+      strong: 'var(--ledger-ink-1)',
+      pos: 'var(--ledger-pos)',
+      neg: 'var(--ledger-neg)',
+    };
     return (
-      <motion.div key="ana" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <motion.div key="ana" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+      <DesktopContentColumn>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {/* 7/5: editorial narrative beside budget pace + movers, per the prototype. */}
+        <motion.div variants={ledgerItem} style={{ display: 'grid', gridTemplateColumns: '7fr 5fr', gap: 14, alignItems: 'start' }}>
+          <div style={{ background: DL.surface, borderRadius: 20, padding: '24px 26px' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+              <div style={{ fontFamily: 'var(--font-title)', fontSize: 44, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.05, color: DL.ink }}>
+                {ozetModel.monthShort}<span style={{ color: accent }}>.</span>
+              </div>
+              <div style={{ textAlign: 'right', fontSize: 12, fontWeight: 500, lineHeight: 1.5, color: DL.ink3 }}>
+                {ozetModel.dateTop}<br />{ozetModel.dateBottom}
+              </div>
+            </div>
+            <p style={{ fontFamily: 'var(--font-title)', fontSize: 24, fontWeight: 700, lineHeight: 1.4, letterSpacing: '-0.01em', margin: '16px 0 0 0' }}>
+              {ozetModel.narrative.map((segment, index) => (
+                <span key={index} style={{ color: narrativeToneColor[segment.tone] }}>{segment.text}</span>
+              ))}
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px', marginTop: 16 }}>
+              {ozetModel.chips.map(chip => (
+                <span key={chip.id} style={{ fontSize: 12, fontWeight: 600, color: DL.ink3 }}>{chip.text}</span>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {ozetModel.budgetPace ? <MobileBudgetStatusCard pace={ozetModel.budgetPace} /> : null}
+            <div style={{ background: DL.surface, borderRadius: 20, padding: '18px 20px' }}>
+              <div className="label-caps" style={{ color: DL.ink3, marginBottom: 2 }}>Bu ay öne çıkanlar</div>
+              {ozetModel.movers.length === 0 ? (
+                <div style={{ fontSize: 13, fontWeight: 600, color: DL.ink3, padding: '6px 0' }}>Geçen aya göre belirgin bir değişim yok.</div>
+              ) : ozetModel.movers.map(mover => (
+                <div key={mover.categoryId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '6px 0', borderBottom: `1px dotted ${DL.hl}` }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: DL.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{mover.label}</span>
+                  <span style={{ fontFamily: 'var(--font-financial)', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap', color: mover.direction === 'up' ? DL.neg : DL.pos }}>
+                    {mover.pctText ? `${mover.pctText} · ` : ''}{mover.amountText}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Month-vs-previous line and the year-over-year bars. */}
+        <motion.div variants={ledgerItem}>
+          <MobileComparisonCard reportData={reportData} ytd={ozetModel.ytd} />
+        </motion.div>
+
         {reportData.comparisonData?.length ? (
           <motion.div variants={ledgerItem}>
             <HeroTrendCard
@@ -793,9 +883,11 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
         <motion.div variants={ledgerItem}>
           <DayOfWeekChart reportData={reportData} />
         </motion.div>
+      </div>
+      </DesktopContentColumn>
       </motion.div>
     );
-  }, [activeTab, reportData, reportBrief, onOpenReportBrief, accent, isSharedView, deneyselPanel, gelecekPanel, yapayZekaPanel, onTransactionClick, desktopCategoryTargets, visibleMissingTransactions.length, selectedKpi, heroBudgetTotal, heroTotalDays, heroDateOptions, onSelectHeroDate, selectedDatePreset, handleDatePreset]);
+  }, [activeTab, FLAGS, ozetModel, reportData, reportBrief, onOpenReportBrief, accent, isSharedView, onTransactionClick, desktopCategoryTargets, visibleMissingTransactions.length, selectedKpi, heroBudgetTotal, heroTotalDays, heroDateOptions, onSelectHeroDate, selectedDatePreset, handleDatePreset]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -806,7 +898,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
       {/* Centered shell: caps line lengths on wide monitors so charts keep readable proportions */}
       <div style={{ width: '100%', maxWidth: 1560, display: 'flex', flexDirection: 'column', background: DL.bg, borderLeft: `0.5px solid ${DL.hl2}`, borderRight: `0.5px solid ${DL.hl2}` }}>
         <Topbar accent={accent} theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
-        <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+        <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
           {!isSharedView && (
             <Sidebar
               accent={accent}
@@ -839,6 +931,12 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
           {!isSharedView && (
             <RightRail reportData={reportData} accent={accent} reportBrief={reportBrief} onOpenReportBrief={onOpenReportBrief} />
           )}
+          <DesktopCategoryDrawer
+            category={detailCategory}
+            periodCaption={periodCaption}
+            targetAmount={detailCategoryId ? desktopCategoryTargets?.[detailCategoryId] : undefined}
+            onClose={() => setDetailCategoryId(null)}
+          />
         </div>
       </div>
       <MissingPayeeSheet

@@ -549,11 +549,6 @@ const App: React.FC = () => {
             selectedBudget={selectedBudget}
             selectedAccount={selectedAccount}
             FLAGS={FLAGS}
-            onRulesChanged={() => {
-              refreshFromLocalSnapshot().catch(() => {
-                void generateReport();
-              });
-            }}
           />
           </Suspense>
         </LazyImportErrorBoundary>
