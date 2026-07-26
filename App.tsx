@@ -1,7 +1,7 @@
-import React, { lazy, Suspense, useEffect, useDeferredValue, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useDeferredValue, useRef, useState } from 'react';
 import { inject } from '@vercel/analytics';
 import { persistStartupFatalDiagnostic } from './utils';
-import { THEMES, applyTheme } from './utils/themes';
+import { applyTheme, resolveTheme, type ThemeMode } from './utils/themes';
 import { OfflineBanner } from './components/OfflineBanner';
 import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
@@ -207,18 +207,30 @@ const App: React.FC = () => {
   const startupStartedAtRef = useRef(Date.now());
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
   const [isUpdatePromptDismissed, setIsUpdatePromptDismissed] = useState(false);
-  const [theme, setTheme] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('theme');
-        if (saved && THEMES[saved]) return saved;
-      } catch (e) {
-        console.warn('Unable to access localStorage for theme preference');
-      }
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'ink' : 'paper';
+  // Theme (palette family) and mode (light/dark) are chosen independently;
+  // resolveTheme also migrates any pre-redesign id still in localStorage.
+  const [{ themeId, themeMode }, setThemeState] = useState<{ themeId: string; themeMode: ThemeMode }>(() => {
+    if (typeof window === 'undefined') return { themeId: 'kagit', themeMode: 'light' };
+    let savedTheme: string | null = null;
+    let savedMode: string | null = null;
+    try {
+      savedTheme = localStorage.getItem('theme');
+      savedMode = localStorage.getItem('themeMode');
+    } catch (e) {
+      console.warn('Unable to access localStorage for theme preference');
     }
-    return 'paper';
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const resolved = resolveTheme(savedTheme, savedMode, prefersDark);
+    return { themeId: resolved.themeId, themeMode: resolved.mode };
   });
+
+  const setTheme = useCallback((nextThemeId: string) => {
+    setThemeState((current) => ({ ...current, themeId: nextThemeId }));
+  }, []);
+
+  const setThemeMode = useCallback((nextMode: ThemeMode) => {
+    setThemeState((current) => ({ ...current, themeMode: nextMode }));
+  }, []);
 
   useEffect(() => {
     let prev = window.scrollY > 20;
@@ -248,8 +260,7 @@ const App: React.FC = () => {
     let timer: number | null = null;
 
     // Apply all theme CSS variables + dark/light class
-    applyTheme(theme);
-    root.style.colorScheme = (THEMES[theme] || THEMES.light).isDark ? 'dark' : 'light';
+    applyTheme(themeId, themeMode);
 
     if (hasMountedThemeRef.current) {
       root.classList.add('theme-transition');
@@ -257,7 +268,8 @@ const App: React.FC = () => {
     }
     hasMountedThemeRef.current = true;
     try {
-      localStorage.setItem('theme', theme);
+      localStorage.setItem('theme', themeId);
+      localStorage.setItem('themeMode', themeMode);
     } catch (e) {
       console.warn('Unable to save theme preference to localStorage');
     }
@@ -267,7 +279,7 @@ const App: React.FC = () => {
         root.classList.remove('theme-transition');
       }
     };
-  }, [theme]);
+  }, [themeId, themeMode]);
 
   useEffect(() => {
     const onError = (event: ErrorEvent) => {
@@ -531,7 +543,9 @@ const App: React.FC = () => {
             setEndDate={setEndDate}
             onGenerateReport={() => generateReport()}
             toggleTheme={setTheme}
-            theme={theme}
+            theme={themeId}
+            themeMode={themeMode}
+            setThemeMode={setThemeMode}
             selectedBudget={selectedBudget}
             selectedAccount={selectedAccount}
             FLAGS={FLAGS}

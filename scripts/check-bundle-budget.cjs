@@ -8,7 +8,10 @@ const maxInitialJsKb = Number.parseInt(process.env.MAX_INITIAL_JS_KB || '650', 1
 const maxInitialChunkKb = Number.parseInt(process.env.MAX_INITIAL_CHUNK_KB || '260', 10);
 const maxTotalJsKb = Number.parseInt(process.env.MAX_TOTAL_JS_KB || '3500', 10);
 const maxTotalCssKb = Number.parseInt(process.env.MAX_TOTAL_CSS_KB || '220', 10);
-const maxTotalFontKb = Number.parseInt(process.env.MAX_TOTAL_FONT_KB || '300', 10);
+// Raised from 300 KB for the eight-theme font pairings. This is on-disk total,
+// not per-visit cost: each face is split by unicode-range and font-display:swap,
+// so a browser only fetches the faces the active theme actually renders.
+const maxTotalFontKb = Number.parseInt(process.env.MAX_TOTAL_FONT_KB || '1100', 10);
 
 if (!fs.existsSync(distAssetsDir)) {
   console.error('dist/assets not found. Run `npm run build` first.');

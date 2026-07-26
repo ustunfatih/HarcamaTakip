@@ -31,6 +31,8 @@ interface MobileLedgerLayoutProps {
   handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
+  themeMode: 'light' | 'dark';
+  setThemeMode: (mode: 'light' | 'dark') => void;
   FLAGS: ReportFlagOption[];
   selectedBudget: string;
   isLiteMode: boolean;
@@ -54,6 +56,8 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   handleDatePreset,
   toggleTheme,
   theme,
+  themeMode,
+  setThemeMode,
   FLAGS,
   selectedBudget,
   isLiteMode,
@@ -194,6 +198,8 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
           setStep={setStep}
           toggleTheme={toggleTheme}
           theme={theme}
+          themeMode={themeMode}
+          setThemeMode={setThemeMode}
           onOpenThemeSheet={() => setIsThemeSheetOpen(true)}
           onOpenBudgetSettings={onOpenBudgetSettings}
           onRefresh={onRefresh}
@@ -241,7 +247,9 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         isOpen={isThemeSheetOpen}
         onClose={() => setIsThemeSheetOpen(false)}
         theme={theme}
+        themeMode={themeMode}
         toggleTheme={toggleTheme}
+        setThemeMode={setThemeMode}
       />
 
       {isReportBriefOpen ? (

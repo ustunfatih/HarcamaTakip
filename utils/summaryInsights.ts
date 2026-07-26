@@ -1,4 +1,4 @@
-import { EffectiveBudget, ReportBrief, ReportData, YtdComparisonContext } from '../types';
+import { EffectiveBudget, ReportBrief, ReportData, YtdComparisonContext, YtdMonthlySeries } from '../types';
 
 export type NarrativeTone = 'muted' | 'strong' | 'pos' | 'neg';
 
@@ -26,6 +26,8 @@ export interface OzetYtd {
   deltaText?: string;
   direction?: 'up' | 'down';
   errorText?: string;
+  /** Per-month spend for both years, for the year-over-year bar chart. */
+  monthly?: YtdMonthlySeries;
 }
 
 export interface OzetBudgetPace {
@@ -131,6 +133,7 @@ const buildYtd = (ytd: YtdComparisonContext | undefined, symbol: string): OzetYt
     totalText: formatMoney(ytd.currentTotal ?? 0, symbol),
     deltaText: `geçen yıla göre ${delta > 0 ? '+' : '−'}${pctPart}`,
     direction,
+    monthly: ytd.monthlySeries,
   };
 };
 

@@ -1,0 +1,123 @@
+import React from 'react';
+import { Check } from 'lucide-react';
+import { THEMES, THEME_IDS, ThemeMode } from '../../../utils/themes';
+
+interface ThemeModeToggleProps {
+  mode: ThemeMode;
+  onChange: (mode: ThemeMode) => void;
+}
+
+/** Aydınlık / Karanlık segmented control. Shared by the mobile sheet and the desktop popover. */
+export const ThemeModeToggle: React.FC<ThemeModeToggleProps> = ({ mode, onChange }) => {
+  const buttonStyle = (active: boolean): React.CSSProperties => ({
+    flex: 1,
+    minHeight: 44,
+    padding: 8,
+    borderRadius: 10,
+    border: `1px solid ${active ? 'var(--theme-accent)' : 'var(--ledger-hairline)'}`,
+    background: active
+      ? 'color-mix(in srgb, var(--theme-accent) 10%, var(--ledger-surface))'
+      : 'var(--ledger-surface)',
+    color: active ? 'var(--theme-accent)' : 'var(--ledger-ink-2)',
+    fontFamily: 'var(--font-body)',
+    fontSize: 13,
+    fontWeight: 700,
+    cursor: 'pointer',
+  });
+
+  return (
+    <div className="flex gap-2" role="group" aria-label="Aydınlık veya karanlık mod">
+      <button type="button" onClick={() => onChange('light')} aria-pressed={mode === 'light'} style={buttonStyle(mode === 'light')}>
+        ☀ Aydınlık
+      </button>
+      <button type="button" onClick={() => onChange('dark')} aria-pressed={mode === 'dark'} style={buttonStyle(mode === 'dark')}>
+        ☾ Karanlık
+      </button>
+    </div>
+  );
+};
+
+interface ThemeGridProps {
+  activeThemeId: string;
+  mode: ThemeMode;
+  onPick: (themeId: string) => void;
+  /** Tightens padding for the desktop popover. */
+  compact?: boolean;
+}
+
+/**
+ * The eight theme cards. Each previews its own palette in the currently
+ * selected mode and renders its name in its own title face, so the card shows
+ * both the colour and the typography the theme will apply.
+ */
+export const ThemeGrid: React.FC<ThemeGridProps> = ({ activeThemeId, mode, onPick, compact = false }) => {
+  const swatch = (background: string, bordered = false): React.CSSProperties => ({
+    width: compact ? 14 : 16,
+    height: compact ? 14 : 16,
+    borderRadius: 6,
+    background,
+    border: bordered ? '1px solid rgba(128,128,128,0.3)' : 'none',
+    display: 'inline-block',
+    flex: 'none',
+  });
+
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {THEME_IDS.map((id) => {
+        const theme = THEMES[id];
+        const palette = mode === 'dark' ? theme.dark : theme.light;
+        const isActive = id === activeThemeId;
+        return (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onPick(id)}
+            aria-pressed={isActive}
+            aria-label={`${theme.label} teması — ${theme.fontNote}`}
+            style={{
+              textAlign: 'left',
+              minHeight: compact ? 62 : 74,
+              padding: compact ? '9px 10px' : '10px 12px',
+              borderRadius: 12,
+              background: palette.bg,
+              border: isActive ? '2px solid var(--theme-accent)' : '1px solid var(--ledger-hairline)',
+              cursor: 'pointer',
+              transition: 'transform 140ms ease',
+            }}
+          >
+            <span className="mb-1.5 flex items-center gap-1">
+              <span style={swatch(palette.accent)} />
+              <span style={swatch(palette.surface, true)} />
+              <span style={swatch(palette.ink1)} />
+              {isActive ? (
+                <Check size={13} color={palette.accent} strokeWidth={3} style={{ marginLeft: 'auto' }} aria-hidden="true" />
+              ) : null}
+            </span>
+            <span
+              style={{
+                display: 'block',
+                fontSize: compact ? 11.5 : 12,
+                fontWeight: 800,
+                color: palette.ink1,
+                fontFamily: theme.fonts.title,
+              }}
+            >
+              {theme.label}
+            </span>
+            <span
+              style={{
+                display: 'block',
+                fontSize: 9,
+                marginTop: 2,
+                color: palette.ink3,
+                fontFamily: theme.fonts.body,
+              }}
+            >
+              {theme.fontNote}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+};

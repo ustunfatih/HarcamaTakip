@@ -16,6 +16,8 @@ import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTrans
 import { LedgerMobileSearchPanel } from '../mobile/LedgerMobileSearchPanel';
 import { getCategoryIcon } from '../mobile/getCategoryIcon';
 import { REPORT_TABS } from '../mobile/constants';
+import { DesktopThemeMenu } from './DesktopThemeMenu';
+import { ThemeMode } from '../../../utils/themes';
 import { ledgerItem, ledgerItemStagger, ledgerStagger, ledgerSubItem, ledgerViewExit, useCountUp } from './ledgerMotion';
 import { HeroTrendCard, type LedgerKpiId } from './HeroTrendCard';
 
@@ -126,7 +128,16 @@ const DTrend: React.FC<{ pct?: number }> = ({ pct }) => {
 };
 
 // ─── Topbar ───────────────────────────────────────────────────────────────────
-const Topbar: React.FC<{ accent: string; onOpenBudgetSettings?: () => void; onRefresh?: () => void; isRefreshing?: boolean }> = ({ accent, onOpenBudgetSettings, onRefresh, isRefreshing }) => (
+const Topbar: React.FC<{
+  accent: string;
+  theme: string;
+  themeMode: ThemeMode;
+  toggleTheme: (themeId: string) => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  onOpenBudgetSettings?: () => void;
+  onRefresh?: () => void;
+  isRefreshing?: boolean;
+}> = ({ accent, theme, themeMode, toggleTheme, setThemeMode, onOpenBudgetSettings, onRefresh, isRefreshing }) => (
   <div style={{ height: 48, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0 }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <div style={{ width: 22, height: 22, borderRadius: 2, background: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-serif)', fontSize: 14, color: '#fff', fontStyle: 'italic' }}>H</div>
@@ -161,7 +172,8 @@ const Topbar: React.FC<{ accent: string; onOpenBudgetSettings?: () => void; onRe
         <Settings size={13} />
       </button>
     )}
-    <button style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: 'pointer' }}>
+    <DesktopThemeMenu theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} />
+    <button aria-label="Bildirimler" style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: 'pointer' }}>
       <Bell size={13} />
     </button>
     <div style={{ width: 28, height: 28, borderRadius: 14, background: accent, color: '#fff', fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>B</div>
@@ -634,6 +646,8 @@ interface DesktopLedgerLayoutProps {
   handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
   FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
   isSharedView: boolean;
   onTransactionClick: (categoryId: string, transactionId: string) => void;
@@ -650,6 +664,7 @@ interface DesktopLedgerLayoutProps {
 export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   reportData, reportBrief, selectedFlag, handleFlagChange, activeTab, setActiveTab,
   selectedDatePreset, handleDatePreset, FLAGS, isSharedView, onTransactionClick,
+  theme, themeMode, toggleTheme, setThemeMode,
   onOpenReportBrief, gelecekPanel, deneyselPanel, yapayZekaPanel, onOpenBudgetSettings,
   onRefresh, isRefreshing, selectedBudget = '',
 }) => {
@@ -790,7 +805,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     >
       {/* Centered shell: caps line lengths on wide monitors so charts keep readable proportions */}
       <div style={{ width: '100%', maxWidth: 1560, display: 'flex', flexDirection: 'column', background: DL.bg, borderLeft: `0.5px solid ${DL.hl2}`, borderRight: `0.5px solid ${DL.hl2}` }}>
-        <Topbar accent={accent} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
+        <Topbar accent={accent} theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
         <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
           {!isSharedView && (
             <Sidebar

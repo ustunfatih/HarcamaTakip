@@ -1,199 +1,351 @@
 (function () {
   try {
-    // Keep the first paint in sync with utils/themes.ts so hero surfaces
-    // have their gradients before React effects run.
+    // Mirrors utils/themes.ts so the first paint already carries the right
+    // palette and fonts. Keep both in sync when either changes.
     var THEMES = {
-      paper: {
-        isDark: false,
-        accent: '#2145DE',
-        accentRgb: '33, 69, 222',
-        background: '#F4F1EA',
-        surface: 'rgba(255, 255, 255, 0.94)',
-        textPrimary: '#141414',
-        textSecondary: '#6E6A5E',
-        blob1: '#D8DEE8',
-        blob2: '#E9E1D2',
-        blob3: '#C7D8CE',
-        metaThemeColor: '#F4F1EA',
-        gradient: 'linear-gradient(135deg, #F4F1EA, #ECE8DD)',
-        heroGradient: 'linear-gradient(135deg, #141414 0%, #2145DE 58%, #7796FF 100%)'
+      "kagit": {
+            "light": {
+                  "bg": "#F4F1EA",
+                  "surface": "#FFFFFF",
+                  "sunken": "#ECE8DD",
+                  "hairline": "rgba(20,20,20,0.10)",
+                  "ink1": "#141414",
+                  "ink2": "#5F5B50",
+                  "ink3": "#98937F",
+                  "accent": "#176B5B",
+                  "pos": "#167458",
+                  "neg": "#C23E2E",
+                  "warn": "#A56A08",
+                  "narrative": "#8A8578"
+            },
+            "dark": {
+                  "bg": "#0B0B0C",
+                  "surface": "#151517",
+                  "sunken": "#060607",
+                  "hairline": "rgba(255,255,255,0.10)",
+                  "ink1": "#FFFFFF",
+                  "ink2": "#C9C7C1",
+                  "ink3": "#9A9AA0",
+                  "accent": "#3FA88E",
+                  "pos": "#30D158",
+                  "neg": "#FF6B5E",
+                  "warn": "#E8A13C",
+                  "narrative": "#9A9AA0"
+            },
+            "fonts": {
+                  "title": "'Geist', -apple-system, BlinkMacSystemFont, sans-serif",
+                  "body": "'Geist', -apple-system, BlinkMacSystemFont, sans-serif",
+                  "mono": "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+            }
       },
-      ink: {
-        isDark: true,
-        accent: '#FF4D3D',
-        accentRgb: '255, 77, 61',
-        background: '#0B0B0C',
-        surface: 'rgba(21, 21, 23, 0.88)',
-        textPrimary: '#FFFFFF',
-        textSecondary: '#9A9AA0',
-        blob1: '#3D1512',
-        blob2: '#FF4D3D',
-        blob3: '#2A2A2E',
-        metaThemeColor: '#0B0B0C',
-        gradient: 'linear-gradient(135deg, #0B0B0C, #151517)',
-        heroGradient: 'linear-gradient(135deg, #0B0B0C 0%, #7A1F16 58%, #FF4D3D 100%)'
+      "murekkep": {
+            "light": {
+                  "bg": "#F7F3E8",
+                  "surface": "#FFFDF6",
+                  "sunken": "#EDE6D2",
+                  "hairline": "rgba(46,28,18,0.12)",
+                  "ink1": "#221408",
+                  "ink2": "#5C4A38",
+                  "ink3": "#9C8A72",
+                  "accent": "#8E2F22",
+                  "pos": "#3D6B35",
+                  "neg": "#B0301F",
+                  "warn": "#9A6B10",
+                  "narrative": "#8E7E66"
+            },
+            "dark": {
+                  "bg": "#14100C",
+                  "surface": "#1E1913",
+                  "sunken": "#0C0906",
+                  "hairline": "rgba(255,240,220,0.11)",
+                  "ink1": "#F5EBDC",
+                  "ink2": "#C9B9A4",
+                  "ink3": "#8F8170",
+                  "accent": "#D96C52",
+                  "pos": "#7FC77A",
+                  "neg": "#F08070",
+                  "warn": "#E0B060",
+                  "narrative": "#8F8170"
+            },
+            "fonts": {
+                  "title": "'Newsreader', Georgia, 'Times New Roman', serif",
+                  "body": "'Albert Sans', -apple-system, sans-serif",
+                  "mono": "'IBM Plex Mono', ui-monospace, Menlo, monospace"
+            }
       },
-      forest: {
-        isDark: false,
-        accent: '#2F6D4F',
-        accentRgb: '47, 109, 79',
-        background: '#F2F6EF',
-        surface: 'rgba(255, 255, 255, 0.9)',
-        textPrimary: '#112117',
-        textSecondary: '#587063',
-        blob1: '#A9C7B3',
-        blob2: '#2F6D4F',
-        blob3: '#D7C88E',
-        metaThemeColor: '#F2F6EF',
-        gradient: 'linear-gradient(135deg, #F2F6EF, #E7F0E8)',
-        heroGradient: 'linear-gradient(135deg, #112117 0%, #2F6D4F 62%, #9BC8A8 100%)'
+      "lacivert": {
+            "light": {
+                  "bg": "#F2F4F8",
+                  "surface": "#FFFFFF",
+                  "sunken": "#E5E9F1",
+                  "hairline": "rgba(20,30,60,0.10)",
+                  "ink1": "#101A30",
+                  "ink2": "#48546E",
+                  "ink3": "#8B94A9",
+                  "accent": "#3B66D4",
+                  "pos": "#1E7E5A",
+                  "neg": "#C33E4B",
+                  "warn": "#A06B0A",
+                  "narrative": "#828BA0"
+            },
+            "dark": {
+                  "bg": "#080B12",
+                  "surface": "#11151F",
+                  "sunken": "#04060A",
+                  "hairline": "rgba(200,215,255,0.10)",
+                  "ink1": "#EFF3FF",
+                  "ink2": "#B4BDD2",
+                  "ink3": "#7A8299",
+                  "accent": "#7FA4FF",
+                  "pos": "#4ADE93",
+                  "neg": "#FF7080",
+                  "warn": "#E8B44C",
+                  "narrative": "#7A8299"
+            },
+            "fonts": {
+                  "title": "'Space Grotesk', -apple-system, sans-serif",
+                  "body": "'Space Grotesk', -apple-system, sans-serif",
+                  "mono": "'JetBrains Mono', ui-monospace, Menlo, monospace"
+            }
       },
-      roseNight: {
-        isDark: true,
-        accent: '#D4628A',
-        accentRgb: '212, 98, 138',
-        background: '#0A0510',
-        surface: 'rgba(20, 10, 28, 0.78)',
-        textPrimary: '#FFE8F0',
-        textSecondary: '#D490B0',
-        blob1: '#801848',
-        blob2: '#D4628A',
-        blob3: '#9B3060',
-        metaThemeColor: '#0A0510',
-        gradient: 'linear-gradient(135deg, #0A0510, #160818)',
-        heroGradient: 'linear-gradient(135deg, #160818 0%, #620830 50%, #A01858 100%)'
+      "bahce": {
+            "light": {
+                  "bg": "#F1F6EF",
+                  "surface": "#FFFFFF",
+                  "sunken": "#E2ECDE",
+                  "hairline": "rgba(15,40,20,0.10)",
+                  "ink1": "#122417",
+                  "ink2": "#3F5C48",
+                  "ink3": "#84997F",
+                  "accent": "#3E7C4F",
+                  "pos": "#2E7C46",
+                  "neg": "#BC4430",
+                  "warn": "#997710",
+                  "narrative": "#7F9280"
+            },
+            "dark": {
+                  "bg": "#0A0F0A",
+                  "surface": "#131A13",
+                  "sunken": "#050805",
+                  "hairline": "rgba(210,240,215,0.10)",
+                  "ink1": "#EBF5EC",
+                  "ink2": "#B5C9B8",
+                  "ink3": "#748A77",
+                  "accent": "#6DBB7F",
+                  "pos": "#5FD489",
+                  "neg": "#F07A62",
+                  "warn": "#DDB050",
+                  "narrative": "#748A77"
+            },
+            "fonts": {
+                  "title": "'Bricolage Grotesque', -apple-system, sans-serif",
+                  "body": "'Hanken Grotesk', -apple-system, sans-serif",
+                  "mono": "'Red Hat Mono', ui-monospace, Menlo, monospace"
+            }
       },
-      dusk: {
-        isDark: true,
-        accent: '#E8855A',
-        accentRgb: '232, 133, 90',
-        background: '#0E0A06',
-        surface: 'rgba(26, 18, 10, 0.75)',
-        textPrimary: '#FFF3EC',
-        textSecondary: '#FDBA8A',
-        blob1: '#C2541E',
-        blob2: '#E8855A',
-        blob3: '#F9A870',
-        metaThemeColor: '#0E0A06',
-        gradient: 'linear-gradient(135deg, #0E0A06, #1C1208)',
-        heroGradient: 'linear-gradient(135deg, #1C1208 0%, #7A3415 50%, #C2541E 100%)'
+      "kehribar": {
+            "light": {
+                  "bg": "#FAF5EC",
+                  "surface": "#FFFDF8",
+                  "sunken": "#F0E7D4",
+                  "hairline": "rgba(60,40,5,0.11)",
+                  "ink1": "#241A05",
+                  "ink2": "#635230",
+                  "ink3": "#A08F68",
+                  "accent": "#B87F1E",
+                  "pos": "#4C7C34",
+                  "neg": "#BE4128",
+                  "warn": "#A06A08",
+                  "narrative": "#93835F"
+            },
+            "dark": {
+                  "bg": "#100C05",
+                  "surface": "#1A150B",
+                  "sunken": "#080604",
+                  "hairline": "rgba(255,235,190,0.10)",
+                  "ink1": "#FCF2DC",
+                  "ink2": "#CBBA94",
+                  "ink3": "#8F8163",
+                  "accent": "#E8B45A",
+                  "pos": "#8ACB6E",
+                  "neg": "#F27F62",
+                  "warn": "#E5B252",
+                  "narrative": "#8F8163"
+            },
+            "fonts": {
+                  "title": "'Sora', -apple-system, sans-serif",
+                  "body": "'Sora', -apple-system, sans-serif",
+                  "mono": "'Spline Sans Mono', ui-monospace, Menlo, monospace"
+            }
       },
-      void: {
-        isDark: true,
-        accent: '#BAFF29',
-        accentRgb: '186, 255, 41',
-        background: '#060606',
-        surface: 'rgba(12, 14, 10, 0.82)',
-        textPrimary: '#F0FFD4',
-        textSecondary: '#8ECC1F',
-        blob1: '#5A8A00',
-        blob2: '#BAFF29',
-        blob3: '#88CC00',
-        metaThemeColor: '#060606',
-        gradient: 'linear-gradient(135deg, #060606, #0C0E0A)',
-        heroGradient: 'linear-gradient(135deg, #0C0E0A 0%, #1E3300 50%, #3A6600 100%)'
+      "gul": {
+            "light": {
+                  "bg": "#FAF2F4",
+                  "surface": "#FFFDFD",
+                  "sunken": "#F1E2E7",
+                  "hairline": "rgba(60,15,30,0.10)",
+                  "ink1": "#2A0E18",
+                  "ink2": "#6C4553",
+                  "ink3": "#A98793",
+                  "accent": "#C25B7C",
+                  "pos": "#2F7C57",
+                  "neg": "#BE3A3A",
+                  "warn": "#9C6C10",
+                  "narrative": "#9C8189"
+            },
+            "dark": {
+                  "bg": "#120A0E",
+                  "surface": "#1C1216",
+                  "sunken": "#090507",
+                  "hairline": "rgba(255,215,230,0.10)",
+                  "ink1": "#FBEDF2",
+                  "ink2": "#D2B4BF",
+                  "ink3": "#8F757E",
+                  "accent": "#E4849F",
+                  "pos": "#5FD494",
+                  "neg": "#FF7A70",
+                  "warn": "#E2AF54",
+                  "narrative": "#8F757E"
+            },
+            "fonts": {
+                  "title": "'Gantari', -apple-system, sans-serif",
+                  "body": "'Gantari', -apple-system, sans-serif",
+                  "mono": "'Space Mono', ui-monospace, Menlo, monospace"
+            }
       },
-      midnightRose: {
-        isDark: true,
-        accent: '#D4628A',
-        accentRgb: '212, 98, 138',
-        background: '#0A0510',
-        surface: 'rgba(20, 10, 28, 0.78)',
-        textPrimary: '#FFE8F0',
-        textSecondary: '#D490B0',
-        blob1: '#801848',
-        blob2: '#D4628A',
-        blob3: '#9B3060',
-        metaThemeColor: '#0A0510',
-        gradient: 'linear-gradient(135deg, #0A0510, #160818)',
-        heroGradient: 'linear-gradient(135deg, #160818 0%, #620830 50%, #A01858 100%)'
+      "elektrik": {
+            "light": {
+                  "bg": "#F3F4F1",
+                  "surface": "#FFFFFF",
+                  "sunken": "#E5E7E0",
+                  "hairline": "rgba(25,30,15,0.11)",
+                  "ink1": "#171A12",
+                  "ink2": "#4E543F",
+                  "ink3": "#8B9278",
+                  "accent": "#5F8F12",
+                  "pos": "#3E7C2E",
+                  "neg": "#C2452B",
+                  "warn": "#98700C",
+                  "narrative": "#868D74"
+            },
+            "dark": {
+                  "bg": "#0A0C08",
+                  "surface": "#13160F",
+                  "sunken": "#050604",
+                  "hairline": "rgba(230,255,190,0.10)",
+                  "ink1": "#F1F7E4",
+                  "ink2": "#C0C9AB",
+                  "ink3": "#7D8569",
+                  "accent": "#9BE334",
+                  "pos": "#7ADE5A",
+                  "neg": "#F07456",
+                  "warn": "#E0C24E",
+                  "narrative": "#7D8569"
+            },
+            "fonts": {
+                  "title": "'Archivo', -apple-system, sans-serif",
+                  "body": "'Archivo', -apple-system, sans-serif",
+                  "mono": "'Fragment Mono', ui-monospace, Menlo, monospace"
+            }
       },
-      sakura: {
-        isDark: false,
-        accent: '#C2678D',
-        accentRgb: '194, 103, 141',
-        background: '#FDF4F7',
-        surface: 'rgba(253, 244, 247, 0.88)',
-        textPrimary: '#3A1020',
-        textSecondary: '#9B4870',
-        blob1: '#F0A0C0',
-        blob2: '#F4BDD0',
-        blob3: '#F7D4A8',
-        metaThemeColor: '#FDF4F7',
-        gradient: 'linear-gradient(135deg, #FDF4F7, #FAEEF4)',
-        heroGradient: 'linear-gradient(135deg, #7A1840 0%, #B04070 50%, #C2678D 100%)'
-      },
-      serenity: {
-        isDark: false,
-        accent: '#7BAFD4',
-        accentRgb: '123, 175, 212',
-        background: '#F0F4F7',
-        surface: 'rgba(240, 246, 250, 0.88)',
-        textPrimary: '#2A3C50',
-        textSecondary: '#6B90AB',
-        blob1: '#A5CCDF',
-        blob2: '#A8D5B2',
-        blob3: '#F5E0A0',
-        metaThemeColor: '#F0F4F7',
-        gradient: 'linear-gradient(135deg, #F0F4F7, #E8EFF5)',
-        heroGradient: 'linear-gradient(135deg, #4D8AB0 0%, #6BAED4 50%, #7BAFD4 100%)'
-      },
-      bordo:     { isDark: false, accent: '#cc0033', accentRgb: '204, 0, 51',    background: '#fdf5f7', surface: 'rgba(253,245,247,0.90)', textPrimary: '#2d0012', textSecondary: '#8b1a3a', blob1: '#a8002b', blob2: '#cc0033', blob3: '#e87a9a', metaThemeColor: '#fdf5f7', gradient: 'linear-gradient(135deg,#fdf5f7,#f9eaf0)',  heroGradient: 'linear-gradient(135deg,#800020,#a8002b,#cc0033)' },
-      kizil:     { isDark: true,  accent: '#cc0033', accentRgb: '204, 0, 51',    background: '#0a0306', surface: 'rgba(20,5,10,0.80)',     textPrimary: '#ffe8ed', textSecondary: '#e87a9a', blob1: '#7a0018', blob2: '#cc0033', blob3: '#ff4060', metaThemeColor: '#0a0306', gradient: 'linear-gradient(135deg,#0a0306,#150508)',  heroGradient: 'linear-gradient(135deg,#150508,#5a0015,#a80028)' },
-      altin:     { isDark: false, accent: '#d4af37', accentRgb: '212, 175, 55',  background: '#fdf8ec', surface: 'rgba(253,248,236,0.90)', textPrimary: '#2a1f00', textSecondary: '#8a6f20', blob1: '#a88028', blob2: '#d4af37', blob3: '#f0d080', metaThemeColor: '#fdf8ec', gradient: 'linear-gradient(135deg,#fdf8ec,#f8f0d0)',  heroGradient: 'linear-gradient(135deg,#705010,#a88028,#d4af37)' },
-      amber:     { isDark: true,  accent: '#d4af37', accentRgb: '212, 175, 55',  background: '#090704', surface: 'rgba(20,16,5,0.82)',    textPrimary: '#fff8e8', textSecondary: '#c49a2a', blob1: '#5a4010', blob2: '#d4af37', blob3: '#f0c040', metaThemeColor: '#090704', gradient: 'linear-gradient(135deg,#090704,#130f05)',  heroGradient: 'linear-gradient(135deg,#130f05,#5a4010,#a88028)' },
-      orman:     { isDark: false, accent: '#4a7c59', accentRgb: '74, 124, 89',   background: '#f2f7f4', surface: 'rgba(242,247,244,0.90)', textPrimary: '#0d2418', textSecondary: '#3a6248', blob1: '#2d5e3c', blob2: '#4a7c59', blob3: '#92c4a4', metaThemeColor: '#f2f7f4', gradient: 'linear-gradient(135deg,#f2f7f4,#e8f2ec)',  heroGradient: 'linear-gradient(135deg,#1a4028,#2d5e3c,#4a7c59)' },
-      cam:       { isDark: true,  accent: '#5d9970', accentRgb: '93, 153, 112',  background: '#040a06', surface: 'rgba(8,18,10,0.82)',    textPrimary: '#e8f5ed', textSecondary: '#6ab088', blob1: '#1e4428', blob2: '#4a7c59', blob3: '#5d9970', metaThemeColor: '#040a06', gradient: 'linear-gradient(135deg,#040a06,#08120a)',  heroGradient: 'linear-gradient(135deg,#08120a,#1e4428,#2d5e3c)' },
-      lavanta:   { isDark: false, accent: '#9b7fd4', accentRgb: '155, 127, 212', background: '#f5f0fb', surface: 'rgba(245,240,251,0.90)', textPrimary: '#1e0838', textSecondary: '#6b4a9e', blob1: '#c4a8e8', blob2: '#d8c8f0', blob3: '#e8d8f8', metaThemeColor: '#f5f0fb', gradient: 'linear-gradient(135deg,#f5f0fb,#ede4f8)',  heroGradient: 'linear-gradient(135deg,#4a2080,#6b4a9e,#9b7fd4)' },
-      mor:       { isDark: true,  accent: '#a855f7', accentRgb: '168, 85, 247',  background: '#07040e', surface: 'rgba(14,8,22,0.80)',    textPrimary: '#f0e8ff', textSecondary: '#c084fc', blob1: '#4a1080', blob2: '#a855f7', blob3: '#c084fc', metaThemeColor: '#07040e', gradient: 'linear-gradient(135deg,#07040e,#0e0818)',  heroGradient: 'linear-gradient(135deg,#0e0818,#4a1080,#7c28c8)' },
-      lacivert:  { isDark: true,  accent: '#4a7fcb', accentRgb: '74, 127, 203',  background: '#040814', surface: 'rgba(8,14,28,0.82)',    textPrimary: '#e8f0ff', textSecondary: '#7ba8e0', blob1: '#1a3870', blob2: '#4a7fcb', blob3: '#7ba8e0', metaThemeColor: '#040814', gradient: 'linear-gradient(135deg,#040814,#080e20)',  heroGradient: 'linear-gradient(135deg,#080e20,#1a3870,#2e5caa)' },
-      safran:    { isDark: false, accent: '#d4700a', accentRgb: '212, 112, 10',  background: '#fdf6ec', surface: 'rgba(253,246,236,0.90)', textPrimary: '#2a1200', textSecondary: '#8a5010', blob1: '#c06010', blob2: '#d4700a', blob3: '#f0a060', metaThemeColor: '#fdf6ec', gradient: 'linear-gradient(135deg,#fdf6ec,#f8ecd8)',  heroGradient: 'linear-gradient(135deg,#703800,#a85010,#d4700a)' },
-      // Backwards-compat aliases
-      glacier:   { isDark: false, accent: '#7BAFD4', accentRgb: '123, 175, 212', background: '#F0F4F7', surface: 'rgba(240,246,250,0.88)', textPrimary: '#2A3C50', textSecondary: '#6B90AB', blob1: '#A5CCDF', blob2: '#A8D5B2', blob3: '#F5E0A0', metaThemeColor: '#F0F4F7', gradient: 'linear-gradient(135deg,#F0F4F7,#E8EFF5)', heroGradient: 'linear-gradient(135deg,#4D8AB0,#6BAED4,#7BAFD4)' },
-      light:     { isDark: false, accent: '#7BAFD4', accentRgb: '123, 175, 212', background: '#F0F4F7', surface: 'rgba(240,246,250,0.88)', textPrimary: '#2A3C50', textSecondary: '#6B90AB', blob1: '#A5CCDF', blob2: '#A8D5B2', blob3: '#F5E0A0', metaThemeColor: '#F0F4F7', gradient: 'linear-gradient(135deg,#F0F4F7,#E8EFF5)', heroGradient: 'linear-gradient(135deg,#4D8AB0,#6BAED4,#7BAFD4)' },
-      dark:      { isDark: true,  accent: '#D4628A', accentRgb: '212, 98, 138',  background: '#0A0510', surface: 'rgba(20,10,28,0.78)',    textPrimary: '#FFE8F0', textSecondary: '#D490B0', blob1: '#801848', blob2: '#D4628A', blob3: '#9B3060', metaThemeColor: '#0A0510', gradient: 'linear-gradient(135deg,#0A0510,#160818)',  heroGradient: 'linear-gradient(135deg,#160818,#620830,#A01858)' },
-      blue:      { isDark: false, accent: '#7BAFD4', accentRgb: '123, 175, 212', background: '#F0F4F7', surface: 'rgba(240,246,250,0.88)', textPrimary: '#2A3C50', textSecondary: '#6B90AB', blob1: '#A5CCDF', blob2: '#A8D5B2', blob3: '#F5E0A0', metaThemeColor: '#F0F4F7', gradient: 'linear-gradient(135deg,#F0F4F7,#E8EFF5)', heroGradient: 'linear-gradient(135deg,#4D8AB0,#6BAED4,#7BAFD4)' },
-      red:       { isDark: false, accent: '#cc0033', accentRgb: '204, 0, 51',    background: '#fdf5f7', surface: 'rgba(253,245,247,0.90)', textPrimary: '#2d0012', textSecondary: '#8b1a3a', blob1: '#a8002b', blob2: '#cc0033', blob3: '#e87a9a', metaThemeColor: '#fdf5f7', gradient: 'linear-gradient(135deg,#fdf5f7,#f9eaf0)',  heroGradient: 'linear-gradient(135deg,#800020,#a8002b,#cc0033)' },
-      yellow:    { isDark: false, accent: '#d4af37', accentRgb: '212, 175, 55',  background: '#fdf8ec', surface: 'rgba(253,248,236,0.90)', textPrimary: '#2a1f00', textSecondary: '#8a6f20', blob1: '#a88028', blob2: '#d4af37', blob3: '#f0d080', metaThemeColor: '#fdf8ec', gradient: 'linear-gradient(135deg,#fdf8ec,#f8f0d0)',  heroGradient: 'linear-gradient(135deg,#705010,#a88028,#d4af37)' },
-      orange:    { isDark: false, accent: '#d4700a', accentRgb: '212, 112, 10',  background: '#fdf6ec', surface: 'rgba(253,246,236,0.90)', textPrimary: '#2a1200', textSecondary: '#8a5010', blob1: '#c06010', blob2: '#d4700a', blob3: '#f0a060', metaThemeColor: '#fdf6ec', gradient: 'linear-gradient(135deg,#fdf6ec,#f8ecd8)',  heroGradient: 'linear-gradient(135deg,#703800,#a85010,#d4700a)' },
-      green:     { isDark: false, accent: '#4a7c59', accentRgb: '74, 124, 89',   background: '#f2f7f4', surface: 'rgba(242,247,244,0.90)', textPrimary: '#0d2418', textSecondary: '#3a6248', blob1: '#2d5e3c', blob2: '#4a7c59', blob3: '#92c4a4', metaThemeColor: '#f2f7f4', gradient: 'linear-gradient(135deg,#f2f7f4,#e8f2ec)',  heroGradient: 'linear-gradient(135deg,#1a4028,#2d5e3c,#4a7c59)' },
-      turquoise: { isDark: false, accent: '#7BAFD4', accentRgb: '123, 175, 212', background: '#F0F4F7', surface: 'rgba(240,246,250,0.88)', textPrimary: '#2A3C50', textSecondary: '#6B90AB', blob1: '#A5CCDF', blob2: '#A8D5B2', blob3: '#F5E0A0', metaThemeColor: '#F0F4F7', gradient: 'linear-gradient(135deg,#F0F4F7,#E8EFF5)', heroGradient: 'linear-gradient(135deg,#4D8AB0,#6BAED4,#7BAFD4)' },
-      navy:      { isDark: true,  accent: '#4a7fcb', accentRgb: '74, 127, 203',  background: '#040814', surface: 'rgba(8,14,28,0.82)',    textPrimary: '#e8f0ff', textSecondary: '#7ba8e0', blob1: '#1a3870', blob2: '#4a7fcb', blob3: '#7ba8e0', metaThemeColor: '#040814', gradient: 'linear-gradient(135deg,#040814,#080e20)',  heroGradient: 'linear-gradient(135deg,#080e20,#1a3870,#2e5caa)' },
-      nebula:    { isDark: true,  accent: '#D4628A', accentRgb: '212, 98, 138',  background: '#0A0510', surface: 'rgba(20,10,28,0.78)',    textPrimary: '#FFE8F0', textSecondary: '#D490B0', blob1: '#801848', blob2: '#D4628A', blob3: '#9B3060', metaThemeColor: '#0A0510', gradient: 'linear-gradient(135deg,#0A0510,#160818)',  heroGradient: 'linear-gradient(135deg,#160818,#620830,#A01858)' }
-    };
+      "deniz": {
+            "light": {
+                  "bg": "#EFF6F6",
+                  "surface": "#FFFFFF",
+                  "sunken": "#DEEBEB",
+                  "hairline": "rgba(10,45,45,0.10)",
+                  "ink1": "#0C2626",
+                  "ink2": "#3E5F5F",
+                  "ink3": "#7C9A9A",
+                  "accent": "#1E8E9E",
+                  "pos": "#1E8060",
+                  "neg": "#C0453C",
+                  "warn": "#9A6E0C",
+                  "narrative": "#7A9494"
+            },
+            "dark": {
+                  "bg": "#06100F",
+                  "surface": "#0F1A19",
+                  "sunken": "#030808",
+                  "hairline": "rgba(200,245,240,0.10)",
+                  "ink1": "#E8F7F5",
+                  "ink2": "#AECCC8",
+                  "ink3": "#6E8B88",
+                  "accent": "#4FC6D4",
+                  "pos": "#4ADEA0",
+                  "neg": "#F5766A",
+                  "warn": "#E0B455",
+                  "narrative": "#6E8B88"
+            },
+            "fonts": {
+                  "title": "'Hanken Grotesk', -apple-system, sans-serif",
+                  "body": "'Hanken Grotesk', -apple-system, sans-serif",
+                  "mono": "'DM Mono', ui-monospace, Menlo, monospace"
+            }
+      }
+};
+    var LEGACY = {"paper": ["kagit", "light"], "ink": ["kagit", "dark"], "glacier": ["deniz", "light"], "light": ["deniz", "light"], "blue": ["lacivert", "light"], "turquoise": ["deniz", "light"], "navy": ["lacivert", "dark"], "forest": ["bahce", "light"], "green": ["bahce", "light"], "orman": ["bahce", "light"], "safran": ["kehribar", "light"], "orange": ["kehribar", "light"], "altin": ["kehribar", "light"], "yellow": ["kehribar", "light"], "amber": ["kehribar", "dark"], "dusk": ["kehribar", "dark"], "kizil": ["murekkep", "dark"], "bordo": ["murekkep", "light"], "red": ["murekkep", "light"], "roseNight": ["gul", "dark"], "midnightRose": ["gul", "dark"], "nebula": ["gul", "dark"], "dark": ["gul", "dark"], "sakura": ["gul", "light"], "serenity": ["deniz", "light"], "lavanta": ["gul", "light"], "mor": ["gul", "dark"], "cam": ["lacivert", "dark"], "void": ["elektrik", "dark"]};
 
-    var saved = localStorage.getItem('theme');
+    var savedTheme = localStorage.getItem('theme');
+    var savedMode = localStorage.getItem('themeMode');
     var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    var theme = (saved && THEMES[saved]) ? saved : (systemDark ? 'ink' : 'paper');
-    var themeDef = THEMES[theme] || THEMES[systemDark ? 'ink' : 'paper'];
 
-    var root = document.documentElement;
-    var isDark = !!themeDef.isDark;
+    var themeId = 'kagit';
+    var mode = (savedMode === 'dark' || savedMode === 'light') ? savedMode : (systemDark ? 'dark' : 'light');
 
-    if (isDark) {
-      root.classList.add('dark');
-      root.setAttribute('data-theme', 'dark');
-    } else {
-      root.classList.remove('dark');
-      root.setAttribute('data-theme', 'light');
+    if (savedTheme && THEMES[savedTheme]) {
+      themeId = savedTheme;
+    } else if (savedTheme && LEGACY[savedTheme]) {
+      themeId = LEGACY[savedTheme][0];
+      if (savedMode !== 'dark' && savedMode !== 'light') mode = LEGACY[savedTheme][1];
     }
-    root.setAttribute('data-accent', theme);
-    root.style.setProperty('--theme-accent', themeDef.accent);
-    root.style.setProperty('--theme-accent-rgb', themeDef.accentRgb);
-    root.style.setProperty('--theme-bg', themeDef.background);
-    root.style.setProperty('--theme-surface', themeDef.surface);
-    root.style.setProperty('--theme-text-primary', themeDef.textPrimary);
-    root.style.setProperty('--theme-text-secondary', themeDef.textSecondary);
-    root.style.setProperty('--theme-blob-1', themeDef.blob1);
-    root.style.setProperty('--theme-blob-2', themeDef.blob2);
-    root.style.setProperty('--theme-blob-3', themeDef.blob3);
-    root.style.setProperty('--theme-gradient', themeDef.gradient);
-    root.style.setProperty('--theme-hero-gradient', themeDef.heroGradient);
+
+    var theme = THEMES[themeId];
+    var p = mode === 'dark' ? theme.dark : theme.light;
+    var isDark = mode === 'dark';
+    var root = document.documentElement;
+
+    if (isDark) { root.classList.add('dark'); } else { root.classList.remove('dark'); }
+    root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    root.setAttribute('data-accent', themeId);
     root.style.colorScheme = isDark ? 'dark' : 'light';
+
+    function set(n, v) { root.style.setProperty(n, v); }
+    set('--ledger-bg', p.bg);
+    set('--ledger-surface', p.surface);
+    set('--ledger-sunken', p.sunken);
+    set('--ledger-hairline', p.hairline);
+    set('--ledger-ink-1', p.ink1);
+    set('--ledger-ink-2', p.ink2);
+    set('--ledger-ink-3', p.ink3);
+    set('--ledger-ink-inverse', p.bg);
+    set('--ledger-pos', p.pos);
+    set('--ledger-neg', p.neg);
+    set('--ledger-warn', p.warn);
+    set('--ink-narrative', p.narrative);
+    set('--ledger-ink', p.ink1);
+    set('--ledger-ink2', p.ink2);
+    set('--ledger-ink3', p.ink3);
+    set('--ledger-ink4', p.ink3);
+    set('--ledger-bar', p.accent);
+    set('--theme-accent', p.accent);
+    set('--theme-bg', p.bg);
+    set('--theme-surface', p.surface);
+    set('--theme-text-primary', p.ink1);
+    set('--theme-text-secondary', p.ink2);
+    set('--theme-gradient', 'linear-gradient(135deg, ' + p.bg + ', ' + p.sunken + ')');
+    set('--theme-hero-gradient', 'linear-gradient(135deg, ' + p.ink1 + ' 0%, ' + p.accent + ' 58%, ' + p.surface + ' 100%)');
+    set('--theme-blob-1', p.sunken);
+    set('--theme-blob-2', p.accent);
+    set('--theme-blob-3', p.surface);
+    set('--font-title', theme.fonts.title);
+    set('--font-body', theme.fonts.body);
+    set('--font-financial', theme.fonts.mono);
+    set('--ledger-font-mono', theme.fonts.mono);
 
     var meta = document.getElementById('theme-color-meta');
     var scheme = document.getElementById('color-scheme-meta');
-    if (meta) meta.setAttribute('content', themeDef.metaThemeColor || '#F5F9FC');
+    if (meta) meta.setAttribute('content', p.bg);
     if (scheme) scheme.setAttribute('content', isDark ? 'dark' : 'light');
   } catch (e) {}
 })();

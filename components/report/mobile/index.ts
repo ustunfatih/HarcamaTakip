@@ -1,4 +1,3 @@
-export { LedgerMobileHeader } from './LedgerMobileHeader';
 export { LedgerMobileTabBar } from './LedgerMobileTabBar';
 export { LedgerMobileCustomDateSheet } from './LedgerMobileCustomDateSheet';
 export { LedgerMobileSearchPanel } from './LedgerMobileSearchPanel';

@@ -38,6 +38,8 @@ interface ReportViewProps {
   onGenerateReport: () => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
+  themeMode: 'light' | 'dark';
+  setThemeMode: (mode: 'light' | 'dark') => void;
   selectedBudget: string;
   selectedAccount: string;
   FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
@@ -96,6 +98,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
   handleRefresh,
   isRefreshing,
   toggleTheme,
+  themeMode,
+  setThemeMode,
   theme,
   FLAGS,
   selectedBudget,
@@ -219,6 +223,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
           handleDatePreset={handleDatePreset}
           toggleTheme={toggleTheme}
           theme={theme}
+          themeMode={themeMode}
+          setThemeMode={setThemeMode}
           FLAGS={FLAGS}
           selectedBudget={selectedBudget}
           isLiteMode={isLiteMode}
@@ -241,6 +247,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
             handleDatePreset={handleDatePreset}
             toggleTheme={toggleTheme}
             theme={theme}
+            themeMode={themeMode}
+            setThemeMode={setThemeMode}
             FLAGS={FLAGS}
             selectedBudget={selectedBudget}
             isSharedView={isSharedView}
