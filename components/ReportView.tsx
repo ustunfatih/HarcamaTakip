@@ -1,9 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Sparkles } from 'lucide-react';
-import Loader from './ui/Loader';
 import { SkeletonCategoryList, SkeletonChart, SkeletonPieChart, SkeletonQuickStats } from './Skeleton';
-import { CashFlowSummaryCard } from './CashFlowSummaryCard';
-import { SpendingTrendCard } from './SpendingTrendCard';
 import { MobileLedgerLayout } from './report/mobile/MobileLedgerLayout';
 import { LedgerMobileCustomDateSheet } from './report/mobile/LedgerMobileCustomDateSheet';
 import { ReportBrief, ReportData } from '../types';
@@ -43,12 +39,8 @@ interface ReportViewProps {
   selectedBudget: string;
   selectedAccount: string;
   FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
-  onRulesChanged?: () => void;
 }
 
-const GelecekTab = lazy(() => import('./GelecekTab'));
-const DeneyselTab = lazy(() => import('./DeneyselTab'));
-const YapayZekaTab = lazy(() => import('./YapayZekaTab'));
 const ReportBriefSheet = lazy(() => import('./ReportBriefSheet').then((module) => ({ default: module.ReportBriefSheet })));
 const BudgetSettingsSheet = lazy(() => import('./budgets/BudgetSettingsSheet').then((module) => ({ default: module.BudgetSettingsSheet })));
 const DesktopLedgerLayout = lazy(() => import('./report/desktop/DesktopLedgerLayout').then((module) => ({ default: module.DesktopLedgerLayout })));
@@ -104,7 +96,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
   FLAGS,
   selectedBudget,
   selectedAccount,
-  onRulesChanged,
 }) => {
   const [isLiteMode, setIsLiteMode] = useState(false);
   const [isDesktopLayout, setIsDesktopLayout] = useState(false);
@@ -138,10 +129,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
     categoryElement.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'center' });
   }, [isLiteMode]);
 
-  const selectedFlagMeta = useMemo(
-    () => FLAGS.find((flag) => flag.value === selectedFlag),
-    [FLAGS, selectedFlag]
-  );
 
   if (isLoading && !reportData) {
     return <LoadingState />;
@@ -151,42 +138,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
     return <LoadingState />;
   }
 
-  const gelecekPanel = (
-    <Suspense fallback={<div className="py-14 flex justify-center"><Loader /></div>}>
-      <GelecekTab budgetId={selectedBudget} selectedFlag={selectedFlag} accountId={selectedAccount} />
-    </Suspense>
-  );
 
-  const deneyselPanel = (
-    <div className="space-y-3">
-      <CashFlowSummaryCard reportData={reportData} />
-      <SpendingTrendCard reportData={reportData} />
-      <Suspense fallback={<div className="py-14 flex justify-center"><Loader /></div>}>
-        <DeneyselTab
-          reportData={reportData}
-          personName={selectedFlagMeta?.label || 'Tümü'}
-          onRulesChanged={onRulesChanged}
-        />
-      </Suspense>
-    </div>
-  );
 
-  const yapayZekaPanel = (
-    <Suspense fallback={
-      <div className="py-14 flex flex-col items-center gap-3">
-        <div className="w-10 h-10 rounded-full flex items-center justify-center animate-pulse" style={{ background: 'var(--theme-accent)' }}>
-          <Sparkles size={20} className="text-white" />
-        </div>
-        <p className="text-sm font-black text-gray-400 uppercase tracking-widest">Yapay Zeka Yükleniyor...</p>
-      </div>
-    }>
-      <YapayZekaTab
-        reportData={reportData}
-        selectedFlag={selectedFlag}
-        personName={selectedFlagMeta?.label || 'Tümü'}
-      />
-    </Suspense>
-  );
 
   return (
     <div className="relative min-h-screen bg-transparent transition-colors duration-700 overflow-x-hidden">
@@ -254,9 +207,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
             isSharedView={isSharedView}
             onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
             onOpenReportBrief={() => setIsReportBriefOpen(true)}
-            gelecekPanel={gelecekPanel}
-            deneyselPanel={deneyselPanel}
-            yapayZekaPanel={yapayZekaPanel}
             onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
             onRefresh={handleRefresh}
             isRefreshing={isRefreshing}
