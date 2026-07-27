@@ -25,7 +25,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
 
   const tabBar = (
     <nav
-      className="fixed inset-x-0 bottom-0 z-50 flex"
+      className="ledger-tab-bar fixed inset-x-0 bottom-0 z-50 flex"
       aria-label="Rapor bölümleri"
       style={{
         position: 'fixed',
