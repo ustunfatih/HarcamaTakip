@@ -3459,3 +3459,11 @@ textarea::placeholder {
     animation: none !important;
   }
 }
+
+/* A modal sheet owns the screen: the bottom tab bar is portalled to <body>,
+   so it would otherwise keep painting over the sheet's footer (and stay
+   tappable) on browsers where a transformed ancestor localises the sheet's
+   z-index. See hooks/useModalOpen.ts. */
+body[data-modal-open='true'] .ledger-tab-bar {
+  display: none;
+}

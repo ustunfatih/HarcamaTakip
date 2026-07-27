@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useModalOpen } from '../hooks/useModalOpen';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -304,6 +305,7 @@ export const ReportBriefEntryCard: React.FC<ReportBriefEntryCardProps> = ({ brie
 );
 
 export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpen, onClose }) => {
+  useModalOpen(isOpen);
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [aiStatus, setAiStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const [aiSource, setAiSource] = useState<AiSummarySource | null>(null);

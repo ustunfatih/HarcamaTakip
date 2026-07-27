@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react';
 import { CategorySpending } from '../../../types';
 import { formatWholeCurrency } from './ledgerFormat';
 import { getCategoryIcon } from './getCategoryIcon';
+import { useModalOpen } from '../../../hooks/useModalOpen';
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -26,6 +27,8 @@ export const MobileCategoryDetailSheet: React.FC<MobileCategoryDetailSheetProps>
   targetAmount,
   onClose,
 }) => {
+  useModalOpen(Boolean(category));
+
   useEffect(() => {
     if (!category) return;
     const onKeyDown = (event: KeyboardEvent) => {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useModalOpen } from '../../hooks/useModalOpen';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, Trash2, X } from 'lucide-react';
 import { ReportData, UserBudget } from '../../types';
@@ -566,6 +567,7 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
   onClose,
   reportData,
 }) => {
+  useModalOpen(isOpen);
   const { budgets, setBudget } = useUserBudgets();
   const statementDays = useStatementDays();
   const [activeUserId, setActiveUserId] = useState('baris');
@@ -652,11 +654,14 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
             style={{
               background: 'var(--ledger-surface)',
               borderRadius: '24px 24px 0 0',
-              maxHeight: '88vh',
+              maxHeight: '88dvh',
               display: 'flex',
               flexDirection: 'column',
-              overflowY: 'auto',
-              paddingBottom: 'max(24px, env(safe-area-inset-bottom))',
+              // Only the body scrolls. This used to also be `overflowY: auto`,
+              // which left the sheet and its body competing for the same
+              // gesture — on iOS the inner list took it, the outer never
+              // moved, and the footer below it stayed permanently offscreen.
+              overflow: 'hidden',
             }}
             // On desktop override to rounded modal
             initial={{ y: 60, opacity: 0 }}
@@ -760,8 +765,8 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
               })}
             </div>
 
-            {/* Body */}
-            <div style={{ flex: 1, padding: '0 20px 20px', overflowY: 'auto' }}>
+            {/* Body — the sheet's only scroll container */}
+            <div style={{ flex: 1, minHeight: 0, padding: '0 20px 20px', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
               {activeUserId === 'tumu' ? (
                 <TumuReadOnly budgets={budgets} availableCategories={availableCategories} />
               ) : (activeDraft ? (
@@ -784,14 +789,17 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
               ))}
             </div>
 
-            {/* Footer */}
+            {/* Footer — pinned so Kaydet is reachable without scrolling the
+                category list to its end, and padded past the home indicator. */}
             {activeUserId !== 'tumu' && (
               <div
                 style={{
+                  flex: 'none',
                   display: 'flex',
                   gap: 10,
-                  padding: '12px 20px',
+                  padding: '12px 20px calc(12px + max(0px, env(safe-area-inset-bottom)))',
                   borderTop: '0.5px solid var(--ledger-hairline)',
+                  background: 'var(--ledger-surface)',
                 }}
               >
                 <button

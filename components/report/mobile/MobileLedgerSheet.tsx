@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useModalOpen } from '../../../hooks/useModalOpen';
 
 interface MobileLedgerSheetProps {
   isOpen: boolean;
@@ -20,6 +21,7 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
   children,
 }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
+  useModalOpen(isOpen);
 
   useEffect(() => {
     if (!isOpen) return;

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useModalOpen } from '../hooks/useModalOpen';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { YNABTransaction } from '../types';
@@ -121,6 +122,7 @@ const MissingPayeeRow: React.FC<{
 export const MissingPayeeSheet: React.FC<MissingPayeeSheetProps> = ({
   isOpen, onClose, transactions, payeeSuggestions, budgetId, FLAGS, onResolved,
 }) => {
+  useModalOpen(isOpen);
   return (
     <AnimatePresence>
       {isOpen && (
