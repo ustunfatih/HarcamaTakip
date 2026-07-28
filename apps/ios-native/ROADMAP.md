@@ -87,12 +87,15 @@ Keep the per-step detail inside each phase; this is the at-a-glance index.
 
 ### Ledger-generation parity (audit 2026-07-28 — details in `REDESIGN-PLAN.md`)
 
-- [ ] **Phase 12** — Design system foundation (blocks 14/15/16)
-  - [ ] 12.1 Rewrite `Theme.swift`: 8 families × light/dark, 12 semantic tokens, mode independent of family
-  - [ ] 12.2 Port all 16 palettes verbatim from `utils/themes.ts`; map 6 legacy ids for migration
-  - [ ] 12.3 Delete `sheetBackground`/`sheetTextPrimary`/`sheetTextSecondary` + inline RGB literals; move every call site to tokens
-  - [ ] 12.4 Typography: per-theme title/body/mono trio + `display-xl` / `display-l` / `label-caps` scale, Dynamic Type aware
-  - [ ] 12.5 Motion vocabulary: rise, bar-in, width-in, line-draw, pace pulse, numeric text transitions
+- [x] **Phase 12** — Design system foundation (blocks 14/15/16) — *done 2026-07-28*
+  - [x] 12.1 Rewrote `Theme.swift`: 8 families × light/dark, 12 semantic tokens, face chosen by `colorScheme`
+  - [x] 12.2 All 16 palettes ported verbatim from `utils/themes.ts`; 29 legacy ids map forward
+  - [x] 12.3 Deleted `sheetBackground`/`sheetTextPrimary`/`sheetTextSecondary` and every inline RGB literal; all call sites on tokens
+  - [x] 12.4 Typography: per-theme title/body/mono trio + `display-xl` / `display-l` / `label-caps`, Dynamic Type aware via `relativeTo:`
+  - [x] 12.4a Font pipeline: `Tools/build-fonts.py` merges the web's latin + latin-ext woff2 subsets into 57 static TTFs (3.36 MB, 20 families). **Neither subset renders Turkish alone** — latin has ç/ö/ü/ı, latin-ext has ş/ğ/İ — so the merge is mandatory, not an optimisation. Variable subsets are instanced to static weights first (the merger cannot handle VarStore) and renamed so each face gets a unique PostScript name.
+  - [x] 12.5 Motion vocabulary in `Motion.swift`: rise, bar-in, width-in, line-draw, pace pulse, capped stagger, and `.contentTransition(.numericText())` counters, all gated on Reduce Motion
+  - Verified: 25/25 iOS tests, 10/10 backend checks, build clean. Screenshotted Kağıt (light), Mürekkep (dark), Elektrik (light) in the simulator — palettes, both faces, and all three font roles render, Turkish glyphs intact.
+  - ⚠️ Carried into Phase 15/16: `Motion`'s `ledgerRise` / `CountingMoney` are staged but not yet wired into views, and only `SummaryView` + `ReportSectionHeader` use the type scale so far. The rest of the views take it as they are rebuilt — applying it to markup that Phase 15/16 replaces would be wasted work.
 - [ ] **Phase 13** — Backend bootstrap schema v3 (blocks 15/16; independent of 12)
   - [ ] 13.1 `monthlyIntelligence` in the mobile payload (un-defers Phase 5's deferral — now load-bearing)
   - [ ] 13.2 `ytd.monthlySeries` for the year-over-year bars

@@ -12,6 +12,7 @@ private struct QAPair: Identifiable, Equatable {
 /// history, copy/share, and a deterministic fallback when the AI is down.
 struct IntelligenceView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @State private var question = ""
     @State private var isAsking = false
     @State private var history: [QAPair] = []
@@ -47,7 +48,7 @@ struct IntelligenceView: View {
             .padding(18)
         }
         .safeAreaPadding(.bottom, 84)
-        .background(store.selectedTheme.background.ignoresSafeArea())
+        .background(theme.bg.ignoresSafeArea())
         .navigationTitle("Zeka")
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
@@ -62,7 +63,7 @@ struct IntelligenceView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("ZEKA").font(.caption.weight(.bold)).foregroundStyle(store.selectedTheme.accent)
+            Text("ZEKA").font(.caption.weight(.bold)).foregroundStyle(theme.accent)
             Text("Raporu yorumla").font(.largeTitle.weight(.black))
             Text("Türkçe özet ve soru-cevap").font(.subheadline).foregroundStyle(.secondary)
         }
@@ -71,13 +72,13 @@ struct IntelligenceView: View {
     }
 
     private var heroCard: some View {
-        GlassSurface(tint: store.selectedTheme.accent.opacity(0.12)) {
+        GlassSurface(tint: theme.accent.opacity(0.12)) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 8) {
                     Image(systemName: "message.badge.filled.fill")
                     Text("Bu ay nasıl gidiyor?").font(.subheadline.weight(.bold))
                 }
-                .foregroundStyle(store.selectedTheme.accent)
+                .foregroundStyle(theme.accent)
 
                 Text(heroSentence)
                     .font(.title3.weight(.bold))
@@ -138,23 +139,23 @@ struct IntelligenceView: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(store.selectedTheme.accent)
+                .foregroundStyle(theme.accent)
                 .frame(width: 34, height: 34)
-                .background(store.selectedTheme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                .background(theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             VStack(alignment: .leading, spacing: 3) {
-                Text(tag).font(.system(size: 9, weight: .heavy)).tracking(0.6).foregroundStyle(store.selectedTheme.accent)
-                Text(title).font(.subheadline.weight(.bold)).foregroundStyle(store.selectedTheme.sheetTextPrimary)
-                Text(body).font(.caption).foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                Text(tag).font(.system(size: 9, weight: .heavy)).tracking(0.6).foregroundStyle(theme.accent)
+                Text(title).font(.subheadline.weight(.bold)).foregroundStyle(theme.ink1)
+                Text(body).font(.caption).foregroundStyle(theme.ink3)
             }
             Spacer(minLength: 0)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(store.selectedTheme.sheetBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var askCard: some View {
-        GlassSurface(tint: store.selectedTheme.accent.opacity(0.1)) {
+        GlassSurface(tint: theme.accent.opacity(0.1)) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Raporuna sor").font(.headline.weight(.bold))
                 TextField("Örneğin: En çok nerede arttı?", text: $question, axis: .vertical)
@@ -185,7 +186,7 @@ struct IntelligenceView: View {
                 Text(pair.question).font(.subheadline.weight(.bold))
                 Text(pair.answer)
                     .font(.body)
-                    .foregroundStyle(store.selectedTheme.textPrimary)
+                    .foregroundStyle(theme.ink1)
                     .textSelection(.enabled)
                 HStack(spacing: 14) {
                     if pair.isFallback {

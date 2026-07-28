@@ -46,6 +46,7 @@ enum AppTab: String, CaseIterable, Identifiable {
 
 struct RootView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab: AppTab = AppTab.initialFromLaunchArgs()
     @State private var isSettingsPresented = false
@@ -66,8 +67,9 @@ struct RootView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(store.selectedTheme.background.ignoresSafeArea())
-        .preferredColorScheme(store.selectedTheme.isDark ? .dark : .light)
+        .background(theme.bg.ignoresSafeArea())
+        // No .preferredColorScheme: light/dark follows the system, so the app
+        // picks up scheduled/automatic dark mode for free (decision 2).
         .overlay {
             if store.isLocked {
                 LockView()
@@ -94,6 +96,7 @@ struct RootView: View {
 /// it — a native advantage the PWA can't offer.
 struct LockView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
 
     var body: some View {
         ZStack {
@@ -101,7 +104,7 @@ struct LockView: View {
             VStack(spacing: 18) {
                 Image(systemName: "faceid")
                     .font(.system(size: 44, weight: .bold))
-                    .foregroundStyle(store.selectedTheme.accent)
+                    .foregroundStyle(theme.accent)
                 Text("HarcamaTakip kilitli")
                     .font(.title2.weight(.black))
                 Text("Devam etmek için kimliğinizi doğrulayın.")
@@ -120,40 +123,42 @@ struct LockView: View {
 
 struct LaunchView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
 
     var body: some View {
         ZStack {
-            store.selectedTheme.background.ignoresSafeArea()
+            theme.bg.ignoresSafeArea()
             VStack(spacing: 18) {
                 Image(systemName: "wallet.pass.fill")
                     .font(.system(size: 38, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 76, height: 76)
-                    .background(store.selectedTheme.accent, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .background(theme.accent, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 Text("HarcamaTakip")
                     .font(.largeTitle.weight(.black))
                 ProgressView("Bütçeniz yükleniyor…")
-                    .tint(store.selectedTheme.accent)
+                    .tint(theme.accent)
                     .font(.caption.weight(.semibold))
             }
             .padding(36)
-            .glassEffectIfAvailable(tint: store.selectedTheme.accent.opacity(0.16))
+            .glassEffectIfAvailable(tint: theme.accent.opacity(0.16))
         }
     }
 }
 
 struct ConnectionRequiredView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let message: String
     @Binding var isSettingsPresented: Bool
 
     var body: some View {
         ZStack {
-            store.selectedTheme.background.ignoresSafeArea()
+            theme.bg.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 20) {
                 Image(systemName: "arrow.triangle.2.circlepath.circle")
                     .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(store.selectedTheme.accent)
+                    .foregroundStyle(theme.accent)
                 Text("Canlı rapor bağlantısı gerekli")
                     .font(.title2.weight(.black))
                 Text(message)
@@ -170,7 +175,7 @@ struct ConnectionRequiredView: View {
             }
             .padding(28)
             .frame(maxWidth: 420, alignment: .leading)
-            .glassEffectIfAvailable(tint: store.selectedTheme.accent.opacity(0.14))
+            .glassEffectIfAvailable(tint: theme.accent.opacity(0.14))
             .padding(24)
         }
     }
@@ -178,6 +183,7 @@ struct ConnectionRequiredView: View {
 
 struct AppShellView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @Binding var selectedTab: AppTab
     @Binding var isSettingsPresented: Bool
     @State private var containerWidth: CGFloat = 0
@@ -201,11 +207,10 @@ struct AppShellView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(store.selectedTheme.background.ignoresSafeArea())
-        .tint(store.selectedTheme.accent)
+        .background(theme.bg.ignoresSafeArea())
+        .tint(theme.accent)
         .onChange(of: selectedTab) { _, _ in Haptics.selection() }
-        .toolbarBackground(store.selectedTheme.background, for: .tabBar)
-        .toolbarColorScheme(store.selectedTheme.isDark ? .dark : .light, for: .tabBar)
+        .toolbarBackground(theme.bg, for: .tabBar)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
         .simultaneousGesture(
             DragGesture(minimumDistance: 36)

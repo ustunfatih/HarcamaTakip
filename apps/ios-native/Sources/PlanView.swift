@@ -6,6 +6,7 @@ import SwiftUI
 /// next-30-days list with recurring badges.
 struct PlanView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @State private var selectedMonth: String?
 
     private var upcoming: MobileUpcoming? { store.report?.upcoming }
@@ -37,7 +38,7 @@ struct PlanView: View {
             .padding(18)
         }
         .safeAreaPadding(.bottom, 84)
-        .background(store.selectedTheme.background.ignoresSafeArea())
+        .background(theme.bg.ignoresSafeArea())
         .navigationTitle("Plan")
         .toolbarTitleDisplayMode(.inline)
         .refreshable { await store.refresh() }
@@ -47,7 +48,7 @@ struct PlanView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("PLAN")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(store.selectedTheme.accent)
+                .foregroundStyle(theme.accent)
             Text("Yaklaşan ödemeler")
                 .font(.largeTitle.weight(.black))
             Text("Nakit çıkışını önceden gör")
@@ -61,7 +62,7 @@ struct PlanView: View {
         GlassSurface {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: "calendar.badge.checkmark")
-                    .font(.title2).foregroundStyle(store.selectedTheme.accent)
+                    .font(.title2).foregroundStyle(theme.accent)
                 Text("Planlı ödeme yok").font(.headline.weight(.bold))
                 Text("Önümüzdeki aylarda tekrarlayan veya zamanlanmış bir ödeme bulunmuyor.")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -79,14 +80,14 @@ struct PlanView: View {
     private func statCard(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title.uppercased())
-                .font(.caption2.weight(.bold)).foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                .font(.caption2.weight(.bold)).foregroundStyle(theme.ink3)
             Text(value).font(.title3.weight(.black)).monospacedDigit()
-                .foregroundStyle(store.selectedTheme.sheetTextPrimary)
+                .foregroundStyle(theme.ink1)
                 .minimumScaleFactor(0.7).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(store.selectedTheme.sheetBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var monthsChart: some View {
@@ -98,7 +99,7 @@ struct PlanView: View {
                         x: .value("Ay", month.label),
                         y: .value("Tutar", month.totalValue)
                     )
-                    .foregroundStyle(selectedMonth == month.month ? store.selectedTheme.accent : store.selectedTheme.accent.opacity(0.5))
+                    .foregroundStyle(selectedMonth == month.month ? theme.accent : theme.accent.opacity(0.5))
                     .cornerRadius(5)
                 }
                 .chartXAxis {
@@ -131,7 +132,7 @@ struct PlanView: View {
     }
 
     private func monthDetail(_ month: MobileUpcomingMonth) -> some View {
-        GlassSurface(tint: store.selectedTheme.accent.opacity(0.08)) {
+        GlassSurface(tint: theme.accent.opacity(0.08)) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(month.label).font(.headline.weight(.bold))
@@ -159,7 +160,7 @@ struct PlanView: View {
                 ForEach(items) { item in
                     UpcomingItemRow(item: item, onSheet: true)
                         .padding(12)
-                        .background(store.selectedTheme.sheetBackground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
             }
         }
@@ -181,13 +182,14 @@ struct PlanView: View {
 
 private struct UpcomingItemRow: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let item: MobileUpcomingItem
     var onSheet: Bool = false
 
     // On a white sheet card, text must use the theme's sheet colors; on a
     // translucent GlassSurface, adaptive system colors are correct.
-    private var primary: Color { onSheet ? store.selectedTheme.sheetTextPrimary : store.selectedTheme.textPrimary }
-    private var secondary: Color { onSheet ? store.selectedTheme.sheetTextSecondary : store.selectedTheme.textSecondary }
+    private var primary: Color { onSheet ? theme.ink1 : theme.ink1 }
+    private var secondary: Color { onSheet ? theme.ink3 : theme.ink2 }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -198,8 +200,8 @@ private struct UpcomingItemRow: View {
                         Text("tekrar")
                             .font(.system(size: 9, weight: .bold))
                             .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(store.selectedTheme.accent.opacity(0.16), in: Capsule())
-                            .foregroundStyle(store.selectedTheme.accent)
+                            .background(theme.accent.opacity(0.16), in: Capsule())
+                            .foregroundStyle(theme.accent)
                     }
                 }
                 Text("\(item.categoryName) · \(item.date)").font(.caption2).foregroundStyle(secondary)

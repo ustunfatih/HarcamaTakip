@@ -4,29 +4,30 @@ import SwiftUI
 /// Small uppercase section header used across report tabs.
 struct ReportSectionHeader: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let title: String
     var subtitle: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.subheadline.weight(.heavy))
-                .foregroundStyle(store.selectedTheme.textPrimary)
+                .ledgerType(theme.typography.labelCaps, tracking: theme.typography.labelCapsTracking)
+                .foregroundStyle(theme.ink3)
             if let subtitle {
                 Text(subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(theme.typography.body(12))
+                    .foregroundStyle(theme.ink3)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-private func toneColor(_ tone: String, theme: AppTheme) -> Color {
+private func toneColor(_ tone: String, theme: ThemeContext) -> Color {
     switch tone {
-    case "good": return Color(red: 0.13, green: 0.63, blue: 0.36)
-    case "bad": return Color(red: 0.86, green: 0.24, blue: 0.24)
-    default: return theme.textSecondary
+    case "good": return theme.pos
+    case "bad": return theme.neg
+    default: return theme.ink2
     }
 }
 
@@ -34,6 +35,7 @@ private func toneColor(_ tone: String, theme: AppTheme) -> Color {
 /// Shared by Rapor and Analiz. Mirrors the web MobileKumulatifCard.
 struct CumulativeComparisonCard: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let comparison: ReportComparisonChart
 
     var body: some View {
@@ -43,7 +45,7 @@ struct CumulativeComparisonCard: View {
 
                 Text(comparison.deltaLabel)
                     .font(.title3.weight(.bold))
-                    .foregroundStyle(toneColor(comparison.deltaTone, theme: store.selectedTheme))
+                    .foregroundStyle(toneColor(comparison.deltaTone, theme: theme))
                     .fixedSize(horizontal: false, vertical: true)
 
                 Chart {
@@ -53,7 +55,7 @@ struct CumulativeComparisonCard: View {
                             y: .value("Geçen ay", point.previous),
                             series: .value("Seri", comparison.previousLabel)
                         )
-                        .foregroundStyle(store.selectedTheme.textSecondary)
+                        .foregroundStyle(theme.ink2)
                         .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                     }
                     ForEach(comparison.points) { point in
@@ -63,7 +65,7 @@ struct CumulativeComparisonCard: View {
                                 y: .value("Bu ay", current),
                                 series: .value("Seri", comparison.currentLabel)
                             )
-                            .foregroundStyle(store.selectedTheme.accent)
+                            .foregroundStyle(theme.accent)
                             .interpolationMethod(.catmullRom)
                         }
                     }
@@ -73,9 +75,9 @@ struct CumulativeComparisonCard: View {
                 .accessibilityLabel("Günlük kümülatif harcama karşılaştırması. \(comparison.deltaLabel)")
 
                 HStack {
-                    totalColumn(label: comparison.currentLabel, value: comparison.currentTotal, color: store.selectedTheme.accent)
+                    totalColumn(label: comparison.currentLabel, value: comparison.currentTotal, color: theme.accent)
                     Spacer()
-                    totalColumn(label: comparison.previousLabel, value: comparison.previousTotal, color: store.selectedTheme.textSecondary)
+                    totalColumn(label: comparison.previousLabel, value: comparison.previousTotal, color: theme.ink2)
                 }
             }
         }
@@ -98,6 +100,7 @@ struct CumulativeComparisonCard: View {
 /// Mirrors the web MobileDonutChartCard.
 struct CategoryDonutCard: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let categories: [ReportCategoryBreakdown]
     let totalValue: Double
 
@@ -109,21 +112,18 @@ struct CategoryDonutCard: View {
     }
 
     private var slices: [Slice] {
-        let palette: [Color] = [
-            store.selectedTheme.accent,
-            Color(red: 0.0, green: 0.78, blue: 0.33),
-            Color(red: 1.0, green: 0.58, blue: 0.0),
-            Color(red: 0.69, green: 0.32, blue: 0.87),
-            Color(red: 0.35, green: 0.34, blue: 0.84),
-            Color(red: 1.0, green: 0.18, blue: 0.33),
-        ]
         let top = categories.prefix(6)
         var result: [Slice] = top.enumerated().map { index, category in
-            Slice(id: category.id, name: category.name, value: category.amountValue ?? 0, color: palette[index % palette.count])
+            Slice(
+                id: category.id,
+                name: category.name,
+                value: category.amountValue ?? 0,
+                color: CategoryPalette.color(at: index)
+            )
         }
         let rest = categories.dropFirst(6).reduce(0.0) { $0 + ($1.amountValue ?? 0) }
         if rest > 0 {
-            result.append(Slice(id: "diger", name: "Diğer", value: rest, color: store.selectedTheme.textSecondary.opacity(0.5)))
+            result.append(Slice(id: "diger", name: "Diğer", value: rest, color: theme.ink3.opacity(0.6)))
         }
         return result
     }

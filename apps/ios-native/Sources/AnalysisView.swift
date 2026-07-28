@@ -5,6 +5,7 @@ import SwiftUI
 /// the cumulative comparison, and the per-person split.
 struct AnalysisView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
 
     private var report: MobileReportBootstrap? { store.report }
 
@@ -32,7 +33,7 @@ struct AnalysisView: View {
             .padding(18)
         }
         .safeAreaPadding(.bottom, 84)
-        .background(store.selectedTheme.background.ignoresSafeArea())
+        .background(theme.bg.ignoresSafeArea())
         .navigationTitle("Analiz")
         .toolbarTitleDisplayMode(.inline)
         .refreshable { await store.refresh() }
@@ -42,7 +43,7 @@ struct AnalysisView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("ANALİZ")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(store.selectedTheme.accent)
+                .foregroundStyle(theme.accent)
             Text("Finansal sinyaller")
                 .font(.largeTitle.weight(.black))
             Text("Dönem içindeki ritim ve riskler")
@@ -53,7 +54,7 @@ struct AnalysisView: View {
     }
 
     private func comparisonHero(_ comparison: ReportComparisonChart) -> some View {
-        GlassSurface(tint: store.selectedTheme.accent.opacity(0.1)) {
+        GlassSurface(tint: theme.accent.opacity(0.1)) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("DÖNEM KARŞILAŞTIRMASI")
                     .font(.caption2.weight(.bold)).foregroundStyle(.secondary)
@@ -80,7 +81,7 @@ struct AnalysisView: View {
                             Spacer()
                             Text("\(up ? "+" : "")\(Money.format(mover.changeAmountValue))")
                                 .font(.subheadline.weight(.bold)).monospacedDigit()
-                                .foregroundStyle(up ? Color(red: 0.86, green: 0.24, blue: 0.24) : Color(red: 0.13, green: 0.63, blue: 0.36))
+                                .foregroundStyle(theme.direction(up: up))
                             if let pct = mover.changePercent {
                                 Text("(%\(pct))").font(.caption2).foregroundStyle(.secondary)
                             }
@@ -109,7 +110,7 @@ struct AnalysisView: View {
                             }
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
-                                    Capsule().fill(store.selectedTheme.hairline).frame(height: 6)
+                                    Capsule().fill(theme.hairline).frame(height: 6)
                                     Capsule().fill(personColor(person.value))
                                         .frame(width: max(6, geo.size.width * Double(person.percent) / 100), height: 6)
                                 }
@@ -124,9 +125,9 @@ struct AnalysisView: View {
 
     private func personColor(_ value: String) -> Color {
         switch value {
-        case "orange": return Color(red: 1.0, green: 0.58, blue: 0.0)
-        case "purple": return Color(red: 0.69, green: 0.32, blue: 0.87)
-        default: return store.selectedTheme.accent
+        case "orange": return theme.warn
+        case "purple": return theme.narrative
+        default: return theme.accent
         }
     }
 }
@@ -134,6 +135,7 @@ struct AnalysisView: View {
 /// Weekday rhythm bars with tap-to-inspect. Mirrors the web day-of-week chart.
 struct WeekdayRhythmCard: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let rhythm: ReportWeekdayRhythm
     @State private var selectedIndex: Int?
 
@@ -151,7 +153,7 @@ struct WeekdayRhythmCard: View {
                 if let selected {
                     Text("\(selected.fullLabel): \(selected.amount) · \(selected.transactionCount) işlem")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(store.selectedTheme.accent)
+                        .foregroundStyle(theme.accent)
                 } else {
                     Text(rhythm.busiestDayLabel)
                         .font(.caption.weight(.semibold))
@@ -167,7 +169,7 @@ struct WeekdayRhythmCard: View {
                         } label: {
                             VStack(spacing: 6) {
                                 RoundedRectangle(cornerRadius: 5)
-                                    .fill(selectedIndex == point.index ? AnyShapeStyle(store.selectedTheme.accent) : AnyShapeStyle(store.selectedTheme.accent.opacity(0.55)))
+                                    .fill(selectedIndex == point.index ? AnyShapeStyle(theme.accent) : AnyShapeStyle(theme.accent.opacity(0.55)))
                                     .frame(height: max(10, CGFloat(point.amountValue / maxValue) * 110))
                                 Text(point.shortLabel).font(.caption2).foregroundStyle(.secondary)
                             }

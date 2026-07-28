@@ -49,12 +49,12 @@ only the labels moved. Map carefully:
 
 | Capability | Status | Notes |
 | --- | --- | --- |
-| Theme families | Partial | 6 iOS themes vs. 8 web families; iOS bakes `isDark` into the theme, so light/dark is not selectable per family. Phase 12.1–12.2. |
-| Semantic color tokens | Partial | iOS has 5 of the web's 12. `sunken`, `pos`, `neg`, `warn`, `narrative` missing; `pos`/`neg` are inline RGB literals today. Phase 12.3. |
-| `sheetBackground` workaround | Planned | White card painted over every theme, with two companion text colors to stay legible on it. Delete once real `surface`/`ink` tokens exist. Phase 12.3. |
-| Per-theme fonts | Planned | 8 title/body/mono trios; the theme picker renders each name in its own face. Phase 12.4. |
-| Type scale | Planned | `display-xl`, `display-l`, `label-caps`. Phase 12.4. |
-| Motion vocabulary | Planned | 7 keyframe families + count-up numerals. Phase 12.5. |
+| Theme families | Done | 8 families × light/dark, ported verbatim from `utils/themes.ts`. The face is chosen by the system trait, not an in-app toggle. |
+| Semantic color tokens | Done | All 12 tokens on `ThemePalette`; no hardcoded colors remain outside `Theme.swift`. |
+| `sheetBackground` workaround | Done | Deleted along with its two companion text colors; call sites use `surface` / `ink1` / `ink3`. |
+| Per-theme fonts | Done | 20 families / 57 static TTFs bundled (3.36 MB), built by `Tools/build-fonts.py`. Turkish coverage is asserted per face in the test suite. |
+| Type scale | Partial | `display-xl` / `display-l` / `label-caps` defined in `Typography.swift` and live in `SummaryView` + `ReportSectionHeader`; remaining views adopt it as they are rebuilt in Phases 15–16. |
+| Motion vocabulary | Partial | Defined in `Motion.swift` with Reduce Motion gating; wired into views in Phases 15–16. |
 | Sticky compacting header | Planned | Web pins header + filter row and compacts on scroll with hysteresis; iOS repeats a bespoke header per tab. Phase 14.2. |
 | Theme picker on main surface | Planned | Web has a bottom sheet + light/dark toggle in the header; iOS has neither. Phase 14.3. |
 | Swipe between tabs | Done | Fixed 2026-07-28 — system edge gutters are now excluded rather than required; acceptance matches the web (>450pt/s or >80pt). |

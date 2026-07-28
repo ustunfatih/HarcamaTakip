@@ -11,6 +11,7 @@ struct ShareURL: Identifiable {
 /// list with budget usage + payees, weekly recap, and the missing-payee fix.
 struct ReportView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @State private var query = ""
     @State private var showAllCategories = false
     @State private var expanded: Set<String> = []
@@ -63,7 +64,7 @@ struct ReportView: View {
             }
         }
         .safeAreaPadding(.bottom, 84)
-        .background(store.selectedTheme.background.ignoresSafeArea())
+        .background(theme.bg.ignoresSafeArea())
         .navigationTitle("Rapor")
         .toolbarTitleDisplayMode(.inline)
         .refreshable { await store.refresh() }
@@ -71,7 +72,7 @@ struct ReportView: View {
             ToolbarItem(placement: .topBarLeading) {
                 Button("PDF paylaş", systemImage: "square.and.arrow.up") {
                     if let report = store.report,
-                       let url = ReportPDF.render(report, theme: store.selectedTheme) {
+                       let url = ReportPDF.render(report, theme: theme) {
                         pdfShareURL = ShareURL(url: url)
                     }
                 }
@@ -90,7 +91,7 @@ struct ReportView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("RAPOR")
                 .font(.caption.weight(.bold))
-                .foregroundStyle(store.selectedTheme.accent)
+                .foregroundStyle(theme.accent)
             Text("Detaylı harcama görünümü")
                 .font(.largeTitle.weight(.black))
             Text(store.report?.periodLabel ?? "Dönem seçin")
@@ -102,25 +103,25 @@ struct ReportView: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").foregroundStyle(store.selectedTheme.sheetTextSecondary)
+            Image(systemName: "magnifyingglass").foregroundStyle(theme.ink3)
             TextField("İşlem, satıcı veya kategori ara", text: $query)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
-                .foregroundStyle(store.selectedTheme.sheetTextPrimary)
-                .tint(store.selectedTheme.accent)
+                .foregroundStyle(theme.ink1)
+                .tint(theme.accent)
             if !query.isEmpty {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(theme.ink3)
                 }
                 .accessibilityLabel("Aramayı temizle")
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .background(store.selectedTheme.sheetBackground, in: Capsule())
+        .background(theme.surface, in: Capsule())
     }
 
     private var categoryList: some View {
@@ -153,11 +154,11 @@ struct ReportView: View {
                         systemImage: showAllCategories ? "chevron.up" : "chevron.down"
                     )
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(store.selectedTheme.sheetTextPrimary)
+                    .foregroundStyle(theme.ink1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 12)
                     .padding(.horizontal, 14)
-                    .background(store.selectedTheme.sheetBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
             }
@@ -183,6 +184,7 @@ struct ReportView: View {
 
 private struct CategoryRow: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let category: ReportCategoryBreakdown
     let total: Double
     let isExpanded: Bool
@@ -203,19 +205,19 @@ private struct CategoryRow: View {
         VStack(alignment: .leading, spacing: 10) {
             Button(action: onToggle) {
                 HStack(spacing: 12) {
-                    Circle().fill(store.selectedTheme.accent).frame(width: 9, height: 9)
+                    Circle().fill(theme.accent).frame(width: 9, height: 9)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(category.name).font(.subheadline.weight(.bold)).foregroundStyle(store.selectedTheme.sheetTextPrimary)
+                        Text(category.name).font(.subheadline.weight(.bold)).foregroundStyle(theme.ink1)
                         Text("\(category.transactionCount) işlem · \(category.shareLabel)")
                             .font(.caption2)
-                            .foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                            .foregroundStyle(theme.ink3)
                     }
                     Spacer()
                     Text(category.amount).font(.subheadline.weight(.heavy)).monospacedDigit()
-                        .foregroundStyle(store.selectedTheme.sheetTextPrimary)
+                        .foregroundStyle(theme.ink1)
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption2.weight(.bold))
-                        .foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                        .foregroundStyle(theme.ink3)
                 }
             }
             .buttonStyle(.plain)
@@ -223,8 +225,8 @@ private struct CategoryRow: View {
             // spend-share bar
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(store.selectedTheme.hairline).frame(height: 4)
-                    Capsule().fill(store.selectedTheme.accent.opacity(0.85))
+                    Capsule().fill(theme.hairline).frame(height: 4)
+                    Capsule().fill(theme.accent.opacity(0.85))
                         .frame(width: max(4, geo.size.width * share), height: 4)
                 }
             }
@@ -235,12 +237,12 @@ private struct CategoryRow: View {
                 HStack(spacing: 6) {
                     Image(systemName: over ? "exclamationmark.triangle.fill" : "target")
                         .font(.caption2)
-                        .foregroundStyle(over ? Color.red : store.selectedTheme.textSecondary)
+                        .foregroundStyle(over ? theme.neg : theme.ink2)
                     ProgressView(value: min(progress, 1))
-                        .tint(over ? .red : store.selectedTheme.accent)
+                        .tint(over ? theme.neg : theme.accent)
                     Text("%\(Int((progress * 100).rounded()))")
                         .font(.caption2.weight(.bold).monospacedDigit())
-                        .foregroundStyle(over ? Color.red : .secondary)
+                        .foregroundStyle(over ? theme.neg : theme.ink3)
                 }
             }
 
@@ -248,13 +250,13 @@ private struct CategoryRow: View {
                 VStack(spacing: 6) {
                     ForEach(category.payees) { payee in
                         HStack {
-                            Text(payee.name).font(.caption).lineLimit(1).foregroundStyle(store.selectedTheme.sheetTextPrimary)
+                            Text(payee.name).font(.caption).lineLimit(1).foregroundStyle(theme.ink1)
                             if let count = payee.transactionCount {
-                                Text("· \(count)").font(.caption2).foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                                Text("· \(count)").font(.caption2).foregroundStyle(theme.ink3)
                             }
                             Spacer()
                             Text(payee.amount).font(.caption.weight(.semibold)).monospacedDigit()
-                                .foregroundStyle(store.selectedTheme.sheetTextPrimary)
+                                .foregroundStyle(theme.ink1)
                         }
                     }
                 }
@@ -262,7 +264,7 @@ private struct CategoryRow: View {
             }
         }
         .padding(14)
-        .background(store.selectedTheme.sheetBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityHint(isExpanded ? "Satıcıları gizlemek için dokunun" : "Satıcıları görmek için dokunun")
     }

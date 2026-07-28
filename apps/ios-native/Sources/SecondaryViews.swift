@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @Environment(\.dismiss) private var dismiss
     @State private var token = ""
     @State private var connectionResult: String?

@@ -19,7 +19,7 @@ final class AppStore {
     var isRefreshing = false
     var isUsingCachedData = false
     var errorMessage: String?
-    var selectedTheme: AppTheme = .paper
+    var selectedTheme: AppTheme = .default
     var apiToken = ""
     var selectedFlag = ""
     var selectedDatePreset = "thisMonth"
@@ -44,7 +44,7 @@ final class AppStore {
         self.apiClient = apiClient
         self.keychain = keychain
         modelContext = ModelContext(modelContainer)
-        selectedTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "paper") ?? .paper
+        selectedTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .default
         isLocked = isAppLockEnabled
     }
 

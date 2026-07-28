@@ -5,7 +5,7 @@ import UIKit
 /// shares it through the native share sheet. Native advantage over the PWA.
 enum ReportPDF {
     @MainActor
-    static func render(_ report: MobileReportBootstrap, theme: AppTheme) -> URL? {
+    static func render(_ report: MobileReportBootstrap, theme: ThemeContext) -> URL? {
         let page = ReportPDFPage(report: report, theme: theme)
             .frame(width: 595, height: 842) // A4 at 72dpi
         let renderer = ImageRenderer(content: page)
@@ -28,7 +28,7 @@ enum ReportPDF {
 
 private struct ReportPDFPage: View {
     let report: MobileReportBootstrap
-    let theme: AppTheme
+    let theme: ThemeContext
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -73,7 +73,7 @@ private struct ReportPDFPage: View {
             if let risk = report.budgetRisk {
                 Text("Bütçe riski: \(risk.label) · %\(risk.percent)")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(theme.neg)
             }
 
             Spacer()

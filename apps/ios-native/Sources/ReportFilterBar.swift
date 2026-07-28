@@ -4,6 +4,7 @@ import SwiftUI
 /// Fed by the payload's `flags`/`accounts`. Used by Özet and Rapor.
 struct ReportFilterBar: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @State private var showCustomRange = false
 
     private var flags: [MobileFlagOption] { store.flags }
@@ -75,10 +76,10 @@ struct ReportFilterBar: View {
         } label: {
             Text(label)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(selected ? store.selectedTheme.background : store.selectedTheme.sheetTextPrimary)
+                .foregroundStyle(selected ? theme.bg : theme.ink1)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 8)
-                .background(selected ? store.selectedTheme.textPrimary : store.selectedTheme.sheetBackground, in: Capsule())
+                .background(selected ? theme.ink1 : theme.surface, in: Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -86,6 +87,7 @@ struct ReportFilterBar: View {
 
 private struct CustomDateRangeSheet: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @Environment(\.dismiss) private var dismiss
     @State private var start = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date()
     @State private var end = Date()

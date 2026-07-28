@@ -12,8 +12,129 @@ final class HarcamaTakipTests: XCTestCase {
         XCTAssertEqual(decoded, DemoData.report)
     }
 
+    // MARK: - Theme system
+
     func testThemesHaveUniqueIdentifiers() {
         XCTAssertEqual(Set(AppTheme.allCases.map(\.id)).count, AppTheme.allCases.count)
+    }
+
+    /// The eight families and their order are the contract shared with the web
+    /// (`THEME_IDS` in utils/themes.ts); the picker renders them in this order.
+    func testThemeFamiliesMatchTheWeb() {
+        XCTAssertEqual(
+            AppTheme.allCases.map(\.rawValue),
+            ["kagit", "murekkep", "lacivert", "bahce", "kehribar", "gul", "elektrik", "deniz"]
+        )
+    }
+
+    /// Every pre-redesign id must still resolve, or an existing install lands on
+    /// no theme at all after updating.
+    func testLegacyThemeIdsStillResolve() {
+        let legacy = [
+            "paper": AppTheme.kagit, "ink": .kagit, "glacier": .deniz, "serenity": .deniz,
+            "blue": .lacivert, "navy": .lacivert, "cam": .lacivert,
+            "forest": .bahce, "orman": .bahce, "safran": .kehribar, "dusk": .kehribar,
+            "kizil": .murekkep, "roseNight": .gul, "midnightRose": .gul, "sakura": .gul,
+            "void": .elektrik,
+        ]
+        for (stored, expected) in legacy {
+            XCTAssertEqual(AppTheme(rawValue: stored), expected, "legacy id '\(stored)' must resolve")
+        }
+        XCTAssertNil(AppTheme(rawValue: "not-a-theme"))
+    }
+
+    /// Both faces must exist for every family: the mode is chosen by the system,
+    /// so a family with only one face would be unreadable in the other scheme.
+    func testEveryThemeHasDistinctLightAndDarkFaces() {
+        for theme in AppTheme.allCases {
+            XCTAssertNotEqual(theme.light, theme.dark, "\(theme.rawValue) needs two distinct faces")
+            XCTAssertEqual(theme.palette(for: .light), theme.light)
+            XCTAssertEqual(theme.palette(for: .dark), theme.dark)
+        }
+    }
+
+    /// Each family names three font faces; the picker card advertises the pair.
+    func testThemeFontsAreDeclared() {
+        for theme in AppTheme.allCases {
+            let fonts = theme.fonts
+            for name in [fonts.title, fonts.body, fonts.mono] {
+                XCTAssertFalse(name.isEmpty, "\(theme.rawValue) has an empty font name")
+            }
+            XCTAssertFalse(theme.fontNote.isEmpty)
+            XCTAssertFalse(theme.title.isEmpty)
+        }
+    }
+
+    /// Every face `Typography` can ask for must exist in the bundle. A wrong
+    /// PostScript name does not throw — UIFont just returns nil and SwiftUI
+    /// silently substitutes the system font, so only a test catches it.
+    @MainActor
+    func testEveryThemeFontResolvesFromTheBundle() {
+        let weights: [Typography.Weight] = [.regular, .semibold, .bold, .extraBold]
+        for theme in AppTheme.allCases {
+            let typography = Typography(fonts: theme.fonts)
+            for family in [theme.fonts.title, theme.fonts.body, theme.fonts.mono] {
+                for weight in weights {
+                    let name = typography.postScriptName(family, weight)
+                    XCTAssertNotNil(
+                        UIFont(name: name, size: 12),
+                        "\(theme.rawValue): bundled font '\(name)' did not resolve"
+                    )
+                }
+            }
+        }
+    }
+
+    /// The bundled faces must cover Turkish; the web ships latin and latin-ext
+    /// as separate subsets and neither renders Turkish alone.
+    @MainActor
+    func testBundledFontsCoverTurkishGlyphs() {
+        let turkish = "çöüÇÖÜışğŞĞİ"
+        for theme in AppTheme.allCases {
+            let typography = Typography(fonts: theme.fonts)
+            for family in [theme.fonts.title, theme.fonts.body, theme.fonts.mono] {
+                let name = typography.postScriptName(family, .regular)
+                guard let font = UIFont(name: name, size: 12) else {
+                    XCTFail("\(name) did not resolve")
+                    continue
+                }
+                let charset = CTFontCopyCharacterSet(font) as CharacterSet
+                for scalar in turkish.unicodeScalars {
+                    XCTAssertTrue(
+                        charset.contains(scalar),
+                        "\(name) is missing '\(scalar)' — the latin/latin-ext merge failed"
+                    )
+                }
+            }
+        }
+    }
+
+    // MARK: - Motion
+
+    /// Reduce Motion must collapse every animation to nil; SwiftUI treats a nil
+    /// animation as "apply instantly", so call sites need no branching.
+    func testMotionGateHonoursReduceMotion() {
+        let on = MotionGate(reduceMotion: true)
+        XCTAssertNil(on(Motion.rise))
+        XCTAssertNil(on(Motion.barIn))
+        XCTAssertEqual(on.delay(0.5), 0)
+
+        let off = MotionGate(reduceMotion: false)
+        XCTAssertNotNil(off(Motion.rise))
+        XCTAssertEqual(off.delay(0.5), 0.5)
+    }
+
+    /// Stagger must be capped, or a long category list crawls in.
+    func testStaggerIsCapped() {
+        XCTAssertEqual(Motion.stagger(0), 0)
+        XCTAssertEqual(Motion.stagger(2), 0.07, accuracy: 0.0001)
+        XCTAssertEqual(Motion.stagger(100), 0.28, accuracy: 0.0001)
+    }
+
+    func testCategoryPaletteWrapsAndHandlesNegativeIndices() {
+        XCTAssertEqual(CategoryPalette.colors.count, 12)
+        XCTAssertEqual(CategoryPalette.color(at: 0), CategoryPalette.color(at: 12))
+        XCTAssertEqual(CategoryPalette.color(at: -1), CategoryPalette.color(at: 11))
     }
 
     // MARK: - Schema v2 contract
@@ -99,7 +220,7 @@ final class HarcamaTakipTests: XCTestCase {
 
     @MainActor
     func testReportPDFRendersAFile() throws {
-        let url = try XCTUnwrap(ReportPDF.render(DemoData.report, theme: .paper))
+        let url = try XCTUnwrap(ReportPDF.render(DemoData.report, theme: ThemeContext(theme: .kagit, scheme: .light)))
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
         let size = try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int ?? 0
         XCTAssertGreaterThan(size, 1000) // a real PDF, not an empty stub
