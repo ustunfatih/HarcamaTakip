@@ -29,11 +29,11 @@ only the labels moved. Map carefully:
 | --- | --- | --- | --- | --- |
 | `.summary` | Özet | Özet · "Durumumuz nasıl?" | `ana` | `MobileSummaryInsightsTab.tsx` (editorial narrative) |
 | `.report` | Rapor | Rapor · "Para nereye gitti?" | `rapor` | `MobileOzetTab.tsx` (dense report: search, donut, categories) |
-| `.analysis` | Analiz ⚠️ | **Nabız** · "Ne değişti?" | `analiz` | `MobileAnalizTab.tsx` + `MobilePulseCards` + `MonthlyIntelligencePanel` |
-| `.future` | Plan ⚠️ | **Gelecek** · "Sırada ne var?" | `plan` | `MobileGelecekTab.tsx` (future payments) |
-| `.intelligence` | Zeka ⚠️ | **Asistan** · "Bana açıkla" | `zeka` | `MobileZekaTab.tsx` (insights + AI Q&A) |
+| `.analysis` | Nabız | **Nabız** · "Ne değişti?" | `analiz` | `MobileAnalizTab.tsx` + `MobilePulseCards` + `MonthlyIntelligencePanel` |
+| `.future` | Gelecek | **Gelecek** · "Sırada ne var?" | `plan` | `MobileGelecekTab.tsx` (future payments) |
+| `.intelligence` | Asistan | **Asistan** · "Bana açıkla" | `zeka` | `MobileZekaTab.tsx` (insights + AI Q&A) |
 
-⚠️ = iOS label is stale; renamed in Phase 14.1.
+All labels match the web as of Phase 14.1; the ids are pinned by a test.
 
 ## Tab parity
 
@@ -55,8 +55,10 @@ only the labels moved. Map carefully:
 | Per-theme fonts | Done | 20 families / 57 static TTFs bundled (3.36 MB), built by `Tools/build-fonts.py`. Turkish coverage is asserted per face in the test suite. |
 | Type scale | Partial | `display-xl` / `display-l` / `label-caps` defined in `Typography.swift` and live in `SummaryView` + `ReportSectionHeader`; remaining views adopt it as they are rebuilt in Phases 15–16. |
 | Motion vocabulary | Partial | Defined in `Motion.swift` with Reduce Motion gating; wired into views in Phases 15–16. |
-| Sticky compacting header | Planned | Web pins header + filter row and compacts on scroll with hysteresis; iOS repeats a bespoke header per tab. Phase 14.2. |
-| Theme picker on main surface | Planned | Web has a bottom sheet + light/dark toggle in the header; iOS has neither. Phase 14.3. |
+| Shared header + filter row | Done | `LedgerScreen` owns title/subtitle/actions and pins the filter bar; the five duplicated per-tab headers are gone. Inline title rather than large-title collapse — see the ROADMAP note. |
+| Theme picker on main surface | Done | Sheet with 8 cards, each in its own palette and title face. No light/dark toggle by design — the face follows the system. |
+| Tab bar | Native+ | The web has a custom bar with a sliding accent pill; iOS uses the native Liquid Glass bar, which **minimises to a floating pill on scroll** (`.tabBarMinimizeBehavior`). Deliberate divergence — decision 1. |
+| Date presets | Done | All six web presets. Only `thisMonth`/`prevMonth` are server-resolved; the rest are computed on-device and sent as an explicit range. |
 | Swipe between tabs | Done | Fixed 2026-07-28 — system edge gutters are now excluded rather than required; acceptance matches the web (>450pt/s or >80pt). |
 | Search case folding | Native+ | Fixed 2026-07-28 — locale-independent case *and* diacritic folding, so "ulasim" finds "Ulaşım". The web still folds with invariant `.toLowerCase()` and misses Turkish uppercase; port back. |
 

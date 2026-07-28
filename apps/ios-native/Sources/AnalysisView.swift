@@ -12,7 +12,6 @@ struct AnalysisView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                header
 
                 if let comparison = report?.comparison {
                     comparisonHero(comparison)
@@ -34,24 +33,9 @@ struct AnalysisView: View {
         }
         .safeAreaPadding(.bottom, 84)
         .background(theme.bg.ignoresSafeArea())
-        .navigationTitle("Analiz")
-        .toolbarTitleDisplayMode(.inline)
         .refreshable { await store.refresh() }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("ANALİZ")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(theme.accent)
-            Text("Finansal sinyaller")
-                .font(.largeTitle.weight(.black))
-            Text("Dönem içindeki ritim ve riskler")
-                .font(.subheadline).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
-    }
 
     private func comparisonHero(_ comparison: ReportComparisonChart) -> some View {
         GlassSurface(tint: theme.accent.opacity(0.1)) {

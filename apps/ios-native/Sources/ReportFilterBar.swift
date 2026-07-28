@@ -1,5 +1,63 @@
 import SwiftUI
 
+
+/// The six date presets the web offers (`DATE_OPTIONS` in
+/// `components/report/mobile/constants.ts`).
+///
+/// The bootstrap endpoint only resolves `thisMonth` and `prevMonth` natively;
+/// the rest are sent as an explicit start/end range, which it already accepts.
+/// That keeps the presets client-side without a schema change, and means the
+/// label the user picked survives even though the request is a range.
+enum DatePreset: String, CaseIterable, Identifiable {
+    case thisMonth, prevMonth, thisYear, lastYear, ekstre, custom
+
+    var id: String { rawValue }
+
+    /// Everything except `custom`, which opens the range sheet instead.
+    static var selectable: [DatePreset] { allCases.filter { $0 != .custom } }
+
+    var label: String {
+        switch self {
+        case .thisMonth: return "Bu Ay"
+        case .prevMonth: return "Geçen Ay"
+        case .thisYear: return "Bu Yıl"
+        case .lastYear: return "Son 1 Yıl"
+        case .ekstre: return "Ekstre Dönemi"
+        case .custom: return "Özel aralık"
+        }
+    }
+
+    /// Server-resolved presets need no explicit range.
+    var isServerResolved: Bool { self == .thisMonth || self == .prevMonth }
+
+    /// Start/end for the presets the server does not know about.
+    func range(today: Date = Date(), statementDay: Int = 1) -> (start: String, end: String)? {
+        let calendar = Calendar.current
+        let todayKey = DayKey.from(today)
+        switch self {
+        case .thisMonth, .prevMonth, .custom:
+            return nil
+        case .thisYear:
+            let year = calendar.component(.year, from: today)
+            return (String(format: "%04d-01-01", year), todayKey)
+        case .lastYear:
+            guard let start = calendar.date(byAdding: .year, value: -1, to: today) else { return nil }
+            return (DayKey.from(start), todayKey)
+        case .ekstre:
+            // Current statement cycle: from this month's cut day, or last
+            // month's if the cut has not come round yet.
+            var components = calendar.dateComponents([.year, .month], from: today)
+            components.day = statementDay
+            guard var start = calendar.date(from: components) else { return nil }
+            if start > today {
+                guard let previous = calendar.date(byAdding: .month, value: -1, to: start) else { return nil }
+                start = previous
+            }
+            return (DayKey.from(start), todayKey)
+        }
+    }
+}
+
 /// Shared filter bar: person (flag) chips, date preset menu, and account menu.
 /// Fed by the payload's `flags`/`accounts`. Used by Özet and Rapor.
 struct ReportFilterBar: View {
@@ -10,10 +68,15 @@ struct ReportFilterBar: View {
     private var flags: [MobileFlagOption] { store.flags }
 
     private var dateLabel: String {
-        switch store.selectedDatePreset {
-        case "prevMonth": return "Geçen ay"
-        case "custom": return "Özel aralık"
-        default: return "Bu ay"
+        DatePreset(rawValue: store.selectedDatePreset)?.label ?? "Bu ay"
+    }
+
+    private func apply(_ preset: DatePreset) async {
+        if preset.isServerResolved {
+            await store.applyReportFilters(datePreset: preset.rawValue)
+        } else if let range = preset.range() {
+            await store.applyCustomRange(start: range.start, end: range.end)
+            store.selectedDatePreset = preset.rawValue
         }
     }
 
@@ -29,8 +92,10 @@ struct ReportFilterBar: View {
             }
             HStack(spacing: 8) {
                 Menu {
-                    Button("Bu ay") { Task { await store.applyReportFilters(datePreset: "thisMonth") } }
-                    Button("Geçen ay") { Task { await store.applyReportFilters(datePreset: "prevMonth") } }
+                    ForEach(DatePreset.selectable) { preset in
+                        Button(preset.label) { Task { await apply(preset) } }
+                    }
+                    Divider()
                     Button("Özel aralık…") { showCustomRange = true }
                 } label: {
                     Label(dateLabel, systemImage: "calendar")

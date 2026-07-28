@@ -30,8 +30,6 @@ struct ReportView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    header
-                    ReportFilterBar()
                     searchField
                     if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                         SearchResultsView(query: query) { categoryId in
@@ -65,8 +63,6 @@ struct ReportView: View {
         }
         .safeAreaPadding(.bottom, 84)
         .background(theme.bg.ignoresSafeArea())
-        .navigationTitle("Rapor")
-        .toolbarTitleDisplayMode(.inline)
         .refreshable { await store.refresh() }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -87,19 +83,6 @@ struct ReportView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("RAPOR")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(theme.accent)
-            Text("Detaylı harcama görünümü")
-                .font(.largeTitle.weight(.black))
-            Text(store.report?.periodLabel ?? "Dönem seçin")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
 
     private var searchField: some View {
         HStack(spacing: 8) {

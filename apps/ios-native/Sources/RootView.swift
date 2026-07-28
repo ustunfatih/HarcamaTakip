@@ -5,39 +5,68 @@ enum AppTab: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Payload/analytics id, shared with the web (`REPORT_TABS` in
+    /// `components/report/mobile/constants.ts`). The web renamed three *labels*
+    /// on 2026-07-26 but kept these ids, so they must not be renamed here
+    /// either — the `-tab` launch argument keys off them too.
+    var webId: String {
+        switch self {
+        case .summary: return "ana"
+        case .report: return "rapor"
+        case .analysis: return "analiz"
+        case .future: return "plan"
+        case .intelligence: return "zeka"
+        }
+    }
+
     var title: String {
         switch self {
         case .summary: return "Özet"
         case .report: return "Rapor"
-        case .analysis: return "Analiz"
-        case .future: return "Plan"
-        case .intelligence: return "Zeka"
+        case .analysis: return "Nabız"
+        case .future: return "Gelecek"
+        case .intelligence: return "Asistan"
         }
     }
 
+    /// The question each tab answers. Shown under the screen title, not in the
+    /// tab bar — the native bar has no room for a second line.
+    var subtitle: String {
+        switch self {
+        case .summary: return "Durumumuz nasıl?"
+        case .report: return "Para nereye gitti?"
+        case .analysis: return "Ne değişti?"
+        case .future: return "Sırada ne var?"
+        case .intelligence: return "Bana açıkla"
+        }
+    }
+
+    /// Closest SF Symbol to the web's Lucide icon.
     var symbol: String {
         switch self {
-        case .summary: return "sparkles"
-        case .report: return "chart.bar.xaxis"
-        case .analysis: return "waveform.path.ecg"
-        case .future: return "calendar.badge.clock"
-        case .intelligence: return "lightbulb.max"
+        case .summary: return "house"                            // House
+        case .report: return "doc.text"                          // FileText
+        case .analysis: return "waveform.path.ecg"               // Activity
+        case .future: return "calendar.badge.clock"              // CalendarClock
+        case .intelligence: return "bubble.left.and.text.bubble.right" // MessageCircle
         }
     }
 
-    // DEBUG-only: `-tab rapor|analiz|plan|zeka|ozet` picks the first tab shown,
-    // so each screen can be screenshotted directly during development.
+    /// Resolves the web tab id used by the `-tab` launch argument.
+    static func fromWebId(_ id: String) -> AppTab? {
+        allCases.first { $0.webId == id }
+    }
+
+    // DEBUG-only: `-tab ana|rapor|analiz|plan|zeka` picks the first tab shown,
+    // so each screen can be screenshotted directly during development. The
+    // legacy `ozet` spelling is still accepted.
     static func initialFromLaunchArgs() -> AppTab {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
         if let index = args.firstIndex(of: "-tab"), index + 1 < args.count {
-            switch args[index + 1] {
-            case "rapor": return .report
-            case "analiz": return .analysis
-            case "plan": return .future
-            case "zeka": return .intelligence
-            default: return .summary
-            }
+            let id = args[index + 1]
+            if id == "ozet" { return .summary }
+            if let tab = fromWebId(id) { return tab }
         }
         #endif
         return .summary
@@ -187,30 +216,45 @@ struct AppShellView: View {
     @Binding var selectedTab: AppTab
     @Binding var isSettingsPresented: Bool
     @State private var containerWidth: CGFloat = 0
+    @State private var isThemeSheetPresented = AppShellView.themeSheetFromLaunchArgs()
+
+    /// DEBUG-only: `-themeSheet` opens the picker on launch so it can be
+    /// screenshotted without a tap. The simulator automation tool cannot drive
+    /// this Xcode beta, so dev affordances stand in for taps.
+    static func themeSheetFromLaunchArgs() -> Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-themeSheet")
+        #else
+        return false
+        #endif
+    }
 
     var body: some View {
         TabView(selection: $selectedTab) {
             ForEach(AppTab.allCases) { tab in
-                NavigationStack {
-                    tabContent(tab)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button("Ayarlar", systemImage: "person.crop.circle") {
-                                    isSettingsPresented = true
-                                }
-                                .accessibilityLabel("Ayarları aç")
-                            }
-                        }
+                Tab(tab.title, systemImage: tab.symbol, value: tab) {
+                    NavigationStack {
+                        tabContent(tab)
+                            .ledgerScreen(
+                                tab,
+                                showsFilterBar: tab != .intelligence,
+                                isThemeSheetPresented: $isThemeSheetPresented,
+                                isSettingsPresented: $isSettingsPresented
+                            )
+                    }
                 }
-                .tabItem { Label(tab.title, systemImage: tab.symbol) }
-                .tag(tab)
             }
         }
+        // Native Liquid Glass behaviour the web cannot have: the tab bar
+        // shrinks to a floating pill as content scrolls down and expands again
+        // on scroll up, handing the content the full screen. The web fakes the
+        // inverse of this by compacting its header (decision 1).
+        .tabBarMinimizeBehavior(.onScrollDown)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(theme.bg.ignoresSafeArea())
         .tint(theme.accent)
         .onChange(of: selectedTab) { _, _ in Haptics.selection() }
-        .toolbarBackground(theme.bg, for: .tabBar)
+        .sheet(isPresented: $isThemeSheetPresented) { ThemeSheet() }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
         .simultaneousGesture(
             DragGesture(minimumDistance: 36)

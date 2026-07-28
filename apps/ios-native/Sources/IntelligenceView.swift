@@ -37,7 +37,6 @@ struct IntelligenceView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                header
                 heroCard
                 insightCards
                 askCard
@@ -49,8 +48,6 @@ struct IntelligenceView: View {
         }
         .safeAreaPadding(.bottom, 84)
         .background(theme.bg.ignoresSafeArea())
-        .navigationTitle("Zeka")
-        .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Klavye", systemImage: "keyboard.chevron.compact.down") {
@@ -61,15 +58,6 @@ struct IntelligenceView: View {
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("ZEKA").font(.caption.weight(.bold)).foregroundStyle(theme.accent)
-            Text("Raporu yorumla").font(.largeTitle.weight(.black))
-            Text("Türkçe özet ve soru-cevap").font(.subheadline).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
-    }
 
     private var heroCard: some View {
         GlassSurface(tint: theme.accent.opacity(0.12)) {

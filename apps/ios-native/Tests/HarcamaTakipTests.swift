@@ -346,6 +346,87 @@ final class HarcamaTakipTests: XCTestCase {
         XCTAssertEqual(series.previousValue(month: 99), 0)
     }
 
+    // MARK: - Shell
+
+    /// The web renamed three tab *labels* on 2026-07-26 but kept the ids. Both
+    /// halves matter: the labels are user-visible parity, the ids key the
+    /// payload and the -tab launch argument.
+    func testTabLabelsAndIdsMatchTheWeb() {
+        XCTAssertEqual(
+            AppTab.allCases.map(\.webId),
+            ["ana", "rapor", "analiz", "plan", "zeka"]
+        )
+        XCTAssertEqual(
+            AppTab.allCases.map(\.title),
+            ["Özet", "Rapor", "Nabız", "Gelecek", "Asistan"]
+        )
+        XCTAssertEqual(
+            AppTab.allCases.map(\.subtitle),
+            ["Durumumuz nasıl?", "Para nereye gitti?", "Ne değişti?", "Sırada ne var?", "Bana açıkla"]
+        )
+        for tab in AppTab.allCases {
+            XCTAssertEqual(AppTab.fromWebId(tab.webId), tab)
+        }
+        XCTAssertNil(AppTab.fromWebId("nope"))
+    }
+
+    @MainActor
+    func testTabSymbolsExist() {
+        for tab in AppTab.allCases {
+            XCTAssertNotNil(
+                UIImage(systemName: tab.symbol),
+                "\(tab.rawValue): '\(tab.symbol)' is not a real SF Symbol"
+            )
+        }
+    }
+
+    // MARK: - Date presets
+
+    func testDatePresetsMatchTheWebList() {
+        XCTAssertEqual(
+            DatePreset.allCases.map(\.rawValue),
+            ["thisMonth", "prevMonth", "thisYear", "lastYear", "ekstre", "custom"]
+        )
+        // `custom` opens the range sheet rather than appearing as a menu row.
+        XCTAssertFalse(DatePreset.selectable.contains(.custom))
+        XCTAssertEqual(DatePreset.selectable.count, 5)
+    }
+
+    func testServerResolvedPresetsCarryNoRange() {
+        XCTAssertTrue(DatePreset.thisMonth.isServerResolved)
+        XCTAssertTrue(DatePreset.prevMonth.isServerResolved)
+        XCTAssertNil(DatePreset.thisMonth.range())
+        XCTAssertNil(DatePreset.prevMonth.range())
+        XCTAssertNil(DatePreset.custom.range())
+    }
+
+    func testClientResolvedPresetsProduceSaneRanges() throws {
+        var components = DateComponents()
+        components.year = 2026; components.month = 7; components.day = 15
+        let today = try XCTUnwrap(Calendar.current.date(from: components))
+
+        let thisYear = try XCTUnwrap(DatePreset.thisYear.range(today: today))
+        XCTAssertEqual(thisYear.start, "2026-01-01")
+        XCTAssertEqual(thisYear.end, "2026-07-15")
+
+        let lastYear = try XCTUnwrap(DatePreset.lastYear.range(today: today))
+        XCTAssertEqual(lastYear.start, "2025-07-15")
+        XCTAssertEqual(lastYear.end, "2026-07-15")
+
+        // Cut day already passed this month -> cycle started this month.
+        let passed = try XCTUnwrap(DatePreset.ekstre.range(today: today, statementDay: 5))
+        XCTAssertEqual(passed.start, "2026-07-05")
+
+        // Cut day still ahead -> cycle started last month.
+        let upcoming = try XCTUnwrap(DatePreset.ekstre.range(today: today, statementDay: 25))
+        XCTAssertEqual(upcoming.start, "2026-06-25")
+
+        for preset in DatePreset.selectable where !preset.isServerResolved {
+            let range = try XCTUnwrap(preset.range(today: today))
+            XCTAssertLessThanOrEqual(range.start, range.end, "\(preset.rawValue) range is inverted")
+        }
+    }
+
     // MARK: - Day keys
 
     func testDayKeyIsZeroPaddedISO() {

@@ -139,12 +139,28 @@ curl -s -H "Authorization: Bearer $MOBILE_TOKEN" \
 `unclearedBalance`, `type`, `onBudget`); the intelligence `accountHealth`
 section needs them, and id+name alone only served the account filter.
 
-- [ ] **Phase 14** — Shell (needs 12)
-  - [ ] 14.1 Rename tabs → Özet / Rapor / **Nabız** / **Gelecek** / **Asistan** + subtitles + SF Symbol re-map (ids stay `ana|rapor|analiz|plan|zeka`)
-  - [ ] 14.2 Shared sticky header + filter row with scroll compaction
-  - [ ] 14.3 Theme sheet: 8 cards each previewing its own palette and font (**no light/dark toggle** — system-driven, decision 2)
-  - [ ] 14.4 Drop `.preferredColorScheme` from `RootView`; resolve the palette face from `\.colorScheme`
+- [x] **Phase 14** — Shell (needs 12) — *done 2026-07-28*
+  - [x] 14.1 Tabs renamed → Özet / Rapor / **Nabız** / **Gelecek** / **Asistan**, each with the web's subtitle and an SF Symbol matched to its Lucide icon. The ids stay `ana|rapor|analiz|plan|zeka` and are now exposed as `AppTab.webId`, pinned by a test.
+  - [x] 14.2 Shared chrome in `LedgerShell.swift`: `LedgerScreen` owns the title, subtitle, refresh, theme and settings actions, and pins the filter bar in a `safeAreaBar`. The five per-tab headers that duplicated this are gone.
+  - [x] 14.3 Theme sheet: 8 cards, each rendered in **its own palette and its own title face** — the reason the fonts are bundled rather than substituted. No light/dark toggle (decision 2); a footnote says the face follows the device.
+  - [x] 14.4 `.preferredColorScheme` dropped in Phase 12; the face resolves from `\.colorScheme`. Verified in the simulator: the same theme renders its light and dark faces as the system flips.
   - [x] 14.5 Fix swipe-between-tabs: exclude the system edge gutters, velocity-aware acceptance
+  - [x] 14.6 **Native minimizing Liquid Glass tab bar** (`.tabBarMinimizeBehavior(.onScrollDown)`) via the iOS 26 `Tab` API — the bar shrinks to a floating pill as content scrolls. This is decision 1 paying off: it is unavailable on the web, and a pixel-copied web tab bar would have forfeited it.
+  - [x] 14.7 Filter row now offers all six web date presets. The endpoint only resolves `thisMonth`/`prevMonth`; the rest are computed on-device and sent as an explicit range, which it already accepts — so no schema change. `ekstre` walks back a month when the statement cut has not come round yet.
+  - Verified: 36/36 iOS tests, 22/22 backend checks. Screenshotted the renamed bar, the shared header, and the theme sheet.
+
+  ⚠️ **Large-title mode renders an empty bar in this SDK.** The plan expected
+  `.navigationTitle` + large display mode to be the native answer to the web's
+  compacting header. It reserves the space but draws no text under
+  `safeAreaBar` on iPhoneSimulator27.0 (Xcode beta), in both light and dark and
+  with or without an opaque `toolbarBackground`. Inline mode renders correctly
+  and is also tighter, so the shell uses `.inline` and recovers ~300pt of
+  wasted vertical space. Worth retrying large-title on a stable Xcode.
+
+  Dev affordance added: `-themeSheet` opens the picker on launch. The simulator
+  automation tool cannot drive this Xcode beta (`SimulatorKit.framework` is
+  absent from Xcode-beta, so both the live panel and tap injection fail), so
+  launch flags stand in for taps.
 - [ ] **Phase 15** — Özet + Rapor (needs 12, 13, 14)
   - [ ] 15.1 Özet: month glyph, tone-segmented narrative, icon chips, two-up tiles, movers CTA
   - [ ] 15.2 Budget status card with pace marker

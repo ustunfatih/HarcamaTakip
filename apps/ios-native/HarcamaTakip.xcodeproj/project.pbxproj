@@ -40,6 +40,7 @@
 		3C92B394E74CD7F2D1F3DA50 /* Geist-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DD86858EB8B6C9216EE99B5B /* Geist-ExtraBold.ttf */; };
 		3D8895695E181BE670F75111 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD4EA43997ABCFCA2F2FE04A /* WidgetSnapshot.swift */; };
 		42831D866E87646AF6185588 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E63BDBE4881FA2196223989 /* RootView.swift */; };
+		4293B59D9BCDD21531FADFE7 /* LedgerShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BC1031BC6249866AB7B0EAB /* LedgerShell.swift */; };
 		4434CD932E840C9300F2D1D4 /* ReportComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115E7478CD2A4CCC262AEA7A /* ReportComponents.swift */; };
 		45801F6411F91E8118EE887B /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0817079DB50475532C032D95 /* Formatters.swift */; };
 		4630970687AA4ABF783AD8A5 /* HankenGrotesk-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EC938E4670B677DF6C959E6D /* HankenGrotesk-SemiBold.ttf */; };
@@ -163,6 +164,7 @@
 		65D0BEBF3FDA2DDE35E07366 /* JetBrainsMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "JetBrainsMono-Regular.ttf"; sourceTree = "<group>"; };
 		6606E023DFC7B0F3B794EE7C /* ReportExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportExtras.swift; sourceTree = "<group>"; };
 		6AE5EAA7DAB00118FCA836AD /* Sora-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Sora-ExtraBold.ttf"; sourceTree = "<group>"; };
+		6BC1031BC6249866AB7B0EAB /* LedgerShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerShell.swift; sourceTree = "<group>"; };
 		6E63BDBE4881FA2196223989 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		6F48C85D103D15CA6D853E5C /* BackgroundRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRefresh.swift; sourceTree = "<group>"; };
 		6FB9665DE55800C653653D8E /* HankenGrotesk-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HankenGrotesk-Bold.ttf"; sourceTree = "<group>"; };
@@ -347,6 +349,7 @@
 				5FC362F41409EBBCD90F81B9 /* HarcamaTakipApp.swift */,
 				B7D9853BEDF759E02F0F6AA8 /* IntelligenceView.swift */,
 				A9ED243D458CE4F903D321B1 /* KeychainStore.swift */,
+				6BC1031BC6249866AB7B0EAB /* LedgerShell.swift */,
 				F95D0B1048B44ACF9F81168D /* Models.swift */,
 				FF3FE9B4C7811DF705BBFAEE /* Motion.swift */,
 				2E5B1145AAACC1A67BA5FDA8 /* PlanView.swift */,
@@ -596,6 +599,7 @@
 				2944913F77F784FE06BC5B1F /* HarcamaTakipApp.swift in Sources */,
 				773D678F93615EB77782D58C /* IntelligenceView.swift in Sources */,
 				5C77C8EA9B96027AC1B2D396 /* KeychainStore.swift in Sources */,
+				4293B59D9BCDD21531FADFE7 /* LedgerShell.swift in Sources */,
 				225755F3EB1ABD6A159902F1 /* Models.swift in Sources */,
 				28ACA39E39B792B387046841 /* Motion.swift in Sources */,
 				B69CFC939D4A9CC8C2F82DD8 /* PlanView.swift in Sources */,

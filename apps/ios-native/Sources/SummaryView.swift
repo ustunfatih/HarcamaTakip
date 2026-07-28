@@ -13,7 +13,6 @@ struct SummaryView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 header
-                ReportFilterBar()
                 narrative
                 editorialSheet
                 if let upcoming = report?.upcoming {
@@ -30,32 +29,18 @@ struct SummaryView: View {
         .safeAreaPadding(.bottom, 84)
         .refreshable { await store.refresh() }
         .background(theme.bg.ignoresSafeArea())
-        .navigationTitle("Özet")
-        .toolbarTitleDisplayMode(.inline)
     }
 
+    /// The period as the web's `display-xl` month glyph. Chrome (title,
+    /// subtitle, refresh, theme, settings) belongs to `LedgerScreen` now.
     private var header: some View {
-        HStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("HARCAMATAKİP")
-                    .ledgerType(theme.typography.labelCaps, tracking: theme.typography.labelCapsTracking)
-                    .foregroundStyle(theme.accent)
-                Text(report?.periodLabel ?? "Aylık görünüm")
-                    .ledgerType(theme.typography.displayXL, tracking: theme.typography.displayXLTracking)
-                    .foregroundStyle(theme.ink1)
-            }
-            Spacer()
-            Button { Task { await store.refresh() } } label: {
-                Image(systemName: store.isRefreshing ? "arrow.triangle.2.circlepath" : "arrow.clockwise")
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(theme.ink1)
-                    .frame(width: 44, height: 44)
-                    .background(theme.surface, in: Circle())
-            }
-            .disabled(store.isRefreshing)
-            .accessibilityLabel("Raporu yenile")
+        VStack(alignment: .leading, spacing: 2) {
+            Text(report?.periodLabel ?? "Aylık görünüm")
+                .ledgerType(theme.typography.displayXL, tracking: theme.typography.displayXLTracking)
+                .foregroundStyle(theme.ink1)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.top, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var narrative: some View {

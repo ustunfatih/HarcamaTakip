@@ -22,7 +22,6 @@ struct PlanView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                header
 
                 if months.isEmpty {
                     emptyState
@@ -39,24 +38,9 @@ struct PlanView: View {
         }
         .safeAreaPadding(.bottom, 84)
         .background(theme.bg.ignoresSafeArea())
-        .navigationTitle("Plan")
-        .toolbarTitleDisplayMode(.inline)
         .refreshable { await store.refresh() }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("PLAN")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(theme.accent)
-            Text("Yaklaşan ödemeler")
-                .font(.largeTitle.weight(.black))
-            Text("Nakit çıkışını önceden gör")
-                .font(.subheadline).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 4)
-    }
 
     private var emptyState: some View {
         GlassSurface {
