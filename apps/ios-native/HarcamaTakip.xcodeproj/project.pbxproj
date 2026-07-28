@@ -56,6 +56,7 @@
 		6F2B5FC9F3A3BD3F4FE556D1 /* Gantari-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 09EF585C1BD909062E15F1ED /* Gantari-SemiBold.ttf */; };
 		6F36DDE44795BCEC4A3CC093 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED383AFCB538948E68B38E6 /* APIClient.swift */; };
 		705D4404A0876E40546B77B5 /* FragmentMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 559B8E9B3110870FF3F1FECD /* FragmentMono-Regular.ttf */; };
+		72C9791834FD10B46C5490CF /* bootstrap-v3.json in Resources */ = {isa = PBXBuildFile; fileRef = 7585BD5A6E391A1ED9E05B6C /* bootstrap-v3.json */; };
 		7666DFD13E7F619F8DEF86E9 /* SpaceMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 16DDD5AF85E72E6FF521DBDD /* SpaceMono-Regular.ttf */; };
 		773D678F93615EB77782D58C /* IntelligenceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D9853BEDF759E02F0F6AA8 /* IntelligenceView.swift */; };
 		7902C1369BEF54F3EFDDCCD4 /* Archivo-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7C6060BDF8A94E837D41650B /* Archivo-SemiBold.ttf */; };
@@ -167,6 +168,7 @@
 		6FB9665DE55800C653653D8E /* HankenGrotesk-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HankenGrotesk-Bold.ttf"; sourceTree = "<group>"; };
 		70F96C4B292340E1EF721F85 /* Geist-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Geist-Regular.ttf"; sourceTree = "<group>"; };
 		72941B8DB93041F343B34FFA /* Geist-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Geist-Bold.ttf"; sourceTree = "<group>"; };
+		7585BD5A6E391A1ED9E05B6C /* bootstrap-v3.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "bootstrap-v3.json"; sourceTree = "<group>"; };
 		75889E788EDE25BC34FA9FC0 /* Archivo-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Archivo-ExtraBold.ttf"; sourceTree = "<group>"; };
 		75B0D4A6A0AA152A493C1233 /* SpaceMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceMono-Bold.ttf"; sourceTree = "<group>"; };
 		790AB462A76972667EB627C3 /* Archivo-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Archivo-Bold.ttf"; sourceTree = "<group>"; };
@@ -237,6 +239,7 @@
 			isa = PBXGroup;
 			children = (
 				E46DA85131FA81E8AD22E69D /* bootstrap-v2.json */,
+				7585BD5A6E391A1ED9E05B6C /* bootstrap-v3.json */,
 			);
 			path = Fixtures;
 			sourceTree = "<group>";
@@ -490,6 +493,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B2C921C79739683386676026 /* bootstrap-v2.json in Resources */,
+				72C9791834FD10B46C5490CF /* bootstrap-v3.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

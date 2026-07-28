@@ -1,5 +1,5 @@
 /**
- * Standalone unit checks for the mobile bootstrap pure helpers (schema v2).
+ * Standalone unit checks for the mobile bootstrap pure helpers (schema v3).
  * Run: node scripts/test-mobile-bootstrap.mjs
  * No network / no YNAB token needed — only the pure date/money logic.
  */
@@ -7,6 +7,12 @@ import assert from 'node:assert/strict';
 import { computeEffectiveBudget, prorateMonthlyTarget } from '../server/budgets/effectiveBudget.js';
 import { expandScheduledTransactions, buildUpcomingPayments } from '../server/reports/scheduledPayments.js';
 import { FAMILY_FLAGS } from '../server/familyFlags.js';
+import {
+  MOBILE_SCHEMA_VERSION,
+  buildBudgetPace,
+  buildHistoricalMonthlyAverage,
+  buildYtdMonthlySeries,
+} from '../server/mobileReportBootstrap.js';
 
 let passed = 0;
 const check = (name, fn) => { fn(); passed += 1; console.log(`ok - ${name}`); };
@@ -106,6 +112,97 @@ check('next-30-days rollup counts only near-term expenses', () => {
   );
   assert.equal(upcoming.next30DaysCount, 1);
   assert.equal(upcoming.next30DaysTotalValue, 10);
+});
+
+// --- schema v3 ---------------------------------------------------------
+
+check('schema version is 3', () => {
+  assert.equal(MOBILE_SCHEMA_VERSION, 3);
+});
+
+const tx = (date, amount, extra = {}) => ({
+  id: `${date}-${amount}`, date, amount, category_name: 'Market', ...extra,
+});
+
+check('ytd monthly series buckets by calendar month and year', () => {
+  const ref = new Date(2026, 6, 15); // 15 Jul 2026
+  const series = buildYtdMonthlySeries([
+    tx('2026-01-10', -100_000),          // Oca 2026 -> 100
+    tx('2026-07-02', -50_000),           // Tem 2026 -> 50
+    tx('2025-01-10', -20_000),           // Oca 2025 -> 20
+    tx('2025-12-31', -30_000),           // Ara 2025 -> 30
+  ], ref);
+
+  assert.equal(series.current.length, 12);
+  assert.equal(series.previous.length, 12);
+  assert.equal(series.current[0], 100);
+  assert.equal(series.current[6], 50);
+  assert.equal(series.previous[0], 20);
+  assert.equal(series.previous[11], 30);
+  assert.equal(series.currentYear, 2026);
+  assert.equal(series.previousYear, 2025);
+  assert.equal(series.elapsedMonths, 7); // Jan..Jul inclusive
+});
+
+check('ytd monthly series ignores income, splits and transfers', () => {
+  const ref = new Date(2026, 6, 15);
+  const series = buildYtdMonthlySeries([
+    tx('2026-03-01', 90_000),                                   // income
+    tx('2026-03-02', -40_000, { category_name: 'Split' }),      // split parent
+    tx('2026-03-03', -40_000, { transfer_account_id: 'acc-1' }),// transfer
+    tx('2026-03-04', -10_000),                                  // the only real spend
+  ], ref);
+  assert.equal(series.current[2], 10);
+});
+
+check('budget pace marks spending ahead of the elapsed period', () => {
+  const budget = { hasData: true, categoryTargets: { market: 3000 } };
+  // 30-day range, 15 days elapsed => pace 50%; spent 2250 of 3000 => used 75%.
+  const pace = buildBudgetPace(2250, budget, '2026-06-01', '2026-06-30', new Date(2026, 5, 15));
+  assert.equal(pace.budgetTotalValue, 3000);
+  assert.equal(pace.usedPct, 75);
+  assert.equal(pace.pacePct, 50);
+  assert.equal(pace.isAhead, true);
+  assert.equal(pace.daysLeft, 15);
+  assert.equal(pace.remainingValue, 750);
+  assert.equal(pace.dailyAllowanceValue, 50);
+});
+
+check('budget pace reports on-track when under the elapsed share', () => {
+  const budget = { hasData: true, categoryTargets: { market: 3000 } };
+  const pace = buildBudgetPace(600, budget, '2026-06-01', '2026-06-30', new Date(2026, 5, 15));
+  assert.equal(pace.isAhead, false);
+  assert.equal(pace.stateText, 'Bütçe temposunda');
+});
+
+check('budget pace is null without budget data', () => {
+  assert.equal(buildBudgetPace(100, { hasData: false }, '2026-06-01', '2026-06-30', new Date()), null);
+  assert.equal(buildBudgetPace(100, { hasData: true, categoryTargets: {} }, '2026-06-01', '2026-06-30', new Date()), null);
+});
+
+check('budget pace clamps today outside the selected range', () => {
+  const budget = { hasData: true, categoryTargets: { market: 3000 } };
+  // Range fully in the past: the period is 100% elapsed, nothing left.
+  const past = buildBudgetPace(1000, budget, '2026-01-01', '2026-01-31', new Date(2026, 5, 15));
+  assert.equal(past.pacePct, 100);
+  assert.equal(past.daysLeft, 0);
+  // Range fully in the future: nothing elapsed yet.
+  const future = buildBudgetPace(0, budget, '2026-12-01', '2026-12-31', new Date(2026, 5, 15));
+  assert.ok(future.pacePct <= 100 / 31 + 0.1);
+});
+
+check('historical monthly average excludes the running month', () => {
+  const ref = new Date(2026, 6, 15); // July 2026 is partial
+  const average = buildHistoricalMonthlyAverage([
+    tx('2026-05-01', -100_000), // May -> 100
+    tx('2026-06-01', -200_000), // Jun -> 200
+    tx('2026-07-01', -900_000), // running month, must be ignored
+  ], ref);
+  assert.equal(average, 150);
+});
+
+check('historical monthly average is zero without history', () => {
+  assert.equal(buildHistoricalMonthlyAverage([], new Date(2026, 6, 15)), 0);
 });
 
 console.log(`\n${passed} checks passed.`);

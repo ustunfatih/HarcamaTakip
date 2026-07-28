@@ -13,7 +13,7 @@ import { computeEffectiveBudget, prorateMonthlyTarget } from './budgets/effectiv
 import { buildUpcomingPayments } from './reports/scheduledPayments.js';
 import { FAMILY_FLAGS } from './familyFlags.js';
 
-export const MOBILE_SCHEMA_VERSION = 2;
+export const MOBILE_SCHEMA_VERSION = 3;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -335,7 +335,106 @@ const buildYtd = (ytdTransactions, today) => {
     deltaLabel: previousTotal > 0
       ? `Geçen yıla göre ${deltaValue >= 0 ? '+' : ''}${deltaPercent}%`
       : 'Geçen yıl verisi yok',
+    monthlySeries: buildYtdMonthlySeries(ytdTransactions, today),
   };
+};
+
+// Per-month spend for the year-over-year bars. Both arrays are 12 long and
+// indexed by calendar month (0 = Ocak). The current year is truncated at
+// `elapsedMonths` by the client so it does not draw bars for months that have
+// not happened. Mirrors `YtdMonthlySeries` in types.ts.
+//
+// This reuses the two-year fetch `buildYtd` already performs, so it costs one
+// pass over transactions already in memory rather than another YNAB call.
+export const buildYtdMonthlySeries = (ytdTransactions, today) => {
+  const year = today.getFullYear();
+  const current = new Array(12).fill(0);
+  const previous = new Array(12).fill(0);
+
+  for (const transaction of ytdTransactions) {
+    if (transaction.amount >= 0) continue;
+    if (transaction.category_name === 'Split') continue;
+    if (transaction.transfer_account_id) continue;
+
+    const transactionYear = Number(transaction.date.slice(0, 4));
+    const monthIndex = Number(transaction.date.slice(5, 7)) - 1;
+    if (!Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) continue;
+
+    const value = Math.abs(transaction.amount) / 1000;
+    if (transactionYear === year) current[monthIndex] += value;
+    else if (transactionYear === year - 1) previous[monthIndex] += value;
+  }
+
+  return {
+    current: current.map((value) => Math.round(value)),
+    previous: previous.map((value) => Math.round(value)),
+    elapsedMonths: today.getMonth() + 1,
+    currentYear: year,
+    previousYear: year - 1,
+  };
+};
+
+// Spend against budget with a pace marker: where spending "should" be for the
+// elapsed share of the period. The web derives this client-side from
+// useEffectiveBudget; mobile has no equivalent, so it is computed here.
+export const buildBudgetPace = (totalSpent, effectiveBudget, rangeStart, rangeEnd, today) => {
+  if (!effectiveBudget?.hasData) return null;
+
+  const monthlyTotal = Object.values(effectiveBudget.categoryTargets || {})
+    .reduce((sum, target) => sum + (target > 0 ? target : 0), 0);
+  if (monthlyTotal <= 0) return null;
+
+  const budgetTotal = prorateMonthlyTarget(monthlyTotal, rangeStart, rangeEnd);
+  if (budgetTotal <= 0) return null;
+
+  const totalDays = getRangeDayCount(rangeStart, rangeEnd);
+  const todayStr = toDateString(today);
+  // Clamp: the selected range may be entirely in the past or the future.
+  const clampedToday = todayStr < rangeStart ? rangeStart : (todayStr > rangeEnd ? rangeEnd : todayStr);
+  const elapsedDays = getRangeDayCount(rangeStart, clampedToday);
+  const daysLeft = Math.max(0, totalDays - elapsedDays);
+
+  const usedPct = (totalSpent / budgetTotal) * 100;
+  const pacePct = totalDays > 0 ? (elapsedDays / totalDays) * 100 : 100;
+  const remaining = budgetTotal - totalSpent;
+  const isAhead = usedPct > pacePct;
+
+  return {
+    spentValue: totalSpent,
+    budgetTotalValue: budgetTotal,
+    budgetTotalLabel: formatMoney(budgetTotal),
+    usedPct: Math.round(usedPct * 10) / 10,
+    pacePct: Math.round(pacePct * 10) / 10,
+    daysLeft,
+    remainingValue: remaining,
+    remainingLabel: formatMoney(Math.max(0, remaining)),
+    dailyAllowanceValue: daysLeft > 0 ? Math.max(0, remaining) / daysLeft : 0,
+    dailyAllowanceLabel: formatMoney(daysLeft > 0 ? Math.max(0, remaining) / daysLeft : 0),
+    isAhead,
+    stateText: isAhead ? 'Beklenenin üzerinde' : 'Bütçe temposunda',
+  };
+};
+
+// Average monthly spend over the trailing full months in the two-year window.
+// Feeds the "Tahmin" tile on Gelecek and the Asistan forecast line.
+export const buildHistoricalMonthlyAverage = (ytdTransactions, today) => {
+  const totalsByMonth = new Map();
+  const currentMonthKey = toDateString(today).slice(0, 7);
+
+  for (const transaction of ytdTransactions) {
+    if (transaction.amount >= 0) continue;
+    if (transaction.category_name === 'Split') continue;
+    if (transaction.transfer_account_id) continue;
+
+    const monthKey = transaction.date.slice(0, 7);
+    // The running month is partial and would drag the average down.
+    if (monthKey >= currentMonthKey) continue;
+    totalsByMonth.set(monthKey, (totalsByMonth.get(monthKey) || 0) + Math.abs(transaction.amount) / 1000);
+  }
+
+  if (totalsByMonth.size === 0) return 0;
+  const sum = [...totalsByMonth.values()].reduce((total, value) => total + value, 0);
+  return sum / totalsByMonth.size;
 };
 
 export const buildMobileReportBootstrap = async (session, options = {}) => {
@@ -447,5 +546,14 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
     personSplit: buildPersonSplit(selectedTransactions),
     flags: FAMILY_FLAGS,
     accounts,
+    // v3
+    budgetPace: buildBudgetPace(
+      totalSpent,
+      effectiveBudget,
+      rangePlan.selected.start,
+      rangePlan.selected.end,
+      today,
+    ),
+    historicalMonthlyAverage: buildHistoricalMonthlyAverage(ytdTransactions, today),
   };
 };

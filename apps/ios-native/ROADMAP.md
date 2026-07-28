@@ -96,11 +96,43 @@ Keep the per-step detail inside each phase; this is the at-a-glance index.
   - [x] 12.5 Motion vocabulary in `Motion.swift`: rise, bar-in, width-in, line-draw, pace pulse, capped stagger, and `.contentTransition(.numericText())` counters, all gated on Reduce Motion
   - Verified: 25/25 iOS tests, 10/10 backend checks, build clean. Screenshotted Kağıt (light), Mürekkep (dark), Elektrik (light) in the simulator — palettes, both faces, and all three font roles render, Turkish glyphs intact.
   - ⚠️ Carried into Phase 15/16: `Motion`'s `ledgerRise` / `CountingMoney` are staged but not yet wired into views, and only `SummaryView` + `ReportSectionHeader` use the type scale so far. The rest of the views take it as they are rebuilt — applying it to markup that Phase 15/16 replaces would be wasted work.
-- [ ] **Phase 13** — Backend bootstrap schema v3 (blocks 15/16; independent of 12)
-  - [ ] 13.1 `monthlyIntelligence` in the mobile payload (un-defers Phase 5's deferral — now load-bearing)
-  - [ ] 13.2 `ytd.monthlySeries` for the year-over-year bars
-  - [ ] 13.3 `reportBrief`, `budgetPace`, `historicalMonthlyAverage`
-  - [ ] 13.4 Bump `MOBILE_SCHEMA_VERSION` → 3, add `bootstrap-v3.json` fixture, keep v2 decode test green, all new fields optional in `Models.swift`
+- [~] **Phase 13** — Backend bootstrap schema v3 (blocks 15/16; independent of 12)
+  - [ ] 13.1 `monthlyIntelligence` in the mobile payload — **blocked on decision, see below**
+  - [x] 13.2 `ytd.monthlySeries` for the year-over-year bars — buckets the two-year fetch `buildYtd` already performs, so no extra YNAB call
+  - [x] 13.3a `budgetPace` (spent/total/used%/pace%/daysLeft/dailyAllowance, clamped when the range is wholly past or future)
+  - [x] 13.3b `historicalMonthlyAverage` (trailing full months; the running month is excluded so it does not drag the average down)
+  - [ ] 13.3c `reportBrief` — **same blocker as 13.1**
+  - [x] 13.4 `MOBILE_SCHEMA_VERSION` → 3, `bootstrap-v3.json` fixture added, v2 fixture retained and still decoding, all new Swift fields optional
+  - Verified: 19/19 backend checks, 28/28 iOS tests.
+
+#### Blocker: the server cannot reach the web's TypeScript builders
+
+`monthlyIntelligence` (13.1) and `reportBrief` (13.3c) are both built by
+**client-side TypeScript** the JS server cannot import:
+`utils/monthlyIntelligence.ts` (559 lines) and `utils/reportBrief.ts`.
+
+`server/reports/reportBrief.js` exists but is **not the same thing** — it is an
+older shape feeding the weekly HTML email, and does not carry the
+`selectedRangeSummary.periodLabel` / `fixedWeeklyComparison.summaryText` fields
+the app renders. Using it would silently produce a different brief.
+
+Two ways forward:
+
+- **(A) Server imports the TS directly.** Node 24 strips types natively, and the
+  modules are pure — the only import is type-only. Verified working locally
+  after changing `utils/monthlyIntelligence.ts` to `import type`. Zero
+  duplication. **Risk:** Vercel bundles serverless functions with its own
+  tracer, and whether it follows a `.ts` import from a `.js` entry could not be
+  verified here (no Vercel CLI). A trace miss breaks the bootstrap endpoint in
+  production — the iOS app's only data source.
+- **(B) Port both to `server/reports/*.js`.** Zero deploy risk and follows the
+  existing split, but duplicates ~700 lines of algorithm that can drift from the
+  web.
+
+A third option — computing it on-device in Swift, as `weeklyRecap` already is —
+is only partly viable: the pulse cards are derivable from data already in the
+payload, but the deeper intelligence panel needs previous-period transactions
+the payload does not carry.
 - [ ] **Phase 14** — Shell (needs 12)
   - [ ] 14.1 Rename tabs → Özet / Rapor / **Nabız** / **Gelecek** / **Asistan** + subtitles + SF Symbol re-map (ids stay `ana|rapor|analiz|plan|zeka`)
   - [ ] 14.2 Shared sticky header + filter row with scroll compaction

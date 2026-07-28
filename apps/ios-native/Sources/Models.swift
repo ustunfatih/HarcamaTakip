@@ -112,6 +112,49 @@ struct MobileYTD: Codable, Sendable, Equatable {
     let totalLabel: String
     let deltaValue: Double
     let deltaLabel: String
+    /// v3. Optional so a v2 server keeps decoding.
+    let monthlySeries: MobileYtdMonthlySeries?
+}
+
+/// Per-month spend for the year-over-year bars. Both arrays are 12 long and
+/// indexed by calendar month (0 = Ocak). Mirrors `YtdMonthlySeries` in types.ts.
+struct MobileYtdMonthlySeries: Codable, Sendable, Equatable {
+    let current: [Double]
+    let previous: [Double]
+    /// Months of the current year that have started; the chart must not draw
+    /// bars past this or it shows zero-height months that have not happened.
+    let elapsedMonths: Int
+    let currentYear: Int
+    let previousYear: Int
+
+    /// Current-year value for `month` (0-based), or nil once past the elapsed
+    /// window — nil means "draw nothing", which is not the same as zero spend.
+    func currentValue(month: Int) -> Double? {
+        guard month >= 0, month < current.count, month < elapsedMonths else { return nil }
+        return current[month]
+    }
+
+    func previousValue(month: Int) -> Double {
+        guard month >= 0, month < previous.count else { return 0 }
+        return previous[month]
+    }
+}
+
+/// v3. Spend against budget with a pace marker at the elapsed share of the
+/// period, so the bar reads as ahead/behind rather than just a percentage.
+struct MobileBudgetPace: Codable, Sendable, Equatable {
+    let spentValue: Double
+    let budgetTotalValue: Double
+    let budgetTotalLabel: String
+    let usedPct: Double
+    let pacePct: Double
+    let daysLeft: Int
+    let remainingValue: Double
+    let remainingLabel: String
+    let dailyAllowanceValue: Double
+    let dailyAllowanceLabel: String
+    let isAhead: Bool
+    let stateText: String
 }
 
 struct MobileMover: Codable, Sendable, Identifiable, Equatable {
@@ -191,6 +234,9 @@ struct MobileReportBootstrap: Codable, Sendable, Equatable {
     let personSplit: [MobilePersonSplit]?
     let flags: [MobileFlagOption]?
     let accounts: [MobileAccount]?
+    // v3 (all optional)
+    let budgetPace: MobileBudgetPace?
+    let historicalMonthlyAverage: Double?
 }
 
 // Pure search/filter projections over the payload — testable without AppStore.
@@ -310,7 +356,19 @@ enum DemoData {
             MobileTransaction(id: "t1", date: "2026-07-09", payee: "Migros", categoryId: "market", categoryName: "Market", amountValue: 842.5, flagColor: "fatih", accountName: "Bonus", needsPayee: false),
             MobileTransaction(id: "t2", date: "2026-07-08", payee: "Shell", categoryId: "ulasim", categoryName: "Ulaşım", amountValue: 620, flagColor: nil, accountName: "Nakit", needsPayee: false)
         ],
-        ytd: MobileYTD(totalValue: 284_000, totalLabel: "₺284.000", deltaValue: 18_000, deltaLabel: "Geçen yıla göre +7%"),
+        ytd: MobileYTD(
+            totalValue: 284_000,
+            totalLabel: "₺284.000",
+            deltaValue: 18_000,
+            deltaLabel: "Geçen yıla göre +7%",
+            monthlySeries: MobileYtdMonthlySeries(
+                current: [1200, 980, 1500, 1100, 1300, 1450, 700, 0, 0, 0, 0, 0],
+                previous: [1000, 1100, 1250, 1050, 1200, 1400, 1350, 1300, 1150, 1250, 1400, 1600],
+                elapsedMonths: 7,
+                currentYear: 2026,
+                previousYear: 2025
+            )
+        ),
         movers: [
             MobileMover(name: "Market", changeAmountValue: 1_320, changePercent: 9, direction: "up"),
             MobileMover(name: "Ulaşım", changeAmountValue: -360, changePercent: -4, direction: "down"),
@@ -344,6 +402,21 @@ enum DemoData {
         accounts: [
             MobileAccount(id: "acc1", name: "Bonus"),
             MobileAccount(id: "acc2", name: "Nakit")
-        ]
+        ],
+        budgetPace: MobileBudgetPace(
+            spentValue: 2250,
+            budgetTotalValue: 3000,
+            budgetTotalLabel: "₺3.000",
+            usedPct: 75,
+            pacePct: 50,
+            daysLeft: 15,
+            remainingValue: 750,
+            remainingLabel: "₺750",
+            dailyAllowanceValue: 50,
+            dailyAllowanceLabel: "₺50",
+            isAhead: true,
+            stateText: "Beklenenin üzerinde"
+        ),
+        historicalMonthlyAverage: 4500
     )
 }

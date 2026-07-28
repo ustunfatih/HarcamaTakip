@@ -241,6 +241,62 @@ final class HarcamaTakipTests: XCTestCase {
         XCTAssertFalse(report.upcoming?.months.isEmpty ?? true)
     }
 
+    // MARK: - Schema v3 contract
+
+    private func loadV3Fixture() throws -> MobileReportBootstrap {
+        let bundle = Bundle(for: type(of: self))
+        let url = try XCTUnwrap(
+            bundle.url(forResource: "bootstrap-v3", withExtension: "json"),
+            "bootstrap-v3.json missing from test bundle resources"
+        )
+        return try JSONDecoder().decode(MobileReportBootstrap.self, from: Data(contentsOf: url))
+    }
+
+    func testV3FieldsDecode() throws {
+        let report = try loadV3Fixture()
+        XCTAssertEqual(report.schemaVersion, 3)
+        XCTAssertEqual(report.historicalMonthlyAverage, 4500)
+
+        let pace = try XCTUnwrap(report.budgetPace)
+        XCTAssertEqual(pace.usedPct, 75)
+        XCTAssertEqual(pace.pacePct, 50)
+        XCTAssertTrue(pace.isAhead)
+        XCTAssertEqual(pace.daysLeft, 15)
+
+        let series = try XCTUnwrap(report.ytd?.monthlySeries)
+        XCTAssertEqual(series.current.count, 12)
+        XCTAssertEqual(series.previous.count, 12)
+        XCTAssertEqual(series.currentYear, 2026)
+        XCTAssertEqual(series.previousYear, 2025)
+    }
+
+    /// A v2 server must keep working after the app ships v3 — every new field is
+    /// optional, so an older payload decodes with them nil rather than throwing.
+    func testV2PayloadStillDecodesAgainstV3Models() throws {
+        let report = try loadV2Fixture()
+        XCTAssertEqual(report.schemaVersion, 2)
+        XCTAssertNil(report.budgetPace)
+        XCTAssertNil(report.historicalMonthlyAverage)
+        XCTAssertNil(report.ytd?.monthlySeries)
+        // The v2 fields it does carry must be untouched.
+        XCTAssertNotNil(report.ytd)
+        XCTAssertFalse(report.categories.isEmpty)
+    }
+
+    /// The year-over-year chart must not draw current-year bars past the elapsed
+    /// month; nil means "draw nothing", which differs from a real zero.
+    func testYtdSeriesTruncatesTheCurrentYearAtElapsedMonths() throws {
+        let series = try XCTUnwrap(loadV3Fixture().ytd?.monthlySeries)
+        XCTAssertEqual(series.currentValue(month: 0), 1200)
+        XCTAssertEqual(series.currentValue(month: 6), 700)   // last elapsed month
+        XCTAssertNil(series.currentValue(month: 7))          // not yet happened
+        XCTAssertNil(series.currentValue(month: 11))
+        XCTAssertNil(series.currentValue(month: -1))
+        // Previous year is complete, so every month reads back.
+        XCTAssertEqual(series.previousValue(month: 11), 1600)
+        XCTAssertEqual(series.previousValue(month: 99), 0)
+    }
+
     // MARK: - Day keys
 
     func testDayKeyIsZeroPaddedISO() {
