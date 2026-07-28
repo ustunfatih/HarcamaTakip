@@ -30,6 +30,7 @@ import {
 } from '../utils';
 import { applyMerchantRules, loadMerchantRules } from '../utils/merchantRules';
 import { logPerf, isPerfEnabled } from '../utils/perf';
+import { searchKey } from '../utils/searchKey';
 import {
   buildReportBrief,
   buildPreviousEqualRange,
@@ -850,9 +851,9 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
           transaction: t,
           categoryName: cName,
           categoryId: cId,
-          payeeLower: (t.payee_name || '').toLowerCase(),
-          memoLower: (t.memo || '').toLowerCase(),
-          categoryLower: cName.toLowerCase(),
+          payeeKey: searchKey(t.payee_name),
+          memoKey: searchKey(t.memo),
+          categoryKey: searchKey(cName),
         });
         trackDayOfWeek(t.date, amt);
       };

@@ -87,9 +87,10 @@ export interface SearchIndexEntry {
   transaction: YNABTransaction;
   categoryName: string;
   categoryId: string;
-  payeeLower: string;
-  memoLower: string;
-  categoryLower: string;
+  // Case- and diacritic-folded via utils/searchKey — never raw `.toLowerCase()`.
+  payeeKey: string;
+  memoKey: string;
+  categoryKey: string;
 }
 
 export interface ComparisonDataPoint {

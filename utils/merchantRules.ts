@@ -1,4 +1,5 @@
 import { YNABTransaction, YNABSubtransaction } from '../types';
+import { searchKey } from './searchKey';
 
 export type MerchantMatchType = 'contains' | 'startsWith' | 'exact';
 
@@ -15,7 +16,9 @@ export interface MerchantRule {
 
 const STORAGE_KEY = 'merchantRules';
 
-const normalize = (value: string | null | undefined) => (value || '').trim().toLowerCase();
+// Folded the same way as transaction search, so a rule typed "MİGROS" still
+// matches a payee named "Migros" (and vice versa) — see utils/searchKey.
+const normalize = (value: string | null | undefined) => searchKey((value || '').trim());
 
 export const loadMerchantRules = (): MerchantRule[] => {
   if (typeof window === 'undefined') return [];
