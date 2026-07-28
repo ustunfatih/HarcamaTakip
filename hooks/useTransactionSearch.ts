@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { ReportData, CategorySpending, SearchIndexEntry, YNABTransaction } from '../types';
+import { searchKey } from '../utils/searchKey';
 
 export interface SearchResult {
   transaction: YNABTransaction;
@@ -43,6 +44,58 @@ export const QUICK_FILTERS: SearchFilter[] = [
     },
   },
 ];
+
+/**
+ * Build one search-index row. Keys are folded via `searchKey` so lookups are
+ * case- and diacritic-insensitive; `useReportData` builds its prebuilt index
+ * the same way.
+ */
+export const buildSearchIndexEntry = (
+  transaction: YNABTransaction,
+  categoryId: string,
+  categoryName: string,
+  categoryKey: string = searchKey(categoryName)
+): SearchIndexEntry => ({
+  transaction,
+  categoryName,
+  categoryId,
+  payeeKey: searchKey(transaction.payee_name),
+  memoKey: searchKey(transaction.memo),
+  categoryKey,
+});
+
+/**
+ * Match a single index row against an already-folded query. Returns the first
+ * match by precedence (payee, then memo, then category), or null.
+ * `normalizedQuery` must come from `searchKey` — both sides have to be folded
+ * or Turkish input silently stops matching.
+ */
+export const matchSearchEntry = (
+  entry: SearchIndexEntry,
+  normalizedQuery: string
+): SearchResult | null => {
+  const { transaction } = entry;
+  const base = {
+    transaction,
+    categoryName: entry.categoryName,
+    categoryId: entry.categoryId,
+  };
+
+  // No query: everything that reached here passed the active filters.
+  if (!normalizedQuery) {
+    return { ...base, matchType: 'payee', matchedText: transaction.payee_name || '' };
+  }
+  if (entry.payeeKey.includes(normalizedQuery)) {
+    return { ...base, matchType: 'payee', matchedText: transaction.payee_name || '' };
+  }
+  if (entry.memoKey.includes(normalizedQuery)) {
+    return { ...base, matchType: 'memo', matchedText: transaction.memo || '' };
+  }
+  if (entry.categoryKey.includes(normalizedQuery)) {
+    return { ...base, matchType: 'category', matchedText: entry.categoryName };
+  }
+  return null;
+};
 
 interface UseTransactionSearchProps {
   reportData: ReportData | null;
@@ -93,16 +146,16 @@ export const useTransactionSearch = ({
     const flattened: SearchIndexEntry[] = [];
 
     reportData.categories.forEach((category: CategorySpending) => {
-      const categoryLower = category.categoryName.toLowerCase();
+      const categoryKey = searchKey(category.categoryName);
       category.transactions.forEach((transaction: YNABTransaction) => {
-        flattened.push({
-          transaction,
-          categoryName: category.categoryName,
-          categoryId: category.categoryId,
-          payeeLower: (transaction.payee_name || '').toLowerCase(),
-          memoLower: (transaction.memo || '').toLowerCase(),
-          categoryLower,
-        });
+        flattened.push(
+          buildSearchIndexEntry(
+            transaction,
+            category.categoryId,
+            category.categoryName,
+            categoryKey
+          )
+        );
       });
     });
 
@@ -114,66 +167,21 @@ export const useTransactionSearch = ({
     if (!reportData || !hasActiveSearch) return [];
 
     const searchResults: SearchResult[] = [];
-    const normalizedQuery = query.toLowerCase().trim();
+    const normalizedQuery = searchKey(query.trim());
 
     searchableTransactions.forEach((entry) => {
-      const transaction = entry.transaction;
-        // Apply quick filters first
-        if (activeFilters.length > 0) {
-          const passesFilters = activeFilters.every((filterId) => {
-            const filter = QUICK_FILTERS.find((f) => f.id === filterId);
-            return filter ? filter.filter(transaction) : true;
-          });
+      // Apply quick filters first
+      if (activeFilters.length > 0) {
+        const passesFilters = activeFilters.every((filterId) => {
+          const filter = QUICK_FILTERS.find((f) => f.id === filterId);
+          return filter ? filter.filter(entry.transaction) : true;
+        });
 
-          if (!passesFilters) return;
-        }
+        if (!passesFilters) return;
+      }
 
-        // If no query, include all transactions that pass filters
-        if (!normalizedQuery) {
-          searchResults.push({
-            transaction,
-            categoryName: entry.categoryName,
-            categoryId: entry.categoryId,
-            matchType: 'payee',
-            matchedText: transaction.payee_name || '',
-          });
-          return;
-        }
-
-        // Search in payee name
-        if (entry.payeeLower.includes(normalizedQuery)) {
-          searchResults.push({
-            transaction,
-            categoryName: entry.categoryName,
-            categoryId: entry.categoryId,
-            matchType: 'payee',
-            matchedText: transaction.payee_name || '',
-          });
-          return;
-        }
-
-        // Search in memo
-        if (entry.memoLower.includes(normalizedQuery)) {
-          searchResults.push({
-            transaction,
-            categoryName: entry.categoryName,
-            categoryId: entry.categoryId,
-            matchType: 'memo',
-            matchedText: transaction.memo || '',
-          });
-          return;
-        }
-
-        // Search in category name
-        if (entry.categoryLower.includes(normalizedQuery)) {
-          searchResults.push({
-            transaction,
-            categoryName: entry.categoryName,
-            categoryId: entry.categoryId,
-            matchType: 'category',
-            matchedText: entry.categoryName,
-          });
-        }
+      const match = matchSearchEntry(entry, normalizedQuery);
+      if (match) searchResults.push(match);
     });
 
     // Sort by amount (highest first)
