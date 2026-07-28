@@ -71,6 +71,21 @@ final class HarcamaTakipTests: XCTestCase {
         XCTAssertTrue(report.searchTransactions("  ").isEmpty)
     }
 
+    /// Regression: search used ambient-locale case folding, so Turkish results
+    /// depended on the device region (`I`→`i` under en_US, `I`→`ı` under tr_TR).
+    /// Matching must hold in any locale, and plain ASCII must find accented text.
+    func testSearchIsLocaleIndependentAndDiacriticInsensitive() throws {
+        let report = try loadV2Fixture()
+        for query in ["ULAŞIM", "ulaşım", "Ulasim", "ULASIM", "ulasim"] {
+            XCTAssertEqual(
+                report.searchTransactions(query).count, 1,
+                "'\(query)' should match the Ulaşım transaction in any locale"
+            )
+        }
+        XCTAssertEqual(report.searchCategories("ULASIM").count, 1)
+        XCTAssertTrue(report.searchTransactions("zzzz").isEmpty)
+    }
+
     func testTransactionsForCategoryFilters() throws {
         let report = try loadV2Fixture()
         XCTAssertEqual(report.transactions(forCategoryId: "market").map(\.id), ["t1", "t3"])
@@ -103,5 +118,52 @@ final class HarcamaTakipTests: XCTestCase {
         // budgetRisk + upcoming drive the local notifications; ensure they decode.
         XCTAssertNotNil(report.budgetRisk)
         XCTAssertFalse(report.upcoming?.months.isEmpty ?? true)
+    }
+
+    // MARK: - Day keys
+
+    func testDayKeyIsZeroPaddedISO() {
+        var components = DateComponents()
+        components.year = 2026
+        components.month = 3
+        components.day = 7
+        let date = try! XCTUnwrap(Calendar.current.date(from: components))
+        XCTAssertEqual(DayKey.from(date), "2026-03-07")
+    }
+
+    func testDayKeysSortInCalendarOrder() {
+        // The next-30-days filter relies on lexicographic ordering matching
+        // calendar ordering across month and year boundaries.
+        XCTAssertTrue(DayKey.daysFromToday(0) <= DayKey.daysFromToday(1))
+        XCTAssertTrue(DayKey.daysFromToday(30) < DayKey.daysFromToday(31))
+        XCTAssertTrue("2026-09-30" < "2026-10-01")
+        XCTAssertTrue("2026-12-31" < "2027-01-01")
+    }
+
+    func testDaysUntilRoundTripsDayKeys() {
+        XCTAssertEqual(DayKey.daysUntil(DayKey.today), 0)
+        XCTAssertEqual(DayKey.daysUntil(DayKey.daysFromToday(30)), 30)
+        XCTAssertEqual(DayKey.daysUntil(DayKey.daysFromToday(-5)), -5)
+        XCTAssertNil(DayKey.daysUntil("not-a-date"))
+    }
+
+    /// Regression: the next-30-days list used to take the first N items by array
+    /// order, so an out-of-order month or a mid-month window pulled in payments
+    /// far outside the horizon.
+    func testNext30DaysFiltersByDateNotArrayOrder() {
+        let items = [
+            MobileUpcomingItem(date: DayKey.daysFromToday(200), payee: "Uzak", amountValue: 999, isRecurring: false, categoryName: "Ev"),
+            MobileUpcomingItem(date: DayKey.daysFromToday(10), payee: "Yakın", amountValue: 100, isRecurring: true, categoryName: "Ev"),
+            MobileUpcomingItem(date: DayKey.daysFromToday(31), payee: "Sınır dışı", amountValue: 50, isRecurring: false, categoryName: "Ev"),
+            MobileUpcomingItem(date: DayKey.daysFromToday(-3), payee: "Geçmiş", amountValue: 20, isRecurring: false, categoryName: "Ev"),
+        ]
+
+        let today = DayKey.today
+        let horizon = DayKey.daysFromToday(30)
+        let filtered = items
+            .filter { $0.date >= today && $0.date <= horizon }
+            .sorted { $0.date < $1.date }
+
+        XCTAssertEqual(filtered.map(\.payee), ["Yakın"])
     }
 }

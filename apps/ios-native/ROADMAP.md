@@ -1,9 +1,17 @@
 # HarcamaTakip iOS Native App — PWA Parity Roadmap
 
-Last updated: 2026-07-11. This document is the single source of truth for iOS work.
+Last updated: 2026-07-28. This document is the single source of truth for iOS work.
 It is written so that any agent (or human) can pick up any phase without prior
 conversation context. Read the whole "Ground rules" and "Architecture reference"
 sections before touching code.
+
+> **Phases 0–11 brought the app to parity with the *previous* web design.**
+> The PWA's mobile layer was then largely rewritten toward the "Ledger"
+> prototype (8 themes, new type scale, renamed tabs, new cards). Phases 12–18
+> close that second gap. The full audit, the per-tab element tables, the backend
+> payload additions and the native-only opportunities live in
+> **[`REDESIGN-PLAN.md`](./REDESIGN-PLAN.md)** — read it before starting any
+> phase from 12 on.
 
 ---
 
@@ -76,6 +84,78 @@ Keep the per-step detail inside each phase; this is the at-a-glance index.
   - [x] Dynamic Type at accessibility-XL — no clipping/overlap (wraps + `minimumScaleFactor`).
   - [x] Build clean; backend 10 checks + iOS 11 tests green.
   - [ ] YOU (device): VoiceOver pass (labels added throughout), smallest/largest hardware, token-revocation recovery, biometric/widget/notification behaviors.
+
+### Ledger-generation parity (audit 2026-07-28 — details in `REDESIGN-PLAN.md`)
+
+- [ ] **Phase 12** — Design system foundation (blocks 14/15/16)
+  - [ ] 12.1 Rewrite `Theme.swift`: 8 families × light/dark, 12 semantic tokens, mode independent of family
+  - [ ] 12.2 Port all 16 palettes verbatim from `utils/themes.ts`; map 6 legacy ids for migration
+  - [ ] 12.3 Delete `sheetBackground`/`sheetTextPrimary`/`sheetTextSecondary` + inline RGB literals; move every call site to tokens
+  - [ ] 12.4 Typography: per-theme title/body/mono trio + `display-xl` / `display-l` / `label-caps` scale, Dynamic Type aware
+  - [ ] 12.5 Motion vocabulary: rise, bar-in, width-in, line-draw, pace pulse, numeric text transitions
+- [ ] **Phase 13** — Backend bootstrap schema v3 (blocks 15/16; independent of 12)
+  - [ ] 13.1 `monthlyIntelligence` in the mobile payload (un-defers Phase 5's deferral — now load-bearing)
+  - [ ] 13.2 `ytd.monthlySeries` for the year-over-year bars
+  - [ ] 13.3 `reportBrief`, `budgetPace`, `historicalMonthlyAverage`
+  - [ ] 13.4 Bump `MOBILE_SCHEMA_VERSION` → 3, add `bootstrap-v3.json` fixture, keep v2 decode test green, all new fields optional in `Models.swift`
+- [ ] **Phase 14** — Shell (needs 12)
+  - [ ] 14.1 Rename tabs → Özet / Rapor / **Nabız** / **Gelecek** / **Asistan** + subtitles + SF Symbol re-map (ids stay `ana|rapor|analiz|plan|zeka`)
+  - [ ] 14.2 Shared sticky header + filter row with scroll compaction
+  - [ ] 14.3 Theme sheet: 8 cards each previewing its own palette and font (**no light/dark toggle** — system-driven, decision 2)
+  - [ ] 14.4 Drop `.preferredColorScheme` from `RootView`; resolve the palette face from `\.colorScheme`
+  - [x] 14.5 Fix swipe-between-tabs: exclude the system edge gutters, velocity-aware acceptance
+- [ ] **Phase 15** — Özet + Rapor (needs 12, 13, 14)
+  - [ ] 15.1 Özet: month glyph, tone-segmented narrative, icon chips, two-up tiles, movers CTA
+  - [ ] 15.2 Budget status card with pace marker
+  - [ ] 15.3 Comparison card: area chart + count-up total + YTD row + 12-month year-over-year bars
+  - [ ] 15.4 Rapor: category icons + muted palette, `B` / `AŞTI` badges, trend %, top-3 prose line
+  - [ ] 15.5 Top-payees card
+  - [ ] 15.6 **Full-screen category detail** — largest missing screen
+  - [ ] 15.7 Report brief entry card
+- [ ] **Phase 16** — Nabız + Gelecek + Asistan (needs 12, 13, 14)
+  - [ ] 16.1 Pulse cards (SIÇRAMA / ANOMALİ / KÜÇÜK KAÇAK / KAZANÇ) + monthly intelligence panel
+  - [ ] 16.2 Nabız: pulse lead sentence, weekend-accented rhythm + average, stacked person split w/ avatars
+  - [ ] 16.3 Gelecek: 14-day hero, Sabit/Değişken/Tahmin tiles, narrative lead
+  - [ ] 16.4 Gelecek: grouped payment calendar (Bu hafta / Bu ayın devamı / Daha sonra) w/ day badges + status text
+  - [x] 16.5 Fix `PlanView.next30Items` — filtered by array order, now filters by actual date via `DayKey`
+  - [ ] 16.6 Asistan: chat bubbles + sticky composer + suggestion chips (keep copy/share + deterministic fallback)
+- [ ] **Phase 17** — Native-only (needs 12; otherwise independent)
+  - [ ] 17.1 Liquid Glass done properly: `GlassEffectContainer` + `glassEffectID` morph into category detail
+  - [ ] 17.2 Minimizing glass tab bar, search tab role, scroll-edge effect, interactive filter chips
+  - [ ] 17.3 Foundation Models on-device AI for Asistan (pending decision — see plan §8.3)
+  - [ ] 17.4 Live Activity / Dynamic Island countdown for large upcoming payments
+  - [ ] 17.5 Further surfaces: Control Center control, interactive widgets, StandBy, Watch app
+  - [ ] 17.6 Audio Graphs, `.privacySensitive()`, iPad `NavigationSplitView`
+- [ ] **Phase 18** — QA sweep + device verification + TestFlight (rolls up Phases 10/11 leftovers)
+
+### Bugs fixed ahead of the phases (2026-07-28)
+
+- [x] `PlanView.next30Items` took the first N items by array order, so an
+  out-of-order month or a mid-month window pulled in payments outside the
+  30-day horizon. Now filtered by actual date. New `DayKey` helper in
+  `Formatters.swift` (payload dates are ISO `YYYY-MM-DD`, so they sort
+  lexicographically). Regression test added.
+- [x] Tab swipe *required* starting within 32pt of the bezel — precisely where
+  the system's interactive-pop and Control Center gestures live, so it both
+  missed normal mid-screen swipes and fought the OS. The gutters are now
+  excluded rather than required, with web-matched acceptance (>450pt/s or
+  >80pt, rejected when more vertical than horizontal).
+- [x] **Search was locale-dependent.** `localizedCaseInsensitiveContains` folds
+  case using the ambient locale: `I`→`i` under en_US but `I`→`ı` under tr_TR, so
+  "ULAŞIM" silently stopped matching "Ulaşım" on any phone not set to Turkish.
+  Found because the existing test fails on an English-locale simulator. Now
+  folds case *and* diacritics locale-independently, so matching is deterministic
+  and plain ASCII finds accented text ("ulasim" → "Ulaşım").
+  ⚠️ **The web has the same flaw** — `hooks/useTransactionSearch.ts` lowercases
+  both sides with invariant `.toLowerCase()`, so "ULAŞIM" → "ulaşim" never
+  matches "ulaşım" there either. Worth porting the fix back.
+
+**Blocked on you before Phase 12 can be verified:** `xcode-select` points at
+CommandLineTools, so `simctl` and iOS `xcodebuild` are unavailable —
+`sudo xcode-select -s /Applications/Xcode-beta.app/Contents/Developer`.
+
+**Open decisions before Phase 12 starts:** font bundling, design-parity vs.
+platform idiom, on-device AI, §7 scope. See `REDESIGN-PLAN.md` §8.
 
 **Confirmed decisions (2026-07-11, from user):** SwiftUI is the platform (Expo
 deleted). All 3 iPhones run iOS 26+. Apple Developer Program membership will be

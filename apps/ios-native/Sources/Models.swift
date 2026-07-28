@@ -203,13 +203,33 @@ extension MobileReportBootstrap {
         (transactions ?? []).filter { $0.needsPayee == true }
     }
 
-    /// Case/locale-insensitive search across payee, category, and amount digits.
+    /// Search key: case- and diacritic-folded, locale-independent.
+    ///
+    /// `localizedCaseInsensitiveContains` folds using the *ambient* locale, which
+    /// makes Turkish search results depend on the device's region: `I` folds to
+    /// `i` under en_US but to `ı` under tr_TR, so "ULAŞIM" stops matching
+    /// "Ulaşım" the moment the phone is not set to Turkish. Folding diacritics
+    /// away instead makes matching deterministic *and* lets users type plain
+    /// ASCII — "ulasim" finds "Ulaşım", which is what people actually type.
+    /// `ı` (U+0131) and `İ` (U+0130) must be mapped explicitly: unlike ş/ğ/ü/ö/ç,
+    /// the dotless i is a distinct base letter rather than a decomposable
+    /// diacritic, so `.diacriticInsensitive` folding leaves it untouched and
+    /// "ULASIM" would still miss "Ulaşım".
+    static func searchKey(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "ı", with: "i")
+            .replacingOccurrences(of: "İ", with: "i")
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
+    /// Case/diacritic-insensitive search across payee, category, and amount digits.
     func searchTransactions(_ query: String) -> [MobileTransaction] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
+        let needle = Self.searchKey(trimmed)
         return (transactions ?? []).filter { txn in
-            txn.payee.localizedCaseInsensitiveContains(trimmed)
-                || txn.categoryName.localizedCaseInsensitiveContains(trimmed)
+            Self.searchKey(txn.payee).contains(needle)
+                || Self.searchKey(txn.categoryName).contains(needle)
                 || String(Int(txn.amountValue.rounded())).contains(trimmed)
         }
     }
@@ -218,9 +238,10 @@ extension MobileReportBootstrap {
     func searchCategories(_ query: String) -> [ReportCategoryBreakdown] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
+        let needle = Self.searchKey(trimmed)
         return categories.filter { category in
-            category.name.localizedCaseInsensitiveContains(trimmed)
-                || category.payees.contains { $0.name.localizedCaseInsensitiveContains(trimmed) }
+            Self.searchKey(category.name).contains(needle)
+                || category.payees.contains { Self.searchKey($0.name).contains(needle) }
         }
     }
 }

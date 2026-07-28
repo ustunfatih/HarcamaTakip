@@ -180,6 +180,7 @@ struct AppShellView: View {
     @Environment(AppStore.self) private var store
     @Binding var selectedTab: AppTab
     @Binding var isSettingsPresented: Bool
+    @State private var containerWidth: CGFloat = 0
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -205,20 +206,13 @@ struct AppShellView: View {
         .onChange(of: selectedTab) { _, _ in Haptics.selection() }
         .toolbarBackground(store.selectedTheme.background, for: .tabBar)
         .toolbarColorScheme(store.selectedTheme.isDark ? .dark : .light, for: .tabBar)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
         .simultaneousGesture(
             DragGesture(minimumDistance: 36)
                 .onEnded { value in
-                    let width = UIScreen.main.bounds.width
-                    let startedAtEdge = value.startLocation.x < 32 || value.startLocation.x > width - 32
-                    let horizontal = abs(value.translation.width) > abs(value.translation.height) * 1.25
-                    guard startedAtEdge, horizontal, abs(value.translation.width) > 70 else { return }
-                    let tabs = AppTab.allCases
-                    guard let index = tabs.firstIndex(of: selectedTab) else { return }
-                    if value.translation.width < 0, index < tabs.count - 1 {
-                        withAnimation(.snappy) { selectedTab = tabs[index + 1] }
-                    } else if value.translation.width > 0, index > 0 {
-                        withAnimation(.snappy) { selectedTab = tabs[index - 1] }
-                    }
+                    // The haptic comes from .onChange(of: selectedTab) below.
+                    guard let next = tabAfterSwipe(value) else { return }
+                    withAnimation(.snappy) { selectedTab = next }
                 }
         )
         .overlay(alignment: .top) {
@@ -232,6 +226,32 @@ struct AppShellView: View {
                     .accessibilityLabel("Çevrimdışı. Son kayıt gösteriliyor.")
             }
         }
+    }
+
+    /// Resolves a horizontal swipe to the tab it should land on, or nil when the
+    /// gesture is not a tab swipe.
+    ///
+    /// The edge gutters are *excluded*, not required: the outer ~32pt belong to
+    /// the system (interactive pop on the left, Control Center on the right), so
+    /// a gesture starting there is never ours. Acceptance mirrors the web
+    /// (`MobileLedgerLayout.handleTouchEnd`) — a flick past 450pt/s or a drag
+    /// past 80pt, rejected when the movement is more vertical than horizontal.
+    private func tabAfterSwipe(_ value: DragGesture.Value) -> AppTab? {
+        let edgeGutter: CGFloat = 32
+        let startX = value.startLocation.x
+        guard startX > edgeGutter else { return nil }
+        if containerWidth > 0, startX > containerWidth - edgeGutter { return nil }
+
+        let dx = value.translation.width
+        let dy = value.translation.height
+        guard abs(dy) <= abs(dx) * 0.75 else { return nil }
+        guard abs(value.velocity.width) > 450 || abs(dx) > 80 else { return nil }
+
+        let tabs = AppTab.allCases
+        guard let index = tabs.firstIndex(of: selectedTab) else { return nil }
+        if dx < 0, index < tabs.count - 1 { return tabs[index + 1] }
+        if dx > 0, index > 0 { return tabs[index - 1] }
+        return nil
     }
 
     @ViewBuilder

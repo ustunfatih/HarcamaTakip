@@ -165,9 +165,17 @@ struct PlanView: View {
         }
     }
 
-    // Items in the first ~30 days across the earliest months (already date-sorted).
+    // Items falling in the next 30 days, filtered by their actual date. Taking
+    // the first `next30DaysCount` items by array order instead would silently
+    // pull in later payments whenever a month's items are not date-ordered, or
+    // whenever the window starts mid-month.
     private var next30Items: [MobileUpcomingItem] {
-        Array(months.flatMap(\.items).prefix(upcoming?.next30DaysCount ?? 0))
+        let today = DayKey.today
+        let horizon = DayKey.daysFromToday(30)
+        return months
+            .flatMap(\.items)
+            .filter { $0.date >= today && $0.date <= horizon }
+            .sorted { $0.date < $1.date }
     }
 }
 
