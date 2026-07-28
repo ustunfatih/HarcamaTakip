@@ -214,6 +214,108 @@ struct MobileAccount: Codable, Sendable, Identifiable, Equatable {
     let name: String
 }
 
+
+// MARK: - v3 narrative payloads
+//
+// Built by the web's TypeScript modules, which the server imports directly so
+// there is one implementation (see `server/mobileReportBootstrap.js`). Only the
+// fields the app renders are modelled — Codable ignores the rest, so the deeper
+// intelligence-panel sections can be added in Phase 16 without a schema change.
+
+/// Feeds the four Nabız pulse cards and the intelligence panel.
+struct MobileMonthlyIntelligence: Codable, Sendable, Equatable {
+    let narrative: MobileIntelligenceNarrative?
+    let spendingDrivers: [MobileSpendingDriver]
+    let merchantBehavior: [MobileMerchantBehavior]
+    let anomalyTimeline: [MobileAnomalyEvent]
+
+    /// SIÇRAMA — the biggest riser against the previous period.
+    var topRiser: MobileSpendingDriver? {
+        spendingDrivers.filter { $0.deltaAmount > 0 }.max { $0.deltaAmount < $1.deltaAmount }
+    }
+
+    /// KAZANÇ — the biggest saving.
+    var topSaver: MobileSpendingDriver? {
+        spendingDrivers.filter { $0.deltaAmount < 0 }.min { $0.deltaAmount < $1.deltaAmount }
+    }
+
+    /// ANOMALİ — highest severity first; `info` events are not card-worthy.
+    var headlineAnomaly: MobileAnomalyEvent? {
+        anomalyTimeline.first { $0.severity == "high" } ?? anomalyTimeline.first { $0.severity == "watch" }
+    }
+
+    /// KÜÇÜK KAÇAK — small but frequent. The web's threshold is 4+ transactions.
+    var topSmallLeak: MobileMerchantBehavior? {
+        merchantBehavior
+            .filter { $0.transactionCount >= 4 && $0.totalAmount > 0 }
+            .max { $0.transactionCount < $1.transactionCount }
+    }
+}
+
+struct MobileIntelligenceNarrative: Codable, Sendable, Equatable {
+    let title: String
+    let periodLabel: String
+    let executiveSummary: String
+    let keyTakeaway: String
+    let spendingStory: String
+    let actionFocus: String
+    let bulletHighlights: [String]
+}
+
+struct MobileSpendingDriver: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let label: String
+    let currentAmount: Double
+    let previousAmount: Double
+    let deltaAmount: Double
+    let deltaPct: Double?
+    let transactionCount: Int
+    let explanation: String
+}
+
+struct MobileMerchantBehavior: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let merchantName: String
+    let totalAmount: Double
+    let deltaAmount: Double
+    let transactionCount: Int
+    let averageAmount: Double
+    let behavior: String
+    let explanation: String
+}
+
+struct MobileAnomalyEvent: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let date: String
+    let title: String
+    let description: String
+    let amount: Double?
+    /// "info" | "watch" | "high"
+    let severity: String
+}
+
+/// Feeds the Rapor brief entry card and the Asistan "DESEN" insight.
+struct MobileReportBrief: Codable, Sendable, Equatable {
+    let selectedRangeSummary: MobileBriefRangeSummary?
+    let fixedWeeklyComparison: MobileBriefComparison?
+    let growthDrivers: [MobileBriefDriver]?
+}
+
+struct MobileBriefRangeSummary: Codable, Sendable, Equatable {
+    let periodLabel: String
+    let totalSpent: Double
+    let summaryText: String?
+}
+
+struct MobileBriefComparison: Codable, Sendable, Equatable {
+    let summaryText: String?
+}
+
+struct MobileBriefDriver: Codable, Sendable, Equatable {
+    let label: String
+    let amountDelta: Double
+}
+
 struct MobileReportBootstrap: Codable, Sendable, Equatable {
     let session: MobileSession
     let periodLabel: String
@@ -237,6 +339,8 @@ struct MobileReportBootstrap: Codable, Sendable, Equatable {
     // v3 (all optional)
     let budgetPace: MobileBudgetPace?
     let historicalMonthlyAverage: Double?
+    let monthlyIntelligence: MobileMonthlyIntelligence?
+    let reportBrief: MobileReportBrief?
 }
 
 // Pure search/filter projections over the payload — testable without AppStore.
@@ -417,6 +521,44 @@ enum DemoData {
             isAhead: true,
             stateText: "Beklenenin üzerinde"
         ),
-        historicalMonthlyAverage: 4500
+        historicalMonthlyAverage: 4500,
+        monthlyIntelligence: MobileMonthlyIntelligence(
+            narrative: MobileIntelligenceNarrative(
+                title: "Temmuz raporu",
+                periodLabel: "1 – 15 Temmuz 2026",
+                executiveSummary: "Market tarafındaki artış dönemin ana hikayesi.",
+                keyTakeaway: "Market harcaması geçen döneme göre belirgin yükseldi.",
+                spendingStory: "Harcamalar ay ortasında yoğunlaştı.",
+                actionFocus: "Market bütçesini gözden geçir.",
+                bulletHighlights: ["Market %225 arttı", "Kahve 4 işlemde ₺540"]
+            ),
+            spendingDrivers: [
+                MobileSpendingDriver(id: "market", label: "Market", currentAmount: 650, previousAmount: 200,
+                                     deltaAmount: 450, deltaPct: 225, transactionCount: 2,
+                                     explanation: "Market kaleminde ₺450 artış var."),
+                MobileSpendingDriver(id: "ev", label: "Ev", currentAmount: 900, previousAmount: 1200,
+                                     deltaAmount: -300, deltaPct: -25, transactionCount: 1,
+                                     explanation: "Ev kaleminde ₺300 tasarruf var.")
+            ],
+            merchantBehavior: [
+                MobileMerchantBehavior(id: "kahve", merchantName: "Kahve", totalAmount: 540, deltaAmount: 120,
+                                       transactionCount: 4, averageAmount: 135, behavior: "frequent",
+                                       explanation: "4 küçük işlem toplamda ₺540 ediyor.")
+            ],
+            anomalyTimeline: [
+                MobileAnomalyEvent(id: "kira", date: "2026-07-09", title: "Büyük işlem",
+                                   description: "₺900 tutarında tek işlem.", amount: 900, severity: "watch")
+            ]
+        ),
+        reportBrief: MobileReportBrief(
+            selectedRangeSummary: MobileBriefRangeSummary(
+                periodLabel: "1 – 15 Temmuz 2026", totalSpent: 2090,
+                summaryText: "Bu dönemde ₺2.090 harcandı."
+            ),
+            fixedWeeklyComparison: MobileBriefComparison(
+                summaryText: "Bu hafta geçen haftaya göre daha yoğun geçti."
+            ),
+            growthDrivers: [MobileBriefDriver(label: "Market", amountDelta: 450)]
+        )
     )
 }

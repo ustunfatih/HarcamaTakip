@@ -124,7 +124,17 @@ export const fetchAccounts = async (budgetId) => {
   const data = await fetchYNAB(`/budgets/${budgetId}/accounts`);
   return (data.data.accounts || [])
     .filter((account) => !account.deleted && !account.closed && account.on_budget)
-    .map((account) => ({ id: account.id, name: account.name }));
+    // Balances feed monthlyIntelligence's accountHealth section; id+name alone
+    // are enough for the account filter, but not for the health summary.
+    .map((account) => ({
+      id: account.id,
+      name: account.name,
+      type: account.type || 'checking',
+      balance: (account.balance || 0) / 1000,
+      clearedBalance: (account.cleared_balance || 0) / 1000,
+      unclearedBalance: (account.uncleared_balance || 0) / 1000,
+      onBudget: account.on_budget !== false,
+    }));
 };
 
 /**

@@ -9,10 +9,12 @@ import { expandScheduledTransactions, buildUpcomingPayments } from '../server/re
 import { FAMILY_FLAGS } from '../server/familyFlags.js';
 import {
   MOBILE_SCHEMA_VERSION,
+  areSharedBuildersAvailable,
   buildBudgetPace,
   buildHistoricalMonthlyAverage,
   buildYtdMonthlySeries,
 } from '../server/mobileReportBootstrap.js';
+import { getReportRangePlan } from '../server/reports/reportData.js';
 
 let passed = 0;
 const check = (name, fn) => { fn(); passed += 1; console.log(`ok - ${name}`); };
@@ -203,6 +205,116 @@ check('historical monthly average excludes the running month', () => {
 
 check('historical monthly average is zero without history', () => {
   assert.equal(buildHistoricalMonthlyAverage([], new Date(2026, 6, 15)), 0);
+});
+
+// --- shared TypeScript builders ----------------------------------------
+//
+// monthlyIntelligence and reportBrief come from the web's TS modules, imported
+// directly so there is one implementation rather than two that drift. Node
+// strips the types natively. These checks fail loudly if that stops working —
+// in production the same failure is caught and degrades to omitting the two
+// optional fields, which would otherwise be invisible.
+
+check('shared TS builders import from the JS server', async () => {
+  assert.equal(await areSharedBuildersAvailable(), true);
+});
+await (async () => {})();
+
+const { buildMonthlyIntelligence } = await import('../utils/monthlyIntelligence.ts');
+const { buildReportBrief } = await import('../utils/reportBrief.ts');
+
+const spend = (date, amount, payee, category = 'Market') => ({
+  id: `${date}-${payee}-${amount}`,
+  date,
+  amount: -amount * 1000,
+  payee_name: payee,
+  category_name: category,
+  category_id: category.toLowerCase(),
+  memo: null,
+  flag_color: null,
+  flag_name: null,
+  account_id: 'acc-1',
+  account_name: 'Bonus',
+});
+
+const selected = [
+  spend('2026-07-02', 400, 'Migros'),
+  spend('2026-07-05', 250, 'Migros'),
+  spend('2026-07-09', 900, 'Kira', 'Ev'),
+  spend('2026-07-11', 120, 'Kahve'),
+  spend('2026-07-12', 130, 'Kahve'),
+  spend('2026-07-13', 140, 'Kahve'),
+  spend('2026-07-14', 150, 'Kahve'),
+];
+const previous = [
+  spend('2026-06-02', 200, 'Migros'),
+  spend('2026-06-09', 900, 'Kira', 'Ev'),
+];
+
+const sharedReportData = {
+  totalSpent: selected.reduce((sum, t) => sum + Math.abs(t.amount) / 1000, 0),
+  startDate: '2026-07-01',
+  endDate: '2026-07-15',
+  categories: [
+    { categoryId: 'market', categoryName: 'Market', totalAmount: 650, transactions: selected.filter((t) => t.category_name === 'Market') },
+    { categoryId: 'ev', categoryName: 'Ev', totalAmount: 900, transactions: selected.filter((t) => t.category_name === 'Ev') },
+  ],
+  transactions: selected,
+  currencySymbol: '₺',
+  currencyCode: 'TRY',
+  budgetOverview: null,
+};
+
+check('monthlyIntelligence builds from server-shaped inputs', () => {
+  const intelligence = buildMonthlyIntelligence({
+    reportData: sharedReportData,
+    selectedTransactions: selected,
+    previousTransactions: previous,
+    historyTransactions: [...previous, ...selected],
+    scheduledTransactions: [],
+    futurePaymentsByMonth: [],
+    accountSnapshots: [
+      { id: 'acc-1', name: 'Bonus', type: 'checking', balance: 5000, clearedBalance: 5000, unclearedBalance: -120, onBudget: true },
+    ],
+    referenceDate: new Date(2026, 6, 15),
+  });
+
+  // The four Nabız pulse cards read exactly these collections.
+  assert.ok(Array.isArray(intelligence.spendingDrivers));
+  assert.ok(Array.isArray(intelligence.merchantBehavior));
+  assert.ok(Array.isArray(intelligence.anomalyTimeline));
+  assert.ok(intelligence.narrative.executiveSummary.length > 0);
+
+  // Market rose 200 -> 650, so it must surface as a positive driver.
+  const market = intelligence.spendingDrivers.find((d) => d.label === 'Market');
+  assert.ok(market, 'Market should appear as a spending driver');
+  assert.ok(market.deltaAmount > 0);
+  assert.ok(market.explanation.length > 0);
+
+  // Kahve appears 4 times: the "küçük kaçak" card needs count >= 4.
+  const coffee = intelligence.merchantBehavior.find((m) => m.merchantName === 'Kahve');
+  assert.ok(coffee, 'Kahve should appear in merchant behaviour');
+  assert.equal(coffee.transactionCount, 4);
+
+  assert.equal(intelligence.accountHealth.accountCount, 1);
+  assert.equal(intelligence.accountHealth.totalBalance, 5000);
+});
+
+check('reportBrief builds from server-shaped inputs', () => {
+  const rangePlan = getReportRangePlan('2026-07-01', '2026-07-15');
+  const toRange = (r) => ({ startDate: r.start, endDate: r.end });
+  const brief = buildReportBrief({
+    reportData: sharedReportData,
+    normalizedTransactions: [...previous, ...selected],
+    fixedWeeklyRange: { current: toRange(rangePlan.fixedWeeklyCurrent), previous: toRange(rangePlan.fixedWeeklyPrevious) },
+    fixedMonthlyRange: { current: toRange(rangePlan.fixedMonthlyCurrent), previous: toRange(rangePlan.fixedMonthlyPrevious) },
+  });
+
+  // The fields the mobile app renders must be populated.
+  assert.ok(brief.selectedRangeSummary.periodLabel.length > 0);
+  assert.equal(brief.selectedRangeSummary.totalSpent, sharedReportData.totalSpent);
+  assert.ok(typeof brief.fixedWeeklyComparison.summaryText === 'string');
+  assert.ok(Array.isArray(brief.growthDrivers));
 });
 
 console.log(`\n${passed} checks passed.`);

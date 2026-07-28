@@ -278,9 +278,58 @@ final class HarcamaTakipTests: XCTestCase {
         XCTAssertNil(report.budgetPace)
         XCTAssertNil(report.historicalMonthlyAverage)
         XCTAssertNil(report.ytd?.monthlySeries)
+        XCTAssertNil(report.monthlyIntelligence)
+        XCTAssertNil(report.reportBrief)
         // The v2 fields it does carry must be untouched.
         XCTAssertNotNil(report.ytd)
         XCTAssertFalse(report.categories.isEmpty)
+    }
+
+    func testMonthlyIntelligenceDecodesAndSelectsPulseCards() throws {
+        let intelligence = try XCTUnwrap(loadV3Fixture().monthlyIntelligence)
+
+        XCTAssertEqual(intelligence.narrative?.periodLabel, "1 – 15 Temmuz 2026")
+        XCTAssertEqual(intelligence.spendingDrivers.count, 3)
+
+        // SIÇRAMA — biggest riser, not merely the first positive one.
+        XCTAssertEqual(intelligence.topRiser?.label, "Market")
+        XCTAssertEqual(intelligence.topRiser?.deltaAmount, 450)
+
+        // KAZANÇ — biggest saving (most negative delta).
+        XCTAssertEqual(intelligence.topSaver?.label, "Ev")
+        XCTAssertEqual(intelligence.topSaver?.deltaAmount, -300)
+
+        // ANOMALİ — severity ranks above document order; the "info" event first
+        // in the array must lose to the later "watch" one.
+        XCTAssertEqual(intelligence.headlineAnomaly?.id, "kira")
+
+        // KÜÇÜK KAÇAK — needs 4+ transactions, so Migros (2) must not win.
+        XCTAssertEqual(intelligence.topSmallLeak?.merchantName, "Kahve")
+        XCTAssertEqual(intelligence.topSmallLeak?.transactionCount, 4)
+    }
+
+    func testReportBriefDecodesFieldsTheAppRenders() throws {
+        let brief = try XCTUnwrap(loadV3Fixture().reportBrief)
+        XCTAssertEqual(brief.selectedRangeSummary?.periodLabel, "1 – 15 Temmuz 2026")
+        XCTAssertEqual(brief.selectedRangeSummary?.totalSpent, 2090)
+        XCTAssertFalse(brief.fixedWeeklyComparison?.summaryText?.isEmpty ?? true)
+        XCTAssertEqual(brief.growthDrivers?.count, 1)
+    }
+
+    /// The pulse-card selectors must not crash or invent a card when the server
+    /// omitted the intelligence entirely (an older server, or a bundler miss).
+    func testPulseSelectorsAreEmptyWhenIntelligenceIsAbsent() throws {
+        let report = try loadV2Fixture()
+        XCTAssertNil(report.monthlyIntelligence)
+        XCTAssertNil(report.reportBrief)
+
+        let empty = MobileMonthlyIntelligence(
+            narrative: nil, spendingDrivers: [], merchantBehavior: [], anomalyTimeline: []
+        )
+        XCTAssertNil(empty.topRiser)
+        XCTAssertNil(empty.topSaver)
+        XCTAssertNil(empty.headlineAnomaly)
+        XCTAssertNil(empty.topSmallLeak)
     }
 
     /// The year-over-year chart must not draw current-year bars past the elapsed

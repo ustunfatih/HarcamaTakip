@@ -64,7 +64,7 @@ only the labels moved. Map carefully:
 
 | Field / capability | Backend source | Status | Notes |
 | --- | --- | --- | --- |
-Schema is at **v2**. Phase 13 takes it to v3.
+Schema is at **v3**.
 
 | Field / capability | Backend source | Status | Notes |
 | --- | --- | --- | --- |
@@ -75,15 +75,15 @@ Schema is at **v2**. Phase 13 takes it to v3.
 | Focus areas (3) | same | Done | |
 | Flat transaction list | same | Done | Powers search + payee drill-down. Phase 1.4. |
 | YTD (totals) | same | Done | `buildYtd`. Phase 1.4. |
-| **YTD monthly series** | — | **Planned** | **Phase 13.2** — 12+12 arrays for the year-over-year bars. `buildYtd` already loads two years of transactions, so this is a bucket-and-sum on data in hand. Mirror `YtdMonthlySeries` (`types.ts:287`). |
+| YTD monthly series | `server/mobileReportBootstrap.js` | Done | Phase 13.2. Buckets the two-year fetch `buildYtd` already performs. |
 | Movers (top 3 change) | same | Done | Phase 1.4. |
 | Upcoming / scheduled payments | same | Done | 12-month projection + next-30-days. Phase 1.4. |
 | Budget risk | same | Done | Phase 1.4. |
-| **Budget pace** | — | **Planned** | **Phase 13.3** — spent/total/used%/pace%/daysLeft/dailyAllowance. Web derives client-side from `useEffectiveBudget`; mobile has no equivalent, so compute server-side. |
+| Budget pace | same | Done | Phase 13.3a. Computed server-side; the web derives it client-side from `useEffectiveBudget`. |
 | Weekly recap | client-side | Done | Computed on-device from `transactions`. |
-| **Monthly intelligence** | — | **Planned** | **Phase 13.1 — highest priority.** Blocks the whole Nabız redesign (4 pulse cards + intelligence panel). Previously deferred in Phase 5; now load-bearing. |
-| **Report brief** | — | **Planned** | **Phase 13.3** — Rapor brief entry card + Asistan DESEN insight. |
-| **Historical monthly average** | — | **Planned** | **Phase 13.3** — Gelecek "Tahmin" tile. |
+| Monthly intelligence | `utils/monthlyIntelligence.ts` via server import | Done | Phase 13.1. Server imports the web's TS module directly, so there is one implementation. Degrades to `null` if a bundler misses it, rather than failing the endpoint. |
+| Report brief | `utils/reportBrief.ts` via server import | Done | Phase 13.3c. Note `server/reports/reportBrief.js` is a different, older shape for the weekly email — not interchangeable. |
+| Historical monthly average | `server/mobileReportBootstrap.js` | Done | Phase 13.3b. Excludes the running month. |
 | Family flags list | `server/familyFlags.js` | Done | Phase 1.1. |
 | Accounts list | same | Done | Phase 1.2. |
 | Person split | same | Done | Server-side flag matching. Phase 5. |

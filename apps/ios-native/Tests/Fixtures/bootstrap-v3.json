@@ -344,5 +344,119 @@
     "isAhead": true,
     "stateText": "Beklenenin üzerinde"
   },
-  "historicalMonthlyAverage": 4500
+  "historicalMonthlyAverage": 4500,
+  "monthlyIntelligence": {
+    "narrative": {
+      "title": "Temmuz raporu",
+      "periodLabel": "1 – 15 Temmuz 2026",
+      "executiveSummary": "Market tarafındaki artış dönemin ana hikayesi.",
+      "keyTakeaway": "Market harcaması geçen döneme göre belirgin yükseldi.",
+      "spendingStory": "Harcamalar ay ortasında yoğunlaştı.",
+      "actionFocus": "Market bütçesini gözden geçir.",
+      "bulletHighlights": [
+        "Market %225 arttı",
+        "Kahve 4 işlemde ₺540"
+      ]
+    },
+    "spendingDrivers": [
+      {
+        "id": "market",
+        "label": "Market",
+        "scope": "category",
+        "currentAmount": 650,
+        "previousAmount": 200,
+        "deltaAmount": 450,
+        "deltaPct": 225,
+        "transactionCount": 2,
+        "explanation": "Market kaleminde ₺450 artış var."
+      },
+      {
+        "id": "ev",
+        "label": "Ev",
+        "scope": "category",
+        "currentAmount": 900,
+        "previousAmount": 1200,
+        "deltaAmount": -300,
+        "deltaPct": -25,
+        "transactionCount": 1,
+        "explanation": "Ev kaleminde ₺300 tasarruf var."
+      },
+      {
+        "id": "kahve",
+        "label": "Kahve",
+        "scope": "merchant",
+        "currentAmount": 540,
+        "previousAmount": 420,
+        "deltaAmount": 120,
+        "deltaPct": 28,
+        "transactionCount": 4,
+        "explanation": "Kahve kaleminde ₺120 artış var."
+      }
+    ],
+    "merchantBehavior": [
+      {
+        "id": "kahve",
+        "merchantName": "Kahve",
+        "totalAmount": 540,
+        "previousAmount": 420,
+        "deltaAmount": 120,
+        "transactionCount": 4,
+        "averageAmount": 135,
+        "categories": [
+          "Market"
+        ],
+        "behavior": "frequent",
+        "explanation": "4 küçük işlem toplamda ₺540 ediyor."
+      },
+      {
+        "id": "migros",
+        "merchantName": "Migros",
+        "totalAmount": 650,
+        "previousAmount": 200,
+        "deltaAmount": 450,
+        "transactionCount": 2,
+        "averageAmount": 325,
+        "categories": [
+          "Market"
+        ],
+        "behavior": "increased",
+        "explanation": "Migros harcaması arttı."
+      }
+    ],
+    "anomalyTimeline": [
+      {
+        "id": "info-1",
+        "date": "2026-07-03",
+        "type": "large_transaction",
+        "title": "Bilgi",
+        "description": "Rutin dışı küçük hareket.",
+        "severity": "info"
+      },
+      {
+        "id": "kira",
+        "date": "2026-07-09",
+        "type": "large_transaction",
+        "title": "Büyük işlem",
+        "description": "₺900 tutarında tek işlem.",
+        "amount": 900,
+        "severity": "watch"
+      }
+    ]
+  },
+  "reportBrief": {
+    "selectedRangeSummary": {
+      "periodLabel": "1 – 15 Temmuz 2026",
+      "totalSpent": 2090,
+      "summaryText": "Bu dönemde ₺2.090 harcandı."
+    },
+    "fixedWeeklyComparison": {
+      "summaryText": "Bu hafta geçen haftaya göre daha yoğun geçti."
+    },
+    "growthDrivers": [
+      {
+        "label": "Market",
+        "amountDelta": 450
+      }
+    ]
+  }
 }

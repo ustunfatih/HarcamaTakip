@@ -10,7 +10,7 @@ import {
 } from './reports/reportData.js';
 import { getBudgets } from './budgetStorage.js';
 import { computeEffectiveBudget, prorateMonthlyTarget } from './budgets/effectiveBudget.js';
-import { buildUpcomingPayments } from './reports/scheduledPayments.js';
+import { buildUpcomingPayments, expandScheduledTransactions } from './reports/scheduledPayments.js';
 import { FAMILY_FLAGS } from './familyFlags.js';
 
 export const MOBILE_SCHEMA_VERSION = 3;
@@ -437,6 +437,55 @@ export const buildHistoricalMonthlyAverage = (ytdTransactions, today) => {
   return sum / totalsByMonth.size;
 };
 
+
+/**
+ * The narrative builders live in TypeScript because the web app owns them:
+ * `utils/monthlyIntelligence.ts` and `utils/reportBrief.ts`. Node strips the
+ * type annotations natively (both modules are pure, with type-only imports), so
+ * the server consumes the *same* implementation rather than a second copy that
+ * could drift.
+ *
+ * The import is lazy and failure-tolerant on purpose. Serverless platforms
+ * bundle functions by tracing imports, and a tracer that does not follow a
+ * `.ts` specifier from a `.js` entry would leave these files out of the
+ * deployment. That must not take down the bootstrap endpoint — it is the iOS
+ * app's only data source. If the import fails we log once and omit two optional
+ * fields, so the app loses the intelligence panel and the brief card but keeps
+ * every metric, category, chart and payment.
+ */
+let sharedBuildersPromise = null;
+
+const loadSharedBuilders = () => {
+  sharedBuildersPromise ??= Promise.all([
+    import('../utils/monthlyIntelligence.ts'),
+    import('../utils/reportBrief.ts'),
+  ])
+    .then(([intelligence, brief]) => ({
+      buildMonthlyIntelligence: intelligence.buildMonthlyIntelligence,
+      buildReportBrief: brief.buildReportBrief,
+    }))
+    .catch((error) => {
+      console.error(
+        '[mobile-bootstrap] shared TS builders unavailable; omitting monthlyIntelligence and reportBrief.',
+        error?.message || error,
+      );
+      return null;
+    });
+  return sharedBuildersPromise;
+};
+
+// Exposed so a deployed environment can be probed without hitting YNAB.
+export const areSharedBuildersAvailable = async () => (await loadSharedBuilders()) !== null;
+
+const toRangeDates = (range) => ({ startDate: range.start, endDate: range.end });
+
+const toFuturePaymentMonths = (upcoming) => (upcoming?.months || []).map((month) => ({
+  month: month.month,
+  label: month.label,
+  total: month.totalValue,
+  categories: [],
+}));
+
 export const buildMobileReportBootstrap = async (session, options = {}) => {
   const settings = getReportSettings();
   const selectedRange = resolveSelectedRange(settings, options);
@@ -488,6 +537,58 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
   }
 
   const categoryList = buildCategoryList(categories, previousCategories, totalSpent, proratedTargets);
+  const upcoming = buildUpcomingPayments(scheduled, today, 12);
+
+  // Shape the web builders expect. Only seven ReportData fields are read by
+  // either of them, so this stays a projection rather than a full ReportData.
+  const sharedReportData = {
+    totalSpent,
+    startDate: rangePlan.selected.start,
+    endDate: rangePlan.selected.end,
+    categories,
+    transactions: selectedTransactions,
+    currencySymbol: '₺',
+    currencyCode: 'TRY',
+    budgetOverview: null,
+  };
+
+  const builders = await loadSharedBuilders();
+  let monthlyIntelligence = null;
+  let reportBrief = null;
+
+  if (builders) {
+    try {
+      monthlyIntelligence = builders.buildMonthlyIntelligence({
+        reportData: sharedReportData,
+        selectedTransactions,
+        previousTransactions,
+        historyTransactions: ytdTransactions,
+        scheduledTransactions: expandScheduledTransactions(scheduled, today, 12),
+        futurePaymentsByMonth: toFuturePaymentMonths(upcoming),
+        accountSnapshots: accounts,
+        referenceDate: today,
+      });
+    } catch (error) {
+      console.error('[mobile-bootstrap] monthlyIntelligence failed:', error?.message || error);
+    }
+
+    try {
+      reportBrief = builders.buildReportBrief({
+        reportData: sharedReportData,
+        normalizedTransactions: allTransactions,
+        fixedWeeklyRange: {
+          current: toRangeDates(rangePlan.fixedWeeklyCurrent),
+          previous: toRangeDates(rangePlan.fixedWeeklyPrevious),
+        },
+        fixedMonthlyRange: {
+          current: toRangeDates(rangePlan.fixedMonthlyCurrent),
+          previous: toRangeDates(rangePlan.fixedMonthlyPrevious),
+        },
+      });
+    } catch (error) {
+      console.error('[mobile-bootstrap] reportBrief failed:', error?.message || error);
+    }
+  }
 
   return {
     session,
@@ -541,7 +642,7 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
     transactions: buildTransactionList(selectedTransactions, accountNamesById),
     ytd: buildYtd(ytdTransactions, today),
     movers: buildMovers(categories, previousCategories),
-    upcoming: buildUpcomingPayments(scheduled, today, 12),
+    upcoming,
     budgetRisk: buildBudgetRisk(categories, proratedTargets),
     personSplit: buildPersonSplit(selectedTransactions),
     flags: FAMILY_FLAGS,
@@ -555,5 +656,7 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
       today,
     ),
     historicalMonthlyAverage: buildHistoricalMonthlyAverage(ytdTransactions, today),
+    monthlyIntelligence,
+    reportBrief,
   };
 };
