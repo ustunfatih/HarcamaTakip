@@ -30,6 +30,68 @@
 	<false/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Uygulamayı açarken kimliğinizi doğrulamak için Face ID kullanılır.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>AlbertSans-Bold.ttf</string>
+		<string>AlbertSans-ExtraBold.ttf</string>
+		<string>AlbertSans-Regular.ttf</string>
+		<string>AlbertSans-SemiBold.ttf</string>
+		<string>Archivo-Bold.ttf</string>
+		<string>Archivo-ExtraBold.ttf</string>
+		<string>Archivo-Regular.ttf</string>
+		<string>Archivo-SemiBold.ttf</string>
+		<string>BricolageGrotesque-Bold.ttf</string>
+		<string>BricolageGrotesque-ExtraBold.ttf</string>
+		<string>BricolageGrotesque-Regular.ttf</string>
+		<string>BricolageGrotesque-SemiBold.ttf</string>
+		<string>DMMono-Medium.ttf</string>
+		<string>DMMono-Regular.ttf</string>
+		<string>FragmentMono-Regular.ttf</string>
+		<string>Gantari-Bold.ttf</string>
+		<string>Gantari-ExtraBold.ttf</string>
+		<string>Gantari-Regular.ttf</string>
+		<string>Gantari-SemiBold.ttf</string>
+		<string>Geist-Bold.ttf</string>
+		<string>Geist-ExtraBold.ttf</string>
+		<string>Geist-Regular.ttf</string>
+		<string>Geist-SemiBold.ttf</string>
+		<string>GeistMono-Bold.ttf</string>
+		<string>GeistMono-ExtraBold.ttf</string>
+		<string>GeistMono-Regular.ttf</string>
+		<string>GeistMono-SemiBold.ttf</string>
+		<string>HankenGrotesk-Bold.ttf</string>
+		<string>HankenGrotesk-ExtraBold.ttf</string>
+		<string>HankenGrotesk-Regular.ttf</string>
+		<string>HankenGrotesk-SemiBold.ttf</string>
+		<string>IBMPlexMono-Bold.ttf</string>
+		<string>IBMPlexMono-Regular.ttf</string>
+		<string>IBMPlexMono-SemiBold.ttf</string>
+		<string>JetBrainsMono-Bold.ttf</string>
+		<string>JetBrainsMono-ExtraBold.ttf</string>
+		<string>JetBrainsMono-Regular.ttf</string>
+		<string>JetBrainsMono-SemiBold.ttf</string>
+		<string>Newsreader-Bold.ttf</string>
+		<string>Newsreader-ExtraBold.ttf</string>
+		<string>Newsreader-Regular.ttf</string>
+		<string>Newsreader-SemiBold.ttf</string>
+		<string>RedHatMono-Bold.ttf</string>
+		<string>RedHatMono-Regular.ttf</string>
+		<string>RedHatMono-SemiBold.ttf</string>
+		<string>Sora-Bold.ttf</string>
+		<string>Sora-ExtraBold.ttf</string>
+		<string>Sora-Regular.ttf</string>
+		<string>Sora-SemiBold.ttf</string>
+		<string>SpaceGrotesk-Bold.ttf</string>
+		<string>SpaceGrotesk-Regular.ttf</string>
+		<string>SpaceGrotesk-SemiBold.ttf</string>
+		<string>SpaceMono-Bold.ttf</string>
+		<string>SpaceMono-Regular.ttf</string>
+		<string>SplineSansMono-Bold.ttf</string>
+		<string>SplineSansMono-Regular.ttf</string>
+		<string>SplineSansMono-SemiBold.ttf</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

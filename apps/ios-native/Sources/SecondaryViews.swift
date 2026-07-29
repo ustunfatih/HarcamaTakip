@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @Environment(\.dismiss) private var dismiss
     @State private var token = ""
     @State private var connectionResult: String?
@@ -42,6 +43,22 @@ struct SettingsView: View {
                         }
                     }
                 }
+                Section("Yapay zeka") {
+                    // Which tier answers questions is worth being explicit
+                    // about: on-device means the report never leaves the phone.
+                    switch OnDeviceAI.status {
+                    case .available:
+                        Label("Cihazda yanıtlanıyor", systemImage: "iphone")
+                            .foregroundStyle(theme.pos)
+                        Text("Sorular bu cihazda yanıtlanır; harcama verisi telefondan çıkmaz.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    case .unavailable(let reason):
+                        Label("Sunucuda yanıtlanıyor", systemImage: "cloud")
+                        Text(reason.explanation)
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+
                 Section("Güvenlik") {
                     Toggle("Face ID / Touch ID ile kilitle", isOn: Binding(
                         get: { store.isAppLockEnabled },

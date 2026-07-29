@@ -1,9 +1,17 @@
 # HarcamaTakip iOS Native App — PWA Parity Roadmap
 
-Last updated: 2026-07-11. This document is the single source of truth for iOS work.
+Last updated: 2026-07-28. This document is the single source of truth for iOS work.
 It is written so that any agent (or human) can pick up any phase without prior
 conversation context. Read the whole "Ground rules" and "Architecture reference"
 sections before touching code.
+
+> **Phases 0–11 brought the app to parity with the *previous* web design.**
+> The PWA's mobile layer was then largely rewritten toward the "Ledger"
+> prototype (8 themes, new type scale, renamed tabs, new cards). Phases 12–18
+> close that second gap. The full audit, the per-tab element tables, the backend
+> payload additions and the native-only opportunities live in
+> **[`REDESIGN-PLAN.md`](./REDESIGN-PLAN.md)** — read it before starting any
+> phase from 12 on.
 
 ---
 
@@ -76,6 +84,198 @@ Keep the per-step detail inside each phase; this is the at-a-glance index.
   - [x] Dynamic Type at accessibility-XL — no clipping/overlap (wraps + `minimumScaleFactor`).
   - [x] Build clean; backend 10 checks + iOS 11 tests green.
   - [ ] YOU (device): VoiceOver pass (labels added throughout), smallest/largest hardware, token-revocation recovery, biometric/widget/notification behaviors.
+
+### Ledger-generation parity (audit 2026-07-28 — details in `REDESIGN-PLAN.md`)
+
+- [x] **Phase 12** — Design system foundation (blocks 14/15/16) — *done 2026-07-28*
+  - [x] 12.1 Rewrote `Theme.swift`: 8 families × light/dark, 12 semantic tokens, face chosen by `colorScheme`
+  - [x] 12.2 All 16 palettes ported verbatim from `utils/themes.ts`; 29 legacy ids map forward
+  - [x] 12.3 Deleted `sheetBackground`/`sheetTextPrimary`/`sheetTextSecondary` and every inline RGB literal; all call sites on tokens
+  - [x] 12.4 Typography: per-theme title/body/mono trio + `display-xl` / `display-l` / `label-caps`, Dynamic Type aware via `relativeTo:`
+  - [x] 12.4a Font pipeline: `Tools/build-fonts.py` merges the web's latin + latin-ext woff2 subsets into 57 static TTFs (3.36 MB, 20 families). **Neither subset renders Turkish alone** — latin has ç/ö/ü/ı, latin-ext has ş/ğ/İ — so the merge is mandatory, not an optimisation. Variable subsets are instanced to static weights first (the merger cannot handle VarStore) and renamed so each face gets a unique PostScript name.
+  - [x] 12.5 Motion vocabulary in `Motion.swift`: rise, bar-in, width-in, line-draw, pace pulse, capped stagger, and `.contentTransition(.numericText())` counters, all gated on Reduce Motion
+  - Verified: 25/25 iOS tests, 10/10 backend checks, build clean. Screenshotted Kağıt (light), Mürekkep (dark), Elektrik (light) in the simulator — palettes, both faces, and all three font roles render, Turkish glyphs intact.
+  - ⚠️ Carried into Phase 15/16: `Motion`'s `ledgerRise` / `CountingMoney` are staged but not yet wired into views, and only `SummaryView` + `ReportSectionHeader` use the type scale so far. The rest of the views take it as they are rebuilt — applying it to markup that Phase 15/16 replaces would be wasted work.
+- [x] **Phase 13** — Backend bootstrap schema v3 (blocks 15/16) — *done 2026-07-28*
+  - [x] 13.1 `monthlyIntelligence` in the payload — un-defers Phase 5's deferral
+  - [x] 13.2 `ytd.monthlySeries` for the year-over-year bars — buckets the two-year fetch `buildYtd` already performs, so no extra YNAB call
+  - [x] 13.3a `budgetPace` (spent/total/used%/pace%/daysLeft/dailyAllowance, clamped when the range is wholly past or future)
+  - [x] 13.3b `historicalMonthlyAverage` (trailing full months; the running month is excluded so it does not drag the average down)
+  - [x] 13.3c `reportBrief`
+  - [x] 13.4 `MOBILE_SCHEMA_VERSION` → 3, `bootstrap-v3.json` fixture, v2 fixture retained and still decoding, all new Swift fields optional
+  - Verified: 22/22 backend checks, 31/31 iOS tests, web `tsc` + `vite build` clean.
+
+#### Option A, taken with a safety net (decision 2026-07-28)
+
+`monthlyIntelligence` and `reportBrief` are built by the web's TypeScript —
+`utils/monthlyIntelligence.ts` and `utils/reportBrief.ts` — and the server now
+**imports those modules directly**. Node strips the types natively; both modules
+are pure with type-only imports. One implementation, no second copy to drift.
+
+Note `server/reports/reportBrief.js` is *not* the same thing and must not be
+used here: it is an older shape feeding the weekly HTML email and lacks
+`selectedRangeSummary.periodLabel` / `fixedWeeklyComparison.summaryText`, so it
+would silently produce a different brief.
+
+The risk was that a serverless bundler might not trace a `.ts` specifier from a
+`.js` entry, leaving the files out of the deployment. That is handled rather
+than hoped away: `loadSharedBuilders()` imports lazily inside a `catch`, so a
+trace miss logs once and omits two **optional** fields. The app then loses the
+intelligence panel and the brief card but keeps every metric, category, chart
+and scheduled payment. A silent production outage becomes a visible, partial
+degradation.
+
+**Confirm after the next deploy** — if `monthlyIntelligence` comes back `null`
+against real data, the tracer missed the files and Phase 13.1/13.3c need
+option B (port to `server/reports/*.js`):
+
+```bash
+curl -s -H "Authorization: Bearer $MOBILE_TOKEN" \
+  https://butce.ustunfatih.com/api/mobile/v1/report/bootstrap \
+  | python3 -c "import json,sys; d=json.load(sys.stdin); print('schema', d.get('schemaVersion')); print('intelligence', 'OK' if d.get('monthlyIntelligence') else 'MISSING'); print('brief', 'OK' if d.get('reportBrief') else 'MISSING')"
+```
+
+`fetchAccounts` now also returns balances (`balance`, `clearedBalance`,
+`unclearedBalance`, `type`, `onBudget`); the intelligence `accountHealth`
+section needs them, and id+name alone only served the account filter.
+
+- [x] **Phase 14** — Shell (needs 12) — *done 2026-07-28*
+  - [x] 14.1 Tabs renamed → Özet / Rapor / **Nabız** / **Gelecek** / **Asistan**, each with the web's subtitle and an SF Symbol matched to its Lucide icon. The ids stay `ana|rapor|analiz|plan|zeka` and are now exposed as `AppTab.webId`, pinned by a test.
+  - [x] 14.2 Shared chrome in `LedgerShell.swift`: `LedgerScreen` owns the title, subtitle, refresh, theme and settings actions, and pins the filter bar in a `safeAreaBar`. The five per-tab headers that duplicated this are gone.
+  - [x] 14.3 Theme sheet: 8 cards, each rendered in **its own palette and its own title face** — the reason the fonts are bundled rather than substituted. No light/dark toggle (decision 2); a footnote says the face follows the device.
+  - [x] 14.4 `.preferredColorScheme` dropped in Phase 12; the face resolves from `\.colorScheme`. Verified in the simulator: the same theme renders its light and dark faces as the system flips.
+  - [x] 14.5 Fix swipe-between-tabs: exclude the system edge gutters, velocity-aware acceptance
+  - [x] 14.6 **Native minimizing Liquid Glass tab bar** (`.tabBarMinimizeBehavior(.onScrollDown)`) via the iOS 26 `Tab` API — the bar shrinks to a floating pill as content scrolls. This is decision 1 paying off: it is unavailable on the web, and a pixel-copied web tab bar would have forfeited it.
+  - [x] 14.7 Filter row now offers all six web date presets. The endpoint only resolves `thisMonth`/`prevMonth`; the rest are computed on-device and sent as an explicit range, which it already accepts — so no schema change. `ekstre` walks back a month when the statement cut has not come round yet.
+  - Verified: 36/36 iOS tests, 22/22 backend checks. Screenshotted the renamed bar, the shared header, and the theme sheet.
+
+  ⚠️ **Large-title mode renders an empty bar in this SDK.** The plan expected
+  `.navigationTitle` + large display mode to be the native answer to the web's
+  compacting header. It reserves the space but draws no text under
+  `safeAreaBar` on iPhoneSimulator27.0 (Xcode beta), in both light and dark and
+  with or without an opaque `toolbarBackground`. Inline mode renders correctly
+  and is also tighter, so the shell uses `.inline` and recovers ~300pt of
+  wasted vertical space. Worth retrying large-title on a stable Xcode.
+
+  Dev affordance added: `-themeSheet` opens the picker on launch. The simulator
+  automation tool cannot drive this Xcode beta (`SimulatorKit.framework` is
+  absent from Xcode-beta, so both the live panel and tap injection fail), so
+  launch flags stand in for taps.
+- [x] **Phase 15** — Özet + Rapor (needs 12, 13, 14) — *done 2026-07-29*
+  - [x] 15.1 Özet: month glyph with accent stop, tone-segmented narrative, icon chips, two-up tiles, movers CTA into Nabız
+  - [x] 15.2 Budget status card with the pace marker at the elapsed share
+  - [x] 15.3 Comparison card: area chart (solid current, dashed previous) + count-up total + YTD row + 12-month year-over-year bars
+  - [x] 15.4 Rapor: category icons in the muted palette, `B` / `AŞTI` badges, trend arrows, top-3 prose line
+  - [x] 15.5 Top-payees card
+  - [x] 15.6 **Full-screen category detail** — a real navigation destination, so it gets the system back gesture and correct VoiceOver focus rather than the web's fixed overlay
+  - [x] 15.7 Report brief entry card + a compact brief sheet
+  - Verified: 44/44 iOS tests, 22/22 backend checks. Screenshotted Özet, Rapor, the category list and the detail screen.
+
+  `OzetNarrative` ports `utils/summaryInsights.ts`, driven off the payload
+  rather than re-deriving: same sentence, different-shaped input. `now` is
+  injectable so the greeting, the "Bu ay" vs "Bu dönemde" wording and the
+  end-of-month projection are all testable. Three tests initially failed on
+  *wrong expectations rather than wrong code* — the fixture spends more than
+  the previous period, and its range ends on the same day as `now`, so the
+  projection is correctly suppressed.
+
+  `rangeStart` / `rangeEnd` were added to the payload (optional, no version
+  bump): day counts and the detail caption need the raw range, and re-parsing
+  the localised `periodLabel` would have been fragile.
+
+  Dev affordances added for screenshots, since the automation tool cannot drive
+  this Xcode beta: `-scrollTo <anchor>` and `-categoryDetail <id>`.
+- [x] **Phase 16** — Nabız + Gelecek + Asistan (needs 12, 13, 14) — *done 2026-07-29*
+  - [x] 16.1 Pulse cards (SIÇRAMA / ANOMALİ / KÜÇÜK KAÇAK / KAZANÇ) + the intelligence panel. The panel's deeper sections are collapsed by default so the tab stays scannable.
+  - [x] 16.2 Nabız: pulse lead sentence, busiest-day line, weekend-accented rhythm with the average, stacked person split with initial avatars
+  - [x] 16.3 Gelecek: 14-day hero, Sabit/Değişken/Tahmin tiles, narrative lead
+  - [x] 16.4 Gelecek: grouped payment calendar (Bu hafta / Bu ayın devamı / Daha sonra) with day badges and status text
+  - [x] 16.5 Fix `PlanView.next30Items` — filtered by array order, now filters by actual date via `DayKey`
+  - [x] 16.6 Asistan: chat bubbles + sticky composer + suggestion chips, keeping copy/share and the deterministic fallback
+  - Verified: 49/49 iOS tests, 22/22 backend checks. Screenshotted all three tabs.
+
+  The intelligence models grew a second wave (`spendingTempo`, `fixedCostDrift`,
+  `householdComparison`, `categoryExplanations`, `scheduledCommand`,
+  `accountHealth`), all optional, with a test that a payload carrying only the
+  original four collections still decodes.
+
+  Two content bugs found by looking at the rendered screens rather than by
+  tests:
+  - **Asistan's month-end forecast scaled the daily average by a hardcoded 30**,
+    so a 9-day range projected ₺142.830 against ₺42.850 actually spent. It now
+    reads `historicalMonthlyAverage`, which is what the web uses and what
+    Phase 13 added. Regression test pins it.
+  - **Gelecek's narrative quoted the 30-day fixed total inside a sentence about
+    the next 14 days**, so the "fixed part" could exceed the total it was a
+    part of. The sentence now uses the 14-day recurring share; the tiles still
+    summarise 30 days but now say so. The web has the same flaw — worth porting
+    back.
+
+  Also corrected `DemoData`, which described a 39-day range while carrying a
+  daily average computed over 9 days.
+- [x] **Phase 17** — Native-only, 17.1–17.4 per decision 5 — *done 2026-07-29*
+  - [x] 17.1 The category row now **zooms into** its detail screen
+    (`matchedTransitionSource` + `.navigationTransition(.zoom)`) rather than
+    being covered by it. This is the native answer to the web's fixed overlay.
+  - [x] 17.2 Minimizing glass tab bar (landed in 14.6) + filter chips in a
+    `GlassEffectContainer` with `.glassEffect(.regular.interactive())`, so
+    neighbouring chips read as one piece of material and deform under the finger.
+  - [x] 17.3 **On-device AI** via Foundation Models, as the tier-1 route:
+    on-device → server → deterministic. The report is condensed into a compact
+    brief rather than dumped in, because the model's context window is modest.
+    Settings names the active tier, and each answer bubble says where it came
+    from.
+  - [x] 17.4 **Live Activity** countdown for an imminent large payment, on the
+    Lock Screen and in the Dynamic Island. Deliberately conservative: within 5
+    days, ≥20% of the upcoming month *and* ≥₺500, so a quiet month cannot
+    promote a trivial charge. Reconciled after every sync — idempotent, ends
+    activities that no longer qualify, and never stacks two.
+  - [ ] 17.5 Further surfaces: Control Center control, interactive widgets, StandBy, Watch app — *after TestFlight*
+  - [ ] 17.6 Audio Graphs, `.privacySensitive()`, iPad `NavigationSplitView` — *after TestFlight*
+  - Verified: 60/60 iOS tests, build clean, `FoundationModels` and `ActivityKit`
+    linked in both app and widget, `NSSupportsLiveActivities` set, `.appex`
+    embedded. Glass chips screenshotted.
+
+  ⚠️ **Device verification still owed.** Neither headline feature can be
+  exercised in this simulator: Foundation Models needs Apple Intelligence
+  hardware, and a Live Activity needs a real Lock Screen. Both are written to
+  degrade rather than fail — an unavailable model falls through to the server
+  route, and a refused activity only logs — but "it compiles and links" is not
+  "it works". Test on your iPhone before trusting either.
+
+  `PaymentActivityAttributes` lives in `Shared/` (app + widget both need it)
+  while `PaymentActivityPolicy` is app-only, since it references
+  `MobileUpcomingItem` which the widget target does not compile.
+- [ ] **Phase 18** — QA sweep + device verification + TestFlight (rolls up Phases 10/11 leftovers)
+
+### Bugs fixed ahead of the phases (2026-07-28)
+
+- [x] `PlanView.next30Items` took the first N items by array order, so an
+  out-of-order month or a mid-month window pulled in payments outside the
+  30-day horizon. Now filtered by actual date. New `DayKey` helper in
+  `Formatters.swift` (payload dates are ISO `YYYY-MM-DD`, so they sort
+  lexicographically). Regression test added.
+- [x] Tab swipe *required* starting within 32pt of the bezel — precisely where
+  the system's interactive-pop and Control Center gestures live, so it both
+  missed normal mid-screen swipes and fought the OS. The gutters are now
+  excluded rather than required, with web-matched acceptance (>450pt/s or
+  >80pt, rejected when more vertical than horizontal).
+- [x] **Search was locale-dependent.** `localizedCaseInsensitiveContains` folds
+  case using the ambient locale: `I`→`i` under en_US but `I`→`ı` under tr_TR, so
+  "ULAŞIM" silently stopped matching "Ulaşım" on any phone not set to Turkish.
+  Found because the existing test fails on an English-locale simulator. Now
+  folds case *and* diacritics locale-independently, so matching is deterministic
+  and plain ASCII finds accented text ("ulasim" → "Ulaşım").
+  ⚠️ **The web has the same flaw** — `hooks/useTransactionSearch.ts` lowercases
+  both sides with invariant `.toLowerCase()`, so "ULAŞIM" → "ulaşim" never
+  matches "ulaşım" there either. Worth porting the fix back.
+
+**Blocked on you before Phase 12 can be verified:** `xcode-select` points at
+CommandLineTools, so `simctl` and iOS `xcodebuild` are unavailable —
+`sudo xcode-select -s /Applications/Xcode-beta.app/Contents/Developer`.
+
+**Open decisions before Phase 12 starts:** font bundling, design-parity vs.
+platform idiom, on-device AI, §7 scope. See `REDESIGN-PLAN.md` §8.
 
 **Confirmed decisions (2026-07-11, from user):** SwiftUI is the platform (Expo
 deleted). All 3 iPhones run iOS 26+. Apple Developer Program membership will be

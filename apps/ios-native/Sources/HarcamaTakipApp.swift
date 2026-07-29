@@ -31,6 +31,10 @@ struct HarcamaTakipApp: App {
         WindowGroup {
             RootView()
                 .environment(store)
+                // Published above RootView so RootView itself reads the resolved
+                // palette; an environment modifier only reaches descendants.
+                .themeContext(store.selectedTheme)
+                .motionGate()
                 .task {
                     if store.isBackgroundRefreshEnabled { BackgroundRefresh.schedule() }
                 }

@@ -30,7 +30,7 @@ struct ReportFocusArea: Codable, Sendable, Identifiable, Equatable {
     let body: String
 }
 
-struct ReportPayeeBreakdown: Codable, Sendable, Identifiable, Equatable {
+struct ReportPayeeBreakdown: Codable, Sendable, Identifiable, Equatable, Hashable {
     var id: String { name }
     let name: String
     let amount: String
@@ -38,7 +38,7 @@ struct ReportPayeeBreakdown: Codable, Sendable, Identifiable, Equatable {
     let transactionCount: Int?
 }
 
-struct ReportCategoryBreakdown: Codable, Sendable, Identifiable, Equatable {
+struct ReportCategoryBreakdown: Codable, Sendable, Identifiable, Equatable, Hashable {
     let id: String
     let name: String
     let amount: String
@@ -112,6 +112,49 @@ struct MobileYTD: Codable, Sendable, Equatable {
     let totalLabel: String
     let deltaValue: Double
     let deltaLabel: String
+    /// v3. Optional so a v2 server keeps decoding.
+    let monthlySeries: MobileYtdMonthlySeries?
+}
+
+/// Per-month spend for the year-over-year bars. Both arrays are 12 long and
+/// indexed by calendar month (0 = Ocak). Mirrors `YtdMonthlySeries` in types.ts.
+struct MobileYtdMonthlySeries: Codable, Sendable, Equatable {
+    let current: [Double]
+    let previous: [Double]
+    /// Months of the current year that have started; the chart must not draw
+    /// bars past this or it shows zero-height months that have not happened.
+    let elapsedMonths: Int
+    let currentYear: Int
+    let previousYear: Int
+
+    /// Current-year value for `month` (0-based), or nil once past the elapsed
+    /// window — nil means "draw nothing", which is not the same as zero spend.
+    func currentValue(month: Int) -> Double? {
+        guard month >= 0, month < current.count, month < elapsedMonths else { return nil }
+        return current[month]
+    }
+
+    func previousValue(month: Int) -> Double {
+        guard month >= 0, month < previous.count else { return 0 }
+        return previous[month]
+    }
+}
+
+/// v3. Spend against budget with a pace marker at the elapsed share of the
+/// period, so the bar reads as ahead/behind rather than just a percentage.
+struct MobileBudgetPace: Codable, Sendable, Equatable {
+    let spentValue: Double
+    let budgetTotalValue: Double
+    let budgetTotalLabel: String
+    let usedPct: Double
+    let pacePct: Double
+    let daysLeft: Int
+    let remainingValue: Double
+    let remainingLabel: String
+    let dailyAllowanceValue: Double
+    let dailyAllowanceLabel: String
+    let isAhead: Bool
+    let stateText: String
 }
 
 struct MobileMover: Codable, Sendable, Identifiable, Equatable {
@@ -171,10 +214,186 @@ struct MobileAccount: Codable, Sendable, Identifiable, Equatable {
     let name: String
 }
 
+
+// MARK: - v3 narrative payloads
+//
+// Built by the web's TypeScript modules, which the server imports directly so
+// there is one implementation (see `server/mobileReportBootstrap.js`). Only the
+// fields the app renders are modelled — Codable ignores the rest, so the deeper
+// intelligence-panel sections can be added in Phase 16 without a schema change.
+
+/// Feeds the four Nabız pulse cards and the intelligence panel.
+struct MobileMonthlyIntelligence: Codable, Sendable, Equatable {
+    let narrative: MobileIntelligenceNarrative?
+    let spendingDrivers: [MobileSpendingDriver]
+    let merchantBehavior: [MobileMerchantBehavior]
+    let anomalyTimeline: [MobileAnomalyEvent]
+    let fixedCostDrift: [MobileFixedCostDrift]?
+    let spendingTempo: MobileSpendingTempo?
+    let householdComparison: [MobileHouseholdMember]?
+    let categoryExplanations: [MobileCategoryExplanation]?
+    let scheduledCommand: MobileScheduledCommand?
+    let accountHealth: MobileAccountHealth?
+
+    /// SIÇRAMA — the biggest riser against the previous period.
+    var topRiser: MobileSpendingDriver? {
+        spendingDrivers.filter { $0.deltaAmount > 0 }.max { $0.deltaAmount < $1.deltaAmount }
+    }
+
+    /// KAZANÇ — the biggest saving.
+    var topSaver: MobileSpendingDriver? {
+        spendingDrivers.filter { $0.deltaAmount < 0 }.min { $0.deltaAmount < $1.deltaAmount }
+    }
+
+    /// ANOMALİ — highest severity first; `info` events are not card-worthy.
+    var headlineAnomaly: MobileAnomalyEvent? {
+        anomalyTimeline.first { $0.severity == "high" } ?? anomalyTimeline.first { $0.severity == "watch" }
+    }
+
+    /// KÜÇÜK KAÇAK — small but frequent. The web's threshold is 4+ transactions.
+    var topSmallLeak: MobileMerchantBehavior? {
+        merchantBehavior
+            .filter { $0.transactionCount >= 4 && $0.totalAmount > 0 }
+            .max { $0.transactionCount < $1.transactionCount }
+    }
+}
+
+/// v3, second wave: the sections the intelligence panel renders below the
+/// pulse cards. Every one is optional so a payload that predates them decodes.
+struct MobileSpendingTempo: Codable, Sendable, Equatable {
+    let elapsedDays: Int
+    let totalDays: Int
+    let dailyAverage: Double
+    let projectedTotal: Double
+    let previousDailyAverage: Double
+    let tempoPct: Double?
+    let weekendSharePct: Double
+    /// "calm" | "steady" | "fast"
+    let status: String
+    let explanation: String
+}
+
+struct MobileFixedCostDrift: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let merchantName: String
+    let categoryName: String
+    let currentAmount: Double
+    let previousAmount: Double
+    let deltaAmount: Double
+    let cadence: String
+    let explanation: String
+}
+
+struct MobileHouseholdMember: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let label: String
+    let totalAmount: Double
+    let transactionCount: Int
+    let sharePct: Double
+    let topCategoryName: String?
+    let topMerchantName: String?
+}
+
+struct MobileCategoryExplanation: Codable, Sendable, Identifiable, Equatable {
+    var id: String { categoryId }
+    let categoryId: String
+    let categoryName: String
+    let totalAmount: Double
+    let previousAmount: Double
+    let deltaAmount: Double
+    let transactionCount: Int
+    let averageTransaction: Double
+    let explanation: String
+}
+
+struct MobileScheduledCommand: Codable, Sendable, Equatable {
+    let next30DaysTotal: Double
+    let upcomingCount: Int
+    let recurringCount: Int
+    let pressureText: String
+}
+
+struct MobileAccountHealth: Codable, Sendable, Equatable {
+    let totalBalance: Double
+    let cashBalance: Double
+    let debtBalance: Double
+    let unclearedTotal: Double
+    let accountCount: Int
+    let warningCount: Int
+    let summary: String
+}
+
+struct MobileIntelligenceNarrative: Codable, Sendable, Equatable {
+    let title: String
+    let periodLabel: String
+    let executiveSummary: String
+    let keyTakeaway: String
+    let spendingStory: String
+    let actionFocus: String
+    let bulletHighlights: [String]
+}
+
+struct MobileSpendingDriver: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let label: String
+    let currentAmount: Double
+    let previousAmount: Double
+    let deltaAmount: Double
+    let deltaPct: Double?
+    let transactionCount: Int
+    let explanation: String
+}
+
+struct MobileMerchantBehavior: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let merchantName: String
+    let totalAmount: Double
+    let deltaAmount: Double
+    let transactionCount: Int
+    let averageAmount: Double
+    let behavior: String
+    let explanation: String
+}
+
+struct MobileAnomalyEvent: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let date: String
+    let title: String
+    let description: String
+    let amount: Double?
+    /// "info" | "watch" | "high"
+    let severity: String
+}
+
+/// Feeds the Rapor brief entry card and the Asistan "DESEN" insight.
+struct MobileReportBrief: Codable, Sendable, Equatable {
+    let selectedRangeSummary: MobileBriefRangeSummary?
+    let fixedWeeklyComparison: MobileBriefComparison?
+    let growthDrivers: [MobileBriefDriver]?
+}
+
+struct MobileBriefRangeSummary: Codable, Sendable, Equatable {
+    let periodLabel: String
+    let totalSpent: Double
+    let summaryText: String?
+}
+
+struct MobileBriefComparison: Codable, Sendable, Equatable {
+    let summaryText: String?
+}
+
+struct MobileBriefDriver: Codable, Sendable, Equatable {
+    let label: String
+    let amountDelta: Double
+}
+
 struct MobileReportBootstrap: Codable, Sendable, Equatable {
     let session: MobileSession
     let periodLabel: String
     let lastSyncedAtLabel: String
+    /// v3, optional: raw `YYYY-MM-DD` bounds of the selected range.
+    let rangeStart: String?
+    let rangeEnd: String?
     let metrics: [ReportMetric]
     let comparison: ReportComparisonChart?
     let weekdayRhythm: ReportWeekdayRhythm?
@@ -191,6 +410,11 @@ struct MobileReportBootstrap: Codable, Sendable, Equatable {
     let personSplit: [MobilePersonSplit]?
     let flags: [MobileFlagOption]?
     let accounts: [MobileAccount]?
+    // v3 (all optional)
+    let budgetPace: MobileBudgetPace?
+    let historicalMonthlyAverage: Double?
+    let monthlyIntelligence: MobileMonthlyIntelligence?
+    let reportBrief: MobileReportBrief?
 }
 
 // Pure search/filter projections over the payload — testable without AppStore.
@@ -203,13 +427,33 @@ extension MobileReportBootstrap {
         (transactions ?? []).filter { $0.needsPayee == true }
     }
 
-    /// Case/locale-insensitive search across payee, category, and amount digits.
+    /// Search key: case- and diacritic-folded, locale-independent.
+    ///
+    /// `localizedCaseInsensitiveContains` folds using the *ambient* locale, which
+    /// makes Turkish search results depend on the device's region: `I` folds to
+    /// `i` under en_US but to `ı` under tr_TR, so "ULAŞIM" stops matching
+    /// "Ulaşım" the moment the phone is not set to Turkish. Folding diacritics
+    /// away instead makes matching deterministic *and* lets users type plain
+    /// ASCII — "ulasim" finds "Ulaşım", which is what people actually type.
+    /// `ı` (U+0131) and `İ` (U+0130) must be mapped explicitly: unlike ş/ğ/ü/ö/ç,
+    /// the dotless i is a distinct base letter rather than a decomposable
+    /// diacritic, so `.diacriticInsensitive` folding leaves it untouched and
+    /// "ULASIM" would still miss "Ulaşım".
+    static func searchKey(_ value: String) -> String {
+        value
+            .replacingOccurrences(of: "ı", with: "i")
+            .replacingOccurrences(of: "İ", with: "i")
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
+    /// Case/diacritic-insensitive search across payee, category, and amount digits.
     func searchTransactions(_ query: String) -> [MobileTransaction] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
+        let needle = Self.searchKey(trimmed)
         return (transactions ?? []).filter { txn in
-            txn.payee.localizedCaseInsensitiveContains(trimmed)
-                || txn.categoryName.localizedCaseInsensitiveContains(trimmed)
+            Self.searchKey(txn.payee).contains(needle)
+                || Self.searchKey(txn.categoryName).contains(needle)
                 || String(Int(txn.amountValue.rounded())).contains(trimmed)
         }
     }
@@ -218,9 +462,10 @@ extension MobileReportBootstrap {
     func searchCategories(_ query: String) -> [ReportCategoryBreakdown] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
+        let needle = Self.searchKey(trimmed)
         return categories.filter { category in
-            category.name.localizedCaseInsensitiveContains(trimmed)
-                || category.payees.contains { $0.name.localizedCaseInsensitiveContains(trimmed) }
+            Self.searchKey(category.name).contains(needle)
+                || category.payees.contains { Self.searchKey($0.name).contains(needle) }
         }
     }
 }
@@ -239,9 +484,11 @@ enum DemoData {
         session: session,
         periodLabel: "1 Haziran - 9 Temmuz",
         lastSyncedAtLabel: "Demo veri · yerel önizleme",
+        rangeStart: "2026-06-01",
+        rangeEnd: "2026-07-09",
         metrics: [
             ReportMetric(label: "Aylık harcama", value: "₺42.850", numericValue: 42_850, unit: "currency", detail: "Önceki eş aralığa göre -8%", tone: "blue"),
-            ReportMetric(label: "Günlük ortalama", value: "₺4.761", numericValue: 4_761, unit: "currency", detail: "9 günlük seçili aralık", tone: "green"),
+            ReportMetric(label: "Günlük ortalama", value: "₺1.099", numericValue: 1_099, unit: "currency", detail: "39 günlük seçili aralık", tone: "green"),
             ReportMetric(label: "İşlem", value: "38", numericValue: 38, unit: "count", detail: "En büyük kategori: Market", tone: "amber")
         ],
         comparison: ReportComparisonChart(
@@ -289,7 +536,19 @@ enum DemoData {
             MobileTransaction(id: "t1", date: "2026-07-09", payee: "Migros", categoryId: "market", categoryName: "Market", amountValue: 842.5, flagColor: "fatih", accountName: "Bonus", needsPayee: false),
             MobileTransaction(id: "t2", date: "2026-07-08", payee: "Shell", categoryId: "ulasim", categoryName: "Ulaşım", amountValue: 620, flagColor: nil, accountName: "Nakit", needsPayee: false)
         ],
-        ytd: MobileYTD(totalValue: 284_000, totalLabel: "₺284.000", deltaValue: 18_000, deltaLabel: "Geçen yıla göre +7%"),
+        ytd: MobileYTD(
+            totalValue: 284_000,
+            totalLabel: "₺284.000",
+            deltaValue: 18_000,
+            deltaLabel: "Geçen yıla göre +7%",
+            monthlySeries: MobileYtdMonthlySeries(
+                current: [1200, 980, 1500, 1100, 1300, 1450, 700, 0, 0, 0, 0, 0],
+                previous: [1000, 1100, 1250, 1050, 1200, 1400, 1350, 1300, 1150, 1250, 1400, 1600],
+                elapsedMonths: 7,
+                currentYear: 2026,
+                previousYear: 2025
+            )
+        ),
         movers: [
             MobileMover(name: "Market", changeAmountValue: 1_320, changePercent: 9, direction: "up"),
             MobileMover(name: "Ulaşım", changeAmountValue: -360, changePercent: -4, direction: "down"),
@@ -323,6 +582,89 @@ enum DemoData {
         accounts: [
             MobileAccount(id: "acc1", name: "Bonus"),
             MobileAccount(id: "acc2", name: "Nakit")
-        ]
+        ],
+        budgetPace: MobileBudgetPace(
+            spentValue: 2250,
+            budgetTotalValue: 3000,
+            budgetTotalLabel: "₺3.000",
+            usedPct: 75,
+            pacePct: 50,
+            daysLeft: 15,
+            remainingValue: 750,
+            remainingLabel: "₺750",
+            dailyAllowanceValue: 50,
+            dailyAllowanceLabel: "₺50",
+            isAhead: true,
+            stateText: "Beklenenin üzerinde"
+        ),
+        historicalMonthlyAverage: 4500,
+        monthlyIntelligence: MobileMonthlyIntelligence(
+            narrative: MobileIntelligenceNarrative(
+                title: "Temmuz raporu",
+                periodLabel: "1 – 15 Temmuz 2026",
+                executiveSummary: "Market tarafındaki artış dönemin ana hikayesi.",
+                keyTakeaway: "Market harcaması geçen döneme göre belirgin yükseldi.",
+                spendingStory: "Harcamalar ay ortasında yoğunlaştı.",
+                actionFocus: "Market bütçesini gözden geçir.",
+                bulletHighlights: ["Market %225 arttı", "Kahve 4 işlemde ₺540"]
+            ),
+            spendingDrivers: [
+                MobileSpendingDriver(id: "market", label: "Market", currentAmount: 650, previousAmount: 200,
+                                     deltaAmount: 450, deltaPct: 225, transactionCount: 2,
+                                     explanation: "Market kaleminde ₺450 artış var."),
+                MobileSpendingDriver(id: "ev", label: "Ev", currentAmount: 900, previousAmount: 1200,
+                                     deltaAmount: -300, deltaPct: -25, transactionCount: 1,
+                                     explanation: "Ev kaleminde ₺300 tasarruf var.")
+            ],
+            merchantBehavior: [
+                MobileMerchantBehavior(id: "kahve", merchantName: "Kahve", totalAmount: 540, deltaAmount: 120,
+                                       transactionCount: 4, averageAmount: 135, behavior: "frequent",
+                                       explanation: "4 küçük işlem toplamda ₺540 ediyor.")
+            ],
+            anomalyTimeline: [
+                MobileAnomalyEvent(id: "kira", date: "2026-07-09", title: "Büyük işlem",
+                                   description: "₺900 tutarında tek işlem.", amount: 900, severity: "watch")
+            ],
+            fixedCostDrift: [
+                MobileFixedCostDrift(id: "kira", merchantName: "Kira", categoryName: "Ev",
+                                     currentAmount: 7300, previousAmount: 6800, deltaAmount: 500,
+                                     cadence: "aylık", explanation: "Kira ₺500 arttı.")
+            ],
+            spendingTempo: MobileSpendingTempo(
+                elapsedDays: 39, totalDays: 39, dailyAverage: 4761, projectedTotal: 42_850,
+                previousDailyAverage: 5180, tempoPct: -8.1, weekendSharePct: 34,
+                status: "steady", explanation: "Tempo geçen döneme göre biraz yavaş."
+            ),
+            householdComparison: [
+                MobileHouseholdMember(id: "fatih", label: "Fatih", totalAmount: 18_400, transactionCount: 17,
+                                      sharePct: 43, topCategoryName: "Market", topMerchantName: "Migros"),
+                MobileHouseholdMember(id: "sengul", label: "Şengül", totalAmount: 14_200, transactionCount: 13,
+                                      sharePct: 33, topCategoryName: "Ev", topMerchantName: "IKEA")
+            ],
+            categoryExplanations: [
+                MobileCategoryExplanation(categoryId: "market", categoryName: "Market", totalAmount: 15_420,
+                                          previousAmount: 14_100, deltaAmount: 1320, transactionCount: 14,
+                                          averageTransaction: 1101, explanation: "Market kaleminde ₺1.320 artış var.")
+            ],
+            scheduledCommand: MobileScheduledCommand(
+                next30DaysTotal: 4200, upcomingCount: 3, recurringCount: 2,
+                pressureText: "Ağustos zamanlanmış giderlerde en yoğun ay görünüyor."
+            ),
+            accountHealth: MobileAccountHealth(
+                totalBalance: 48_200, cashBalance: 52_000, debtBalance: 3800,
+                unclearedTotal: 640, accountCount: 2, warningCount: 0,
+                summary: "2 hesapta toplam bakiye ₺48.200."
+            )
+        ),
+        reportBrief: MobileReportBrief(
+            selectedRangeSummary: MobileBriefRangeSummary(
+                periodLabel: "1 – 15 Temmuz 2026", totalSpent: 2090,
+                summaryText: "Bu dönemde ₺2.090 harcandı."
+            ),
+            fixedWeeklyComparison: MobileBriefComparison(
+                summaryText: "Bu hafta geçen haftaya göre daha yoğun geçti."
+            ),
+            growthDrivers: [MobileBriefDriver(label: "Market", amountDelta: 450)]
+        )
     )
 }

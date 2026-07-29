@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SearchResultsView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let query: String
     let onCategoryTap: (String) -> Void
 
@@ -119,19 +120,20 @@ struct WeeklyRecap: Equatable {
 
 struct WeeklyRecapCard: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let recap: WeeklyRecap
 
     private var delta: Double { recap.totalValue - recap.previousValue }
 
     var body: some View {
-        GlassSurface(tint: store.selectedTheme.accent.opacity(0.08)) {
+        GlassSurface(tint: theme.accent.opacity(0.08)) {
             VStack(alignment: .leading, spacing: 8) {
                 ReportSectionHeader(title: "Bu haftanın özeti", subtitle: "Son 7 gün")
                 Text(Money.format(recap.totalValue))
                     .font(.title2.weight(.black)).monospacedDigit()
                 Text("\(recap.count) işlem · geçen haftaya göre \(delta <= 0 ? "" : "+")\(Money.format(delta))")
                     .font(.caption)
-                    .foregroundStyle(delta <= 0 ? Color(red: 0.13, green: 0.63, blue: 0.36) : Color(red: 0.86, green: 0.24, blue: 0.24))
+                    .foregroundStyle(theme.direction(up: delta > 0))
                 if let label = recap.biggestDayLabel {
                     Text("En yoğun gün: \(label) · \(Money.format(recap.biggestDayValue))")
                         .font(.caption2)
@@ -146,6 +148,7 @@ struct WeeklyRecapCard: View {
 
 struct MissingPayeeNudge: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let count: Int
     let onOpen: () -> Void
 
@@ -154,20 +157,20 @@ struct MissingPayeeNudge: View {
             HStack(spacing: 12) {
                 Image(systemName: "tag.slash")
                     .font(.title3.weight(.bold))
-                    .foregroundStyle(store.selectedTheme.accent)
+                    .foregroundStyle(theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(count) işlemde satıcı eksik")
                         .font(.subheadline.weight(.bold))
-                        .foregroundStyle(store.selectedTheme.sheetTextPrimary)
+                        .foregroundStyle(theme.ink1)
                     Text("Eklemek için dokunun")
                         .font(.caption2)
-                        .foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                        .foregroundStyle(theme.ink3)
                 }
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(store.selectedTheme.sheetTextSecondary)
+                Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(theme.ink3)
             }
             .padding(14)
-            .background(store.selectedTheme.sheetBackground, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -175,6 +178,7 @@ struct MissingPayeeNudge: View {
 
 struct MissingPayeeSheet: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     @Environment(\.dismiss) private var dismiss
     let transactions: [MobileTransaction]
 
@@ -205,6 +209,7 @@ struct MissingPayeeSheet: View {
 
 private struct MissingPayeeRow: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.themeContext) private var theme
     let transaction: MobileTransaction
     @State private var name = ""
     @State private var isSaving = false
@@ -231,7 +236,7 @@ private struct MissingPayeeRow: View {
                 .disabled(isSaving || name.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             if let errorText {
-                Text(errorText).font(.caption2).foregroundStyle(.red)
+                Text(errorText).font(.caption2).foregroundStyle(theme.neg)
             }
         }
         .padding(.vertical, 4)

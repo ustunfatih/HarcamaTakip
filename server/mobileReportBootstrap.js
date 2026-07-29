@@ -10,10 +10,10 @@ import {
 } from './reports/reportData.js';
 import { getBudgets } from './budgetStorage.js';
 import { computeEffectiveBudget, prorateMonthlyTarget } from './budgets/effectiveBudget.js';
-import { buildUpcomingPayments } from './reports/scheduledPayments.js';
+import { buildUpcomingPayments, expandScheduledTransactions } from './reports/scheduledPayments.js';
 import { FAMILY_FLAGS } from './familyFlags.js';
 
-export const MOBILE_SCHEMA_VERSION = 2;
+export const MOBILE_SCHEMA_VERSION = 3;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -335,8 +335,156 @@ const buildYtd = (ytdTransactions, today) => {
     deltaLabel: previousTotal > 0
       ? `Geçen yıla göre ${deltaValue >= 0 ? '+' : ''}${deltaPercent}%`
       : 'Geçen yıl verisi yok',
+    monthlySeries: buildYtdMonthlySeries(ytdTransactions, today),
   };
 };
+
+// Per-month spend for the year-over-year bars. Both arrays are 12 long and
+// indexed by calendar month (0 = Ocak). The current year is truncated at
+// `elapsedMonths` by the client so it does not draw bars for months that have
+// not happened. Mirrors `YtdMonthlySeries` in types.ts.
+//
+// This reuses the two-year fetch `buildYtd` already performs, so it costs one
+// pass over transactions already in memory rather than another YNAB call.
+export const buildYtdMonthlySeries = (ytdTransactions, today) => {
+  const year = today.getFullYear();
+  const current = new Array(12).fill(0);
+  const previous = new Array(12).fill(0);
+
+  for (const transaction of ytdTransactions) {
+    if (transaction.amount >= 0) continue;
+    if (transaction.category_name === 'Split') continue;
+    if (transaction.transfer_account_id) continue;
+
+    const transactionYear = Number(transaction.date.slice(0, 4));
+    const monthIndex = Number(transaction.date.slice(5, 7)) - 1;
+    if (!Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) continue;
+
+    const value = Math.abs(transaction.amount) / 1000;
+    if (transactionYear === year) current[monthIndex] += value;
+    else if (transactionYear === year - 1) previous[monthIndex] += value;
+  }
+
+  return {
+    current: current.map((value) => Math.round(value)),
+    previous: previous.map((value) => Math.round(value)),
+    elapsedMonths: today.getMonth() + 1,
+    currentYear: year,
+    previousYear: year - 1,
+  };
+};
+
+// Spend against budget with a pace marker: where spending "should" be for the
+// elapsed share of the period. The web derives this client-side from
+// useEffectiveBudget; mobile has no equivalent, so it is computed here.
+export const buildBudgetPace = (totalSpent, effectiveBudget, rangeStart, rangeEnd, today) => {
+  if (!effectiveBudget?.hasData) return null;
+
+  const monthlyTotal = Object.values(effectiveBudget.categoryTargets || {})
+    .reduce((sum, target) => sum + (target > 0 ? target : 0), 0);
+  if (monthlyTotal <= 0) return null;
+
+  const budgetTotal = prorateMonthlyTarget(monthlyTotal, rangeStart, rangeEnd);
+  if (budgetTotal <= 0) return null;
+
+  const totalDays = getRangeDayCount(rangeStart, rangeEnd);
+  const todayStr = toDateString(today);
+  // Clamp: the selected range may be entirely in the past or the future.
+  const clampedToday = todayStr < rangeStart ? rangeStart : (todayStr > rangeEnd ? rangeEnd : todayStr);
+  const elapsedDays = getRangeDayCount(rangeStart, clampedToday);
+  const daysLeft = Math.max(0, totalDays - elapsedDays);
+
+  const usedPct = (totalSpent / budgetTotal) * 100;
+  const pacePct = totalDays > 0 ? (elapsedDays / totalDays) * 100 : 100;
+  const remaining = budgetTotal - totalSpent;
+  const isAhead = usedPct > pacePct;
+
+  return {
+    spentValue: totalSpent,
+    budgetTotalValue: budgetTotal,
+    budgetTotalLabel: formatMoney(budgetTotal),
+    usedPct: Math.round(usedPct * 10) / 10,
+    pacePct: Math.round(pacePct * 10) / 10,
+    daysLeft,
+    remainingValue: remaining,
+    remainingLabel: formatMoney(Math.max(0, remaining)),
+    dailyAllowanceValue: daysLeft > 0 ? Math.max(0, remaining) / daysLeft : 0,
+    dailyAllowanceLabel: formatMoney(daysLeft > 0 ? Math.max(0, remaining) / daysLeft : 0),
+    isAhead,
+    stateText: isAhead ? 'Beklenenin üzerinde' : 'Bütçe temposunda',
+  };
+};
+
+// Average monthly spend over the trailing full months in the two-year window.
+// Feeds the "Tahmin" tile on Gelecek and the Asistan forecast line.
+export const buildHistoricalMonthlyAverage = (ytdTransactions, today) => {
+  const totalsByMonth = new Map();
+  const currentMonthKey = toDateString(today).slice(0, 7);
+
+  for (const transaction of ytdTransactions) {
+    if (transaction.amount >= 0) continue;
+    if (transaction.category_name === 'Split') continue;
+    if (transaction.transfer_account_id) continue;
+
+    const monthKey = transaction.date.slice(0, 7);
+    // The running month is partial and would drag the average down.
+    if (monthKey >= currentMonthKey) continue;
+    totalsByMonth.set(monthKey, (totalsByMonth.get(monthKey) || 0) + Math.abs(transaction.amount) / 1000);
+  }
+
+  if (totalsByMonth.size === 0) return 0;
+  const sum = [...totalsByMonth.values()].reduce((total, value) => total + value, 0);
+  return sum / totalsByMonth.size;
+};
+
+
+/**
+ * The narrative builders live in TypeScript because the web app owns them:
+ * `utils/monthlyIntelligence.ts` and `utils/reportBrief.ts`. Node strips the
+ * type annotations natively (both modules are pure, with type-only imports), so
+ * the server consumes the *same* implementation rather than a second copy that
+ * could drift.
+ *
+ * The import is lazy and failure-tolerant on purpose. Serverless platforms
+ * bundle functions by tracing imports, and a tracer that does not follow a
+ * `.ts` specifier from a `.js` entry would leave these files out of the
+ * deployment. That must not take down the bootstrap endpoint — it is the iOS
+ * app's only data source. If the import fails we log once and omit two optional
+ * fields, so the app loses the intelligence panel and the brief card but keeps
+ * every metric, category, chart and payment.
+ */
+let sharedBuildersPromise = null;
+
+const loadSharedBuilders = () => {
+  sharedBuildersPromise ??= Promise.all([
+    import('../utils/monthlyIntelligence.ts'),
+    import('../utils/reportBrief.ts'),
+  ])
+    .then(([intelligence, brief]) => ({
+      buildMonthlyIntelligence: intelligence.buildMonthlyIntelligence,
+      buildReportBrief: brief.buildReportBrief,
+    }))
+    .catch((error) => {
+      console.error(
+        '[mobile-bootstrap] shared TS builders unavailable; omitting monthlyIntelligence and reportBrief.',
+        error?.message || error,
+      );
+      return null;
+    });
+  return sharedBuildersPromise;
+};
+
+// Exposed so a deployed environment can be probed without hitting YNAB.
+export const areSharedBuildersAvailable = async () => (await loadSharedBuilders()) !== null;
+
+const toRangeDates = (range) => ({ startDate: range.start, endDate: range.end });
+
+const toFuturePaymentMonths = (upcoming) => (upcoming?.months || []).map((month) => ({
+  month: month.month,
+  label: month.label,
+  total: month.totalValue,
+  categories: [],
+}));
 
 export const buildMobileReportBootstrap = async (session, options = {}) => {
   const settings = getReportSettings();
@@ -389,12 +537,68 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
   }
 
   const categoryList = buildCategoryList(categories, previousCategories, totalSpent, proratedTargets);
+  const upcoming = buildUpcomingPayments(scheduled, today, 12);
+
+  // Shape the web builders expect. Only seven ReportData fields are read by
+  // either of them, so this stays a projection rather than a full ReportData.
+  const sharedReportData = {
+    totalSpent,
+    startDate: rangePlan.selected.start,
+    endDate: rangePlan.selected.end,
+    categories,
+    transactions: selectedTransactions,
+    currencySymbol: '₺',
+    currencyCode: 'TRY',
+    budgetOverview: null,
+  };
+
+  const builders = await loadSharedBuilders();
+  let monthlyIntelligence = null;
+  let reportBrief = null;
+
+  if (builders) {
+    try {
+      monthlyIntelligence = builders.buildMonthlyIntelligence({
+        reportData: sharedReportData,
+        selectedTransactions,
+        previousTransactions,
+        historyTransactions: ytdTransactions,
+        scheduledTransactions: expandScheduledTransactions(scheduled, today, 12),
+        futurePaymentsByMonth: toFuturePaymentMonths(upcoming),
+        accountSnapshots: accounts,
+        referenceDate: today,
+      });
+    } catch (error) {
+      console.error('[mobile-bootstrap] monthlyIntelligence failed:', error?.message || error);
+    }
+
+    try {
+      reportBrief = builders.buildReportBrief({
+        reportData: sharedReportData,
+        normalizedTransactions: allTransactions,
+        fixedWeeklyRange: {
+          current: toRangeDates(rangePlan.fixedWeeklyCurrent),
+          previous: toRangeDates(rangePlan.fixedWeeklyPrevious),
+        },
+        fixedMonthlyRange: {
+          current: toRangeDates(rangePlan.fixedMonthlyCurrent),
+          previous: toRangeDates(rangePlan.fixedMonthlyPrevious),
+        },
+      });
+    } catch (error) {
+      console.error('[mobile-bootstrap] reportBrief failed:', error?.message || error);
+    }
+  }
 
   return {
     session,
     schemaVersion: MOBILE_SCHEMA_VERSION,
     budgetId,
     periodLabel: `${formatDateLabel(rangePlan.selected.start)} - ${formatDateLabel(rangePlan.selected.end)}`,
+    // Raw range, so the client can count days and caption a period without
+    // re-parsing the localised label.
+    rangeStart: rangePlan.selected.start,
+    rangeEnd: rangePlan.selected.end,
     lastSyncedAtLabel: `Canlı YNAB verisi · ${new Intl.DateTimeFormat('tr-TR', {
       hour: '2-digit',
       minute: '2-digit',
@@ -442,10 +646,21 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
     transactions: buildTransactionList(selectedTransactions, accountNamesById),
     ytd: buildYtd(ytdTransactions, today),
     movers: buildMovers(categories, previousCategories),
-    upcoming: buildUpcomingPayments(scheduled, today, 12),
+    upcoming,
     budgetRisk: buildBudgetRisk(categories, proratedTargets),
     personSplit: buildPersonSplit(selectedTransactions),
     flags: FAMILY_FLAGS,
     accounts,
+    // v3
+    budgetPace: buildBudgetPace(
+      totalSpent,
+      effectiveBudget,
+      rangePlan.selected.start,
+      rangePlan.selected.end,
+      today,
+    ),
+    historicalMonthlyAverage: buildHistoricalMonthlyAverage(ytdTransactions, today),
+    monthlyIntelligence,
+    reportBrief,
   };
 };

@@ -1,0 +1,525 @@
+{
+  "session": {
+    "userId": "fatih",
+    "displayName": "Fatih",
+    "tenantKey": "family-budget",
+    "flag": "fatih",
+    "roles": [
+      "owner"
+    ]
+  },
+  "schemaVersion": 3,
+  "budgetId": "budget-abc",
+  "periodLabel": "1 Temmuz - 11 Temmuz",
+  "lastSyncedAtLabel": "Canlı YNAB verisi · 14:20 itibarıyla",
+  "metrics": [
+    {
+      "label": "Aylık harcama",
+      "value": "₺12.500",
+      "numericValue": 12500,
+      "unit": "currency",
+      "detail": "Önceki eş aralığa göre +8%",
+      "tone": "blue"
+    },
+    {
+      "label": "Günlük ortalama",
+      "value": "₺1.136",
+      "numericValue": 1136.36,
+      "unit": "currency",
+      "detail": "11 günlük seçili aralık",
+      "tone": "green"
+    },
+    {
+      "label": "İşlem",
+      "value": "42",
+      "numericValue": 42,
+      "unit": "count",
+      "detail": "En büyük kategori: Market",
+      "tone": "amber"
+    }
+  ],
+  "comparison": {
+    "title": "Aylık kümülatif",
+    "subtitle": "Bu ay vs geçen ay",
+    "currentLabel": "Bu ay",
+    "previousLabel": "Geçen ay",
+    "currentTotal": "₺12.500",
+    "currentTotalValue": 12500,
+    "previousTotal": "₺11.600",
+    "previousTotalValue": 11600,
+    "deltaAmount": 900,
+    "deltaLabel": "₺900 daha fazla",
+    "deltaTone": "bad",
+    "points": [
+      {
+        "index": 1,
+        "label": "1",
+        "current": 400,
+        "previous": 380
+      },
+      {
+        "index": 2,
+        "label": "2",
+        "current": 950,
+        "previous": 900
+      },
+      {
+        "index": 3,
+        "label": "3",
+        "current": null,
+        "previous": 1400
+      }
+    ]
+  },
+  "weekdayRhythm": {
+    "title": "Haftalık dağılım",
+    "subtitle": "Günlere göre harcama ritmi",
+    "averageLabel": "₺1.785 ortalama",
+    "busiestDayLabel": "Cumartesi en yoğun gün",
+    "points": [
+      {
+        "index": 0,
+        "shortLabel": "PAZ",
+        "fullLabel": "Pazar",
+        "amount": "₺1.200",
+        "amountValue": 1.2,
+        "transactionCount": 5,
+        "share": 60
+      },
+      {
+        "index": 6,
+        "shortLabel": "CMT",
+        "fullLabel": "Cumartesi",
+        "amount": "₺2.000",
+        "amountValue": 2.0,
+        "transactionCount": 8,
+        "share": 100
+      }
+    ]
+  },
+  "categories": [
+    {
+      "id": "market",
+      "name": "Market",
+      "amount": "₺5.000",
+      "amountValue": 5000,
+      "transactionCount": 15,
+      "shareLabel": "%40",
+      "sharePercent": 40,
+      "previousAmountValue": 4500,
+      "budgetTargetValue": 4800,
+      "payees": [
+        {
+          "name": "Migros",
+          "amount": "₺3.000",
+          "amountValue": 3000,
+          "transactionCount": 9
+        },
+        {
+          "name": "BİM",
+          "amount": "₺2.000",
+          "amountValue": 2000,
+          "transactionCount": 6
+        }
+      ]
+    },
+    {
+      "id": "ulasim",
+      "name": "Ulaşım",
+      "amount": "₺2.500",
+      "amountValue": 2500,
+      "transactionCount": 10,
+      "shareLabel": "%20",
+      "sharePercent": 20,
+      "previousAmountValue": 2600,
+      "budgetTargetValue": null,
+      "payees": [
+        {
+          "name": "Shell",
+          "amount": "₺2.500",
+          "amountValue": 2500,
+          "transactionCount": 10
+        }
+      ]
+    }
+  ],
+  "focusAreas": [
+    {
+      "title": "1. Market",
+      "body": "₺5.000 harcama · 15 işlem"
+    },
+    {
+      "title": "2. Ulaşım",
+      "body": "₺2.500 harcama · 10 işlem"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "t1",
+      "date": "2026-07-10",
+      "payee": "Migros",
+      "categoryId": "market",
+      "categoryName": "Market",
+      "amountValue": 350.5,
+      "flagColor": "fatih",
+      "accountName": "Bonus",
+      "needsPayee": false
+    },
+    {
+      "id": "t2",
+      "date": "2026-07-09",
+      "payee": "Shell",
+      "categoryId": "ulasim",
+      "categoryName": "Ulaşım",
+      "amountValue": 500,
+      "flagColor": null,
+      "accountName": null,
+      "needsPayee": false
+    },
+    {
+      "id": "t3",
+      "date": "2026-07-08",
+      "payee": "Bilinmeyen Satıcı",
+      "categoryId": "market",
+      "categoryName": "Market",
+      "amountValue": 120,
+      "flagColor": null,
+      "accountName": "Bonus",
+      "needsPayee": true
+    }
+  ],
+  "ytd": {
+    "totalValue": 84000,
+    "totalLabel": "₺84.000",
+    "deltaValue": 6000,
+    "deltaLabel": "Geçen yıla göre +8%",
+    "monthlySeries": {
+      "current": [
+        1200,
+        980,
+        1500,
+        1100,
+        1300,
+        1450,
+        700,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "previous": [
+        1000,
+        1100,
+        1250,
+        1050,
+        1200,
+        1400,
+        1350,
+        1300,
+        1150,
+        1250,
+        1400,
+        1600
+      ],
+      "elapsedMonths": 7,
+      "currentYear": 2026,
+      "previousYear": 2025
+    }
+  },
+  "movers": [
+    {
+      "name": "Market",
+      "changeAmountValue": 500,
+      "changePercent": 11,
+      "direction": "up"
+    },
+    {
+      "name": "Ulaşım",
+      "changeAmountValue": -100,
+      "changePercent": -4,
+      "direction": "down"
+    }
+  ],
+  "upcoming": {
+    "next30DaysTotalValue": 3200,
+    "next30DaysCount": 2,
+    "months": [
+      {
+        "month": "2026-07",
+        "label": "Temmuz 2026",
+        "totalValue": 1200,
+        "items": [
+          {
+            "date": "2026-07-20",
+            "payee": "Kira",
+            "amountValue": 1200,
+            "isRecurring": true,
+            "categoryName": "Ev"
+          }
+        ]
+      },
+      {
+        "month": "2026-08",
+        "label": "Ağustos 2026",
+        "totalValue": 2000,
+        "items": [
+          {
+            "date": "2026-08-01",
+            "payee": "Sigorta",
+            "amountValue": 800,
+            "isRecurring": false,
+            "categoryName": "Sigorta"
+          },
+          {
+            "date": "2026-08-20",
+            "payee": "Kira",
+            "amountValue": 1200,
+            "isRecurring": true,
+            "categoryName": "Ev"
+          }
+        ]
+      }
+    ]
+  },
+  "budgetRisk": {
+    "label": "Market",
+    "percent": 104,
+    "overrunTotalValue": 200,
+    "count": 1
+  },
+  "personSplit": [
+    {
+      "value": "fatih",
+      "label": "Fatih",
+      "amountValue": 8000,
+      "percent": 64
+    },
+    {
+      "value": "purple",
+      "label": "Şengül",
+      "amountValue": 4500,
+      "percent": 36
+    }
+  ],
+  "flags": [
+    {
+      "value": "",
+      "label": "Tümü"
+    },
+    {
+      "value": "orange",
+      "label": "Barış"
+    },
+    {
+      "value": "purple",
+      "label": "Şengül"
+    },
+    {
+      "value": "fatih",
+      "label": "Fatih"
+    }
+  ],
+  "accounts": [
+    {
+      "id": "acc1",
+      "name": "Bonus"
+    },
+    {
+      "id": "acc2",
+      "name": "Nakit"
+    }
+  ],
+  "budgetPace": {
+    "spentValue": 2250,
+    "budgetTotalValue": 3000,
+    "budgetTotalLabel": "₺3.000",
+    "usedPct": 75,
+    "pacePct": 50,
+    "daysLeft": 15,
+    "remainingValue": 750,
+    "remainingLabel": "₺750",
+    "dailyAllowanceValue": 50,
+    "dailyAllowanceLabel": "₺50",
+    "isAhead": true,
+    "stateText": "Beklenenin üzerinde"
+  },
+  "historicalMonthlyAverage": 4500,
+  "monthlyIntelligence": {
+    "narrative": {
+      "title": "Temmuz raporu",
+      "periodLabel": "1 – 15 Temmuz 2026",
+      "executiveSummary": "Market tarafındaki artış dönemin ana hikayesi.",
+      "keyTakeaway": "Market harcaması geçen döneme göre belirgin yükseldi.",
+      "spendingStory": "Harcamalar ay ortasında yoğunlaştı.",
+      "actionFocus": "Market bütçesini gözden geçir.",
+      "bulletHighlights": [
+        "Market %225 arttı",
+        "Kahve 4 işlemde ₺540"
+      ]
+    },
+    "spendingDrivers": [
+      {
+        "id": "market",
+        "label": "Market",
+        "scope": "category",
+        "currentAmount": 650,
+        "previousAmount": 200,
+        "deltaAmount": 450,
+        "deltaPct": 225,
+        "transactionCount": 2,
+        "explanation": "Market kaleminde ₺450 artış var."
+      },
+      {
+        "id": "ev",
+        "label": "Ev",
+        "scope": "category",
+        "currentAmount": 900,
+        "previousAmount": 1200,
+        "deltaAmount": -300,
+        "deltaPct": -25,
+        "transactionCount": 1,
+        "explanation": "Ev kaleminde ₺300 tasarruf var."
+      },
+      {
+        "id": "kahve",
+        "label": "Kahve",
+        "scope": "merchant",
+        "currentAmount": 540,
+        "previousAmount": 420,
+        "deltaAmount": 120,
+        "deltaPct": 28,
+        "transactionCount": 4,
+        "explanation": "Kahve kaleminde ₺120 artış var."
+      }
+    ],
+    "merchantBehavior": [
+      {
+        "id": "kahve",
+        "merchantName": "Kahve",
+        "totalAmount": 540,
+        "previousAmount": 420,
+        "deltaAmount": 120,
+        "transactionCount": 4,
+        "averageAmount": 135,
+        "categories": [
+          "Market"
+        ],
+        "behavior": "frequent",
+        "explanation": "4 küçük işlem toplamda ₺540 ediyor."
+      },
+      {
+        "id": "migros",
+        "merchantName": "Migros",
+        "totalAmount": 650,
+        "previousAmount": 200,
+        "deltaAmount": 450,
+        "transactionCount": 2,
+        "averageAmount": 325,
+        "categories": [
+          "Market"
+        ],
+        "behavior": "increased",
+        "explanation": "Migros harcaması arttı."
+      }
+    ],
+    "anomalyTimeline": [
+      {
+        "id": "info-1",
+        "date": "2026-07-03",
+        "type": "large_transaction",
+        "title": "Bilgi",
+        "description": "Rutin dışı küçük hareket.",
+        "severity": "info"
+      },
+      {
+        "id": "kira",
+        "date": "2026-07-09",
+        "type": "large_transaction",
+        "title": "Büyük işlem",
+        "description": "₺900 tutarında tek işlem.",
+        "amount": 900,
+        "severity": "watch"
+      }
+    ],
+    "fixedCostDrift": [
+      {
+        "id": "kira",
+        "merchantName": "Kira",
+        "categoryName": "Ev",
+        "currentAmount": 900,
+        "previousAmount": 850,
+        "deltaAmount": 50,
+        "cadence": "aylık",
+        "explanation": "Kira ₺50 arttı."
+      }
+    ],
+    "spendingTempo": {
+      "elapsedDays": 15,
+      "totalDays": 15,
+      "dailyAverage": 139,
+      "projectedTotal": 2090,
+      "previousDailyAverage": 128,
+      "tempoPct": 8.1,
+      "weekendSharePct": 31,
+      "status": "steady",
+      "explanation": "Tempo geçen döneme yakın."
+    },
+    "householdComparison": [
+      {
+        "id": "fatih",
+        "label": "Fatih",
+        "totalAmount": 1200,
+        "transactionCount": 4,
+        "sharePct": 57,
+        "topCategoryName": "Market",
+        "topMerchantName": "Migros"
+      }
+    ],
+    "categoryExplanations": [
+      {
+        "categoryId": "market",
+        "categoryName": "Market",
+        "totalAmount": 5000,
+        "previousAmount": 4500,
+        "deltaAmount": 500,
+        "transactionCount": 9,
+        "averageTransaction": 555,
+        "explanation": "Market kaleminde ₺500 artış var."
+      }
+    ],
+    "scheduledCommand": {
+      "next30DaysTotal": 2000,
+      "upcomingCount": 2,
+      "recurringCount": 1,
+      "pressureText": "Ağustos en yoğun ay."
+    },
+    "accountHealth": {
+      "totalBalance": 9000,
+      "cashBalance": 9500,
+      "debtBalance": 500,
+      "unclearedTotal": 120,
+      "accountCount": 2,
+      "warningCount": 0,
+      "summary": "2 hesapta toplam bakiye ₺9.000."
+    }
+  },
+  "reportBrief": {
+    "selectedRangeSummary": {
+      "periodLabel": "1 – 15 Temmuz 2026",
+      "totalSpent": 2090,
+      "summaryText": "Bu dönemde ₺2.090 harcandı."
+    },
+    "fixedWeeklyComparison": {
+      "summaryText": "Bu hafta geçen haftaya göre daha yoğun geçti."
+    },
+    "growthDrivers": [
+      {
+        "label": "Market",
+        "amountDelta": 450
+      }
+    ]
+  },
+  "rangeStart": "2026-07-01",
+  "rangeEnd": "2026-07-15"
+}

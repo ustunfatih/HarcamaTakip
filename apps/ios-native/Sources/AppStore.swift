@@ -19,7 +19,7 @@ final class AppStore {
     var isRefreshing = false
     var isUsingCachedData = false
     var errorMessage: String?
-    var selectedTheme: AppTheme = .paper
+    var selectedTheme: AppTheme = .default
     var apiToken = ""
     var selectedFlag = ""
     var selectedDatePreset = "thisMonth"
@@ -44,7 +44,7 @@ final class AppStore {
         self.apiClient = apiClient
         self.keychain = keychain
         modelContext = ModelContext(modelContainer)
-        selectedTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "paper") ?? .paper
+        selectedTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .default
         isLocked = isAppLockEnabled
     }
 
@@ -99,6 +99,7 @@ final class AppStore {
             isUsingCachedData = false
             saveCachedReport(nextReport)
             WidgetSnapshot.write(from: nextReport)
+            await PaymentActivityController.reconcile(with: nextReport)
             loadState = .loaded
         } catch {
             errorMessage = userFacingMessage(for: error)
@@ -151,6 +152,7 @@ final class AppStore {
             isUsingCachedData = false
             saveCachedReport(nextReport)
             WidgetSnapshot.write(from: nextReport)
+            await PaymentActivityController.reconcile(with: nextReport)
             Haptics.success()
         } catch {
             isUsingCachedData = true
@@ -323,6 +325,12 @@ final class AppStore {
 // projections of `report`; no side effects.
 extension AppStore {
     var reportTransactions: [MobileTransaction] { report?.transactions ?? [] }
+
+    /// Label of the active person filter, for the Özet chip row.
+    var selectedFlagLabel: String? {
+        let value = selectedFlag == "all" ? "" : selectedFlag
+        return flags.first { $0.value == value }?.label
+    }
 
     var flags: [MobileFlagOption] {
         report?.flags ?? [

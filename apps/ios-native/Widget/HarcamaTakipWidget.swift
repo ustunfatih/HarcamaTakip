@@ -136,5 +136,6 @@ struct HarcamaTakipWidget: Widget {
 struct HarcamaTakipWidgetBundle: WidgetBundle {
     var body: some Widget {
         HarcamaTakipWidget()
+        PaymentLiveActivity()
     }
 }
