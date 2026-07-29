@@ -19,6 +19,11 @@ struct ReportView: View {
     @State private var pdfShareURL: ShareURL?
     @State private var detailCategory: ReportCategoryBreakdown?
     @State private var isBriefPresented = false
+    /// Ties each category row to the detail screen it opens, so the push is a
+    /// zoom out of that row rather than a slide over it. This is the native
+    /// answer to the web's fixed overlay — the row physically becomes the
+    /// screen (REDESIGN-PLAN §7.1).
+    @Namespace private var categoryZoom
 
     // DEBUG-only screenshot affordances. The simulator automation tool cannot
     // drive this Xcode beta, so scrolling and drill-down are reachable by
@@ -134,6 +139,7 @@ struct ReportView: View {
         }
         .navigationDestination(item: $detailCategory) { category in
             CategoryDetailView(category: category, periodCaption: periodCaption)
+                .navigationTransition(.zoom(sourceID: category.id, in: categoryZoom))
         }
     }
 
@@ -181,6 +187,7 @@ struct ReportView: View {
                     onToggle: { toggle(category.id) },
                     onOpenDetail: { detailCategory = category }
                 )
+                .matchedTransitionSource(id: category.id, in: categoryZoom)
                 .id("cat-\(category.id)")
             }
 

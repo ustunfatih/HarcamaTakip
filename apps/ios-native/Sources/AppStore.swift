@@ -99,6 +99,7 @@ final class AppStore {
             isUsingCachedData = false
             saveCachedReport(nextReport)
             WidgetSnapshot.write(from: nextReport)
+            await PaymentActivityController.reconcile(with: nextReport)
             loadState = .loaded
         } catch {
             errorMessage = userFacingMessage(for: error)
@@ -151,6 +152,7 @@ final class AppStore {
             isUsingCachedData = false
             saveCachedReport(nextReport)
             WidgetSnapshot.write(from: nextReport)
+            await PaymentActivityController.reconcile(with: nextReport)
             Haptics.success()
         } catch {
             isUsingCachedData = true

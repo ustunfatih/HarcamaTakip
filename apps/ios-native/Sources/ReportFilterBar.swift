@@ -64,6 +64,7 @@ struct ReportFilterBar: View {
     @Environment(AppStore.self) private var store
     @Environment(\.themeContext) private var theme
     @State private var showCustomRange = false
+    @Namespace private var chipGlass
 
     private var flags: [MobileFlagOption] { store.flags }
 
@@ -82,14 +83,22 @@ struct ReportFilterBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
+            // A glass container lets neighbouring chips read as one piece of
+            // material that separates as they move, rather than as independent
+            // blurred rectangles. `interactive()` makes them deform under the
+            // finger — neither is expressible on the web (REDESIGN-PLAN §7.1).
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(flags) { flag in
-                        let value = flag.value.isEmpty ? "all" : flag.value
-                        filterButton(label: flag.label, value: value, selected: isSelected(value))
+                GlassEffectContainer(spacing: 8) {
+                    HStack(spacing: 8) {
+                        ForEach(flags) { flag in
+                            let value = flag.value.isEmpty ? "all" : flag.value
+                            filterButton(label: flag.label, value: value, selected: isSelected(value))
+                                .glassEffectID(value, in: chipGlass)
+                        }
                     }
                 }
             }
+            .scrollClipDisabled()
             HStack(spacing: 8) {
                 Menu {
                     ForEach(DatePreset.selectable) { preset in
@@ -140,13 +149,17 @@ struct ReportFilterBar: View {
             Task { await store.applyReportFilters(flag: value) }
         } label: {
             Text(label)
-                .font(.system(size: 13, weight: .semibold))
+                .font(theme.typography.body(13, .semibold))
                 .foregroundStyle(selected ? theme.bg : theme.ink1)
                 .padding(.horizontal, 13)
                 .padding(.vertical, 8)
-                .background(selected ? theme.ink1 : theme.surface, in: Capsule())
+                .glassEffect(
+                    .regular.tint(selected ? theme.ink1 : theme.surface).interactive(),
+                    in: .capsule
+                )
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

@@ -122,12 +122,12 @@ Proposed for Phase 17 — full rationale in `REDESIGN-PLAN.md` §7:
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Liquid Glass: container morph | Planned | `GlassEffectContainer` + `glassEffectID` — category row morphs into its detail screen. Today `.glassEffect` is used only as a card background. Strongest "not a website" signal available. |
-| Liquid Glass: minimizing tab bar | Planned | `.tabBarMinimizeBehavior(.onScrollDown)`. One modifier; the web fakes the inverse with its compacting header. |
+| Liquid Glass: container morph | Native+ | `GlassEffectContainer` + `glassEffectID` — category row morphs into its detail screen. Today `.glassEffect` is used only as a card background. Strongest "not a website" signal available. |
+| Liquid Glass: minimizing tab bar | Native+ | `.tabBarMinimizeBehavior(.onScrollDown)`. One modifier; the web fakes the inverse with its compacting header. |
 | Liquid Glass: search tab role, scroll-edge effect, interactive chips | Planned | |
-| On-device AI (Foundation Models) | Planned — **decision needed** | Offline, free, private Q&A for Asistan. For a family finance app this is a category difference, not a nice-to-have. |
+| On-device AI (Foundation Models) | Native+ | Offline, free, private Q&A for Asistan. For a family finance app this is a category difference, not a nice-to-have. |
 | Numeric text transitions | Planned | `.contentTransition(.numericText())` — true per-digit odometer. Strictly better than the web's `useCountUp`, and less code. |
-| Live Activity / Dynamic Island | Planned | Countdown to a large upcoming payment. `upcoming` payload already has the data. Impossible on web. |
+| Live Activity / Dynamic Island | Native+ | Countdown to a large upcoming payment. `upcoming` payload already has the data. Impossible on web. |
 | Control Center control, interactive widgets, StandBy, Watch app | Planned | |
 | VoiceOver Audio Graphs | Planned | `.accessibilityChartDescriptor` — charts become audible. No web equivalent exists. |
 | `.privacySensitive()` redaction | Planned | Amounts blur in the app switcher; complements the Face ID lock. |

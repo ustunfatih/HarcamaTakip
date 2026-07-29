@@ -213,13 +213,39 @@ section needs them, and id+name alone only served the account filter.
 
   Also corrected `DemoData`, which described a 39-day range while carrying a
   daily average computed over 9 days.
-- [ ] **Phase 17** — Native-only (needs 12; otherwise independent)
-  - [ ] 17.1 Liquid Glass done properly: `GlassEffectContainer` + `glassEffectID` morph into category detail
-  - [ ] 17.2 Minimizing glass tab bar, search tab role, scroll-edge effect, interactive filter chips
-  - [ ] 17.3 Foundation Models on-device AI for Asistan (pending decision — see plan §8.3)
-  - [ ] 17.4 Live Activity / Dynamic Island countdown for large upcoming payments
-  - [ ] 17.5 Further surfaces: Control Center control, interactive widgets, StandBy, Watch app
-  - [ ] 17.6 Audio Graphs, `.privacySensitive()`, iPad `NavigationSplitView`
+- [x] **Phase 17** — Native-only, 17.1–17.4 per decision 5 — *done 2026-07-29*
+  - [x] 17.1 The category row now **zooms into** its detail screen
+    (`matchedTransitionSource` + `.navigationTransition(.zoom)`) rather than
+    being covered by it. This is the native answer to the web's fixed overlay.
+  - [x] 17.2 Minimizing glass tab bar (landed in 14.6) + filter chips in a
+    `GlassEffectContainer` with `.glassEffect(.regular.interactive())`, so
+    neighbouring chips read as one piece of material and deform under the finger.
+  - [x] 17.3 **On-device AI** via Foundation Models, as the tier-1 route:
+    on-device → server → deterministic. The report is condensed into a compact
+    brief rather than dumped in, because the model's context window is modest.
+    Settings names the active tier, and each answer bubble says where it came
+    from.
+  - [x] 17.4 **Live Activity** countdown for an imminent large payment, on the
+    Lock Screen and in the Dynamic Island. Deliberately conservative: within 5
+    days, ≥20% of the upcoming month *and* ≥₺500, so a quiet month cannot
+    promote a trivial charge. Reconciled after every sync — idempotent, ends
+    activities that no longer qualify, and never stacks two.
+  - [ ] 17.5 Further surfaces: Control Center control, interactive widgets, StandBy, Watch app — *after TestFlight*
+  - [ ] 17.6 Audio Graphs, `.privacySensitive()`, iPad `NavigationSplitView` — *after TestFlight*
+  - Verified: 60/60 iOS tests, build clean, `FoundationModels` and `ActivityKit`
+    linked in both app and widget, `NSSupportsLiveActivities` set, `.appex`
+    embedded. Glass chips screenshotted.
+
+  ⚠️ **Device verification still owed.** Neither headline feature can be
+  exercised in this simulator: Foundation Models needs Apple Intelligence
+  hardware, and a Live Activity needs a real Lock Screen. Both are written to
+  degrade rather than fail — an unavailable model falls through to the server
+  route, and a refused activity only logs — but "it compiles and links" is not
+  "it works". Test on your iPhone before trusting either.
+
+  `PaymentActivityAttributes` lives in `Shared/` (app + widget both need it)
+  while `PaymentActivityPolicy` is app-only, since it references
+  `MobileUpcomingItem` which the widget target does not compile.
 - [ ] **Phase 18** — QA sweep + device verification + TestFlight (rolls up Phases 10/11 leftovers)
 
 ### Bugs fixed ahead of the phases (2026-07-28)

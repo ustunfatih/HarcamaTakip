@@ -30,6 +30,8 @@
 	<false/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Uygulamayı açarken kimliğinizi doğrulamak için Face ID kullanılır.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>AlbertSans-Bold.ttf</string>

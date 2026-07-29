@@ -4,7 +4,8 @@ private struct QAPair: Identifiable, Equatable {
     let id = UUID()
     let question: String
     let answer: String
-    let isFallback: Bool
+    /// Which tier produced this answer, so the UI can say where it came from.
+    let route: AIRoute
 }
 
 /// Zeka tab — insights + AI Q&A. Mirrors the web MobileZekaTab: a "how's it
@@ -185,13 +186,8 @@ struct IntelligenceView: View {
         isAsking = true
         Task {
             defer { isAsking = false }
-            do {
-                let answer = try await store.askAI(trimmed)
-                append(QAPair(question: trimmed, answer: answer, isFallback: false))
-            } catch {
-                // Never show an empty/error-only state — fall back to a local summary.
-                append(QAPair(question: trimmed, answer: deterministicSummary(), isFallback: true))
-            }
+            let (answer, route) = await resolveAnswer(for: trimmed)
+            append(QAPair(question: trimmed, answer: answer, route: route))
             question = ""
         }
     }
@@ -201,6 +197,26 @@ struct IntelligenceView: View {
     private func append(_ pair: QAPair) {
         history.append(pair)
         if history.count > 20 { history.removeFirst(history.count - 20) }
+    }
+
+    /// Three tiers, in order of preference: on-device first because it is
+    /// private, free and works offline; the server when the device cannot run
+    /// the model or the question needs a bigger one; the local summary last so
+    /// an answer always appears.
+    private func resolveAnswer(for question: String) async -> (String, AIRoute) {
+        if let report, OnDeviceAI.status.isAvailable {
+            if let answer = try? await OnDeviceAI.answer(question: question, report: report) {
+                return (answer, .onDevice)
+            }
+            // Fall through rather than surfacing the failure: the server may
+            // well answer a question the small model declined.
+        }
+
+        if let answer = try? await store.askAI(question) {
+            return (answer, .server)
+        }
+
+        return (deterministicSummary(), .deterministic)
     }
 
     private func deterministicSummary() -> String {
@@ -255,13 +271,11 @@ private struct ChatExchange: View {
                     .textSelection(.enabled)
 
                 HStack(spacing: 14) {
-                    if pair.isFallback {
-                        // Say so plainly: the answer is a local summary, not a
-                        // model's reply.
-                        Label("Deterministik özet", systemImage: "cpu")
-                            .font(theme.typography.body(10, .semibold))
-                            .foregroundStyle(theme.ink3)
-                    }
+                    // Say plainly where the answer came from: on-device, the
+                    // server, or a locally composed summary.
+                    Label(pair.route.label, systemImage: pair.route.symbol)
+                        .font(theme.typography.body(10, .semibold))
+                        .foregroundStyle(pair.route == .onDevice ? theme.pos : theme.ink3)
                     Spacer(minLength: 0)
                     Button {
                         UIPasteboard.general.string = pair.answer

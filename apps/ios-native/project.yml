@@ -94,6 +94,8 @@ targets:
           - SplineSansMono-Regular.ttf
           - SplineSansMono-SemiBold.ttf
         NSFaceIDUsageDescription: Uygulamayı açarken kimliğinizi doğrulamak için Face ID kullanılır.
+        # Live Activity for an imminent large payment (Phase 17.4).
+        NSSupportsLiveActivities: true
         UIBackgroundModes:
           - fetch
           - processing

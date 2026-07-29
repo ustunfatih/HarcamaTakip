@@ -564,6 +564,121 @@ final class HarcamaTakipTests: XCTestCase {
         XCTAssertNotNil(v2.metrics.first?.numericValue)
     }
 
+    // MARK: - Live Activity policy
+
+    private func upcoming(_ days: Int, _ amount: Double, _ payee: String, recurring: Bool = false) -> MobileUpcomingItem {
+        MobileUpcomingItem(
+            date: DayKey.daysFromToday(days), payee: payee, amountValue: amount,
+            isRecurring: recurring, categoryName: "Ev"
+        )
+    }
+
+    private func candidate(_ items: [MobileUpcomingItem]) -> MobileUpcomingItem? {
+        PaymentActivityPolicy.candidate(
+            from: items,
+            todayKey: DayKey.today,
+            horizonKey: DayKey.daysFromToday(PaymentActivityPolicy.horizonDays)
+        )
+    }
+
+    /// A Live Activity takes over the Lock Screen, so it is reserved for a
+    /// payment that is both soon and big enough to matter.
+    func testLiveActivityPicksTheSoonAndSignificantPayment() {
+        let items = [
+            upcoming(2, 6000, "Kira", recurring: true),   // soon + dominant
+            upcoming(3, 100, "Abonelik"),                 // soon but trivial
+            upcoming(20, 9000, "Vergi"),                  // huge but far away
+        ]
+        XCTAssertEqual(candidate(items)?.payee, "Kira")
+    }
+
+    func testLiveActivityIgnoresPaymentsBeyondTheHorizon() {
+        let items = [upcoming(PaymentActivityPolicy.horizonDays + 1, 9000, "Uzak")]
+        XCTAssertNil(candidate(items), "outside the horizon should not qualify")
+    }
+
+    func testLiveActivityIgnoresSmallPaymentsEvenWhenDominant() {
+        // The only upcoming payment, so it is 100% of the month — but ₺120 is
+        // below the absolute floor, so a quiet month must not promote it.
+        let items = [upcoming(1, 120, "Küçük")]
+        XCTAssertNil(candidate(items))
+    }
+
+    func testLiveActivityIgnoresPaymentsThatAreNotSignificantShare() {
+        // ₺600 clears the absolute floor but is a small slice of the month.
+        let items = [upcoming(2, 600, "Orta")] + (1...10).map { upcoming(10 + $0, 3000, "Büyük\($0)") }
+        XCTAssertNil(candidate(items))
+    }
+
+    func testLiveActivityIgnoresPastDatedPayments() {
+        let items = [upcoming(-2, 9000, "Geçmiş")]
+        XCTAssertNil(candidate(items))
+    }
+
+    func testLiveActivityStateWordingByDaysLeft() {
+        func headline(_ days: Int, isDue: Bool) -> String {
+            PaymentActivityAttributes.ContentState(
+                amountLabel: "₺1", daysUntil: days, isDue: isDue
+            ).headline
+        }
+        XCTAssertEqual(headline(0, isDue: true), "Bugün ödenecek")
+        XCTAssertEqual(headline(1, isDue: false), "Yarın ödenecek")
+        XCTAssertEqual(headline(4, isDue: false), "4 gün kaldı")
+    }
+
+    // MARK: - On-device AI
+
+    /// The brief is what the small model actually sees, so it must carry the
+    /// numbers a question is likely to be about — and stay compact enough to
+    /// fit a modest context window.
+    func testOnDeviceBriefCarriesTheKeyFiguresAndStaysCompact() throws {
+        let report = try loadV3Fixture()
+        let brief = OnDeviceAI.brief(for: report)
+
+        XCTAssertTrue(brief.contains(report.periodLabel))
+        XCTAssertTrue(brief.contains("Bütçe:"), brief)
+        XCTAssertTrue(brief.contains("Kategoriler:"), brief)
+        XCTAssertTrue(brief.contains("Öne çıkan değişimler:"), brief)
+        XCTAssertTrue(brief.contains("Geçmiş aylık ortalama:"), brief)
+
+        // Deliberately lossy: no raw transaction list, and categories capped.
+        XCTAssertFalse(brief.contains("t1"), "raw transaction ids must not leak in")
+        XCTAssertLessThan(brief.count, 1200, "brief must stay small enough for the context window")
+    }
+
+    /// A v2 payload has no budget pace or historical average; the brief must
+    /// simply omit those lines rather than emitting empty or zero ones.
+    func testOnDeviceBriefOmitsMissingSections() throws {
+        let brief = OnDeviceAI.brief(for: try loadV2Fixture())
+        XCTAssertFalse(brief.contains("Bütçe:"))
+        XCTAssertFalse(brief.contains("Geçmiş aylık ortalama:"))
+        XCTAssertTrue(brief.contains("Kategoriler:"))
+    }
+
+    func testAIRouteLabelsAreDistinct() {
+        let routes: [AIRoute] = [.onDevice, .server, .deterministic]
+        XCTAssertEqual(Set(routes.map(\.label)).count, 3)
+        XCTAssertEqual(Set(routes.map(\.symbol)).count, 3)
+    }
+
+    @MainActor
+    func testAIRouteSymbolsExist() {
+        for route in [AIRoute.onDevice, .server, .deterministic] {
+            XCTAssertNotNil(UIImage(systemName: route.symbol), "\(route.rawValue): '\(route.symbol)' is not a real SF Symbol")
+        }
+    }
+
+    /// `deviceNotEligible` is permanent for that phone; the other two can
+    /// resolve, so the app must keep retrying rather than disabling the route.
+    func testOnlyDeviceIneligibilityIsPermanent() {
+        XCTAssertTrue(OnDeviceAI.Unavailable.deviceNotEligible.isPermanent)
+        XCTAssertFalse(OnDeviceAI.Unavailable.appleIntelligenceNotEnabled.isPermanent)
+        XCTAssertFalse(OnDeviceAI.Unavailable.modelNotReady.isPermanent)
+        for reason in [OnDeviceAI.Unavailable.deviceNotEligible, .appleIntelligenceNotEnabled, .modelNotReady] {
+            XCTAssertFalse(reason.explanation.isEmpty)
+        }
+    }
+
     // MARK: - Shell
 
     /// The web renamed three tab *labels* on 2026-07-26 but kept the ids. Both
