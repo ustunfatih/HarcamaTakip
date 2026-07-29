@@ -56,6 +56,7 @@
 		67EB570D9DC7D36AB1048399 /* HankenGrotesk-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 474ED38B21F7AB7DCAF2F661 /* HankenGrotesk-Regular.ttf */; };
 		6A4ABDFADD484747DE0A7BBF /* Newsreader-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E176132564E2408B1F909E68 /* Newsreader-SemiBold.ttf */; };
 		6E2DAA7A60B0F0ACCDE5DDAA /* IBMPlexMono-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2E05B4FCCB4E9DC6B9625A88 /* IBMPlexMono-Bold.ttf */; };
+		6E4D856102A1BE682E46BDE8 /* PulseCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B934CAD43AA741A8F6AEC6F /* PulseCards.swift */; };
 		6F2B5FC9F3A3BD3F4FE556D1 /* Gantari-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 09EF585C1BD909062E15F1ED /* Gantari-SemiBold.ttf */; };
 		6F36DDE44795BCEC4A3CC093 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED383AFCB538948E68B38E6 /* APIClient.swift */; };
 		705D4404A0876E40546B77B5 /* FragmentMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 559B8E9B3110870FF3F1FECD /* FragmentMono-Regular.ttf */; };
@@ -171,6 +172,7 @@
 		6661A0D6746A9BAFD62A14F5 /* CategoryPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPresentation.swift; sourceTree = "<group>"; };
 		68051DA33ACAD399F2589834 /* OzetNarrative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OzetNarrative.swift; sourceTree = "<group>"; };
 		6AE5EAA7DAB00118FCA836AD /* Sora-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Sora-ExtraBold.ttf"; sourceTree = "<group>"; };
+		6B934CAD43AA741A8F6AEC6F /* PulseCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseCards.swift; sourceTree = "<group>"; };
 		6BC1031BC6249866AB7B0EAB /* LedgerShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerShell.swift; sourceTree = "<group>"; };
 		6E63BDBE4881FA2196223989 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		6F48C85D103D15CA6D853E5C /* BackgroundRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundRefresh.swift; sourceTree = "<group>"; };
@@ -364,6 +366,7 @@
 				FF3FE9B4C7811DF705BBFAEE /* Motion.swift */,
 				68051DA33ACAD399F2589834 /* OzetNarrative.swift */,
 				2E5B1145AAACC1A67BA5FDA8 /* PlanView.swift */,
+				6B934CAD43AA741A8F6AEC6F /* PulseCards.swift */,
 				115E7478CD2A4CCC262AEA7A /* ReportComponents.swift */,
 				6606E023DFC7B0F3B794EE7C /* ReportExtras.swift */,
 				4D90A2140544D337D367ED89 /* ReportFilterBar.swift */,
@@ -618,6 +621,7 @@
 				28ACA39E39B792B387046841 /* Motion.swift in Sources */,
 				51BC55C6E65FC1CFBFE5AC07 /* OzetNarrative.swift in Sources */,
 				B69CFC939D4A9CC8C2F82DD8 /* PlanView.swift in Sources */,
+				6E4D856102A1BE682E46BDE8 /* PulseCards.swift in Sources */,
 				4434CD932E840C9300F2D1D4 /* ReportComponents.swift in Sources */,
 				07D5A16D748628420FED29DA /* ReportExtras.swift in Sources */,
 				855B654B0044075506641676 /* ReportFilterBar.swift in Sources */,

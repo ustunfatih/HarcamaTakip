@@ -41,9 +41,9 @@ All labels match the web as of Phase 14.1; the ids are pinned by a test.
 | --- | --- | --- | --- |
 | Özet | `SummaryView.swift` | Done | Month glyph, tone-segmented narrative, icon chips, budget-pace card, comparison chart with YTD + year-over-year bars, movers with the Nabız hand-off, and the upcoming/risk tiles. |
 | Rapor | `ReportView.swift` | Done | Search, brief card, missing-payee flow, cumulative card, donut, concentration line, category rows with icons/badges/trend, top payees, weekly recap, full-screen detail, PDF share. |
-| Nabız | `AnalysisView.swift` | Partial | Has comparison hero, change drivers, weekday rhythm, person split. Missing: **4 pulse cards** and **monthly intelligence panel** (both blocked on payload — see below), pulse lead sentence, weekend-accented bars + average, stacked bar + initial avatars. |
-| Gelecek | `PlanView.swift` | Partial | Has months chart, month detail, next-30 list, empty state. Missing: 14-day hero, Sabit/Değişken/Tahmin tiles, narrative lead, grouped calendar w/ day badges + status text, bar value labels. |
-| Asistan | `IntelligenceView.swift` | Partial | Closest of the five. Has hero, 4 insight cards, Q&A history, copy/share, deterministic fallback. Missing: chat-bubble presentation, sticky composer, suggestion chips. |
+| Nabız | `AnalysisView.swift` | Done | Pulse lead, four pulse cards, busiest-day line, weekend-accented rhythm, stacked person split, and the intelligence panel. |
+| Gelecek | `PlanView.swift` | Done | Narrative lead, 14-day hero with Sabit/Değişken/Tahmin, months chart with value labels, and the grouped payment calendar. |
+| Asistan | `IntelligenceView.swift` | Done | Hero, four insight cards, chat-bubble history, and a pinned composer with starter chips. Keeps copy/share and the deterministic fallback the web lacks. |
 
 ## Design system parity
 

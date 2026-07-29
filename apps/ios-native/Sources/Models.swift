@@ -228,6 +228,12 @@ struct MobileMonthlyIntelligence: Codable, Sendable, Equatable {
     let spendingDrivers: [MobileSpendingDriver]
     let merchantBehavior: [MobileMerchantBehavior]
     let anomalyTimeline: [MobileAnomalyEvent]
+    let fixedCostDrift: [MobileFixedCostDrift]?
+    let spendingTempo: MobileSpendingTempo?
+    let householdComparison: [MobileHouseholdMember]?
+    let categoryExplanations: [MobileCategoryExplanation]?
+    let scheduledCommand: MobileScheduledCommand?
+    let accountHealth: MobileAccountHealth?
 
     /// SIÇRAMA — the biggest riser against the previous period.
     var topRiser: MobileSpendingDriver? {
@@ -250,6 +256,71 @@ struct MobileMonthlyIntelligence: Codable, Sendable, Equatable {
             .filter { $0.transactionCount >= 4 && $0.totalAmount > 0 }
             .max { $0.transactionCount < $1.transactionCount }
     }
+}
+
+/// v3, second wave: the sections the intelligence panel renders below the
+/// pulse cards. Every one is optional so a payload that predates them decodes.
+struct MobileSpendingTempo: Codable, Sendable, Equatable {
+    let elapsedDays: Int
+    let totalDays: Int
+    let dailyAverage: Double
+    let projectedTotal: Double
+    let previousDailyAverage: Double
+    let tempoPct: Double?
+    let weekendSharePct: Double
+    /// "calm" | "steady" | "fast"
+    let status: String
+    let explanation: String
+}
+
+struct MobileFixedCostDrift: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let merchantName: String
+    let categoryName: String
+    let currentAmount: Double
+    let previousAmount: Double
+    let deltaAmount: Double
+    let cadence: String
+    let explanation: String
+}
+
+struct MobileHouseholdMember: Codable, Sendable, Identifiable, Equatable {
+    let id: String
+    let label: String
+    let totalAmount: Double
+    let transactionCount: Int
+    let sharePct: Double
+    let topCategoryName: String?
+    let topMerchantName: String?
+}
+
+struct MobileCategoryExplanation: Codable, Sendable, Identifiable, Equatable {
+    var id: String { categoryId }
+    let categoryId: String
+    let categoryName: String
+    let totalAmount: Double
+    let previousAmount: Double
+    let deltaAmount: Double
+    let transactionCount: Int
+    let averageTransaction: Double
+    let explanation: String
+}
+
+struct MobileScheduledCommand: Codable, Sendable, Equatable {
+    let next30DaysTotal: Double
+    let upcomingCount: Int
+    let recurringCount: Int
+    let pressureText: String
+}
+
+struct MobileAccountHealth: Codable, Sendable, Equatable {
+    let totalBalance: Double
+    let cashBalance: Double
+    let debtBalance: Double
+    let unclearedTotal: Double
+    let accountCount: Int
+    let warningCount: Int
+    let summary: String
 }
 
 struct MobileIntelligenceNarrative: Codable, Sendable, Equatable {
@@ -417,7 +488,7 @@ enum DemoData {
         rangeEnd: "2026-07-09",
         metrics: [
             ReportMetric(label: "Aylık harcama", value: "₺42.850", numericValue: 42_850, unit: "currency", detail: "Önceki eş aralığa göre -8%", tone: "blue"),
-            ReportMetric(label: "Günlük ortalama", value: "₺4.761", numericValue: 4_761, unit: "currency", detail: "9 günlük seçili aralık", tone: "green"),
+            ReportMetric(label: "Günlük ortalama", value: "₺1.099", numericValue: 1_099, unit: "currency", detail: "39 günlük seçili aralık", tone: "green"),
             ReportMetric(label: "İşlem", value: "38", numericValue: 38, unit: "count", detail: "En büyük kategori: Market", tone: "amber")
         ],
         comparison: ReportComparisonChart(
@@ -553,7 +624,37 @@ enum DemoData {
             anomalyTimeline: [
                 MobileAnomalyEvent(id: "kira", date: "2026-07-09", title: "Büyük işlem",
                                    description: "₺900 tutarında tek işlem.", amount: 900, severity: "watch")
-            ]
+            ],
+            fixedCostDrift: [
+                MobileFixedCostDrift(id: "kira", merchantName: "Kira", categoryName: "Ev",
+                                     currentAmount: 7300, previousAmount: 6800, deltaAmount: 500,
+                                     cadence: "aylık", explanation: "Kira ₺500 arttı.")
+            ],
+            spendingTempo: MobileSpendingTempo(
+                elapsedDays: 39, totalDays: 39, dailyAverage: 4761, projectedTotal: 42_850,
+                previousDailyAverage: 5180, tempoPct: -8.1, weekendSharePct: 34,
+                status: "steady", explanation: "Tempo geçen döneme göre biraz yavaş."
+            ),
+            householdComparison: [
+                MobileHouseholdMember(id: "fatih", label: "Fatih", totalAmount: 18_400, transactionCount: 17,
+                                      sharePct: 43, topCategoryName: "Market", topMerchantName: "Migros"),
+                MobileHouseholdMember(id: "sengul", label: "Şengül", totalAmount: 14_200, transactionCount: 13,
+                                      sharePct: 33, topCategoryName: "Ev", topMerchantName: "IKEA")
+            ],
+            categoryExplanations: [
+                MobileCategoryExplanation(categoryId: "market", categoryName: "Market", totalAmount: 15_420,
+                                          previousAmount: 14_100, deltaAmount: 1320, transactionCount: 14,
+                                          averageTransaction: 1101, explanation: "Market kaleminde ₺1.320 artış var.")
+            ],
+            scheduledCommand: MobileScheduledCommand(
+                next30DaysTotal: 4200, upcomingCount: 3, recurringCount: 2,
+                pressureText: "Ağustos zamanlanmış giderlerde en yoğun ay görünüyor."
+            ),
+            accountHealth: MobileAccountHealth(
+                totalBalance: 48_200, cashBalance: 52_000, debtBalance: 3800,
+                unclearedTotal: 640, accountCount: 2, warningCount: 0,
+                summary: "2 hesapta toplam bakiye ₺48.200."
+            )
         ),
         reportBrief: MobileReportBrief(
             selectedRangeSummary: MobileBriefRangeSummary(

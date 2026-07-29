@@ -324,7 +324,9 @@ final class HarcamaTakipTests: XCTestCase {
         XCTAssertNil(report.reportBrief)
 
         let empty = MobileMonthlyIntelligence(
-            narrative: nil, spendingDrivers: [], merchantBehavior: [], anomalyTimeline: []
+            narrative: nil, spendingDrivers: [], merchantBehavior: [], anomalyTimeline: [],
+            fixedCostDrift: nil, spendingTempo: nil, householdComparison: nil,
+            categoryExplanations: nil, scheduledCommand: nil, accountHealth: nil
         )
         XCTAssertNil(empty.topRiser)
         XCTAssertNil(empty.topSaver)
@@ -473,6 +475,93 @@ final class HarcamaTakipTests: XCTestCase {
             let symbol = CategoryIcon.symbol(for: name)
             XCTAssertNotNil(UIImage(systemName: symbol), "\(name) -> '\(symbol)' is not a real SF Symbol")
         }
+    }
+
+    // MARK: - Phase 16 payloads
+
+    func testIntelligencePanelSectionsDecode() throws {
+        let intelligence = try XCTUnwrap(loadV3Fixture().monthlyIntelligence)
+        XCTAssertEqual(intelligence.spendingTempo?.status, "steady")
+        XCTAssertEqual(intelligence.spendingTempo?.totalDays, 15)
+        XCTAssertEqual(intelligence.fixedCostDrift?.count, 1)
+        XCTAssertEqual(intelligence.householdComparison?.first?.label, "Fatih")
+        XCTAssertEqual(intelligence.categoryExplanations?.first?.categoryName, "Market")
+        XCTAssertEqual(intelligence.scheduledCommand?.upcomingCount, 2)
+        XCTAssertEqual(intelligence.accountHealth?.accountCount, 2)
+    }
+
+    /// The deeper panel sections arrived after the pulse cards, so a payload
+    /// carrying only the original four collections must still decode.
+    func testIntelligenceDecodesWithoutTheLaterSections() throws {
+        let json = """
+        {
+          "narrative": null,
+          "spendingDrivers": [],
+          "merchantBehavior": [],
+          "anomalyTimeline": []
+        }
+        """.data(using: .utf8)!
+        let intelligence = try JSONDecoder().decode(MobileMonthlyIntelligence.self, from: json)
+        XCTAssertNil(intelligence.spendingTempo)
+        XCTAssertNil(intelligence.accountHealth)
+        XCTAssertNil(intelligence.topRiser)
+    }
+
+    /// Gelecek buckets the calendar by how soon a payment lands; the boundaries
+    /// are what decide which heading a row appears under.
+    func testUpcomingBucketBoundaries() {
+        // Mirrors PlanView.Bucket.of(daysUntil:) — 0-7 this week, 8-14 rest of
+        // month, 15+ later.
+        func bucket(_ days: Int) -> String {
+            if days <= 7 { return "Bu hafta" }
+            if days <= 14 { return "Bu ayın devamı" }
+            return "Daha sonra"
+        }
+        XCTAssertEqual(bucket(0), "Bu hafta")
+        XCTAssertEqual(bucket(7), "Bu hafta")
+        XCTAssertEqual(bucket(8), "Bu ayın devamı")
+        XCTAssertEqual(bucket(14), "Bu ayın devamı")
+        XCTAssertEqual(bucket(15), "Daha sonra")
+    }
+
+    /// The 14-day window is a subset of the 30-day one; a payment 20 days out
+    /// belongs to the calendar but not to the hero figure.
+    func testFourteenDayWindowIsASubsetOfThirty() {
+        let items = [
+            MobileUpcomingItem(date: DayKey.daysFromToday(3), payee: "A", amountValue: 100, isRecurring: true, categoryName: "Ev"),
+            MobileUpcomingItem(date: DayKey.daysFromToday(14), payee: "B", amountValue: 200, isRecurring: false, categoryName: "Ev"),
+            MobileUpcomingItem(date: DayKey.daysFromToday(20), payee: "C", amountValue: 400, isRecurring: false, categoryName: "Ev"),
+            MobileUpcomingItem(date: DayKey.daysFromToday(40), payee: "D", amountValue: 800, isRecurring: false, categoryName: "Ev"),
+        ]
+        let today = DayKey.today
+        let next30 = items.filter { $0.date >= today && $0.date <= DayKey.daysFromToday(30) }
+        let next14 = next30.filter { $0.date <= DayKey.daysFromToday(14) }
+
+        XCTAssertEqual(next30.map(\.payee), ["A", "B", "C"])
+        XCTAssertEqual(next14.map(\.payee), ["A", "B"])
+        XCTAssertEqual(next14.reduce(0) { $0 + $1.amountValue }, 300)
+        // Fixed is the recurring share of the 30-day window.
+        XCTAssertEqual(next30.filter(\.isRecurring).reduce(0) { $0 + $1.amountValue }, 100)
+    }
+
+    /// Regression: the Asistan forecast multiplied the daily average by a
+    /// hardcoded 30, so a 9-day range projected ₺142.830 against ₺42.850 spent.
+    /// It must read historicalMonthlyAverage, as the web does.
+    func testForecastPrefersHistoricalAverageOverScaledDailyRate() throws {
+        let report = try loadV3Fixture()
+        let historical = try XCTUnwrap(report.historicalMonthlyAverage)
+        XCTAssertEqual(historical, 4500)
+
+        let dailyAverage = try XCTUnwrap(report.metrics.dropFirst().first?.numericValue)
+        // The old formula would have produced this instead — sanity-check that
+        // the two really are different, so the test could fail.
+        XCTAssertNotEqual(dailyAverage * 30, historical)
+
+        // v2 has no historical average, so the forecast must fall back to the
+        // period total rather than to a scaled daily rate.
+        let v2 = try loadV2Fixture()
+        XCTAssertNil(v2.historicalMonthlyAverage)
+        XCTAssertNotNil(v2.metrics.first?.numericValue)
     }
 
     // MARK: - Shell

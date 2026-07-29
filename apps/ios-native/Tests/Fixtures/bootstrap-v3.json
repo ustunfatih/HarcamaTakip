@@ -441,7 +441,68 @@
         "amount": 900,
         "severity": "watch"
       }
-    ]
+    ],
+    "fixedCostDrift": [
+      {
+        "id": "kira",
+        "merchantName": "Kira",
+        "categoryName": "Ev",
+        "currentAmount": 900,
+        "previousAmount": 850,
+        "deltaAmount": 50,
+        "cadence": "aylık",
+        "explanation": "Kira ₺50 arttı."
+      }
+    ],
+    "spendingTempo": {
+      "elapsedDays": 15,
+      "totalDays": 15,
+      "dailyAverage": 139,
+      "projectedTotal": 2090,
+      "previousDailyAverage": 128,
+      "tempoPct": 8.1,
+      "weekendSharePct": 31,
+      "status": "steady",
+      "explanation": "Tempo geçen döneme yakın."
+    },
+    "householdComparison": [
+      {
+        "id": "fatih",
+        "label": "Fatih",
+        "totalAmount": 1200,
+        "transactionCount": 4,
+        "sharePct": 57,
+        "topCategoryName": "Market",
+        "topMerchantName": "Migros"
+      }
+    ],
+    "categoryExplanations": [
+      {
+        "categoryId": "market",
+        "categoryName": "Market",
+        "totalAmount": 5000,
+        "previousAmount": 4500,
+        "deltaAmount": 500,
+        "transactionCount": 9,
+        "averageTransaction": 555,
+        "explanation": "Market kaleminde ₺500 artış var."
+      }
+    ],
+    "scheduledCommand": {
+      "next30DaysTotal": 2000,
+      "upcomingCount": 2,
+      "recurringCount": 1,
+      "pressureText": "Ağustos en yoğun ay."
+    },
+    "accountHealth": {
+      "totalBalance": 9000,
+      "cashBalance": 9500,
+      "debtBalance": 500,
+      "unclearedTotal": 120,
+      "accountCount": 2,
+      "warningCount": 0,
+      "summary": "2 hesapta toplam bakiye ₺9.000."
+    }
   },
   "reportBrief": {
     "selectedRangeSummary": {

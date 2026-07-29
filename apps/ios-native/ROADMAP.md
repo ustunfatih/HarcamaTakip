@@ -185,13 +185,34 @@ section needs them, and id+name alone only served the account filter.
 
   Dev affordances added for screenshots, since the automation tool cannot drive
   this Xcode beta: `-scrollTo <anchor>` and `-categoryDetail <id>`.
-- [ ] **Phase 16** — Nabız + Gelecek + Asistan (needs 12, 13, 14)
-  - [ ] 16.1 Pulse cards (SIÇRAMA / ANOMALİ / KÜÇÜK KAÇAK / KAZANÇ) + monthly intelligence panel
-  - [ ] 16.2 Nabız: pulse lead sentence, weekend-accented rhythm + average, stacked person split w/ avatars
-  - [ ] 16.3 Gelecek: 14-day hero, Sabit/Değişken/Tahmin tiles, narrative lead
-  - [ ] 16.4 Gelecek: grouped payment calendar (Bu hafta / Bu ayın devamı / Daha sonra) w/ day badges + status text
+- [x] **Phase 16** — Nabız + Gelecek + Asistan (needs 12, 13, 14) — *done 2026-07-29*
+  - [x] 16.1 Pulse cards (SIÇRAMA / ANOMALİ / KÜÇÜK KAÇAK / KAZANÇ) + the intelligence panel. The panel's deeper sections are collapsed by default so the tab stays scannable.
+  - [x] 16.2 Nabız: pulse lead sentence, busiest-day line, weekend-accented rhythm with the average, stacked person split with initial avatars
+  - [x] 16.3 Gelecek: 14-day hero, Sabit/Değişken/Tahmin tiles, narrative lead
+  - [x] 16.4 Gelecek: grouped payment calendar (Bu hafta / Bu ayın devamı / Daha sonra) with day badges and status text
   - [x] 16.5 Fix `PlanView.next30Items` — filtered by array order, now filters by actual date via `DayKey`
-  - [ ] 16.6 Asistan: chat bubbles + sticky composer + suggestion chips (keep copy/share + deterministic fallback)
+  - [x] 16.6 Asistan: chat bubbles + sticky composer + suggestion chips, keeping copy/share and the deterministic fallback
+  - Verified: 49/49 iOS tests, 22/22 backend checks. Screenshotted all three tabs.
+
+  The intelligence models grew a second wave (`spendingTempo`, `fixedCostDrift`,
+  `householdComparison`, `categoryExplanations`, `scheduledCommand`,
+  `accountHealth`), all optional, with a test that a payload carrying only the
+  original four collections still decodes.
+
+  Two content bugs found by looking at the rendered screens rather than by
+  tests:
+  - **Asistan's month-end forecast scaled the daily average by a hardcoded 30**,
+    so a 9-day range projected ₺142.830 against ₺42.850 actually spent. It now
+    reads `historicalMonthlyAverage`, which is what the web uses and what
+    Phase 13 added. Regression test pins it.
+  - **Gelecek's narrative quoted the 30-day fixed total inside a sentence about
+    the next 14 days**, so the "fixed part" could exceed the total it was a
+    part of. The sentence now uses the 14-day recurring share; the tiles still
+    summarise 30 days but now say so. The web has the same flaw — worth porting
+    back.
+
+  Also corrected `DemoData`, which described a 39-day range while carrying a
+  daily average computed over 9 days.
 - [ ] **Phase 17** — Native-only (needs 12; otherwise independent)
   - [ ] 17.1 Liquid Glass done properly: `GlassEffectContainer` + `glassEffectID` morph into category detail
   - [ ] 17.2 Minimizing glass tab bar, search tab role, scroll-edge effect, interactive filter chips
