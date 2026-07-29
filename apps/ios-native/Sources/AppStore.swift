@@ -21,7 +21,15 @@ final class AppStore {
     var errorMessage: String?
     var selectedTheme: AppTheme = .default
     var apiToken = ""
-    var selectedFlag = ""
+    /// "all" rather than "" so the request always carries an explicit flag.
+    ///
+    /// With an empty value the query parameter was omitted, and the server then
+    /// fell back to the *session's own* flag (`resolveFlagFilter`) — so the app
+    /// opened showing only the signed-in person's spending while the "Tümü"
+    /// chip was highlighted. The UI claimed one filter and the data was
+    /// another, and tapping your own name looked like a no-op because it was
+    /// already the active filter.
+    var selectedFlag = "all"
     var selectedDatePreset = "thisMonth"
     var selectedAccountId = "all"
     var selectedStart: String?
