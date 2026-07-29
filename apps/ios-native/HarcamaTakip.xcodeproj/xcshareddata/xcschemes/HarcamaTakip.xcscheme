@@ -50,6 +50,17 @@
                ReferencedContainer = "container:HarcamaTakip.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "DF2BE559511FFF3CAC3771E2"
+               BuildableName = "HarcamaTakipUITests.xctest"
+               BlueprintName = "HarcamaTakipUITests"
+               ReferencedContainer = "container:HarcamaTakip.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

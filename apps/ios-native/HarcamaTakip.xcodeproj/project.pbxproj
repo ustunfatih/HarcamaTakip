@@ -103,6 +103,7 @@
 		E69C8F5597B5982A6225572B /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84DC20057F97E2E9ACC28501 /* Glass.swift */; };
 		E844C24B508E481DA4DACF8A /* Newsreader-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 86D3D4750D234BC7619DD553 /* Newsreader-ExtraBold.ttf */; };
 		ED45919238CA006D8F2BE9C6 /* Gantari-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 35CA2F04225521D639630C26 /* Gantari-Regular.ttf */; };
+		ED50FE06295DD209D8917855 /* FilterBarUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E4AA9386A72B2B3BDC9FC43 /* FilterBarUITests.swift */; };
 		F75B62965196CB2D444D6A1A /* IBMPlexMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8E050797CA478421967969B2 /* IBMPlexMono-Regular.ttf */; };
 		F916FA61F27820B0DC9A0F64 /* DMMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8EB8EAF164860E0A3720D9AF /* DMMono-Regular.ttf */; };
 		FA1454BA2F455778F78CEDE4 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD4EA43997ABCFCA2F2FE04A /* WidgetSnapshot.swift */; };
@@ -117,6 +118,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 06C68AE7DC0B0207AEC06238;
 			remoteInfo = HarcamaTakipWidget;
+		};
+		D1E499CA18D1C3A39D773043 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 43371D865710EB8F4AD7966A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E603274D462E80F74B065E05;
+			remoteInfo = HarcamaTakip;
 		};
 		DDD0CB22880FE8E59CF8706F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -172,6 +180,7 @@
 		4E009D76C557B300B3618EAA /* Archivo-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Archivo-Regular.ttf"; sourceTree = "<group>"; };
 		533EEEB3E9E57E4FB1DCC32C /* HarcamaTakip.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HarcamaTakip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		559B8E9B3110870FF3F1FECD /* FragmentMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "FragmentMono-Regular.ttf"; sourceTree = "<group>"; };
+		5E4AA9386A72B2B3BDC9FC43 /* FilterBarUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterBarUITests.swift; sourceTree = "<group>"; };
 		5FC362F41409EBBCD90F81B9 /* HarcamaTakipApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HarcamaTakipApp.swift; sourceTree = "<group>"; };
 		6055E2D643084D56BE26C0D9 /* ReportPDF.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportPDF.swift; sourceTree = "<group>"; };
 		643805EAB4D2383D99277237 /* Gantari-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Gantari-Bold.ttf"; sourceTree = "<group>"; };
@@ -213,6 +222,7 @@
 		AF019B383D10387FE7D600F6 /* Sora-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Sora-Bold.ttf"; sourceTree = "<group>"; };
 		B096EB01A47271ACDCFA1076 /* Newsreader-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Newsreader-Bold.ttf"; sourceTree = "<group>"; };
 		B7D9853BEDF759E02F0F6AA8 /* IntelligenceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntelligenceView.swift; sourceTree = "<group>"; };
+		B92FC6CF63255DFE89F165AD /* HarcamaTakipUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = HarcamaTakipUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB16588488E83E2655AA04AE /* HarcamaTakipWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HarcamaTakipWidget.entitlements; sourceTree = "<group>"; };
 		BB7D57B4576B840E96B3BF18 /* GeistMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GeistMono-Regular.ttf"; sourceTree = "<group>"; };
 		C0178881177D03E5FB64AB16 /* WidgetSnapshotBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotBridge.swift; sourceTree = "<group>"; };
@@ -248,6 +258,14 @@
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
+		081BDD569AAA1E4CEB977E2A /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				5E4AA9386A72B2B3BDC9FC43 /* FilterBarUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		13447E5E6897E8B83D91528D /* Widget */ = {
 			isa = PBXGroup;
 			children = (
@@ -406,6 +424,7 @@
 				C0C782D491693E9B9862393C /* Sources */,
 				45C69F6E11D986DCED505FDB /* Supporting */,
 				6224584B0A6C769F17ACAB97 /* Tests */,
+				081BDD569AAA1E4CEB977E2A /* UITests */,
 				13447E5E6897E8B83D91528D /* Widget */,
 				F183596DB81F19EB0417B736 /* Products */,
 			);
@@ -416,6 +435,7 @@
 			children = (
 				533EEEB3E9E57E4FB1DCC32C /* HarcamaTakip.app */,
 				C96337E202D5A5F0C402E9B3 /* HarcamaTakipTests.xctest */,
+				B92FC6CF63255DFE89F165AD /* HarcamaTakipUITests.xctest */,
 				D792D34038D0479E2FDDD5A3 /* HarcamaTakipWidget.appex */,
 			);
 			name = Products;
@@ -460,6 +480,24 @@
 			productReference = C96337E202D5A5F0C402E9B3 /* HarcamaTakipTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		DF2BE559511FFF3CAC3771E2 /* HarcamaTakipUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5F9F2158553FE1F8041DF094 /* Build configuration list for PBXNativeTarget "HarcamaTakipUITests" */;
+			buildPhases = (
+				CB0B3FF73494590EB4B19350 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				88E46264A9137C6D79850AEA /* PBXTargetDependency */,
+			);
+			name = HarcamaTakipUITests;
+			packageProductDependencies = (
+			);
+			productName = HarcamaTakipUITests;
+			productReference = B92FC6CF63255DFE89F165AD /* HarcamaTakipUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		E603274D462E80F74B065E05 /* HarcamaTakip */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 0E8D4809C70A531A6505BC66 /* Build configuration list for PBXNativeTarget "HarcamaTakip" */;
@@ -495,6 +533,10 @@
 					4B00B437E86EB0771275F58E = {
 						DevelopmentTeam = 23BJ9QDJAH;
 					};
+					DF2BE559511FFF3CAC3771E2 = {
+						DevelopmentTeam = 23BJ9QDJAH;
+						TestTargetID = E603274D462E80F74B065E05;
+					};
 					E603274D462E80F74B065E05 = {
 						DevelopmentTeam = 23BJ9QDJAH;
 					};
@@ -516,6 +558,7 @@
 			targets = (
 				E603274D462E80F74B065E05 /* HarcamaTakip */,
 				06C68AE7DC0B0207AEC06238 /* HarcamaTakipWidget */,
+				DF2BE559511FFF3CAC3771E2 /* HarcamaTakipUITests */,
 				4B00B437E86EB0771275F58E /* HarcamaTakipTests */,
 			);
 		};
@@ -660,9 +703,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CB0B3FF73494590EB4B19350 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				ED50FE06295DD209D8917855 /* FilterBarUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		88E46264A9137C6D79850AEA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E603274D462E80F74B065E05 /* HarcamaTakip */;
+			targetProxy = D1E499CA18D1C3A39D773043 /* PBXContainerItemProxy */;
+		};
 		9145B4102C32F3FDDDBA6927 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = E603274D462E80F74B065E05 /* HarcamaTakip */;
@@ -676,6 +732,23 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		013FA880578903FC39527503 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ustunfatih.harcamatakip.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = HarcamaTakip;
+			};
+			name = Release;
+		};
 		396CDFC104B343010D95D2F3 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -909,6 +982,23 @@
 			};
 			name = Release;
 		};
+		FA7B8CCE6E863FF1CCC9C2EF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ustunfatih.harcamatakip.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = HarcamaTakip;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -917,6 +1007,15 @@
 			buildConfigurations = (
 				396CDFC104B343010D95D2F3 /* Debug */,
 				44315252F07CBDE53584EC45 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5F9F2158553FE1F8041DF094 /* Build configuration list for PBXNativeTarget "HarcamaTakipUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FA7B8CCE6E863FF1CCC9C2EF /* Debug */,
+				013FA880578903FC39527503 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

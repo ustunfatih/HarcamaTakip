@@ -144,22 +144,40 @@ struct ReportFilterBar: View {
         return store.accounts.first { $0.id == store.selectedAccountId }?.name ?? "Hesap"
     }
 
+    /// A person chip.
+    ///
+    /// Uses the glass *button styles* rather than `.plain` + an interactive
+    /// `.glassEffect`. Interactive glass installs its own gesture handling,
+    /// which swallowed the tap: the chip rendered, reported as hittable, and
+    /// deformed under the finger — but the Button's action never fired, so the
+    /// person filter could not be changed at all. A button style owns both the
+    /// material and the gesture, so the two cannot fight. Pinned by
+    /// `FilterBarUITests`.
+    ///
+    /// Selected uses `.glassProminent`, which actually fills with the tint;
+    /// plain `.glass` tints only faintly, which left inverted label text
+    /// unreadable on the active chip.
+    @ViewBuilder
     private func filterButton(label: String, value: String, selected: Bool) -> some View {
-        Button {
-            Task { await store.applyReportFilters(flag: value) }
-        } label: {
-            Text(label)
-                .font(theme.typography.body(13, .semibold))
-                .foregroundStyle(selected ? theme.bg : theme.ink1)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 8)
-                .glassEffect(
-                    .regular.tint(selected ? theme.ink1 : theme.surface).interactive(),
-                    in: .capsule
-                )
+        let content = Text(label)
+            .font(theme.typography.body(13, .semibold))
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+
+        if selected {
+            Button { Task { await store.applyReportFilters(flag: value) } } label: {
+                content.foregroundStyle(theme.bg)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(theme.ink1)
+            .accessibilityAddTraits([.isButton, .isSelected])
+        } else {
+            Button { Task { await store.applyReportFilters(flag: value) } } label: {
+                content.foregroundStyle(theme.ink1)
+            }
+            .buttonStyle(.glass)
+            .accessibilityAddTraits(.isButton)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

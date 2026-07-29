@@ -119,6 +119,7 @@ targets:
     scheme:
       testTargets:
         - HarcamaTakipTests
+        - HarcamaTakipUITests
   HarcamaTakipWidget:
     type: app-extension
     platform: iOS
@@ -141,6 +142,19 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.com.ustunfatih.harcamatakip
+  HarcamaTakipUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: HarcamaTakip
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ustunfatih.harcamatakip.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: HarcamaTakip
+
   HarcamaTakipTests:
     type: bundle.unit-test
     platform: iOS
