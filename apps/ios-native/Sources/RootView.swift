@@ -306,7 +306,7 @@ struct AppShellView: View {
     @ViewBuilder
     private func tabContent(_ tab: AppTab) -> some View {
         switch tab {
-        case .summary: SummaryView()
+        case .summary: SummaryView { selectedTab = $0 }
         case .report: ReportView()
         case .analysis: AnalysisView()
         case .future: PlanView()

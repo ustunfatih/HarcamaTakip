@@ -1,29 +1,44 @@
 import SwiftUI
 
-/// Özet (Ana) tab — the editorial narrative summary. Mirrors the web
-/// MobileSummaryInsightsTab: hero sentence, YTD, top movers, upcoming payments,
-/// and the budget-risk chip. The dense category list lives in the Rapor tab.
+/// Özet (`ana`) tab — the editorial summary. Mirrors
+/// `components/report/mobile/MobileSummaryInsightsTab.tsx`: the month glyph,
+/// the tone-segmented narrative, icon chips, the budget-pace card, the
+/// comparison chart with year-over-year bars, the movers section with its
+/// hand-off to Nabız, and the upcoming/budget-risk tile pair.
 struct SummaryView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.themeContext) private var theme
+    let onNavigate: (AppTab) -> Void
 
     private var report: MobileReportBootstrap? { store.report }
+    private var narrative: OzetNarrative? { report.map { OzetNarrative.build(from: $0) } }
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 18) {
+            LazyVStack(alignment: .leading, spacing: 12) {
                 header
-                narrative
-                editorialSheet
-                if let upcoming = report?.upcoming {
-                    upcomingChip(upcoming)
+                narrativeBlock
+                    .padding(.bottom, 2)
+
+                if let pace = report?.budgetPace {
+                    BudgetPaceCard(pace: pace).ledgerRise(index: 0)
                 }
-                moversSection
+
                 if let comparison = report?.comparison {
-                    CumulativeComparisonCard(comparison: comparison)
+                    ComparisonCard(
+                        comparison: comparison,
+                        total: report?.metrics.first?.numericValue ?? 0,
+                        ytd: report?.ytd
+                    )
+                    .ledgerRise(index: 1)
                 }
+
+                moversSection.ledgerRise(index: 2)
+
+                SummaryTilePair(upcoming: report?.upcoming, risk: report?.budgetRisk)
+                    .ledgerRise(index: 3)
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
             .padding(.bottom, 28)
         }
         .safeAreaPadding(.bottom, 84)
@@ -31,173 +46,126 @@ struct SummaryView: View {
         .background(theme.bg.ignoresSafeArea())
     }
 
-    /// The period as the web's `display-xl` month glyph. Chrome (title,
-    /// subtitle, refresh, theme, settings) belongs to `LedgerScreen` now.
+    /// The month glyph with an accent full stop, and the date stacked opposite.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(report?.periodLabel ?? "Aylık görünüm")
-                .ledgerType(theme.typography.displayXL, tracking: theme.typography.displayXLTracking)
-                .foregroundStyle(theme.ink1)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var narrative: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                Image(systemName: "person.crop.circle.fill")
-                Text(report?.session.displayName ?? "Aile")
+        HStack(alignment: .top) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text(narrative?.monthShort ?? "")
+                    .foregroundStyle(theme.ink1)
+                Text(".")
+                    .foregroundStyle(theme.accent)
             }
-            .font(.caption.weight(.bold))
-            .foregroundStyle(theme.ink2)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(theme.surface, in: Capsule())
+            .ledgerType(theme.typography.displayXL, tracking: theme.typography.displayXLTracking)
 
-            Text(narrativeText)
-                .ledgerType(theme.typography.displayL, tracking: theme.typography.displayLTracking)
-                .foregroundStyle(theme.ink1)
-                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 12)
 
-            Text(report?.lastSyncedAtLabel ?? "Veri hazırlanıyor")
-                .font(.caption)
-                .foregroundStyle(theme.ink2)
-        }
-    }
-
-    private var narrativeText: String {
-        let total = report?.metrics.first?.value ?? "Bu dönem"
-        if let delta = report?.comparison?.deltaLabel, !delta.isEmpty {
-            return "Bu dönemde \(total) harcadın. Önceki döneme göre \(delta.lowercased())."
-        }
-        let category = report?.categories.first?.name ?? "en büyük kategorinde"
-        return "Bu dönemde \(total) harcadın. En büyük hareket \(category) tarafında."
-    }
-
-    private var editorialSheet: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                EditorialChip(title: "Günlük tempo", value: report?.metrics.dropFirst().first?.value ?? "—", theme: theme)
-                EditorialChip(title: "Kategori payı", value: report?.categories.first?.shareLabel ?? "—", theme: theme)
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(narrative?.dateTop ?? "")
+                Text(narrative?.dateBottom ?? "")
             }
-            .padding(.bottom, 18)
-            editorialLine(title: "Yılbaşından bu yana", value: report?.ytd?.totalLabel ?? "—", detail: report?.ytd?.deltaLabel)
-            editorialLine(title: "Bütçe riski", value: budgetRiskValue, detail: nil)
-            editorialLine(title: "En büyük kategori", value: report?.categories.first?.name ?? "Veri bekleniyor", detail: nil, isLast: true)
+            .font(theme.typography.body(11, .semibold))
+            .foregroundStyle(theme.ink3)
+            .multilineTextAlignment(.trailing)
         }
-        .padding(18)
-        .background(theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .padding(.top, 2)
     }
 
-    private var budgetRiskValue: String {
-        guard let risk = report?.budgetRisk else { return "Risk görünmüyor" }
-        return "\(risk.label) · %\(risk.percent)"
-    }
+    /// The narrative sentence with per-segment tone colouring, then the chips.
+    private var narrativeBlock: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let narrative {
+                // Concatenated Text keeps this one wrapping paragraph rather
+                // than a row of separately-wrapping views.
+                narrative.segments
+                    .map { segment in
+                        Text(segment.text).foregroundStyle(color(for: segment.tone))
+                    }
+                    .reduce(Text(""), +)
+                    .ledgerType(theme.typography.displayL, tracking: theme.typography.displayLTracking)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(narrative.plainText)
 
-    private func editorialLine(title: String, value: String, detail: String?, isLast: Bool = false) -> some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title).font(theme.typography.body(13)).foregroundStyle(theme.ink3)
-                Spacer(minLength: 12)
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(value).font(theme.typography.mono(15)).foregroundStyle(theme.ink1)
-                    if let detail {
-                        Text(detail).font(theme.typography.body(11)).foregroundStyle(theme.ink3)
+                HStack(spacing: 14) {
+                    ForEach(narrative.chips) { chip in
+                        Label {
+                            Text(chip.text)
+                        } icon: {
+                            Image(systemName: chip.symbol)
+                        }
+                        .font(theme.typography.body(11, .semibold))
+                        .foregroundStyle(theme.ink3)
+                    }
+                    if let person = store.selectedFlagLabel {
+                        Text("· \(person)")
+                            .font(theme.typography.body(11, .semibold))
+                            .foregroundStyle(theme.ink3)
                     }
                 }
-            }
-            .padding(.vertical, 12)
-            if !isLast {
-                Rectangle().fill(theme.hairline).frame(height: 1)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             }
         }
     }
 
-    private func upcomingChip(_ upcoming: MobileUpcoming) -> some View {
-        GlassSurface(tint: theme.accent.opacity(0.08)) {
-            HStack(spacing: 12) {
-                Image(systemName: "calendar.badge.clock")
-                    .font(.title3.weight(.bold))
-                    .foregroundStyle(theme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Önümüzdeki 30 gün")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
-                    Text("\(upcoming.next30DaysCount) planlı ödeme · \(Money.format(upcoming.next30DaysTotalValue))")
-                        .font(.subheadline.weight(.bold))
-                }
-                Spacer()
-            }
+    private func color(for tone: OzetNarrative.Tone) -> Color {
+        switch tone {
+        case .muted: return theme.narrative
+        case .strong: return theme.ink1
+        case .positive: return theme.pos
+        case .negative: return theme.neg
         }
     }
 
     @ViewBuilder
     private var moversSection: some View {
-        let movers = report?.movers ?? []
-        if !movers.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                ReportSectionHeader(title: "Öne çıkan değişimler", subtitle: "Önceki döneme göre")
-                ForEach(movers) { mover in
-                    MoverRow(mover: mover)
+        LedgerCard(label: "Bu ay öne çıkanlar") {
+            let movers = report?.movers ?? []
+            if movers.isEmpty {
+                Text("Geçen aya göre belirgin bir değişim yok.")
+                    .font(theme.typography.body(13, .semibold))
+                    .foregroundStyle(theme.ink3)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(movers) { mover in
+                        HStack(spacing: 12) {
+                            Text(mover.name)
+                                .font(theme.typography.body(13, .semibold))
+                                .foregroundStyle(theme.ink1)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            Text(moverAmount(mover))
+                                .font(theme.typography.mono(12))
+                                .foregroundStyle(theme.direction(up: mover.direction == "up"))
+                                .fixedSize()
+                        }
+                        .padding(.vertical, 7)
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(theme.hairline).frame(height: 1)
+                        }
+                    }
                 }
             }
-        }
-    }
-}
 
-private struct MoverRow: View {
-    @Environment(AppStore.self) private var store
-    @Environment(\.themeContext) private var theme
-    let mover: MobileMover
-
-    private var up: Bool { mover.direction == "up" }
-    private var color: Color { theme.direction(up: up) }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: up ? "arrow.up.right" : "arrow.down.right")
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(color)
-                .frame(width: 28, height: 28)
-                .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-            Text(mover.name).font(.subheadline.weight(.semibold)).foregroundStyle(theme.ink1)
-            Spacer()
-            VStack(alignment: .trailing, spacing: 1) {
-                Text("\(up ? "+" : "")\(Money.format(mover.changeAmountValue))")
-                    .font(.subheadline.weight(.bold)).monospacedDigit()
-                    .foregroundStyle(color)
-                if let pct = mover.changePercent {
-                    Text("%\(pct)").font(.caption2).foregroundStyle(theme.ink3)
+            Button {
+                onNavigate(.analysis)
+            } label: {
+                HStack(spacing: 6) {
+                    Text("Tümünü Nabız'da gör")
+                    Image(systemName: "arrow.right")
                 }
+                .font(theme.typography.body(12, .bold))
+                .foregroundStyle(theme.ink2)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(theme.sunken, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
         }
-        .padding(14)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .accessibilityElement(children: .combine)
     }
-}
 
-private struct EditorialChip: View {
-    let title: String
-    let value: String
-    let theme: ThemeContext
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title.uppercased())
-                .ledgerType(theme.typography.labelCaps, tracking: theme.typography.labelCapsTracking)
-                .foregroundStyle(theme.ink3)
-            Text(value)
-                .font(theme.typography.mono(17))
-                .foregroundStyle(theme.ink1)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+    private func moverAmount(_ mover: MobileMover) -> String {
+        let amount = Money.format(abs(mover.changeAmountValue))
+        guard let pct = mover.changePercent else { return amount }
+        return "%\(abs(pct)) · \(amount)"
     }
 }

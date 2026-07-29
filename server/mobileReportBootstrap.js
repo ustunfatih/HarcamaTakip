@@ -595,6 +595,10 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
     schemaVersion: MOBILE_SCHEMA_VERSION,
     budgetId,
     periodLabel: `${formatDateLabel(rangePlan.selected.start)} - ${formatDateLabel(rangePlan.selected.end)}`,
+    // Raw range, so the client can count days and caption a period without
+    // re-parsing the localised label.
+    rangeStart: rangePlan.selected.start,
+    rangeEnd: rangePlan.selected.end,
     lastSyncedAtLabel: `Canlı YNAB verisi · ${new Intl.DateTimeFormat('tr-TR', {
       hour: '2-digit',
       minute: '2-digit',

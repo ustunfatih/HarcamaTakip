@@ -30,7 +30,7 @@ struct ReportFocusArea: Codable, Sendable, Identifiable, Equatable {
     let body: String
 }
 
-struct ReportPayeeBreakdown: Codable, Sendable, Identifiable, Equatable {
+struct ReportPayeeBreakdown: Codable, Sendable, Identifiable, Equatable, Hashable {
     var id: String { name }
     let name: String
     let amount: String
@@ -38,7 +38,7 @@ struct ReportPayeeBreakdown: Codable, Sendable, Identifiable, Equatable {
     let transactionCount: Int?
 }
 
-struct ReportCategoryBreakdown: Codable, Sendable, Identifiable, Equatable {
+struct ReportCategoryBreakdown: Codable, Sendable, Identifiable, Equatable, Hashable {
     let id: String
     let name: String
     let amount: String
@@ -320,6 +320,9 @@ struct MobileReportBootstrap: Codable, Sendable, Equatable {
     let session: MobileSession
     let periodLabel: String
     let lastSyncedAtLabel: String
+    /// v3, optional: raw `YYYY-MM-DD` bounds of the selected range.
+    let rangeStart: String?
+    let rangeEnd: String?
     let metrics: [ReportMetric]
     let comparison: ReportComparisonChart?
     let weekdayRhythm: ReportWeekdayRhythm?
@@ -410,6 +413,8 @@ enum DemoData {
         session: session,
         periodLabel: "1 Haziran - 9 Temmuz",
         lastSyncedAtLabel: "Demo veri · yerel önizleme",
+        rangeStart: "2026-06-01",
+        rangeEnd: "2026-07-09",
         metrics: [
             ReportMetric(label: "Aylık harcama", value: "₺42.850", numericValue: 42_850, unit: "currency", detail: "Önceki eş aralığa göre -8%", tone: "blue"),
             ReportMetric(label: "Günlük ortalama", value: "₺4.761", numericValue: 4_761, unit: "currency", detail: "9 günlük seçili aralık", tone: "green"),

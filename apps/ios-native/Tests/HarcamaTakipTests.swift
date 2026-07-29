@@ -346,6 +346,135 @@ final class HarcamaTakipTests: XCTestCase {
         XCTAssertEqual(series.previousValue(month: 99), 0)
     }
 
+    // MARK: - Özet narrative
+
+    private func fixedDate(_ y: Int, _ m: Int, _ d: Int, hour: Int = 10) throws -> Date {
+        var c = DateComponents()
+        c.year = y; c.month = m; c.day = d; c.hour = hour
+        return try XCTUnwrap(Calendar.current.date(from: c))
+    }
+
+    func testGreetingBuckets() throws {
+        XCTAssertEqual(OzetNarrative.greeting(for: try fixedDate(2026, 7, 15, hour: 3)), "İyi geceler")
+        XCTAssertEqual(OzetNarrative.greeting(for: try fixedDate(2026, 7, 15, hour: 9)), "Günaydın")
+        XCTAssertEqual(OzetNarrative.greeting(for: try fixedDate(2026, 7, 15, hour: 14)), "İyi günler")
+        XCTAssertEqual(OzetNarrative.greeting(for: try fixedDate(2026, 7, 15, hour: 21)), "İyi akşamlar")
+    }
+
+    /// The wording and the end-of-month projection both hinge on this, so a
+    /// part-month range must not be mistaken for the running month.
+    func testCurrentMonthDetection() throws {
+        let now = try fixedDate(2026, 7, 15)
+        XCTAssertTrue(OzetNarrative.isCurrentMonth(start: "2026-07-01", end: "2026-07-15", now: now))
+        XCTAssertFalse(OzetNarrative.isCurrentMonth(start: "2026-07-05", end: "2026-07-15", now: now), "must start on the 1st")
+        XCTAssertFalse(OzetNarrative.isCurrentMonth(start: "2026-06-01", end: "2026-06-30", now: now), "previous month")
+        XCTAssertFalse(OzetNarrative.isCurrentMonth(start: "2026-06-01", end: "2026-07-15", now: now), "spans two months")
+    }
+
+    func testNarrativeToneSegmentsFollowDirection() throws {
+        let report = try loadV3Fixture()
+        let narrative = OzetNarrative.build(from: report, now: try fixedDate(2026, 7, 15))
+
+        // Fixture spends 12.500 against 11.600, so the period is *up* and the
+        // delta must read as negative-toned "daha fazla".
+        XCTAssertTrue(narrative.plainText.contains("daha fazla"), narrative.plainText)
+        XCTAssertTrue(narrative.segments.contains { $0.tone == .negative })
+        XCTAssertFalse(narrative.segments.contains { $0.tone == .positive })
+        // The amount is always the emphasised part of the sentence.
+        XCTAssertTrue(narrative.segments.contains { $0.tone == .strong })
+        // Running month -> "Bu ay" wording.
+        XCTAssertTrue(narrative.plainText.contains("Bu ay "), narrative.plainText)
+    }
+
+    /// The end-of-month projection is only meaningful while days remain. The
+    /// fixture range ends on the 15th, so at `now` = the 15th it must be absent
+    /// and at `now` = the 10th it must appear.
+    func testProjectionOnlyAppearsWhileDaysRemain() throws {
+        let report = try loadV3Fixture()
+
+        let fullyElapsed = OzetNarrative.build(from: report, now: try fixedDate(2026, 7, 15))
+        XCTAssertFalse(fullyElapsed.plainText.contains("Bu tempoyla ay sonu"), fullyElapsed.plainText)
+        XCTAssertTrue(fullyElapsed.chips.contains { $0.kind == .days && $0.text.contains("/") },
+                      "a fully elapsed period should show elapsed/total, not a countdown")
+
+        let midPeriod = OzetNarrative.build(from: report, now: try fixedDate(2026, 7, 10))
+        XCTAssertTrue(midPeriod.plainText.contains("Bu tempoyla ay sonu"), midPeriod.plainText)
+        XCTAssertTrue(midPeriod.chips.contains { $0.kind == .days && $0.text.contains("gün kaldı") })
+    }
+
+    func testNarrativeChipsIncludeBudgetOnlyWhenBudgeted() throws {
+        let withBudget = OzetNarrative.build(from: try loadV3Fixture(), now: try fixedDate(2026, 7, 15))
+        XCTAssertEqual(withBudget.chips.map(\.kind), [.daily, .budget, .days])
+
+        // v2 has no budgetPace, so the budget chip must be dropped, not blank.
+        let withoutBudget = OzetNarrative.build(from: try loadV2Fixture(), now: try fixedDate(2026, 7, 15))
+        XCTAssertEqual(withoutBudget.chips.map(\.kind), [.daily, .days])
+    }
+
+    @MainActor
+    func testNarrativeChipSymbolsExist() {
+        for kind in [OzetNarrative.Chip.Kind.daily, .budget, .days] {
+            let chip = OzetNarrative.Chip(kind: kind, text: "x")
+            XCTAssertNotNil(UIImage(systemName: chip.symbol), "\(kind.rawValue): '\(chip.symbol)' is not a real SF Symbol")
+        }
+    }
+
+    // MARK: - Category presentation
+
+    func testCategoryBudgetAndTrendDerivations() throws {
+        let report = try loadV3Fixture()
+        let market = try XCTUnwrap(report.categories.first { $0.id == "market" })
+
+        // 5000 spent against a 4800 target -> over budget.
+        let used = try XCTUnwrap(market.budgetUsedPct)
+        XCTAssertEqual(used, (5000.0 / 4800.0) * 100, accuracy: 0.01)
+        XCTAssertTrue(market.isOverBudget)
+        // 5000 vs 4500 previous is an 11% rise, well past the 5% noise floor.
+        XCTAssertEqual(try XCTUnwrap(market.trendPct), 11.11, accuracy: 0.01)
+
+        // Trend is suppressed below 5% because the web treats it as noise.
+        let quiet = ReportCategoryBreakdown(
+            id: "q", name: "Q", amount: "₺102", amountValue: 102, transactionCount: 1,
+            shareLabel: "%1", sharePercent: 1, previousAmountValue: 100,
+            budgetTargetValue: nil, payees: []
+        )
+        XCTAssertNil(quiet.trendPct, "2% change should be treated as noise")
+
+        let loud = ReportCategoryBreakdown(
+            id: "l", name: "L", amount: "₺150", amountValue: 150, transactionCount: 1,
+            shareLabel: "%1", sharePercent: 1, previousAmountValue: 100,
+            budgetTargetValue: nil, payees: []
+        )
+        XCTAssertEqual(try XCTUnwrap(loud.trendPct), 50, accuracy: 0.01)
+
+        // No previous period and no target -> nothing to show, not a zero.
+        let bare = ReportCategoryBreakdown(
+            id: "b", name: "B", amount: "₺10", amountValue: 10, transactionCount: 1,
+            shareLabel: "%1", sharePercent: 1, previousAmountValue: nil,
+            budgetTargetValue: nil, payees: []
+        )
+        XCTAssertNil(bare.trendPct)
+        XCTAssertNil(bare.budgetUsedPct)
+        XCTAssertFalse(bare.isOverBudget)
+    }
+
+    /// Icons are matched on a folded key, so Turkish casing must not change the
+    /// result — the same reason search folds.
+    @MainActor
+    func testCategoryIconsResolveAndFoldTurkish() {
+        XCTAssertEqual(CategoryIcon.symbol(for: "Ulaşım"), CategoryIcon.symbol(for: "ULAŞIM"))
+        XCTAssertEqual(CategoryIcon.symbol(for: "Ulaşım"), CategoryIcon.symbol(for: "ulasim"))
+        XCTAssertEqual(CategoryIcon.symbol(for: "Market"), "cart")
+        XCTAssertEqual(CategoryIcon.symbol(for: "Bilinmeyen Kategori"), "circle.grid.2x2")
+
+        for name in ["Market", "Ulaşım", "Ev", "Fatura", "Yemek", "Sağlık", "Giyim",
+                     "Eğlence", "Eğitim", "Seyahat", "Çocuk", "Evcil Hayvan", "Hediye",
+                     "Spor", "Teknoloji", "Kozmetik", "Sigorta", "Vergi", "Bilinmeyen"] {
+            let symbol = CategoryIcon.symbol(for: name)
+            XCTAssertNotNil(UIImage(systemName: symbol), "\(name) -> '\(symbol)' is not a real SF Symbol")
+        }
+    }
+
     // MARK: - Shell
 
     /// The web renamed three tab *labels* on 2026-07-26 but kept the ids. Both

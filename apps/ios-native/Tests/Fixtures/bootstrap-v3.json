@@ -458,5 +458,7 @@
         "amountDelta": 450
       }
     ]
-  }
+  },
+  "rangeStart": "2026-07-01",
+  "rangeEnd": "2026-07-15"
 }

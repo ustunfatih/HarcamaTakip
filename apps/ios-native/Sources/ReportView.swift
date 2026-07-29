@@ -17,6 +17,31 @@ struct ReportView: View {
     @State private var expanded: Set<String> = []
     @State private var isMissingPayeeOpen = false
     @State private var pdfShareURL: ShareURL?
+    @State private var detailCategory: ReportCategoryBreakdown?
+    @State private var isBriefPresented = false
+
+    // DEBUG-only screenshot affordances. The simulator automation tool cannot
+    // drive this Xcode beta, so scrolling and drill-down are reachable by
+    // launch argument instead of by tap.
+    private static var debugScrollTarget: String? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-scrollTo"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+        #else
+        return nil
+        #endif
+    }
+
+    private static var debugDetailCategoryId: String? {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-categoryDetail"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+        #else
+        return nil
+        #endif
+    }
 
     private let previewCount = 8
 
@@ -37,6 +62,10 @@ struct ReportView: View {
                         }
                     }
 
+                    ReportBriefCard(brief: store.report?.reportBrief) {
+                        isBriefPresented = true
+                    }
+
                     if store.report?.missingPayeeTransactions.isEmpty == false {
                         MissingPayeeNudge(count: store.report?.missingPayeeTransactions.count ?? 0) {
                             isMissingPayeeOpen = true
@@ -51,7 +80,14 @@ struct ReportView: View {
                         CategoryDonutCard(categories: categories, totalValue: totalSpent)
                     }
 
+                    Text(concentrationSentence)
+                        .font(theme.typography.body(14))
+                        .foregroundStyle(theme.ink2)
+                        .fixedSize(horizontal: false, vertical: true)
+
                     categoryList
+
+                    TopPayeesCard(categories: categories).id("payees")
 
                     if let recap = weeklyRecap {
                         WeeklyRecapCard(recap: recap)
@@ -59,6 +95,18 @@ struct ReportView: View {
                 }
                 .padding(18)
                 .id("top")
+            }
+            .task {
+                guard let target = Self.debugScrollTarget else { return }
+                showAllCategories = true
+                try? await Task.sleep(for: .milliseconds(350))
+                withAnimation { proxy.scrollTo(target, anchor: .top) }
+            }
+            .task {
+                guard let id = Self.debugDetailCategoryId,
+                      let category = categories.first(where: { $0.id == id }) else { return }
+                try? await Task.sleep(for: .milliseconds(250))
+                detailCategory = category
             }
         }
         .safeAreaPadding(.bottom, 84)
@@ -80,6 +128,12 @@ struct ReportView: View {
         }
         .sheet(item: $pdfShareURL) { shared in
             ActivityView(items: [shared.url])
+        }
+        .sheet(isPresented: $isBriefPresented) {
+            ReportBriefSheetView(brief: store.report?.reportBrief)
+        }
+        .navigationDestination(item: $detailCategory) { category in
+            CategoryDetailView(category: category, periodCaption: periodCaption)
         }
     }
 
@@ -111,6 +165,7 @@ struct ReportView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 ReportSectionHeader(title: "Kategoriler")
+                    .id("categories")
                 Spacer()
                 Text("\(categories.count) kategori")
                     .font(.caption2.weight(.semibold))
@@ -120,10 +175,11 @@ struct ReportView: View {
             ForEach(visibleCategories) { category in
                 CategoryRow(
                     category: category,
+                    colorIndex: categories.firstIndex(of: category) ?? 0,
                     total: totalSpent,
                     isExpanded: expanded.contains(category.id),
-                    transactions: store.transactions(forCategoryId: category.id),
-                    onToggle: { toggle(category.id) }
+                    onToggle: { toggle(category.id) },
+                    onOpenDetail: { detailCategory = category }
                 )
                 .id("cat-\(category.id)")
             }
@@ -148,6 +204,16 @@ struct ReportView: View {
         }
     }
 
+    private var concentrationSentence: String {
+        let names = categories.prefix(3).map(\.name).filter { !$0.isEmpty }
+        guard !names.isEmpty else {
+            return "Bu tarih aralığında kategorilere ayrılmış harcama bulunmuyor."
+        }
+        return "Harcamaların en çok \(names.joined(separator: ", ")) kategorilerinde yoğunlaştı."
+    }
+
+    private var periodCaption: String { store.report?.periodLabel ?? "" }
+
     private func toggle(_ id: String) {
         if expanded.contains(id) { expanded.remove(id) } else { expanded.insert(id) }
     }
@@ -165,90 +231,242 @@ struct ReportView: View {
     }
 }
 
+/// A category row: icon in its muted palette colour, budget bar, `B` and
+/// `AŞTI` badges, trend arrow, expandable merchants, and the hand-off to the
+/// full detail screen. Mirrors `MobileCategoryRow.tsx`.
 private struct CategoryRow: View {
-    @Environment(AppStore.self) private var store
     @Environment(\.themeContext) private var theme
+    @Environment(\.motion) private var motion
     let category: ReportCategoryBreakdown
+    let colorIndex: Int
     let total: Double
     let isExpanded: Bool
-    let transactions: [MobileTransaction]
     let onToggle: () -> Void
+    let onOpenDetail: () -> Void
 
+    private var color: Color { CategoryPalette.color(at: colorIndex) }
     private var share: Double {
         guard total > 0, let value = category.amountValue else { return 0 }
         return value / total
-    }
-
-    private var budgetProgress: Double? {
-        guard let target = category.budgetTargetValue, target > 0, let value = category.amountValue else { return nil }
-        return value / target
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button(action: onToggle) {
                 HStack(spacing: 12) {
-                    Circle().fill(theme.accent).frame(width: 9, height: 9)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(category.name).font(.subheadline.weight(.bold)).foregroundStyle(theme.ink1)
-                        Text("\(category.transactionCount) işlem · \(category.shareLabel)")
-                            .font(.caption2)
-                            .foregroundStyle(theme.ink3)
+                    Image(systemName: CategoryIcon.symbol(for: category.name))
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(color)
+                        .frame(width: 40, height: 40)
+                        .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 5) {
+                            Text(category.name)
+                                .font(theme.typography.title(15, .bold))
+                                .foregroundStyle(theme.ink1)
+                                .lineLimit(1)
+                            badges
+                        }
+                        HStack(spacing: 6) {
+                            Text("\(category.transactionCount) işlem")
+                                .font(theme.typography.mono(10, .regular))
+                                .foregroundStyle(theme.ink3)
+                                .fixedSize()
+                            if let used = category.budgetUsedPct {
+                                Text("•").font(.caption2).foregroundStyle(theme.ink3)
+                                budgetBar(used)
+                                Text("%\(Int(used.rounded()))")
+                                    .font(theme.typography.mono(10, .semibold))
+                                    .foregroundStyle(category.isOverBudget ? theme.neg : theme.ink3)
+                                    .fixedSize()
+                            }
+                        }
                     }
-                    Spacer()
-                    Text(category.amount).font(.subheadline.weight(.heavy)).monospacedDigit()
-                        .foregroundStyle(theme.ink1)
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+
+                    Spacer(minLength: 6)
+
+                    VStack(alignment: .trailing, spacing: 3) {
+                        Text(category.amount)
+                            .font(theme.typography.mono(15))
+                            .foregroundStyle(theme.ink1)
+                        if let trend = category.trendPct {
+                            Text("\(trend > 0 ? "▲" : "▼") \(String(format: "%.1f", abs(trend)))%")
+                                .font(theme.typography.mono(10))
+                                .foregroundStyle(theme.direction(up: trend > 0))
+                        }
+                    }
+
+                    Image(systemName: "chevron.down")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(theme.ink3)
+                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
             }
             .buttonStyle(.plain)
 
-            // spend-share bar
+            // Share-of-total track, always shown so rows stay comparable.
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(theme.hairline).frame(height: 4)
-                    Capsule().fill(theme.accent.opacity(0.85))
-                        .frame(width: max(4, geo.size.width * share), height: 4)
+                    Capsule().fill(theme.sunken)
+                    Capsule().fill(color).frame(width: max(4, geo.size.width * share))
                 }
             }
-            .frame(height: 4)
-
-            if let progress = budgetProgress {
-                let over = progress > 1
-                HStack(spacing: 6) {
-                    Image(systemName: over ? "exclamationmark.triangle.fill" : "target")
-                        .font(.caption2)
-                        .foregroundStyle(over ? theme.neg : theme.ink2)
-                    ProgressView(value: min(progress, 1))
-                        .tint(over ? theme.neg : theme.accent)
-                    Text("%\(Int((progress * 100).rounded()))")
-                        .font(.caption2.weight(.bold).monospacedDigit())
-                        .foregroundStyle(over ? theme.neg : theme.ink3)
-                }
-            }
+            .frame(height: 3)
 
             if isExpanded {
-                VStack(spacing: 6) {
-                    ForEach(category.payees) { payee in
-                        HStack {
-                            Text(payee.name).font(.caption).lineLimit(1).foregroundStyle(theme.ink1)
-                            if let count = payee.transactionCount {
-                                Text("· \(count)").font(.caption2).foregroundStyle(theme.ink3)
+                VStack(spacing: 0) {
+                    if category.payees.isEmpty {
+                        Text("Bu dönemde net harcama yok")
+                            .font(theme.typography.body(13))
+                            .foregroundStyle(theme.ink3)
+                            .italic()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 8)
+                    } else {
+                        ForEach(Array(category.payees.enumerated()), id: \.element.id) { index, payee in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(payee.name)
+                                        .font(theme.typography.body(13, .semibold))
+                                        .foregroundStyle(theme.ink2)
+                                        .lineLimit(1)
+                                    if let count = payee.transactionCount {
+                                        Text("\(count) işlem")
+                                            .font(theme.typography.mono(10, .regular))
+                                            .foregroundStyle(theme.ink3)
+                                    }
+                                }
+                                Spacer(minLength: 8)
+                                Text(payee.amount)
+                                    .font(theme.typography.mono(13))
+                                    .foregroundStyle(theme.ink2)
                             }
-                            Spacer()
-                            Text(payee.amount).font(.caption.weight(.semibold)).monospacedDigit()
-                                .foregroundStyle(theme.ink1)
+                            .padding(.vertical, 7)
+                            .overlay(alignment: .top) {
+                                if index > 0 { Rectangle().fill(theme.hairline).frame(height: 1) }
+                            }
+                            .accessibilityElement(children: .combine)
                         }
                     }
+
+                    Button(action: onOpenDetail) {
+                        HStack(spacing: 4) {
+                            Text("Detay sayfasını aç")
+                            Image(systemName: "arrow.right")
+                        }
+                        .font(theme.typography.body(12, .bold))
+                        .foregroundStyle(theme.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(theme.sunken, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
                 }
-                .padding(.top, 2)
+                .padding(.leading, 52)
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .padding(14)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityHint(isExpanded ? "Satıcıları gizlemek için dokunun" : "Satıcıları görmek için dokunun")
+    }
+
+    @ViewBuilder
+    private var badges: some View {
+        // "B" marks a user-set budget; "AŞTI" replaces it once exceeded, so the
+        // two never appear together.
+        if category.isOverBudget {
+            Text("AŞTI")
+                .font(theme.typography.mono(9))
+                .foregroundStyle(theme.neg)
+                .padding(.horizontal, 6).padding(.vertical, 1)
+                .background(theme.neg.opacity(0.16), in: Capsule())
+        } else if category.budgetTargetValue ?? 0 > 0 {
+            Text("B")
+                .font(theme.typography.mono(9))
+                .foregroundStyle(theme.accent)
+                .padding(.horizontal, 5).padding(.vertical, 1)
+                .background(theme.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 4))
+        }
+    }
+
+    private func budgetBar(_ used: Double) -> some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(theme.sunken)
+                Capsule()
+                    .fill(category.isOverBudget ? theme.neg : color)
+                    .frame(width: geo.size.width * min(1, used / 100))
+            }
+        }
+        .frame(width: 56, height: 3)
+    }
+}
+
+/// A compact read of the report brief. The web opens a full sheet; this shows
+/// the summary lines the payload carries.
+struct ReportBriefSheetView: View {
+    @Environment(\.themeContext) private var theme
+    @Environment(\.dismiss) private var dismiss
+    let brief: MobileReportBrief?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    if let summary = brief?.selectedRangeSummary {
+                        LedgerCard(label: summary.periodLabel) {
+                            Text(Money.format(summary.totalSpent))
+                                .font(theme.typography.mono(26))
+                                .foregroundStyle(theme.ink1)
+                            if let text = summary.summaryText {
+                                Text(text)
+                                    .font(theme.typography.body(14))
+                                    .foregroundStyle(theme.ink2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    if let weekly = brief?.fixedWeeklyComparison?.summaryText {
+                        LedgerCard(label: "Haftalık karşılaştırma") {
+                            Text(weekly)
+                                .font(theme.typography.body(14))
+                                .foregroundStyle(theme.ink2)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    if let drivers = brief?.growthDrivers, !drivers.isEmpty {
+                        LedgerCard(label: "Artış sürücüleri") {
+                            ForEach(Array(drivers.enumerated()), id: \.offset) { _, driver in
+                                HStack {
+                                    Text(driver.label)
+                                        .font(theme.typography.body(13, .semibold))
+                                        .foregroundStyle(theme.ink1)
+                                    Spacer(minLength: 8)
+                                    Text(Money.format(abs(driver.amountDelta)))
+                                        .font(theme.typography.mono(12))
+                                        .foregroundStyle(theme.direction(up: driver.amountDelta > 0))
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        }
+                    }
+                    if brief == nil {
+                        Text("Rapor özeti bu sürümde bulunmuyor.")
+                            .font(theme.typography.body(14))
+                            .foregroundStyle(theme.ink3)
+                    }
+                }
+                .padding(16)
+            }
+            .background(theme.bg.ignoresSafeArea())
+            .navigationTitle("Rapor Özeti")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Bitti") { dismiss() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }

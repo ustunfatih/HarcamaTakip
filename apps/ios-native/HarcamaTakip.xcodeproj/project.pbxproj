@@ -45,9 +45,11 @@
 		45801F6411F91E8118EE887B /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0817079DB50475532C032D95 /* Formatters.swift */; };
 		4630970687AA4ABF783AD8A5 /* HankenGrotesk-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EC938E4670B677DF6C959E6D /* HankenGrotesk-SemiBold.ttf */; };
 		48C8BD13FBD83CCF9FC7D8F0 /* WidgetSnapshotBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0178881177D03E5FB64AB16 /* WidgetSnapshotBridge.swift */; };
+		48C9BF1C5B21CBF8FAB6CD25 /* SummaryCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B23D1CA936539EAAF66BF27 /* SummaryCards.swift */; };
 		4BC5B191F00688E232CC138A /* Sora-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 237EA624E89CF0E4AA53EBB6 /* Sora-SemiBold.ttf */; };
 		50335AE9FF96956062A3E0B0 /* BricolageGrotesque-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9CFFF2F8AC9348DA294A6165 /* BricolageGrotesque-Regular.ttf */; };
 		51A56E4E1A05F402BEF4DA94 /* SpaceGrotesk-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F97196C18B422FE76E8CD724 /* SpaceGrotesk-SemiBold.ttf */; };
+		51BC55C6E65FC1CFBFE5AC07 /* OzetNarrative.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68051DA33ACAD399F2589834 /* OzetNarrative.swift */; };
 		5C77C8EA9B96027AC1B2D396 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9ED243D458CE4F903D321B1 /* KeychainStore.swift */; };
 		5C9A6C6D79F965A9E5F125C7 /* SplineSansMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CDB7F3AA561C9CB97AC36C8E /* SplineSansMono-SemiBold.ttf */; };
 		5F37B8C9E29ED31B7143EA3A /* AlbertSans-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8DFB52A610FF970A6A71368F /* AlbertSans-ExtraBold.ttf */; };
@@ -70,6 +72,7 @@
 		9A6CA50D806B5F66FC9E933C /* AlbertSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 327B4D699CEAF2403771A710 /* AlbertSans-Regular.ttf */; };
 		9BF401EEDAF39742C479DB27 /* RedHatMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = C319E5B7640F4BB60E9E4A3E /* RedHatMono-Regular.ttf */; };
 		9E453ADF7BC8DF53CCA48404 /* ReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E55A7123DC99B5972F5803E1 /* ReportView.swift */; };
+		A35753103DF63D1FE63111E8 /* CategoryPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6661A0D6746A9BAFD62A14F5 /* CategoryPresentation.swift */; };
 		AB801DF965DD838C0EF0B552 /* Sora-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6AE5EAA7DAB00118FCA836AD /* Sora-ExtraBold.ttf */; };
 		B00BEE18841F34CC8CD0357E /* Gantari-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 643805EAB4D2383D99277237 /* Gantari-Bold.ttf */; };
 		B11F3D8F8AF5CC4E50E38661 /* HarcamaTakipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0006CF4BD7FD656B1C24015F /* HarcamaTakipTests.swift */; };
@@ -86,6 +89,7 @@
 		CC289DABC86B5EA3CF98283A /* SplineSansMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 031F627C637BBFDA357974F4 /* SplineSansMono-Regular.ttf */; };
 		D3F36E9A60DE1CDAFF902900 /* Typography.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24913802B0CBC2082491587D /* Typography.swift */; };
 		D603BD362160B8B52C1A43D2 /* Geist-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FDA78670E66F602B75AB2267 /* Geist-SemiBold.ttf */; };
+		DADB2A9CF58C8F631741C302 /* CategoryDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D90F3EA86DD62403A307C46 /* CategoryDetailView.swift */; };
 		E3C89412635FA9B7FD67754F /* BricolageGrotesque-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 87E0B85D65D5D2304568B349 /* BricolageGrotesque-ExtraBold.ttf */; };
 		E5F6DA8FB5446602A3706A97 /* GeistMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 3F6CAECD7F15BB1110D65EDE /* GeistMono-SemiBold.ttf */; };
 		E63C75436D670AFDDD59728D /* HankenGrotesk-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 415DCCB244C4596F14372F10 /* HankenGrotesk-ExtraBold.ttf */; };
@@ -155,6 +159,7 @@
 		474ED38B21F7AB7DCAF2F661 /* HankenGrotesk-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "HankenGrotesk-Regular.ttf"; sourceTree = "<group>"; };
 		4B4C460F7687A01FB86493F3 /* RedHatMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "RedHatMono-Bold.ttf"; sourceTree = "<group>"; };
 		4D90A2140544D337D367ED89 /* ReportFilterBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportFilterBar.swift; sourceTree = "<group>"; };
+		4D90F3EA86DD62403A307C46 /* CategoryDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryDetailView.swift; sourceTree = "<group>"; };
 		4E009D76C557B300B3618EAA /* Archivo-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Archivo-Regular.ttf"; sourceTree = "<group>"; };
 		533EEEB3E9E57E4FB1DCC32C /* HarcamaTakip.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = HarcamaTakip.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		559B8E9B3110870FF3F1FECD /* FragmentMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "FragmentMono-Regular.ttf"; sourceTree = "<group>"; };
@@ -163,6 +168,8 @@
 		643805EAB4D2383D99277237 /* Gantari-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Gantari-Bold.ttf"; sourceTree = "<group>"; };
 		65D0BEBF3FDA2DDE35E07366 /* JetBrainsMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "JetBrainsMono-Regular.ttf"; sourceTree = "<group>"; };
 		6606E023DFC7B0F3B794EE7C /* ReportExtras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReportExtras.swift; sourceTree = "<group>"; };
+		6661A0D6746A9BAFD62A14F5 /* CategoryPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPresentation.swift; sourceTree = "<group>"; };
+		68051DA33ACAD399F2589834 /* OzetNarrative.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OzetNarrative.swift; sourceTree = "<group>"; };
 		6AE5EAA7DAB00118FCA836AD /* Sora-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Sora-ExtraBold.ttf"; sourceTree = "<group>"; };
 		6BC1031BC6249866AB7B0EAB /* LedgerShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerShell.swift; sourceTree = "<group>"; };
 		6E63BDBE4881FA2196223989 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -174,6 +181,7 @@
 		75889E788EDE25BC34FA9FC0 /* Archivo-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Archivo-ExtraBold.ttf"; sourceTree = "<group>"; };
 		75B0D4A6A0AA152A493C1233 /* SpaceMono-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceMono-Bold.ttf"; sourceTree = "<group>"; };
 		790AB462A76972667EB627C3 /* Archivo-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Archivo-Bold.ttf"; sourceTree = "<group>"; };
+		7B23D1CA936539EAAF66BF27 /* SummaryCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SummaryCards.swift; sourceTree = "<group>"; };
 		7C6060BDF8A94E837D41650B /* Archivo-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Archivo-SemiBold.ttf"; sourceTree = "<group>"; };
 		82C02A76625A6D7AE4D78215 /* SpaceGrotesk-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SpaceGrotesk-Bold.ttf"; sourceTree = "<group>"; };
 		84DC20057F97E2E9ACC28501 /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
@@ -343,6 +351,8 @@
 				DED383AFCB538948E68B38E6 /* APIClient.swift */,
 				33B706AE213487603775A0B5 /* AppStore.swift */,
 				6F48C85D103D15CA6D853E5C /* BackgroundRefresh.swift */,
+				4D90F3EA86DD62403A307C46 /* CategoryDetailView.swift */,
+				6661A0D6746A9BAFD62A14F5 /* CategoryPresentation.swift */,
 				0817079DB50475532C032D95 /* Formatters.swift */,
 				84DC20057F97E2E9ACC28501 /* Glass.swift */,
 				184918A28B44BA2E4F0987CE /* Haptics.swift */,
@@ -352,6 +362,7 @@
 				6BC1031BC6249866AB7B0EAB /* LedgerShell.swift */,
 				F95D0B1048B44ACF9F81168D /* Models.swift */,
 				FF3FE9B4C7811DF705BBFAEE /* Motion.swift */,
+				68051DA33ACAD399F2589834 /* OzetNarrative.swift */,
 				2E5B1145AAACC1A67BA5FDA8 /* PlanView.swift */,
 				115E7478CD2A4CCC262AEA7A /* ReportComponents.swift */,
 				6606E023DFC7B0F3B794EE7C /* ReportExtras.swift */,
@@ -360,6 +371,7 @@
 				E55A7123DC99B5972F5803E1 /* ReportView.swift */,
 				6E63BDBE4881FA2196223989 /* RootView.swift */,
 				40A443F6A67F97B89A8E1161 /* SecondaryViews.swift */,
+				7B23D1CA936539EAAF66BF27 /* SummaryCards.swift */,
 				A29304B2011BB04F83295DC9 /* SummaryView.swift */,
 				24FE83E9314B1E10E924BE99 /* Theme.swift */,
 				24913802B0CBC2082491587D /* Typography.swift */,
@@ -593,6 +605,8 @@
 				031F9DC67688045877C1CB7B /* AnalysisView.swift in Sources */,
 				1FA58FB02DD78E031D216435 /* AppStore.swift in Sources */,
 				1BF32A11318C6A5153FD9F15 /* BackgroundRefresh.swift in Sources */,
+				DADB2A9CF58C8F631741C302 /* CategoryDetailView.swift in Sources */,
+				A35753103DF63D1FE63111E8 /* CategoryPresentation.swift in Sources */,
 				45801F6411F91E8118EE887B /* Formatters.swift in Sources */,
 				E69C8F5597B5982A6225572B /* Glass.swift in Sources */,
 				3B637FCD38F345D3B4AEC8C3 /* Haptics.swift in Sources */,
@@ -602,6 +616,7 @@
 				4293B59D9BCDD21531FADFE7 /* LedgerShell.swift in Sources */,
 				225755F3EB1ABD6A159902F1 /* Models.swift in Sources */,
 				28ACA39E39B792B387046841 /* Motion.swift in Sources */,
+				51BC55C6E65FC1CFBFE5AC07 /* OzetNarrative.swift in Sources */,
 				B69CFC939D4A9CC8C2F82DD8 /* PlanView.swift in Sources */,
 				4434CD932E840C9300F2D1D4 /* ReportComponents.swift in Sources */,
 				07D5A16D748628420FED29DA /* ReportExtras.swift in Sources */,
@@ -610,6 +625,7 @@
 				9E453ADF7BC8DF53CCA48404 /* ReportView.swift in Sources */,
 				42831D866E87646AF6185588 /* RootView.swift in Sources */,
 				10901AB1DE9C85B4FB21CA35 /* SecondaryViews.swift in Sources */,
+				48C9BF1C5B21CBF8FAB6CD25 /* SummaryCards.swift in Sources */,
 				98E68F44E2B9033AA006D398 /* SummaryView.swift in Sources */,
 				1AE0850AFBB13366106E9DE5 /* Theme.swift in Sources */,
 				D3F36E9A60DE1CDAFF902900 /* Typography.swift in Sources */,

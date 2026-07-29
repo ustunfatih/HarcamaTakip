@@ -161,14 +161,30 @@ section needs them, and id+name alone only served the account filter.
   automation tool cannot drive this Xcode beta (`SimulatorKit.framework` is
   absent from Xcode-beta, so both the live panel and tap injection fail), so
   launch flags stand in for taps.
-- [ ] **Phase 15** — Özet + Rapor (needs 12, 13, 14)
-  - [ ] 15.1 Özet: month glyph, tone-segmented narrative, icon chips, two-up tiles, movers CTA
-  - [ ] 15.2 Budget status card with pace marker
-  - [ ] 15.3 Comparison card: area chart + count-up total + YTD row + 12-month year-over-year bars
-  - [ ] 15.4 Rapor: category icons + muted palette, `B` / `AŞTI` badges, trend %, top-3 prose line
-  - [ ] 15.5 Top-payees card
-  - [ ] 15.6 **Full-screen category detail** — largest missing screen
-  - [ ] 15.7 Report brief entry card
+- [x] **Phase 15** — Özet + Rapor (needs 12, 13, 14) — *done 2026-07-29*
+  - [x] 15.1 Özet: month glyph with accent stop, tone-segmented narrative, icon chips, two-up tiles, movers CTA into Nabız
+  - [x] 15.2 Budget status card with the pace marker at the elapsed share
+  - [x] 15.3 Comparison card: area chart (solid current, dashed previous) + count-up total + YTD row + 12-month year-over-year bars
+  - [x] 15.4 Rapor: category icons in the muted palette, `B` / `AŞTI` badges, trend arrows, top-3 prose line
+  - [x] 15.5 Top-payees card
+  - [x] 15.6 **Full-screen category detail** — a real navigation destination, so it gets the system back gesture and correct VoiceOver focus rather than the web's fixed overlay
+  - [x] 15.7 Report brief entry card + a compact brief sheet
+  - Verified: 44/44 iOS tests, 22/22 backend checks. Screenshotted Özet, Rapor, the category list and the detail screen.
+
+  `OzetNarrative` ports `utils/summaryInsights.ts`, driven off the payload
+  rather than re-deriving: same sentence, different-shaped input. `now` is
+  injectable so the greeting, the "Bu ay" vs "Bu dönemde" wording and the
+  end-of-month projection are all testable. Three tests initially failed on
+  *wrong expectations rather than wrong code* — the fixture spends more than
+  the previous period, and its range ends on the same day as `now`, so the
+  projection is correctly suppressed.
+
+  `rangeStart` / `rangeEnd` were added to the payload (optional, no version
+  bump): day counts and the detail caption need the raw range, and re-parsing
+  the localised `periodLabel` would have been fragile.
+
+  Dev affordances added for screenshots, since the automation tool cannot drive
+  this Xcode beta: `-scrollTo <anchor>` and `-categoryDetail <id>`.
 - [ ] **Phase 16** — Nabız + Gelecek + Asistan (needs 12, 13, 14)
   - [ ] 16.1 Pulse cards (SIÇRAMA / ANOMALİ / KÜÇÜK KAÇAK / KAZANÇ) + monthly intelligence panel
   - [ ] 16.2 Nabız: pulse lead sentence, weekend-accented rhythm + average, stacked person split w/ avatars

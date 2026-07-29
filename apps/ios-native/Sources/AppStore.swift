@@ -324,6 +324,12 @@ final class AppStore {
 extension AppStore {
     var reportTransactions: [MobileTransaction] { report?.transactions ?? [] }
 
+    /// Label of the active person filter, for the Özet chip row.
+    var selectedFlagLabel: String? {
+        let value = selectedFlag == "all" ? "" : selectedFlag
+        return flags.first { $0.value == value }?.label
+    }
+
     var flags: [MobileFlagOption] {
         report?.flags ?? [
             MobileFlagOption(value: "", label: "Tümü"),
