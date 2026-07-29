@@ -17,7 +17,12 @@ export const UpcomingFortnightCard: React.FC<{ model: UpcomingPaymentsModel }> =
         / {model.count14} ödeme
       </span>
     </div>
-    <div className="mt-3 flex gap-2">
+    {/* The tiles summarise the whole 30-day window, not the 14-day hero above
+        them, so they say so rather than reading as its breakdown. */}
+    <div className="mt-3 text-[10px] font-semibold" style={{ color: 'var(--ledger-ink-3)' }}>
+      Önümüzdeki 30 gün
+    </div>
+    <div className="mt-1.5 flex gap-2">
       {[
         { label: 'Sabit', value: model.fixed },
         { label: 'Değişken', value: model.variable },
@@ -211,10 +216,10 @@ export const GelecekNarrative: React.FC<{ model: UpcomingPaymentsModel; classNam
     <span style={{ color: 'var(--ink-narrative)' }}>Önümüzdeki 14 günde </span>
     <span style={{ color: 'var(--ledger-ink-1)' }}>{formatWholeCurrency(model.total14)}</span>
     <span style={{ color: 'var(--ink-narrative)' }}> planlı ödemen var</span>
-    {model.fixed > 0 ? (
+    {model.fixed14 > 0 ? (
       <>
         <span style={{ color: 'var(--ink-narrative)' }}> — sabit kısmı </span>
-        <span style={{ color: 'var(--ledger-ink-1)' }}>{formatWholeCurrency(model.fixed)}</span>
+        <span style={{ color: 'var(--ledger-ink-1)' }}>{formatWholeCurrency(model.fixed14)}</span>
       </>
     ) : null}
     <span style={{ color: 'var(--ink-narrative)' }}>.</span>
