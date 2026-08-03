@@ -150,8 +150,8 @@ export const LedgerAnalytics: React.FC<LedgerAnalyticsProps> = ({ reportData }) 
                         <svg width="100%" viewBox={`0 0 ${CW} ${CH}`} style={{ display: 'block' }}>
                             <defs>
                                 <linearGradient id="ldAreaGrad" x1="0" x2="0" y1="0" y2="1">
-                                    <stop offset="0%" stopColor="var(--theme-accent)" stopOpacity="0.14" />
-                                    <stop offset="100%" stopColor="var(--theme-accent)" stopOpacity="0" />
+                                    <stop offset="0%" stopColor="var(--chart-current, var(--theme-accent))" stopOpacity="0.14" />
+                                    <stop offset="100%" stopColor="var(--chart-current, var(--theme-accent))" stopOpacity="0" />
                                 </linearGradient>
                             </defs>
                             {yTicks.map(y => (
@@ -172,11 +172,11 @@ export const LedgerAnalytics: React.FC<LedgerAnalyticsProps> = ({ reportData }) 
                             ))}
                             <path d={prevPath} stroke="var(--ledger-ink4)" strokeWidth="1.25" fill="none" strokeDasharray="4 4" opacity="0.8" />
                             {currPath && <path d={areaPath} fill="url(#ldAreaGrad)" />}
-                            {currPath && <path d={currPath} stroke="var(--theme-accent)" strokeWidth="2" fill="none" />}
+                            {currPath && <path d={currPath} stroke="var(--chart-current, var(--theme-accent))" strokeWidth="2" fill="none" />}
                             {lastCurr && (
                                 <>
                                     <circle cx={xS(lastCurr.index)} cy={yS(lastCurr.current ?? 0)} r="4"
-                                        fill="var(--ledger-surface)" stroke="var(--theme-accent)" strokeWidth="2" />
+                                        fill="var(--ledger-surface)" stroke="var(--chart-current, var(--theme-accent))" strokeWidth="2" />
                                     <text x={xS(lastCurr.index)} y={yS(lastCurr.current ?? 0) - 10} textAnchor="middle"
                                         style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, fontWeight: 600, fill: 'var(--ledger-ink)' }}>
                                         {formatCurrency(Math.round(lastCurr.current ?? 0))}
@@ -189,7 +189,7 @@ export const LedgerAnalytics: React.FC<LedgerAnalyticsProps> = ({ reportData }) 
                             borderTop: '0.5px solid var(--ledger-hairline)',
                         }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <div style={{ width: 14, height: 2, background: 'var(--theme-accent)' }} />
+                                <div style={{ width: 14, height: 2, background: 'var(--chart-current, var(--theme-accent))' }} />
                                 <span style={{ fontFamily: 'Plus Jakarta Sans', fontSize: 11, color: 'var(--ledger-ink2)' }}>{currentLabel}</span>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -263,7 +263,7 @@ export const LedgerAnalytics: React.FC<LedgerAnalyticsProps> = ({ reportData }) 
                                 </span>
                                 <div style={{
                                     width: '100%', height: h,
-                                    background: isWeekend ? 'var(--theme-accent)' : 'var(--ledger-bar)',
+                                    background: isWeekend ? 'var(--chart-current, var(--theme-accent))' : 'var(--ledger-bar)',
                                     borderRadius: 1,
                                 }} />
                                 <span style={{

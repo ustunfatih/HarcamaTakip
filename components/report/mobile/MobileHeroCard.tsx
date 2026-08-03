@@ -132,7 +132,7 @@ export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, sele
                   flex: 1,
                   height: 22,
                   borderRadius: 3,
-                  background: active ? 'var(--theme-accent)' : 'var(--ledger-sunken)',
+                  background: active ? 'var(--chart-current, var(--theme-accent))' : 'var(--ledger-sunken)',
                   opacity: active ? 0.4 + (index / Math.max(daysElapsed, 1)) * 0.6 : 1,
                 }}
               />

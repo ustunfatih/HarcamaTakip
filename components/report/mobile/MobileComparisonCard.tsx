@@ -116,8 +116,8 @@ export const MobileComparisonCard: React.FC<MobileComparisonCardProps> = ({ repo
           ))}
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--theme-accent)" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="var(--theme-accent)" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--chart-current, var(--theme-accent))" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="var(--chart-current, var(--theme-accent))" stopOpacity="0" />
             </linearGradient>
           </defs>
           {chart.areaPath ? <path d={chart.areaPath} fill={`url(#${gradientId})`} /> : null}
@@ -136,14 +136,14 @@ export const MobileComparisonCard: React.FC<MobileComparisonCardProps> = ({ repo
               className="ledger-draw-line"
               d={chart.currentPath}
               fill="none"
-              stroke="var(--theme-accent)"
+              stroke="var(--chart-current, var(--theme-accent))"
               strokeWidth="2.25"
               strokeLinecap="round"
               pathLength={1}
             />
           ) : null}
           {chart.endDot ? (
-            <circle cx={chart.endDot.cx} cy={chart.endDot.cy} r="3.5" fill="var(--theme-accent)" fillOpacity="0.7" />
+            <circle cx={chart.endDot.cx} cy={chart.endDot.cy} r="3.5" fill="var(--chart-current, var(--theme-accent))" fillOpacity="0.7" />
           ) : null}
         </svg>
       ) : (
@@ -230,7 +230,7 @@ const YearOverYearBars: React.FC<{ monthly: YtdMonthlySeries }> = ({ monthly }) 
                   className="ledger-bar-in"
                   style={{
                     ...barBase,
-                    background: currentValue === null ? 'transparent' : 'var(--theme-accent)',
+                    background: currentValue === null ? 'transparent' : 'var(--chart-current, var(--theme-accent))',
                     height: currentValue === null ? 0 : Math.max(4, (currentValue / max) * BAR_TRACK_HEIGHT),
                   }}
                 />
@@ -247,7 +247,7 @@ const YearOverYearBars: React.FC<{ monthly: YtdMonthlySeries }> = ({ monthly }) 
           className="inline-flex items-center gap-1.5 text-[10px] font-semibold"
           style={{ color: 'var(--ledger-ink-3)' }}
         >
-          <span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--theme-accent)' }} />
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: 'var(--chart-current, var(--theme-accent))' }} />
           {monthly.currentYear}
         </span>
         <span

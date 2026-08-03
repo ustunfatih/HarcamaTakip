@@ -21,7 +21,7 @@ export const MobileThemeSheet: React.FC<MobileThemeSheetProps> = ({
   setThemeMode,
 }) => (
   <MobileLedgerSheet isOpen={isOpen} onClose={onClose} title="Tema">
-    <ThemeModeToggle mode={themeMode} onChange={setThemeMode} />
+    <ThemeModeToggle themeId={theme} mode={themeMode} onChange={setThemeMode} />
     <div className="mt-3">
       <ThemeGrid activeThemeId={theme} mode={themeMode} onPick={toggleTheme} />
     </div>

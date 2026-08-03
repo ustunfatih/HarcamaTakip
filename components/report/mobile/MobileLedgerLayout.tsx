@@ -14,6 +14,7 @@ import { MobileDateRangeSheet } from './MobileDateRangeSheet';
 import { MobileThemeSheet } from './MobileThemeSheet';
 import { DATE_OPTIONS } from './constants';
 import { ReportFlagOption, ReportTabId } from './types';
+import { ThemeMode } from '../../../utils/themes';
 
 const ReportBriefSheet = lazy(() => import('../../ReportBriefSheet').then((module) => ({ default: module.ReportBriefSheet })));
 const MissingPayeeSheet = lazy(() => import('../../MissingPayeeSheet').then((module) => ({ default: module.MissingPayeeSheet })));
@@ -31,8 +32,8 @@ interface MobileLedgerLayoutProps {
   handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
-  themeMode: 'light' | 'dark';
-  setThemeMode: (mode: 'light' | 'dark') => void;
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
   FLAGS: ReportFlagOption[];
   selectedBudget: string;
   isLiteMode: boolean;

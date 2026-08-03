@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Moon, Palette, Sun } from 'lucide-react';
+import { Circle, Moon, Palette, Sun } from 'lucide-react';
 import { THEMES, ThemeMode, DEFAULT_THEME_ID } from '../../../utils/themes';
 import { ThemeGrid, ThemeModeToggle } from '../mobile/ThemeGrid';
 
@@ -12,7 +12,7 @@ interface DesktopThemeMenuProps {
 
 /**
  * Desktop counterpart to the mobile theme sheet: one labelled button in the
- * topbar opens a popover with the same mode toggle and eight-theme grid, plus a
+ * topbar opens a popover with the same mode toggle and nine-theme grid, plus a
  * standalone sun/moon quick toggle beside it.
  */
 export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
@@ -23,7 +23,14 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode !== 'light';
+  const supportsAmoled = Boolean(THEMES[theme]?.amoled);
+  const nextMode: ThemeMode = themeMode === 'light'
+    ? 'dark'
+    : supportsAmoled && themeMode === 'dark'
+      ? 'amoled'
+      : 'light';
+  const nextModeLabel = nextMode === 'amoled' ? 'AMOLED moda geç' : nextMode === 'dark' ? 'Karanlık moda geç' : 'Aydınlık moda geç';
   const label = (THEMES[theme] || THEMES[DEFAULT_THEME_ID]).label;
 
   useEffect(() => {
@@ -85,11 +92,11 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
 
       <button
         type="button"
-        onClick={() => setThemeMode(isDark ? 'light' : 'dark')}
-        aria-label={isDark ? 'Aydınlık moda geç' : 'Karanlık moda geç'}
+        onClick={() => setThemeMode(nextMode)}
+        aria-label={nextModeLabel}
         style={iconButtonStyle}
       >
-        {isDark ? <Sun size={13} /> : <Moon size={13} />}
+        {themeMode === 'amoled' ? <Circle size={13} /> : isDark ? <Sun size={13} /> : <Moon size={13} />}
       </button>
 
       {isOpen ? (
@@ -121,7 +128,7 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
           >
             Tema
           </div>
-          <ThemeModeToggle mode={themeMode} onChange={setThemeMode} />
+          <ThemeModeToggle themeId={theme} mode={themeMode} onChange={setThemeMode} />
           <div style={{ marginTop: 10 }}>
             <ThemeGrid activeThemeId={theme} mode={themeMode} onPick={(id) => { toggleTheme(id); setIsOpen(false); }} compact />
           </div>

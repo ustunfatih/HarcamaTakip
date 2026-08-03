@@ -72,7 +72,7 @@ export const MobileTopPayeesCard: React.FC<MobileTopPayeesCardProps> = ({ catego
               style={{
                 width: `${(payee.amount / max) * 100}%`,
                 borderRadius: 2,
-                background: 'var(--theme-accent)',
+                background: 'var(--chart-current, var(--theme-accent))',
                 opacity: 0.8,
                 animationDelay: `${index * 50}ms`,
               }}
