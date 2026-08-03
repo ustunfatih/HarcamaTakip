@@ -1,7 +1,7 @@
 import React from 'react';
-import { ArrowLeft, Moon, Palette, RefreshCw, Settings, Sun } from 'lucide-react';
+import { ArrowLeft, Circle, Moon, Palette, RefreshCw, Settings, Sun } from 'lucide-react';
 import { ReportData } from '../../../types';
-import { ThemeMode } from '../../../utils/themes';
+import { THEMES, ThemeMode } from '../../../utils/themes';
 
 const turkishMonth = (value: string | Date) =>
   new Date(value).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }).toUpperCase();
@@ -34,7 +34,14 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   isRefreshing = false,
   isCompact = false,
 }) => {
-  const isDark = themeMode === 'dark';
+  const isDark = themeMode !== 'light';
+  const supportsAmoled = Boolean(THEMES[theme]?.amoled);
+  const nextMode: ThemeMode = themeMode === 'light'
+    ? 'dark'
+    : supportsAmoled && themeMode === 'dark'
+      ? 'amoled'
+      : 'light';
+  const nextModeLabel = nextMode === 'amoled' ? 'AMOLED moda geç' : nextMode === 'dark' ? 'Karanlık moda geç' : 'Aydınlık moda geç';
 
   return (
     <div
@@ -148,8 +155,8 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
 
         <button
           type="button"
-          onClick={() => setThemeMode(isDark ? 'light' : 'dark')}
-          aria-label={isDark ? 'Aydınlık moda geç' : 'Karanlık moda geç'}
+          onClick={() => setThemeMode(nextMode)}
+          aria-label={nextModeLabel}
           style={{
             width: 36,
             height: 36,
@@ -159,7 +166,7 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             placeItems: 'center',
           }}
         >
-          {isDark ? <Sun size={16} color="var(--ledger-ink-2)" /> : <Moon size={16} color="var(--ledger-ink-2)" />}
+          {themeMode === 'amoled' ? <Circle size={16} color="var(--ledger-ink-2)" /> : isDark ? <Sun size={16} color="var(--ledger-ink-2)" /> : <Moon size={16} color="var(--ledger-ink-2)" />}
         </button>
       </div>
     </div>

@@ -5,10 +5,12 @@ import { THEMES, THEME_IDS, ThemeMode } from '../../../utils/themes';
 interface ThemeModeToggleProps {
   mode: ThemeMode;
   onChange: (mode: ThemeMode) => void;
+  themeId?: string;
 }
 
 /** Aydınlık / Karanlık segmented control. Shared by the mobile sheet and the desktop popover. */
-export const ThemeModeToggle: React.FC<ThemeModeToggleProps> = ({ mode, onChange }) => {
+export const ThemeModeToggle: React.FC<ThemeModeToggleProps> = ({ mode, onChange, themeId }) => {
+  const supportsAmoled = Boolean(themeId && THEMES[themeId]?.amoled);
   const buttonStyle = (active: boolean): React.CSSProperties => ({
     flex: 1,
     minHeight: 44,
@@ -26,13 +28,18 @@ export const ThemeModeToggle: React.FC<ThemeModeToggleProps> = ({ mode, onChange
   });
 
   return (
-    <div className="flex gap-2" role="group" aria-label="Aydınlık veya karanlık mod">
+    <div className="flex gap-2" role="group" aria-label="Aydınlık, karanlık veya AMOLED mod">
       <button type="button" onClick={() => onChange('light')} aria-pressed={mode === 'light'} style={buttonStyle(mode === 'light')}>
         ☀ Aydınlık
       </button>
       <button type="button" onClick={() => onChange('dark')} aria-pressed={mode === 'dark'} style={buttonStyle(mode === 'dark')}>
         ☾ Karanlık
       </button>
+      {supportsAmoled ? (
+        <button type="button" onClick={() => onChange('amoled')} aria-pressed={mode === 'amoled'} style={buttonStyle(mode === 'amoled')}>
+          ◉ AMOLED
+        </button>
+      ) : null}
     </div>
   );
 };
@@ -46,7 +53,7 @@ interface ThemeGridProps {
 }
 
 /**
- * The eight theme cards. Each previews its own palette in the currently
+ * The nine theme cards. Each previews its own palette in the currently
  * selected mode and renders its name in its own title face, so the card shows
  * both the colour and the typography the theme will apply.
  */
@@ -65,7 +72,7 @@ export const ThemeGrid: React.FC<ThemeGridProps> = ({ activeThemeId, mode, onPic
     <div className="grid grid-cols-2 gap-2">
       {THEME_IDS.map((id) => {
         const theme = THEMES[id];
-        const palette = mode === 'dark' ? theme.dark : theme.light;
+        const palette = mode === 'amoled' && theme.amoled ? theme.amoled : mode === 'dark' ? theme.dark : theme.light;
         const isActive = id === activeThemeId;
         return (
           <button

@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useCallback, useEffect, useDeferredValue, useRef, useState } from 'react';
 import { inject } from '@vercel/analytics';
 import { persistStartupFatalDiagnostic } from './utils';
-import { applyTheme, resolveTheme, type ThemeMode } from './utils/themes';
+import { applyTheme, resolveTheme, THEMES, type ThemeMode } from './utils/themes';
 import { OfflineBanner } from './components/OfflineBanner';
 import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
@@ -225,7 +225,10 @@ const App: React.FC = () => {
   });
 
   const setTheme = useCallback((nextThemeId: string) => {
-    setThemeState((current) => ({ ...current, themeId: nextThemeId }));
+    setThemeState((current) => ({
+      themeId: nextThemeId,
+      themeMode: current.themeMode === 'amoled' && !THEMES[nextThemeId]?.amoled ? 'dark' : current.themeMode,
+    }));
   }, []);
 
   const setThemeMode = useCallback((nextMode: ThemeMode) => {

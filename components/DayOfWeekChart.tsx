@@ -46,11 +46,11 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
 
   const avg = data.reduce((s, d) => s + d.amt, 0) / 7;
 
-  // Intensity ramp built from the single theme accent so every chart shares
+  // Intensity ramp built from the theme's data accent so every chart shares
   // one ink color; green/red stay reserved for semantic deltas.
   const getBarColor = (perc: number) => {
     const mix = perc < 25 ? 20 : perc < 50 ? 40 : perc < 75 ? 70 : 95;
-    return `color-mix(in srgb, var(--theme-accent, #176B5B) ${mix}%, transparent)`;
+    return `color-mix(in srgb, var(--chart-current, var(--theme-accent, #176B5B)) ${mix}%, transparent)`;
   };
 
   return (
@@ -79,7 +79,7 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
             >
               {/* Value Label on Top (Visible on hover or selection) */}
               <div className={`absolute -top-6 left-1/2 -translate-x-1/2 transition-opacity duration-300 ${sel === i ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
-                <span className="text-hig-caption2 font-black whitespace-nowrap font-financial" style={{ color: 'var(--theme-accent, #176B5B)' }}>{formatCurrency(d.amt).split(',')[0]}</span>
+                <span className="text-hig-caption2 font-black whitespace-nowrap font-financial" style={{ color: 'var(--chart-current, var(--theme-accent, #176B5B))' }}>{formatCurrency(d.amt).split(',')[0]}</span>
               </div>
 
               <div className="w-full flex items-end justify-center h-24">
@@ -92,11 +92,11 @@ export const DayOfWeekChart: React.FC<{ reportData: ReportData }> = ({ reportDat
                 >
                   <div
                     className={`w-full h-full rounded-full transition-all duration-500 shadow-sm ${sel === i ? 'ring-2 ring-offset-2 dark:ring-offset-zinc-900 scale-x-110' : ''}`}
-                    style={{ backgroundColor: getBarColor(d.perc), ...(sel === i ? { '--tw-ring-color': 'var(--theme-accent, #176B5B)' } as React.CSSProperties : {}) }}
+                    style={{ backgroundColor: getBarColor(d.perc), ...(sel === i ? { '--tw-ring-color': 'var(--chart-current, var(--theme-accent, #176B5B))' } as React.CSSProperties : {}) }}
                   />
                 </motion.div>
               </div>
-              <span className={`text-hig-caption2 font-black mt-3 transition-colors ${sel === i ? '' : 'text-gray-400'}`} style={sel === i ? { color: 'var(--theme-accent, #176B5B)' } : undefined}>
+              <span className={`text-hig-caption2 font-black mt-3 transition-colors ${sel === i ? '' : 'text-gray-400'}`} style={sel === i ? { color: 'var(--chart-current, var(--theme-accent, #176B5B))' } : undefined}>
                 {d.n}
               </span>
             </button>

@@ -141,8 +141,8 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
       >
         <defs>
           <linearGradient id="ledgerAreaOzet" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="var(--theme-accent)" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="var(--theme-accent)" stopOpacity="0" />
+            <stop offset="0%" stopColor="var(--chart-current, var(--theme-accent))" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="var(--chart-current, var(--theme-accent))" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -181,7 +181,7 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
           <path
             d={currentPath}
             fill="none"
-            stroke="var(--theme-accent)"
+            stroke="var(--chart-current, var(--theme-accent))"
             strokeWidth="2.25"
             strokeLinecap="round"
           />
@@ -226,8 +226,8 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
             )}
             {currentDotY !== null && (
               <>
-                <circle cx={indicatorX} cy={currentDotY} r="5.5" fill="var(--theme-accent)" opacity="0.2" />
-                <circle cx={indicatorX} cy={currentDotY} r="3" fill="var(--theme-accent)" />
+                <circle cx={indicatorX} cy={currentDotY} r="5.5" fill="var(--chart-current, var(--theme-accent))" opacity="0.2" />
+                <circle cx={indicatorX} cy={currentDotY} r="3" fill="var(--chart-current, var(--theme-accent))" />
               </>
             )}
           </>

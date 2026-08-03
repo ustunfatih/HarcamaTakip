@@ -1,5 +1,5 @@
 /**
- * Ledger theme system — eight palettes, each with a light and a dark face plus
+ * Ledger theme system — nine palettes, each with a light and a dark face plus
  * its own font pairing, matching the Claude Design prototype
  * ("Mobile finance app redesign" · Redesign Prototype.dc.html).
  *
@@ -11,7 +11,7 @@
  * `applyTheme` must be mirrored there too.
  */
 
-export type ThemeMode = 'light' | 'dark';
+export type ThemeMode = 'light' | 'dark' | 'amoled';
 
 export interface ThemePalette {
   /** Canvas */
@@ -27,6 +27,8 @@ export interface ThemePalette {
   ink2: string;
   ink3: string;
   accent: string;
+  /** Brighter data-visualization accent, when the theme needs one. */
+  bar?: string;
   pos: string;
   neg: string;
   warn: string;
@@ -46,6 +48,8 @@ export interface ThemeDefinition {
   };
   light: ThemePalette;
   dark: ThemePalette;
+  /** Optional true-black face, currently available for the Contra theme. */
+  amoled?: ThemePalette;
 }
 
 export const THEMES: Record<string, ThemeDefinition> = {
@@ -147,14 +151,35 @@ export const THEMES: Record<string, ThemeDefinition> = {
     light: { bg: '#EFF6F6', surface: '#FFFFFF', sunken: '#DEEBEB', hairline: 'rgba(10,45,45,0.10)', ink1: '#0C2626', ink2: '#3E5F5F', ink3: '#7C9A9A', accent: '#1E8E9E', pos: '#1E8060', neg: '#C0453C', warn: '#9A6E0C', narrative: '#7A9494' },
     dark: { bg: '#06100F', surface: '#0F1A19', sunken: '#030808', hairline: 'rgba(200,245,240,0.10)', ink1: '#E8F7F5', ink2: '#AECCC8', ink3: '#6E8B88', accent: '#4FC6D4', pos: '#4ADEA0', neg: '#F5766A', warn: '#E0B455', narrative: '#6E8B88' },
   },
+  contra: {
+    id: 'contra',
+    label: 'Contra',
+    fontNote: 'Bricolage + Albert + Plex Mono',
+    fonts: {
+      title: "'Bricolage Grotesque', -apple-system, sans-serif",
+      body: "'Albert Sans', -apple-system, sans-serif",
+      mono: "'IBM Plex Mono', ui-monospace, Menlo, monospace",
+    },
+    light: { bg: '#F7F7F4', surface: '#FFFFFF', sunken: '#F0F0EC', hairline: 'rgba(24,25,31,0.18)', ink1: '#18191F', ink2: '#595C66', ink3: '#8D919D', accent: '#267C70', bar: '#3D9D8C', pos: '#157762', neg: '#C74C4A', warn: '#9A7100', narrative: '#737782' },
+    dark: { bg: '#17181D', surface: '#23252C', sunken: '#1D1F25', hairline: 'rgba(244,243,238,0.18)', ink1: '#F4F3EE', ink2: '#B0B1B6', ink3: '#7E838E', accent: '#3FA88E', bar: '#72F2CE', pos: '#72E0BD', neg: '#FF9C9A', warn: '#FFD45B', narrative: '#8E929B' },
+    amoled: { bg: '#000000', surface: '#0D0E10', sunken: '#090A0C', hairline: 'rgba(245,246,238,0.16)', ink1: '#F5F6EE', ink2: '#A5AAA4', ink3: '#5F655F', accent: '#6B8D0D', bar: '#B8FF31', pos: '#B8FF31', neg: '#FF6B6B', warn: '#FFE45C', narrative: '#7A8078' },
+  },
 };
 
 /** Display order in every picker. */
-export const THEME_IDS = ['kagit', 'murekkep', 'lacivert', 'bahce', 'kehribar', 'gul', 'elektrik', 'deniz'] as const;
+export const THEME_IDS = ['kagit', 'murekkep', 'lacivert', 'bahce', 'kehribar', 'gul', 'elektrik', 'deniz', 'contra'] as const;
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
 export const DEFAULT_THEME_ID: ThemeId = 'kagit';
+
+const isThemeMode = (value: string | null | undefined): value is ThemeMode => (
+  value === 'light' || value === 'dark' || value === 'amoled'
+);
+
+const normalizeThemeMode = (themeId: ThemeId, mode: ThemeMode): ThemeMode => (
+  mode === 'amoled' && !THEMES[themeId].amoled ? 'dark' : mode
+);
 
 /**
  * Themes that existed before the redesign, mapped to their closest replacement
@@ -203,24 +228,25 @@ export const resolveTheme = (
   storedMode: string | null | undefined,
   prefersDark = false
 ): { themeId: ThemeId; mode: ThemeMode } => {
-  const mode: ThemeMode = storedMode === 'dark' || storedMode === 'light'
+  const mode: ThemeMode = isThemeMode(storedMode)
     ? storedMode
     : prefersDark ? 'dark' : 'light';
 
   if (storedTheme && (THEME_IDS as readonly string[]).includes(storedTheme)) {
-    return { themeId: storedTheme as ThemeId, mode };
+    const themeId = storedTheme as ThemeId;
+    return { themeId, mode: normalizeThemeMode(themeId, mode) };
   }
   if (storedTheme && LEGACY_THEME_MAP[storedTheme]) {
     const [themeId, legacyMode] = LEGACY_THEME_MAP[storedTheme];
     // A legacy id implies its own mode unless the user has since set one.
-    return { themeId, mode: storedMode === 'dark' || storedMode === 'light' ? mode : legacyMode };
+    return { themeId, mode: normalizeThemeMode(themeId, isThemeMode(storedMode) ? mode : legacyMode) };
   }
-  return { themeId: DEFAULT_THEME_ID, mode };
+  return { themeId: DEFAULT_THEME_ID, mode: normalizeThemeMode(DEFAULT_THEME_ID, mode) };
 };
 
 export const getPalette = (themeId: string, mode: ThemeMode): ThemePalette => {
   const theme = THEMES[themeId] || THEMES[DEFAULT_THEME_ID];
-  return mode === 'dark' ? theme.dark : theme.light;
+  return mode === 'amoled' && theme.amoled ? theme.amoled : mode !== 'light' ? theme.dark : theme.light;
 };
 
 const hexToRgb = (hex: string): string => {
@@ -236,12 +262,13 @@ const hexToRgb = (hex: string): string => {
  */
 export const applyTheme = (themeId: string, mode: ThemeMode): void => {
   const theme = THEMES[themeId] || THEMES[DEFAULT_THEME_ID];
-  const palette = mode === 'dark' ? theme.dark : theme.light;
+  const palette = mode === 'amoled' && theme.amoled ? theme.amoled : mode !== 'light' ? theme.dark : theme.light;
   const root = document.documentElement;
-  const isDark = mode === 'dark';
+  const isDark = mode !== 'light';
 
   root.classList.toggle('dark', isDark);
   root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  root.setAttribute('data-theme-mode', mode);
   root.setAttribute('data-accent', theme.id);
   root.style.colorScheme = isDark ? 'dark' : 'light';
 
@@ -266,10 +293,12 @@ export const applyTheme = (themeId: string, mode: ThemeMode): void => {
   set('--ledger-ink2', palette.ink2);
   set('--ledger-ink3', palette.ink3);
   set('--ledger-ink4', palette.ink3);
-  set('--ledger-bar', palette.accent);
+  set('--ledger-bar', palette.bar ?? palette.accent);
 
   // Accent + generic theme tokens
   set('--theme-accent', palette.accent);
+  set('--theme-accent-strong', palette.bar ?? palette.accent);
+  set('--chart-current', palette.bar ?? palette.accent);
   set('--theme-accent-rgb', hexToRgb(palette.accent));
   set('--theme-bg', palette.bg);
   set('--theme-surface', palette.surface);

@@ -45,7 +45,7 @@ export const MobileBudgetStatusCard: React.FC<MobileBudgetStatusCardProps> = ({ 
           style={{
             width: `${Math.min(100, pace.usedPct)}%`,
             borderRadius: 4,
-            background: pace.isAhead ? 'var(--ledger-warn)' : 'var(--theme-accent)',
+            background: pace.isAhead ? 'var(--ledger-warn)' : 'var(--chart-current, var(--theme-accent))',
             transition: 'width 500ms ease, background 400ms ease',
           }}
         />

@@ -367,7 +367,7 @@ const KpiRow: React.FC<{
                 initial={prefersReducedMotion ? false : { width: 0 }}
                 animate={{ width: `${Math.min(k.value as number, 100)}%` }}
                 transition={{ duration: 0.6, ease: 'easeOut', delay: 0.45 }}
-                style={{ height: '100%', background: (k.value as number) > 100 ? DL.neg : accent, borderRadius: 2 }}
+                style={{ height: '100%', background: (k.value as number) > 100 ? DL.neg : DL.bar, borderRadius: 2 }}
               />
             </motion.div>
           )}

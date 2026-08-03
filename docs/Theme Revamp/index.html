@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HarcamaTakip — Theme Revamp exploration</title>
+    <link rel="stylesheet" href="./mockups.css" />
+  </head>
+  <body data-screen="overview" data-theme="paper" data-shadow="bold">
+    <div class="browser-frame">
+      <header class="topbar">
+        <a class="brand" href="?screen=overview" aria-label="HarcamaTakip ana sayfa">
+          <span class="brand-mark">H</span>
+          <span class="brand-name">Harcama<span>Takip</span></span>
+        </a>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <div class="workspace-label">
+          <span>AİLE</span>
+          <strong>Ev hesabı</strong>
+        </div>
+        <div class="topbar-spacer"></div>
+        <div class="search-box" role="search">
+          <span aria-hidden="true">⌕</span>
+          <span>İşlem, satıcı, kategori…</span>
+          <kbd>⌘ K</kbd>
+        </div>
+        <button class="icon-button" type="button" aria-label="Temayı değiştir">◐</button>
+        <button class="icon-button" type="button" aria-label="Bildirimler">♢</button>
+        <button class="avatar" type="button" aria-label="Profil">B</button>
+      </header>
+
+      <div class="app-body">
+        <aside class="sidebar">
+          <div class="sidebar-title">GÖRÜNÜM</div>
+          <nav class="main-nav" aria-label="Ana görünüm">
+            <a href="?screen=overview" data-screen-link="overview" class="nav-item is-active">
+              <span class="nav-icon">✦</span>
+              <span><strong>Özet</strong><small>Bu ayın resmi</small></span>
+            </a>
+            <a href="?screen=transactions" data-screen-link="transactions" class="nav-item">
+              <span class="nav-icon">▤</span>
+              <span><strong>Rapor</strong><small>İşlemler ve kategoriler</small></span>
+            </a>
+            <a href="?screen=analysis" data-screen-link="analysis" class="nav-item">
+              <span class="nav-icon">◒</span>
+              <span><strong>Analiz</strong><small>Harcama ritmi</small></span>
+            </a>
+            <a href="?screen=overview#plan" data-screen-link="overview" class="nav-item">
+              <span class="nav-icon">▣</span>
+              <span><strong>Plan</strong><small>Gelecek ödemeler</small></span>
+            </a>
+            <a href="?screen=overview#zeka" data-screen-link="overview" class="nav-item">
+              <span class="nav-icon">✧</span>
+              <span><strong>Zeka</strong><small>Sade içgörüler</small></span>
+            </a>
+          </nav>
+
+          <div class="sidebar-section">
+            <div class="sidebar-title">KİŞİLER</div>
+            <a class="person-item is-selected" href="#" aria-current="true">
+              <span class="person-dot person-dot-all">T</span><span>Tümü</span><b>₺58,4k</b>
+            </a>
+            <a class="person-item" href="#"><span class="person-dot person-dot-baris">B</span><span>Barış</span><b>₺32,1k</b></a>
+            <a class="person-item" href="#"><span class="person-dot person-dot-sengul">Ş</span><span>Şengül</span><b>₺18,7k</b></a>
+            <a class="person-item" href="#"><span class="person-dot person-dot-fatih">F</span><span>Fatih</span><b>₺7,6k</b></a>
+          </div>
+
+          <div class="sidebar-section sidebar-date">
+            <div class="sidebar-title">TARİH ARALIĞI</div>
+            <a class="date-item is-selected" href="#">Bu Ay <span>01–30 Nis</span></a>
+            <a class="date-item" href="#">Geçen Ay</a>
+            <a class="date-item" href="#">Bu Yıl</a>
+            <a class="date-item" href="#">12 Ay</a>
+          </div>
+
+          <div class="sync-status"><span></span><div>SON SENKRONİZASYON<strong>Bugün, 09:42</strong></div><button type="button" aria-label="Yenile">↻</button></div>
+        </aside>
+
+        <main class="main-column">
+          <section class="kpi-strip" aria-label="Özet metrikleri">
+            <article class="kpi-card kpi-pink">
+              <div class="eyebrow">TOPLAM HARCAMA</div>
+              <div class="kpi-value">₺58.420</div>
+              <div class="kpi-meta"><span>01–30 Nisan 2026</span><em class="trend-down">▼ 6,4%</em></div>
+            </article>
+            <article class="kpi-card kpi-mint">
+              <div class="eyebrow">BÜTÇE KULLANIMI</div>
+              <div class="kpi-value">%68</div>
+              <div class="kpi-meta"><span>₺85k aylık hedef</span><span class="mini-progress"><i style="width:68%"></i></span></div>
+            </article>
+            <article class="kpi-card kpi-yellow">
+              <div class="eyebrow">GÜNLÜK ORTALAMA</div>
+              <div class="kpi-value">₺1.880</div>
+              <div class="kpi-meta"><span>31 günün 24'ü geçti</span><em class="trend-up">▲ 3,1%</em></div>
+            </article>
+            <article class="kpi-card kpi-lavender">
+              <div class="eyebrow">DÖNEM SONU TAHMİNİ</div>
+              <div class="kpi-value">₺86.250</div>
+              <div class="kpi-meta"><span>Bütçe sınırında</span><span class="status-dot"></span></div>
+            </article>
+          </section>
+
+          <div class="screen-view" data-view="overview">
+            <section class="screen-heading">
+              <div><div class="section-kicker">NİSAN 2026</div><h1>Nisan<span>.</span></h1><p>Bu ay harcamalar biraz daha sakin ilerliyor.</p></div>
+              <button class="outline-button" type="button">Raporu paylaş <span>↗</span></button>
+            </section>
+
+            <section class="overview-grid">
+              <article class="mock-card chart-card">
+                <div class="card-header"><div><div class="section-kicker">DÖNEM KARŞILAŞTIRMASI</div><h2>Harcama ritmi</h2></div><div class="segmented"><button class="is-selected" type="button">Bu ay</button><button type="button">Geçen ay</button></div></div>
+                <div class="chart-area">
+                  <div class="y-labels"><span>₺20k</span><span>₺10k</span><span>₺0</span></div>
+                  <div class="chart-grid-lines"><i></i><i></i><i></i></div>
+                  <div class="chart-bars" aria-label="Aylık harcama çubukları">
+                    <span style="height:24%"></span><span style="height:38%"></span><span style="height:31%"></span><span style="height:64%"></span><span style="height:50%"></span><span class="is-today" style="height:72%"></span><span style="height:45%"></span><span style="height:60%"></span><span style="height:83%"></span><span style="height:56%"></span><span style="height:68%"></span><span style="height:42%"></span><span style="height:75%"></span><span style="height:88%"></span><span style="height:51%"></span><span style="height:67%"></span><span style="height:39%"></span><span style="height:77%"></span><span style="height:48%"></span><span style="height:70%"></span><span style="height:44%"></span><span style="height:62%"></span><span style="height:34%"></span><span style="height:58%"></span></div>
+                  <div class="x-labels"><span>1 Nis</span><span>8 Nis</span><span>15 Nis</span><span>22 Nis</span><span>30 Nis</span></div>
+                </div>
+                <div class="chart-legend"><span><i class="legend-dot legend-mint"></i>Bu ay</span><span><i class="legend-line"></i>Geçen ay</span><strong>₺58.420</strong></div>
+              </article>
+
+              <article class="mock-card pace-card">
+                <div class="section-kicker">BÜTÇE TEMPOSU</div><h2>Ayın kalanında<br /><strong>₺26.580</strong> var.</h2>
+                <div class="pace-meter"><i style="width:68%"></i><span>68%</span></div>
+                <div class="pace-labels"><span>Harcanan <b>₺58.420</b></span><span>Hedef <b>₺85.000</b></span></div>
+                <div class="pace-note"><span>✓</span><p>Günlük temponuz hedefin<br /><strong>₺170 altında.</strong></p></div>
+              </article>
+            </section>
+
+            <section class="lower-grid">
+              <article class="mock-card category-card">
+                <div class="card-header"><div><div class="section-kicker">DAĞILIM</div><h2>Kategoriler</h2></div><a class="text-link" href="?screen=transactions">Tümünü gör →</a></div>
+                <div class="category-list">
+                  <div class="category-row"><span class="category-icon cat-yellow">⌂</span><div class="category-name"><strong>Ev</strong><small>Market · faturalar · bakım</small></div><div class="category-amount"><b>₺18.240</b><span>31,2%</span></div><div class="category-bar"><i class="bar-yellow" style="width:81%"></i></div></div>
+                  <div class="category-row"><span class="category-icon cat-pink">♧</span><div class="category-name"><strong>Yeme & içme</strong><small>Restoran · kahve · paket</small></div><div class="category-amount"><b>₺12.860</b><span>22,0%</span></div><div class="category-bar"><i class="bar-pink" style="width:63%"></i></div></div>
+                  <div class="category-row"><span class="category-icon cat-mint">↝</span><div class="category-name"><strong>Ulaşım</strong><small>Yakıt · toplu taşıma</small></div><div class="category-amount"><b>₺8.420</b><span>14,4%</span></div><div class="category-bar"><i class="bar-mint" style="width:44%"></i></div></div>
+                  <div class="category-row"><span class="category-icon cat-lavender">✦</span><div class="category-name"><strong>Abonelikler</strong><small>Yazılım · eğlence · üyelik</small></div><div class="category-amount"><b>₺5.630</b><span>9,6%</span></div><div class="category-bar"><i class="bar-lavender" style="width:31%"></i></div></div>
+                </div>
+              </article>
+
+              <article class="mock-card movers-card">
+                <div class="section-kicker">BU AY ÖNE ÇIKANLAR</div><h2>Nerede değişti?</h2>
+                <div class="mover-row"><span class="mover-tag tag-up">ARTTI</span><div><strong>Yeme & içme</strong><small>Geçen aya göre daha hareketli</small></div><b class="negative">+₺2.140</b></div>
+                <div class="mover-row"><span class="mover-tag tag-down">AZALDI</span><div><strong>Ulaşım</strong><small>Yakıt harcaması geriledi</small></div><b class="positive">−₺1.860</b></div>
+                <div class="mover-row"><span class="mover-tag tag-flat">SABİT</span><div><strong>Abonelikler</strong><small>Geçen ayla aynı seyirde</small></div><b>₺0</b></div>
+                <div class="movers-footer">En büyük fark <strong>Yeme & içme</strong> kategorisinde.</div>
+              </article>
+            </section>
+          </div>
+
+          <div class="screen-view" data-view="transactions">
+            <section class="screen-heading compact-heading"><div><div class="section-kicker">RAPOR · 01–30 NİSAN</div><h1>Harcama<span>.</span></h1><p>İşlemler, kategoriler ve satıcılar tek yerde.</p></div><button class="dark-button" type="button">CSV dışa aktar <span>↓</span></button></section>
+            <div class="filter-row"><div class="filter-search"><span>⌕</span><span>İşlem veya satıcı ara…</span><kbd>/</kbd></div><button class="filter-chip is-selected" type="button">Tüm kategoriler <span>⌄</span></button><button class="filter-chip" type="button">Tüm kişiler <span>⌄</span></button><button class="filter-chip" type="button">01–30 Nis <span>⌄</span></button></div>
+            <section class="report-grid">
+              <article class="mock-card table-card"><div class="table-header"><div><div class="section-kicker">58 İŞLEM</div><h2>Son hareketler</h2></div><span class="table-total">₺58.420</span></div><div class="transaction-table"><div class="transaction-head"><span>İŞLEM</span><span>KATEGORİ</span><span>TARİH</span><span>TUTAR</span></div>
+                <div class="transaction-row"><span class="transaction-main"><i class="merchant-logo logo-migros">M</i><span><strong>Migros</strong><small>Market alışverişi</small></span></span><span><em class="category-pill pill-yellow">Ev</em></span><span class="transaction-date">30 Nis 2026</span><b class="transaction-amount">−₺1.284,50</b></div>
+                <div class="transaction-row"><span class="transaction-main"><i class="merchant-logo logo-netflix">N</i><span><strong>Netflix</strong><small>Aylık abonelik</small></span></span><span><em class="category-pill pill-lavender">Abonelik</em></span><span class="transaction-date">29 Nis 2026</span><b class="transaction-amount">−₺229,99</b></div>
+                <div class="transaction-row"><span class="transaction-main"><i class="merchant-logo logo-shell">S</i><span><strong>Shell</strong><small>Akaryakıt</small></span></span><span><em class="category-pill pill-mint">Ulaşım</em></span><span class="transaction-date">28 Nis 2026</span><b class="transaction-amount">−₺1.840,00</b></div>
+                <div class="transaction-row"><span class="transaction-main"><i class="merchant-logo logo-yemek">Y</i><span><strong>Yemeksepeti</strong><small>Akşam yemeği</small></span></span><span><em class="category-pill pill-pink">Yeme & içme</em></span><span class="transaction-date">27 Nis 2026</span><b class="transaction-amount">−₺672,00</b></div>
+                <div class="transaction-row"><span class="transaction-main"><i class="merchant-logo logo-elektrik">E</i><span><strong>Enerjisa</strong><small>Elektrik faturası</small></span></span><span><em class="category-pill pill-yellow">Ev</em></span><span class="transaction-date">26 Nis 2026</span><b class="transaction-amount">−₺1.946,20</b></div>
+                <div class="transaction-row"><span class="transaction-main"><i class="merchant-logo logo-metro">M</i><span><strong>İstanbulkart</strong><small>Ulaşım yüklemesi</small></span></span><span><em class="category-pill pill-mint">Ulaşım</em></span><span class="transaction-date">25 Nis 2026</span><b class="transaction-amount">−₺420,00</b></div>
+              </div><div class="pagination"><span>1–6 / 58 işlem</span><span><button type="button">←</button><button class="is-active" type="button">1</button><button type="button">2</button><button type="button">→</button></span></div></article>
+              <aside class="detail-column"><article class="mock-card detail-card"><div class="detail-top"><span class="section-kicker">SEÇİLİ İŞLEM</span><button type="button" aria-label="Kapat">×</button></div><i class="detail-merchant-logo logo-migros">M</i><h2>Migros</h2><p class="detail-description">Market alışverişi</p><div class="detail-amount">−₺1.284,50</div><div class="detail-meta"><span>Kategori<strong>Ev</strong></span><span>Tarih<strong>30 Nis 2026</strong></span><span>Kişi<strong>Barış</strong></span><span>Hesap<strong>Ortak kart</strong></span></div><button class="outline-button full-width" type="button">İşlemi düzenle <span>→</span></button></article><article class="mock-card mini-summary"><div class="section-kicker">KATEGORİ ÖZETİ</div><h2>Ev</h2><div class="mini-summary-amount">₺18.240</div><div class="mini-line"><span style="width:81%"></span></div><p>Bütçenin %81'i kullanıldı.</p><a class="text-link" href="?screen=analysis">Analizi aç →</a></article></aside>
+            </section>
+          </div>
+
+          <div class="screen-view" data-view="analysis">
+            <section class="screen-heading compact-heading"><div><div class="section-kicker">ANALİZ · NİSAN 2026</div><h1>Nabız<span>.</span></h1><p>Harcamalarınızın ritmi ve tekrar eden desenleri.</p></div><button class="outline-button" type="button">Tarih aralığı <span>⌄</span></button></section>
+            <section class="analysis-grid"><article class="mock-card rhythm-card"><div class="card-header"><div><div class="section-kicker">GÜNLÜK HARCAMA</div><h2>Ritim</h2></div><span class="metric-callout">Ort. <strong>₺1.880</strong>/gün</span></div><div class="rhythm-chart"><div class="rhythm-axis"><span>₺3k</span><span>₺2k</span><span>₺1k</span><span>₺0</span></div><div class="rhythm-bars"><span style="height:31%"><i>Pts</i></span><span style="height:42%"><i>Sal</i></span><span style="height:58%"><i>Çar</i></span><span class="bar-highlight" style="height:83%"><i>Per</i></span><span style="height:66%"><i>Cum</i></span><span style="height:46%"><i>Cts</i></span><span style="height:28%"><i>Paz</i></span></div></div><div class="chart-footnote"><span class="legend-dot legend-pink"></span><span>Perşembe günleri harcama yoğunlaşıyor.</span></div></article><article class="mock-card insight-card"><div class="section-kicker accent-kicker">ZEKA</div><h2>Bir desen<br />oluşuyor.</h2><p>Haftanın ortasında artan yeme-içme harcamaları, bu ay toplam temponuzu yukarı çekiyor.</p><div class="insight-stat"><span>Perşembe ortalaması</span><strong>₺2.740</strong></div><button class="dark-button full-width" type="button">Önerileri gör <span>→</span></button></article></section>
+            <section class="analysis-lower"><article class="mock-card mix-card"><div class="card-header"><div><div class="section-kicker">KATEGORİ PAYI</div><h2>Para nereye gidiyor?</h2></div><span class="table-total">₺58.420</span></div><div class="mix-list"><div class="mix-row"><span class="mix-name"><i class="mix-dot dot-yellow"></i>Ev</span><div class="mix-track"><i style="width:82%;background:var(--data-yellow)"></i></div><b>31,2%</b></div><div class="mix-row"><span class="mix-name"><i class="mix-dot dot-pink"></i>Yeme & içme</span><div class="mix-track"><i style="width:63%;background:var(--data-pink)"></i></div><b>22,0%</b></div><div class="mix-row"><span class="mix-name"><i class="mix-dot dot-mint"></i>Ulaşım</span><div class="mix-track"><i style="width:44%;background:var(--data-mint)"></i></div><b>14,4%</b></div><div class="mix-row"><span class="mix-name"><i class="mix-dot dot-lavender"></i>Abonelikler</span><div class="mix-track"><i style="width:31%;background:var(--data-lavender)"></i></div><b>9,6%</b></div><div class="mix-row"><span class="mix-name"><i class="mix-dot dot-coral"></i>Diğer</span><div class="mix-track"><i style="width:20%;background:var(--data-coral)"></i></div><b>22,8%</b></div></div></article><article class="mock-card merchants-card"><div class="section-kicker">EN ÇOK HARCANAN SATICILAR</div><h2>İlk 5</h2><div class="merchant-row"><i class="merchant-logo logo-migros">M</i><span><strong>Migros</strong><small>Ev · 12 işlem</small></span><b>₺6.842</b></div><div class="merchant-row"><i class="merchant-logo logo-yemek">Y</i><span><strong>Yemeksepeti</strong><small>Yeme & içme · 8 işlem</small></span><b>₺4.920</b></div><div class="merchant-row"><i class="merchant-logo logo-shell">S</i><span><strong>Shell</strong><small>Ulaşım · 4 işlem</small></span><b>₺3.840</b></div><div class="merchant-row"><i class="merchant-logo logo-elektrik">E</i><span><strong>Enerjisa</strong><small>Ev · 1 işlem</small></span><b>₺1.946</b></div></article></section>
+          </div>
+        </main>
+
+        <aside class="right-rail">
+          <section class="rail-section" id="plan"><div class="rail-heading"><div><div class="section-kicker">PLAN</div><h2>Önümüzdeki 30 gün</h2></div><span>4 ödeme</span></div><div class="rail-total">₺9.840</div><div class="upcoming-list"><div class="upcoming-row"><b>03<span>gün</span></b><div><strong>Netflix</strong><small>Aylık abonelik</small></div><em>₺229</em></div><div class="upcoming-row"><b>06<span>gün</span></b><div><strong>Elektrik</strong><small>Enerjisa · tahmini</small></div><em>₺1.946</em></div><div class="upcoming-row"><b>12<span>gün</span></b><div><strong>Kira</strong><small>Ortak hesap</small></div><em>₺7.500</em></div></div><a class="rail-action" href="?screen=analysis">Tüm ödemeleri gör <span>→</span></a></section>
+          <section class="rail-section rail-insights" id="zeka"><div class="rail-heading"><div><div class="section-kicker accent-kicker">✧ ZEKA</div><h2>Bu ayın notları</h2></div><span>03</span></div><div class="rail-insight"><span class="insight-label insight-alert">DİKKAT</span><strong>Yeme & içme bütçesi hızlandı</strong><p>Geçen döneme göre %19 daha fazla.</p></div><div class="rail-insight"><span class="insight-label insight-positive">KAZANÇ</span><strong>Ulaşımda ₺1.860 tasarruf</strong><p>Yakıt harcaması bu ay geriledi.</p></div><div class="rail-insight"><span class="insight-label insight-neutral">TAHMİN</span><strong>Ay sonu hedefin içinde</strong><p>Mevcut tempo korunursa bütçe aşılmıyor.</p></div><button class="rail-ask" type="button"><span>✧</span> Harcamalarınız hakkında sorun… <b>→</b></button></section>
+        </aside>
+      </div>
+      <nav class="mobile-bottom-nav" aria-label="Mobil görünüm">
+        <a href="?screen=overview" data-screen-link="overview"><span>✦</span><small>Özet</small></a>
+        <a href="?screen=transactions" data-screen-link="transactions"><span>▤</span><small>Rapor</small></a>
+        <a href="?screen=analysis" data-screen-link="analysis"><span>◒</span><small>Analiz</small></a>
+        <a href="?screen=overview#plan" data-screen-link="overview"><span>▣</span><small>Plan</small></a>
+        <a href="?screen=overview#zeka" data-screen-link="overview"><span>✧</span><small>Zeka</small></a>
+      </nav>
+    </div>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const screen = ['overview', 'transactions', 'analysis'].includes(params.get('screen')) ? params.get('screen') : 'overview';
+      const themes = ['paper', 'night', 'amoled', 'rose', 'glacier'];
+      const shadows = ['bold', 'soft', 'flat', 'quiet'];
+      const theme = themes.includes(params.get('theme')) ? params.get('theme') : 'paper';
+      const shadow = shadows.includes(params.get('shadow')) ? params.get('shadow') : 'bold';
+      document.body.dataset.screen = screen;
+      document.body.dataset.theme = theme;
+      document.body.dataset.shadow = shadow;
+      document.querySelectorAll('[data-screen-link]').forEach((link) => {
+        link.classList.toggle('is-active', link.dataset.screenLink === screen && !link.getAttribute('href').includes('#'));
+        const href = new URL(link.getAttribute('href'), window.location.href);
+        href.searchParams.set('theme', theme);
+        href.searchParams.set('shadow', shadow);
+        link.setAttribute('href', href.href);
+      });
+      document.title = 'HarcamaTakip — ' + ({ overview: 'Özet', transactions: 'Rapor', analysis: 'Analiz' }[screen] || 'Özet') + ' · ' + theme;
+    </script>
+  </body>
+</html>

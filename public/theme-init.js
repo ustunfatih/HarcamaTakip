@@ -282,6 +282,58 @@
                   "body": "'Hanken Grotesk', -apple-system, sans-serif",
                   "mono": "'DM Mono', ui-monospace, Menlo, monospace"
             }
+      },
+      "contra": {
+            "light": {
+                  "bg": "#F7F7F4",
+                  "surface": "#FFFFFF",
+                  "sunken": "#F0F0EC",
+                  "hairline": "rgba(24,25,31,0.18)",
+                  "ink1": "#18191F",
+                  "ink2": "#595C66",
+                  "ink3": "#8D919D",
+                  "accent": "#267C70",
+                  "bar": "#3D9D8C",
+                  "pos": "#157762",
+                  "neg": "#C74C4A",
+                  "warn": "#9A7100",
+                  "narrative": "#737782"
+            },
+            "dark": {
+                  "bg": "#17181D",
+                  "surface": "#23252C",
+                  "sunken": "#1D1F25",
+                  "hairline": "rgba(244,243,238,0.18)",
+                  "ink1": "#F4F3EE",
+                  "ink2": "#B0B1B6",
+                  "ink3": "#7E838E",
+                  "accent": "#3FA88E",
+                  "bar": "#72F2CE",
+                  "pos": "#72E0BD",
+                  "neg": "#FF9C9A",
+                  "warn": "#FFD45B",
+                  "narrative": "#8E929B"
+            },
+            "amoled": {
+                  "bg": "#000000",
+                  "surface": "#0D0E10",
+                  "sunken": "#090A0C",
+                  "hairline": "rgba(245,246,238,0.16)",
+                  "ink1": "#F5F6EE",
+                  "ink2": "#A5AAA4",
+                  "ink3": "#5F655F",
+                  "accent": "#6B8D0D",
+                  "bar": "#B8FF31",
+                  "pos": "#B8FF31",
+                  "neg": "#FF6B6B",
+                  "warn": "#FFE45C",
+                  "narrative": "#7A8078"
+            },
+            "fonts": {
+                  "title": "'Bricolage Grotesque', -apple-system, sans-serif",
+                  "body": "'Albert Sans', -apple-system, sans-serif",
+                  "mono": "'IBM Plex Mono', ui-monospace, Menlo, monospace"
+            }
       }
 };
     var LEGACY = {"paper": ["kagit", "light"], "ink": ["kagit", "dark"], "glacier": ["deniz", "light"], "light": ["deniz", "light"], "blue": ["lacivert", "light"], "turquoise": ["deniz", "light"], "navy": ["lacivert", "dark"], "forest": ["bahce", "light"], "green": ["bahce", "light"], "orman": ["bahce", "light"], "safran": ["kehribar", "light"], "orange": ["kehribar", "light"], "altin": ["kehribar", "light"], "yellow": ["kehribar", "light"], "amber": ["kehribar", "dark"], "dusk": ["kehribar", "dark"], "kizil": ["murekkep", "dark"], "bordo": ["murekkep", "light"], "red": ["murekkep", "light"], "roseNight": ["gul", "dark"], "midnightRose": ["gul", "dark"], "nebula": ["gul", "dark"], "dark": ["gul", "dark"], "sakura": ["gul", "light"], "serenity": ["deniz", "light"], "lavanta": ["gul", "light"], "mor": ["gul", "dark"], "cam": ["lacivert", "dark"], "void": ["elektrik", "dark"]};
@@ -291,22 +343,24 @@
     var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
     var themeId = 'kagit';
-    var mode = (savedMode === 'dark' || savedMode === 'light') ? savedMode : (systemDark ? 'dark' : 'light');
+    var mode = (savedMode === 'dark' || savedMode === 'light' || savedMode === 'amoled') ? savedMode : (systemDark ? 'dark' : 'light');
 
     if (savedTheme && THEMES[savedTheme]) {
       themeId = savedTheme;
     } else if (savedTheme && LEGACY[savedTheme]) {
       themeId = LEGACY[savedTheme][0];
-      if (savedMode !== 'dark' && savedMode !== 'light') mode = LEGACY[savedTheme][1];
+      if (savedMode !== 'dark' && savedMode !== 'light' && savedMode !== 'amoled') mode = LEGACY[savedTheme][1];
     }
 
     var theme = THEMES[themeId];
-    var p = mode === 'dark' ? theme.dark : theme.light;
-    var isDark = mode === 'dark';
+    if (mode === 'amoled' && !theme.amoled) mode = 'dark';
+    var p = mode === 'amoled' && theme.amoled ? theme.amoled : mode === 'dark' ? theme.dark : theme.light;
+    var isDark = mode !== 'light';
     var root = document.documentElement;
 
     if (isDark) { root.classList.add('dark'); } else { root.classList.remove('dark'); }
     root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    root.setAttribute('data-theme-mode', mode);
     root.setAttribute('data-accent', themeId);
     root.style.colorScheme = isDark ? 'dark' : 'light';
 
@@ -327,8 +381,10 @@
     set('--ledger-ink2', p.ink2);
     set('--ledger-ink3', p.ink3);
     set('--ledger-ink4', p.ink3);
-    set('--ledger-bar', p.accent);
+    set('--ledger-bar', p.bar || p.accent);
     set('--theme-accent', p.accent);
+    set('--theme-accent-strong', p.bar || p.accent);
+    set('--chart-current', p.bar || p.accent);
     set('--theme-bg', p.bg);
     set('--theme-surface', p.surface);
     set('--theme-text-primary', p.ink1);

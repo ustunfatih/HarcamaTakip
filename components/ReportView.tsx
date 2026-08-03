@@ -4,6 +4,7 @@ import { MobileLedgerLayout } from './report/mobile/MobileLedgerLayout';
 import { LedgerMobileCustomDateSheet } from './report/mobile/LedgerMobileCustomDateSheet';
 import { ReportBrief, ReportData } from '../types';
 import { ReportTabId } from './report/mobile/types';
+import { ThemeMode } from '../utils/themes';
 
 interface ReportViewProps {
   reportData: ReportData | null;
@@ -34,8 +35,8 @@ interface ReportViewProps {
   onGenerateReport: () => void;
   toggleTheme: (themeId: string) => void;
   theme: string;
-  themeMode: 'light' | 'dark';
-  setThemeMode: (mode: 'light' | 'dark') => void;
+  themeMode: ThemeMode;
+  setThemeMode: (mode: ThemeMode) => void;
   selectedBudget: string;
   selectedAccount: string;
   FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
