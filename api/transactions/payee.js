@@ -1,5 +1,5 @@
 import { updateTransactionPayee } from '../../server/reports/reportData.js';
-import { applyCredentialCors, handleCorsPreflight, sendJson, sendJsonError } from '../_shared/httpSecurity.js';
+import { applyCredentialCors, handleCorsPreflight, requireMutationOrigin, sendJson, sendJsonError } from '../_shared/httpSecurity.js';
 import { getMobileSessionFromRequest } from '../../server/mobileAuth.js';
 import { getSessionFromCookie, validateSession } from '../../server/sessionManager.js';
 
@@ -52,6 +52,11 @@ export async function handler(req, res) {
     return;
   }
 
+  if (!requireMutationOrigin(req)) {
+    sendJsonError(res, 403, 'Origin required', 'İstek bu uygulamadan gelmeli.');
+    return;
+  }
+
   let body;
   try {
     const raw = await readRawBody(req);
@@ -71,7 +76,8 @@ export async function handler(req, res) {
     await updateTransactionPayee(budgetId, transactionId, payeeName.trim());
     sendJson(res, 200, { ok: true });
   } catch (error) {
-    sendJsonError(res, 502, 'YNAB error', error.message);
+    const status = error?.status === 409 ? 409 : 502;
+    sendJsonError(res, status, status === 409 ? 'Conflict' : 'YNAB error', error.message);
   }
 }
 

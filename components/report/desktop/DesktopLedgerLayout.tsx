@@ -142,9 +142,12 @@ const Topbar: React.FC<{
   toggleTheme: (themeId: string) => void;
   setThemeMode: (mode: ThemeMode) => void;
   onOpenBudgetSettings?: () => void;
+  onOpenCommandPalette?: () => void;
+  onOpenAlerts?: () => void;
+  alertCount?: number;
   onRefresh?: () => void;
   isRefreshing?: boolean;
-}> = ({ accent, theme, themeMode, toggleTheme, setThemeMode, onOpenBudgetSettings, onRefresh, isRefreshing }) => (
+}> = ({ accent, theme, themeMode, toggleTheme, setThemeMode, onOpenBudgetSettings, onOpenCommandPalette, onOpenAlerts, alertCount = 0, onRefresh, isRefreshing }) => (
   <div style={{ height: 48, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0 }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <div style={{ width: 22, height: 22, borderRadius: 2, background: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-serif)', fontSize: 14, color: '#fff', fontStyle: 'italic' }}>H</div>
@@ -153,11 +156,11 @@ const Topbar: React.FC<{
     <div style={{ width: 1, height: 16, background: DL.hl2 }} />
     <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3 }}>Aile · <span style={{ color: DL.ink, fontWeight: 600 }}>Ev Hesabı</span></span>
     <div style={{ flex: 1 }} />
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 11px', background: DL.surface, border: `0.5px solid ${DL.hl}`, borderRadius: 2, width: 260 }}>
+    <button type="button" onClick={onOpenCommandPalette} aria-label="Genel arama ve komutlar" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 11px', background: DL.surface, border: `0.5px solid ${DL.hl}`, borderRadius: 2, width: 260, color: DL.ink4, cursor: 'pointer', textAlign: 'left' }}>
       <Search size={13} color={DL.ink4} />
       <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: DL.ink4, flex: 1 }}>İşlem, satıcı, kategori…</span>
       <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4, padding: '1px 5px', border: `0.5px solid ${DL.hl2}`, borderRadius: 2 }}>⌘K</span>
-    </div>
+    </button>
     {onRefresh && (
       <button
         onClick={onRefresh}
@@ -180,8 +183,9 @@ const Topbar: React.FC<{
       </button>
     )}
     <DesktopThemeMenu theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} />
-    <button aria-label="Bildirimler" style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: 'pointer' }}>
+    <button type="button" onClick={onOpenAlerts} aria-label={alertCount > 0 ? `${alertCount} bildirim` : 'Bildirimler'} style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: 'pointer', position: 'relative' }}>
       <Bell size={13} />
+      {alertCount > 0 && <span aria-hidden="true" style={{ position: 'absolute', right: -4, top: -4, minWidth: 14, height: 14, padding: '0 3px', borderRadius: 999, background: DL.neg, color: DL.bg, fontFamily: 'var(--font-financial)', fontSize: 8, fontWeight: 800, display: 'grid', placeItems: 'center' }}>{alertCount > 9 ? '9+' : alertCount}</span>}
     </button>
     <div style={{ width: 28, height: 28, borderRadius: 14, background: accent, color: '#fff', fontFamily: 'var(--font-body)', fontWeight: 700, fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>B</div>
   </div>
@@ -514,7 +518,7 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
             const gName = groupMap.get(cat.categoryId);
             return (
               <React.Fragment key={cat.categoryId}>
-                <tr onClick={() => onTransactionClick(cat.categoryId, '')} style={{ background: 'transparent', cursor: 'pointer' }}
+                <tr className="ledger-deferred-row" onClick={() => onTransactionClick(cat.categoryId, '')} style={{ background: 'transparent', cursor: 'pointer' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'rgba(17,17,17,0.02)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
                   <td style={{ padding: '11px 0 11px 20px', borderBottom: `0.5px solid ${DL.hl}` }}>
@@ -672,6 +676,9 @@ interface DesktopLedgerLayoutProps {
   onTransactionClick: (categoryId: string, transactionId: string) => void;
   onOpenReportBrief: () => void;
   onOpenBudgetSettings?: () => void;
+  onOpenCommandPalette?: () => void;
+  onOpenAlerts?: () => void;
+  alertCount?: number;
   onRefresh?: () => void;
   isRefreshing?: boolean;
   selectedBudget?: string;
@@ -681,7 +688,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   reportData, reportBrief, selectedFlag, handleFlagChange, activeTab, setActiveTab,
   selectedDatePreset, handleDatePreset, FLAGS, isSharedView, onTransactionClick,
   theme, themeMode, toggleTheme, setThemeMode,
-  onOpenReportBrief, onOpenBudgetSettings,
+  onOpenReportBrief, onOpenBudgetSettings, onOpenCommandPalette, onOpenAlerts, alertCount = 0,
   onRefresh, isRefreshing, selectedBudget = '',
 }) => {
   const accent = 'var(--theme-accent, #176B5B)';
@@ -897,7 +904,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     >
       {/* Centered shell: caps line lengths on wide monitors so charts keep readable proportions */}
       <div style={{ width: '100%', maxWidth: 1560, display: 'flex', flexDirection: 'column', background: DL.bg, borderLeft: `0.5px solid ${DL.hl2}`, borderRight: `0.5px solid ${DL.hl2}` }}>
-        <Topbar accent={accent} theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} onOpenBudgetSettings={onOpenBudgetSettings} onRefresh={onRefresh} isRefreshing={isRefreshing} />
+        <Topbar accent={accent} theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} onOpenBudgetSettings={onOpenBudgetSettings} onOpenCommandPalette={onOpenCommandPalette} onOpenAlerts={onOpenAlerts} alertCount={alertCount} onRefresh={onRefresh} isRefreshing={isRefreshing} />
         <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
           {!isSharedView && (
             <Sidebar

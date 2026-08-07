@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Circle, Moon, Palette, Sun } from 'lucide-react';
+import { Palette } from 'lucide-react';
 import { THEMES, ThemeMode, DEFAULT_THEME_ID } from '../../../utils/themes';
 import { ThemeGrid, ThemeModeToggle } from '../mobile/ThemeGrid';
 
@@ -12,8 +12,7 @@ interface DesktopThemeMenuProps {
 
 /**
  * Desktop counterpart to the mobile theme sheet: one labelled button in the
- * topbar opens a popover with the same mode toggle and nine-theme grid, plus a
- * standalone sun/moon quick toggle beside it.
+ * topbar opens a popover with the shared mode toggle and theme grid.
  */
 export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
   theme,
@@ -23,14 +22,6 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const isDark = themeMode !== 'light';
-  const supportsAmoled = Boolean(THEMES[theme]?.amoled);
-  const nextMode: ThemeMode = themeMode === 'light'
-    ? 'dark'
-    : supportsAmoled && themeMode === 'dark'
-      ? 'amoled'
-      : 'light';
-  const nextModeLabel = nextMode === 'amoled' ? 'AMOLED moda geç' : nextMode === 'dark' ? 'Karanlık moda geç' : 'Aydınlık moda geç';
   const label = (THEMES[theme] || THEMES[DEFAULT_THEME_ID]).label;
 
   useEffect(() => {
@@ -48,19 +39,6 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [isOpen]);
-
-  const iconButtonStyle: React.CSSProperties = {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    background: 'transparent',
-    border: '0.5px solid var(--ledger-hairline)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    color: 'var(--ledger-ink-2)',
-    cursor: 'pointer',
-  };
 
   return (
     <div ref={containerRef} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -88,15 +66,6 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
       >
         <Palette size={13} />
         {label}
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setThemeMode(nextMode)}
-        aria-label={nextModeLabel}
-        style={iconButtonStyle}
-      >
-        {themeMode === 'amoled' ? <Circle size={13} /> : isDark ? <Sun size={13} /> : <Moon size={13} />}
       </button>
 
       {isOpen ? (

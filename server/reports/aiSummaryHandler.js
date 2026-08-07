@@ -1,7 +1,55 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
+import { applyCredentialCors, handleCorsPreflight, sendJsonError } from '../../api/_shared/httpSecurity.js';
+import { applyRateLimit, strictRateLimiter } from '../rateLimiter.js';
 
 export const config = {
   maxDuration: 15,
+};
+
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_TEXT_LENGTH = 600;
+
+const limitText = (value, max = MAX_TEXT_LENGTH) => (
+  typeof value === 'string' ? value.replace(/[\u0000-\u001F\u007F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : ''
+);
+
+const normalizeBrief = (brief) => {
+  const range = brief.selectedRangeSummary || {};
+  const weekly = brief.fixedWeeklyComparison || {};
+  const monthly = brief.fixedMonthlyComparison || {};
+  return {
+    selectedRangeSummary: {
+      periodLabel: limitText(range.periodLabel, 120),
+      totalSpent: Number.isFinite(Number(range.totalSpent)) ? Number(range.totalSpent) : 0,
+      dailyAverage: Number.isFinite(Number(range.dailyAverage)) ? Number(range.dailyAverage) : 0,
+    },
+    fixedWeeklyComparison: {
+      summaryText: limitText(weekly.summaryText),
+      driverSummary: limitText(weekly.driverSummary),
+    },
+    fixedMonthlyComparison: {
+      summaryText: limitText(monthly.summaryText),
+      driverSummary: limitText(monthly.driverSummary),
+    },
+    growthDrivers: Array.isArray(brief.growthDrivers) ? brief.growthDrivers.slice(0, 2).map((item) => ({
+      label: limitText(item?.label, 120),
+      amountDelta: Number.isFinite(Number(item?.amountDelta)) ? Number(item.amountDelta) : 0,
+    })) : [],
+    smallLeaks: Array.isArray(brief.smallLeaks) ? brief.smallLeaks.slice(0, 2).map((item) => ({
+      merchantName: limitText(item?.merchantName, 120),
+      monthlyImpact: Number.isFinite(Number(item?.monthlyImpact)) ? Number(item.monthlyImpact) : 0,
+      actionText: limitText(item?.actionText, 220),
+    })) : [],
+    budgetRiskCategories: Array.isArray(brief.budgetRiskCategories) ? brief.budgetRiskCategories.slice(0, 2).map((item) => ({
+      categoryName: limitText(item?.categoryName, 120),
+      projectedUsagePct: Number.isFinite(Number(item?.projectedUsagePct)) ? Number(item.projectedUsagePct) : 0,
+      actionText: limitText(item?.actionText, 220),
+    })) : [],
+    positiveHighlights: Array.isArray(brief.positiveHighlights) ? brief.positiveHighlights.slice(0, 2).map((item) => ({
+      title: limitText(item?.title, 120),
+      description: limitText(item?.description, 220),
+    })) : [],
+  };
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -85,6 +133,14 @@ const buildRuleBasedSummary = (brief) => {
 };
 
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (handleCorsPreflight(req, res, { methods: 'POST,OPTIONS' })) return;
+  if (!applyCredentialCors(req, res, { methods: 'POST,OPTIONS' })) {
+    sendJsonError(res, 403, 'Origin not allowed', 'Request origin is not allowed');
+    return;
+  }
+  if (applyRateLimit(req, res, strictRateLimiter)) return;
+
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     res.status(405).json({ error: 'Method not allowed' });
@@ -94,7 +150,12 @@ export default async function handler(req, res) {
   const apiKey = process.env.GEMINI_API_KEY;
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+    if (Buffer.byteLength(rawBody, 'utf8') > MAX_BODY_BYTES) {
+      res.status(413).json({ error: 'Payload too large' });
+      return;
+    }
+    const body = JSON.parse(rawBody);
     const brief = body?.brief;
 
     if (!brief?.selectedRangeSummary || !brief?.fixedWeeklyComparison || !brief?.fixedMonthlyComparison) {
@@ -102,14 +163,16 @@ export default async function handler(req, res) {
       return;
     }
 
+    const safeBrief = normalizeBrief(brief);
+
     if (!apiKey) {
-      res.status(200).json({ summary: buildRuleBasedSummary(brief), source: 'rule' });
+      res.status(200).json({ summary: buildRuleBasedSummary(safeBrief), source: 'rule' });
       return;
     }
 
     const groqApiKey = process.env.GROQ_API_KEY;
     const genAI = new GoogleGenerativeAI(apiKey);
-    const prompt = buildPrompt(brief);
+    const prompt = buildPrompt(safeBrief);
     // Prefer lighter, less-congested models first; fall back to Groq if all Gemini models fail
     const geminiModelNames = ['gemini-2.0-flash-lite', 'gemini-2.0-flash'];
     let summary = null;
@@ -171,7 +234,7 @@ export default async function handler(req, res) {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
       const brief = body?.brief;
       if (brief?.selectedRangeSummary && brief?.fixedWeeklyComparison && brief?.fixedMonthlyComparison) {
-        res.status(200).json({ summary: buildRuleBasedSummary(brief), source: 'rule' });
+        res.status(200).json({ summary: buildRuleBasedSummary(normalizeBrief(brief)), source: 'rule' });
         return;
       }
     } catch {

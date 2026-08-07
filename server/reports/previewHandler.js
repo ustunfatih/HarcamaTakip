@@ -12,6 +12,7 @@
  */
 
 import { getUserByFlag, getReportSettings } from './config.js';
+import crypto from 'node:crypto';
 import {
   fetchTransactions,
   fetchBudgetCategories,
@@ -39,7 +40,32 @@ const getSelectedRange = (url) => {
   return getWeekDateRange();
 };
 
+const hasPreviewSecret = (req) => {
+  const expected = process.env.CRON_SECRET;
+  const authorization = req.headers?.authorization || req.headers?.Authorization || '';
+  const provided = authorization.startsWith('Bearer ') ? authorization.slice(7).trim() : '';
+  if (!expected || !provided) return false;
+  const left = Buffer.from(provided);
+  const right = Buffer.from(expected);
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+};
+
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
+  if (!process.env.CRON_SECRET) {
+    res.status(503).json({ error: 'Preview is disabled until CRON_SECRET is configured.' });
+    return;
+  }
+  if (!hasPreviewSecret(req)) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+
   const url = new URL(req.url, `http://${req.headers.host}`);
   const flag = url.searchParams.get('flag');
 

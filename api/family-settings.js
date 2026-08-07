@@ -1,5 +1,5 @@
 import { loadFamilySettings, saveFamilySettings, validateStatementDays } from '../server/familySettings.js';
-import { applyCredentialCors, handleCorsPreflight, sendJson, sendJsonError } from './_shared/httpSecurity.js';
+import { applyCredentialCors, handleCorsPreflight, requireMutationOrigin, sendJson, sendJsonError } from './_shared/httpSecurity.js';
 
 const MAX_BODY_BYTES = 8 * 1024;
 
@@ -41,6 +41,10 @@ export async function handler(req, res) {
   }
 
   if (req.method === 'PUT') {
+    if (!requireMutationOrigin(req)) {
+      sendJsonError(res, 403, 'Origin required', 'İstek bu uygulamadan gelmeli.');
+      return;
+    }
     let body;
     try {
       const raw = await readRawBody(req);

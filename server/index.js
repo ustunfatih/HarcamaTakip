@@ -49,6 +49,11 @@ const serveFile = async (filePath, res) => {
   const ext = extname(filePath);
   res.statusCode = 200;
   res.setHeader('Content-Type', MIME_TYPES[ext] || 'application/octet-stream');
+  if (filePath.includes('/assets/') || ['.woff', '.woff2'].includes(ext)) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  } else if (ext === '.html' || ext === '.js') {
+    res.setHeader('Cache-Control', 'no-cache');
+  }
   res.end(data);
 };
 
@@ -107,10 +112,15 @@ const handleProtectedProxy = async (req, res) => {
   await requireAuth(req, res, handleProxy);
 };
 
-const readRequestBody = (req) => new Promise((resolve, reject) => {
+const readRequestBody = (req, maxBytes = 128 * 1024) => new Promise((resolve, reject) => {
   let body = '';
 
   req.on('data', (chunk) => {
+    if (Buffer.byteLength(body, 'utf8') + chunk.length > maxBytes) {
+      reject(new Error('Payload too large'));
+      req.destroy();
+      return;
+    }
     body += chunk;
   });
 
@@ -136,7 +146,7 @@ const decorateResponse = (res) => {
 };
 
 const handleAiSummary = async (req, res) => {
-  req.body = req.method === 'POST' ? await readRequestBody(req) : undefined;
+  req.body = req.method === 'POST' ? await readRequestBody(req, 64 * 1024) : undefined;
   await aiSummaryHandler(req, decorateResponse(res));
 };
 

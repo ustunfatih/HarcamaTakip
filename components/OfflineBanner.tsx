@@ -81,17 +81,17 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
 
   return (
     <div className="fixed top-0 left-0 right-0 z-[200] animate-slide-down" role="status" aria-live="polite">
-      <div className="bg-amber-500 dark:bg-amber-600 text-white py-3 shadow-lg">
+      <div className="py-3 shadow-lg" style={{ background: 'var(--ledger-warn)', color: 'var(--ledger-bg)' }}>
         <div className="content-wrap flex items-center justify-between gap-3">
           {/* Status Icon and Message */}
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: 'color-mix(in srgb, var(--ledger-bg) 22%, transparent)' }}>
               <WifiOff size={16} />
             </div>
             <div className="min-w-0">
               <p className="font-bold text-sm">Çevrimdışı Mod</p>
               {lastCachedAt && (
-                <p className="text-xs text-white/80 truncate">
+                <p className="text-xs truncate" style={{ opacity: 0.78 }}>
                   Son güncelleme: {formatLastCached(lastCachedAt)}
                 </p>
               )}
@@ -104,7 +104,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
             <button
               onClick={handleRetry}
               disabled={isRetrying}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 rounded-full text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition-all active:scale-95 disabled:opacity-50"
+              style={{ background: 'color-mix(in srgb, var(--ledger-bg) 22%, transparent)' }}
             >
               <RefreshCw size={14} className={isRetrying ? 'animate-spin' : ''} />
               {isRetrying ? 'Deneniyor...' : 'Yeniden Dene'}
@@ -113,7 +114,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
             {/* Dismiss Button */}
             <button
               onClick={() => setIsDismissed(true)}
-              className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/20 transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded-full transition-colors"
+              style={{ background: 'color-mix(in srgb, var(--ledger-bg) 22%, transparent)' }}
               aria-label="Kapat"
             >
               <X size={16} />

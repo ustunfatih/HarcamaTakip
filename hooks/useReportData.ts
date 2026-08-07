@@ -12,7 +12,6 @@ import {
   NetWorthSnapshot,
   ReportBrief,
   ReportData,
-  SearchIndexEntry,
   YNABAccount,
   YNABBudgetCategory,
   YNABBudgetSummary,
@@ -30,7 +29,6 @@ import {
 } from '../utils';
 import { applyMerchantRules, loadMerchantRules } from '../utils/merchantRules';
 import { logPerf, isPerfEnabled } from '../utils/perf';
-import { searchKey } from '../utils/searchKey';
 import {
   buildReportBrief,
   buildPreviousEqualRange,
@@ -42,6 +40,7 @@ import { getCapDay } from '../components/report/mobile/kumulatifUtils';
 import { LOCAL_SNAPSHOT_STORAGE_KEY, parseLocalSnapshot, serializeLocalSnapshot } from '../utils/localSnapshot';
 import { buildFuturePaymentMonths } from '../utils/futurePayments';
 import { buildMonthlyIntelligence } from '../utils/monthlyIntelligence';
+import { buildSearchIndexAsync } from '../utils/searchIndexWorker';
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const SAFE_TO_SPEND_DAYS = 30;
@@ -841,20 +840,11 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       };
 
       const categoryMap: Record<string, CategorySpending> = {};
-      const searchIndex: SearchIndexEntry[] = [];
       const process = (t: YNABTransaction, amt: number, cId: string, cName: string) => {
         if (amt > 0) totalExpense += amt; else totalIncome += Math.abs(amt);
         if (!categoryMap[cId]) categoryMap[cId] = { categoryId: cId, categoryName: cName, totalAmount: 0, transactions: [], color: '' };
         categoryMap[cId].totalAmount += amt;
         categoryMap[cId].transactions.push(t);
-        searchIndex.push({
-          transaction: t,
-          categoryName: cName,
-          categoryId: cId,
-          payeeKey: searchKey(t.payee_name),
-          memoKey: searchKey(t.memo),
-          categoryKey: searchKey(cName),
-        });
         trackDayOfWeek(t.date, amt);
       };
       transactions.forEach((t) => {
@@ -1025,6 +1015,15 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         stableCategoryTxRef.current.set(c.categoryId, c.transactions);
         return c;
       });
+
+      const searchIndex = await buildSearchIndexAsync(
+        stableCategories.flatMap((category) => category.transactions.map((transaction) => ({
+          transaction,
+          categoryName: category.categoryName,
+          categoryId: category.categoryId,
+        })))
+      );
+      if (!isActiveRequest()) return;
 
       const baseReportData: ReportData = {
         totalSpent: stableCategories.reduce((s, c) => s + c.totalAmount, 0),
