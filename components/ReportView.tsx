@@ -45,6 +45,7 @@ interface ReportViewProps {
 const ReportBriefSheet = lazy(() => import('./ReportBriefSheet').then((module) => ({ default: module.ReportBriefSheet })));
 const BudgetSettingsSheet = lazy(() => import('./budgets/BudgetSettingsSheet').then((module) => ({ default: module.BudgetSettingsSheet })));
 const DesktopLedgerLayout = lazy(() => import('./report/desktop/DesktopLedgerLayout').then((module) => ({ default: module.DesktopLedgerLayout })));
+const ContraLedgerLayout = lazy(() => import('./report/contra/ContraLedgerLayout').then((module) => ({ default: module.ContraLedgerLayout })));
 
 const LoadingState = () => (
   <div className="min-h-screen flex flex-col items-center pb-32">
@@ -163,36 +164,13 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
       ) : null}
 
-      <div className="xl:hidden">
-        <MobileLedgerLayout
-          reportData={reportData}
-          reportBrief={reportBrief}
-          isSharedView={isSharedView}
-          setStep={setStep}
-          selectedFlag={selectedFlag}
-          handleFlagChange={handleFlagChange}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          selectedDatePreset={selectedDatePreset}
-          handleDatePreset={handleDatePreset}
-          toggleTheme={toggleTheme}
-          theme={theme}
-          themeMode={themeMode}
-          setThemeMode={setThemeMode}
-          FLAGS={FLAGS}
-          selectedBudget={selectedBudget}
-          isLiteMode={isLiteMode}
-          onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
-          onRefresh={handleRefresh}
-          isRefreshing={isRefreshing}
-        />
-      </div>
-
-      {isDesktopLayout ? (
+      {theme === 'contra' ? (
         <Suspense fallback={null}>
-          <DesktopLedgerLayout
+          <ContraLedgerLayout
             reportData={reportData}
             reportBrief={reportBrief}
+            isSharedView={isSharedView}
+            setStep={setStep}
             selectedFlag={selectedFlag}
             handleFlagChange={handleFlagChange}
             activeTab={activeTab}
@@ -205,15 +183,68 @@ export const ReportView: React.FC<ReportViewProps> = ({
             setThemeMode={setThemeMode}
             FLAGS={FLAGS}
             selectedBudget={selectedBudget}
-            isSharedView={isSharedView}
-            onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
             onOpenReportBrief={() => setIsReportBriefOpen(true)}
+            onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
             onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
             onRefresh={handleRefresh}
             isRefreshing={isRefreshing}
           />
         </Suspense>
-      ) : null}
+      ) : (
+        <>
+          <div className="xl:hidden">
+            <MobileLedgerLayout
+              reportData={reportData}
+              reportBrief={reportBrief}
+              isSharedView={isSharedView}
+              setStep={setStep}
+              selectedFlag={selectedFlag}
+              handleFlagChange={handleFlagChange}
+              activeTab={activeTab}
+              setActiveTab={setActiveTab}
+              selectedDatePreset={selectedDatePreset}
+              handleDatePreset={handleDatePreset}
+              toggleTheme={toggleTheme}
+              theme={theme}
+              themeMode={themeMode}
+              setThemeMode={setThemeMode}
+              FLAGS={FLAGS}
+              selectedBudget={selectedBudget}
+              isLiteMode={isLiteMode}
+              onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
+              onRefresh={handleRefresh}
+              isRefreshing={isRefreshing}
+            />
+          </div>
+
+          {isDesktopLayout ? (
+            <Suspense fallback={null}>
+              <DesktopLedgerLayout
+                reportData={reportData}
+                reportBrief={reportBrief}
+                selectedFlag={selectedFlag}
+                handleFlagChange={handleFlagChange}
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+                selectedDatePreset={selectedDatePreset}
+                handleDatePreset={handleDatePreset}
+                toggleTheme={toggleTheme}
+                theme={theme}
+                themeMode={themeMode}
+                setThemeMode={setThemeMode}
+                FLAGS={FLAGS}
+                selectedBudget={selectedBudget}
+                isSharedView={isSharedView}
+                onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
+                onOpenReportBrief={() => setIsReportBriefOpen(true)}
+                onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
+                onRefresh={handleRefresh}
+                isRefreshing={isRefreshing}
+              />
+            </Suspense>
+          ) : null}
+        </>
+      )}
 
       {isReportBriefOpen ? (
         <Suspense fallback={null}>
