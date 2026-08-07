@@ -59,6 +59,29 @@ export function handleCorsPreflight(req, res, options = {}) {
   return true;
 }
 
+/**
+ * Reject state-changing browser requests that did not come from this app.
+ * This is deliberately origin-based instead of login-based: the app can run
+ * in its simple family/device mode without asking users to handle tokens.
+ */
+export function requireMutationOrigin(req) {
+  const origin = req.headers?.origin;
+  if (origin) {
+    const allowedOrigins = getAllowedOrigins();
+    return allowedOrigins.includes(origin) || isSameOriginRequest(req, origin);
+  }
+
+  const referer = req.headers?.referer || req.headers?.referrer;
+  if (!referer) return false;
+  try {
+    const parsed = new URL(referer);
+    const requestProto = req.headers?.['x-forwarded-proto'] || (process.env.NODE_ENV === 'production' ? 'https' : 'http');
+    return parsed.origin === `${requestProto}://${req.headers?.host}`;
+  } catch {
+    return false;
+  }
+}
+
 export function sendJson(res, statusCode, body) {
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json');

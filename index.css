@@ -3460,6 +3460,28 @@ textarea::placeholder {
   }
 }
 
+/* Large report rows stay in the DOM for stable anchors, but below-the-fold
+   paint and layout work can be skipped until a row approaches the viewport. */
+.ledger-deferred-row {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 76px;
+}
+
+/* Shared control language used by both report shells. Theme-specific color
+   values come from applyTheme(), so Contra and the other palettes keep the
+   same geometry without inheriting a separate layout. */
+.ledger-control {
+  min-height: 36px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: var(--ledger-radius-sm);
+  background: var(--ledger-surface);
+  color: var(--ledger-ink-2);
+}
+
+.ledger-control:hover {
+  background: color-mix(in srgb, var(--theme-accent) 8%, var(--ledger-surface));
+}
+
 /* A modal sheet owns the screen: the bottom tab bar is portalled to <body>,
    so it would otherwise keep painting over the sheet's footer (and stay
    tappable) on browsers where a transformed ancestor localises the sheet's

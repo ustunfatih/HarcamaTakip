@@ -258,6 +258,13 @@ const App: React.FC = () => {
     }
   }, [step]);
 
+  // Flush payee edits saved while the device was offline without adding the
+  // write queue to the initial bundle.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void import('./services/transactionWriteApi').then(({ flushOfflineWrites }) => flushOfflineWrites());
+  }, [isAuthenticated]);
+
   useEffect(() => {
     const root = window.document.documentElement;
     let timer: number | null = null;

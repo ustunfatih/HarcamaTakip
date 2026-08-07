@@ -5,9 +5,9 @@ import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTrans
 import { MobileHeader } from './MobileHeader';
 import { MobileFilterRow } from './MobileFilterRow';
 import { MobileOzetTab } from './MobileOzetTab';
-import { MobileAnalizTab } from './MobileAnalizTab';
-import { MobileGelecekTab } from './MobileGelecekTab';
-import { MobileZekaTab } from './MobileZekaTab';
+const MobileAnalizTab = lazy(() => import('./MobileAnalizTab').then((module) => ({ default: module.MobileAnalizTab })));
+const MobileGelecekTab = lazy(() => import('./MobileGelecekTab').then((module) => ({ default: module.MobileGelecekTab })));
+const MobileZekaTab = lazy(() => import('./MobileZekaTab').then((module) => ({ default: module.MobileZekaTab })));
 import { MobileTabBar } from './MobileTabBar';
 import { MobileSummaryInsightsTab } from './MobileSummaryInsightsTab';
 import { MobileDateRangeSheet } from './MobileDateRangeSheet';
@@ -38,6 +38,9 @@ interface MobileLedgerLayoutProps {
   selectedBudget: string;
   isLiteMode: boolean;
   onOpenBudgetSettings?: () => void;
+  onOpenCommandPalette?: () => void;
+  onOpenAlerts?: () => void;
+  alertCount?: number;
   onRefresh?: () => void;
   isRefreshing?: boolean;
 }
@@ -63,6 +66,9 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   selectedBudget,
   isLiteMode,
   onOpenBudgetSettings,
+  onOpenCommandPalette,
+  onOpenAlerts,
+  alertCount = 0,
   onRefresh,
   isRefreshing,
 }) => {
@@ -197,12 +203,11 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         <MobileHeader
           reportData={reportData}
           setStep={setStep}
-          toggleTheme={toggleTheme}
-          theme={theme}
-          themeMode={themeMode}
-          setThemeMode={setThemeMode}
           onOpenThemeSheet={() => setIsThemeSheetOpen(true)}
           onOpenBudgetSettings={onOpenBudgetSettings}
+          onOpenCommandPalette={onOpenCommandPalette}
+          onOpenAlerts={onOpenAlerts}
+          alertCount={alertCount}
           onRefresh={onRefresh}
           isRefreshing={isRefreshing}
           isCompact={isHeaderCompact}
@@ -223,7 +228,9 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {tabBody}
+          <Suspense fallback={<div className="px-4 py-10 text-center text-sm" style={{ color: 'var(--ledger-ink-3)' }}>Bölüm hazırlanıyor…</div>}>
+            {tabBody}
+          </Suspense>
         </main>
       </div>
 

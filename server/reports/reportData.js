@@ -17,7 +17,9 @@ const fetchYNAB = async (path) => {
   const response = await fetch(url, { headers: getHeaders() });
   if (!response.ok) {
     const text = await response.text().catch(() => '');
-    throw new Error(`YNAB API error ${response.status}: ${text}`);
+    const error = new Error(`YNAB API error ${response.status}: ${text}`);
+    error.status = response.status;
+    throw error;
   }
   return response.json();
 };
@@ -55,7 +57,9 @@ export const updateTransactionPayee = async (budgetId, transactionId, payeeName)
   });
   if (!response.ok) {
     const text = await response.text().catch(() => '');
-    throw new Error(`YNAB API error ${response.status}: ${text}`);
+    const error = new Error(`YNAB API error ${response.status}: ${text}`);
+    error.status = response.status;
+    throw error;
   }
   return response.json();
 };

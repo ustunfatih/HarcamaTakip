@@ -1,7 +1,6 @@
 import React from 'react';
-import { ArrowLeft, Circle, Moon, Palette, RefreshCw, Settings, Sun } from 'lucide-react';
+import { ArrowLeft, Bell, Palette, RefreshCw, Search, Settings } from 'lucide-react';
 import { ReportData } from '../../../types';
-import { THEMES, ThemeMode } from '../../../utils/themes';
 
 const turkishMonth = (value: string | Date) =>
   new Date(value).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }).toUpperCase();
@@ -9,12 +8,11 @@ const turkishMonth = (value: string | Date) =>
 interface MobileHeaderProps {
   reportData: ReportData;
   setStep: (step: number) => void;
-  toggleTheme: (themeId: string) => void;
-  theme: string;
-  themeMode: ThemeMode;
-  setThemeMode: (mode: ThemeMode) => void;
   onOpenThemeSheet: () => void;
   onOpenBudgetSettings?: () => void;
+  onOpenCommandPalette?: () => void;
+  onOpenAlerts?: () => void;
+  alertCount?: number;
   onRefresh?: () => void;
   isRefreshing?: boolean;
   /** Trims the header's vertical padding once the body scrolls. */
@@ -24,25 +22,15 @@ interface MobileHeaderProps {
 export const MobileHeader: React.FC<MobileHeaderProps> = ({
   reportData,
   setStep,
-  toggleTheme,
-  theme,
-  themeMode,
-  setThemeMode,
   onOpenThemeSheet,
   onOpenBudgetSettings,
+  onOpenCommandPalette,
+  onOpenAlerts,
+  alertCount = 0,
   onRefresh,
   isRefreshing = false,
   isCompact = false,
 }) => {
-  const isDark = themeMode !== 'light';
-  const supportsAmoled = Boolean(THEMES[theme]?.amoled);
-  const nextMode: ThemeMode = themeMode === 'light'
-    ? 'dark'
-    : supportsAmoled && themeMode === 'dark'
-      ? 'amoled'
-      : 'light';
-  const nextModeLabel = nextMode === 'amoled' ? 'AMOLED moda geç' : nextMode === 'dark' ? 'Karanlık moda geç' : 'Aydınlık moda geç';
-
   return (
     <div
       className="px-4"
@@ -136,10 +124,53 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           </button>
         )}
 
+        {onOpenCommandPalette && (
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            aria-label="Komut ve işlem araması"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 12,
+              background: 'var(--ledger-surface)',
+              display: 'grid',
+              placeItems: 'center',
+            }}
+          >
+            <Search size={16} color="var(--ledger-ink-2)" />
+          </button>
+        )}
+
+        {onOpenAlerts && (
+          <button
+            type="button"
+            onClick={onOpenAlerts}
+            aria-label={alertCount > 0 ? `${alertCount} bildirim` : 'Bildirimler'}
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 12,
+              background: 'var(--ledger-surface)',
+              display: 'grid',
+              placeItems: 'center',
+              position: 'relative',
+            }}
+          >
+            <Bell size={16} color="var(--ledger-ink-2)" />
+            {alertCount > 0 ? (
+              <span aria-hidden="true" style={{ position: 'absolute', right: -2, top: -3, minWidth: 15, height: 15, padding: '0 3px', borderRadius: 999, background: 'var(--ledger-neg)', color: 'var(--ledger-bg)', fontFamily: 'var(--ledger-font-mono, var(--font-financial))', fontSize: 9, fontWeight: 800, display: 'grid', placeItems: 'center' }}>
+                {alertCount > 9 ? '9+' : alertCount}
+              </span>
+            ) : null}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={onOpenThemeSheet}
-          aria-label="Tema seç"
+          aria-label="Tema seçeneklerini aç"
+          title="Tema"
           aria-haspopup="dialog"
           style={{
             width: 36,
@@ -151,22 +182,6 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           }}
         >
           <Palette size={16} color="var(--ledger-ink-2)" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setThemeMode(nextMode)}
-          aria-label={nextModeLabel}
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 12,
-            background: 'var(--ledger-surface)',
-            display: 'grid',
-            placeItems: 'center',
-          }}
-        >
-          {themeMode === 'amoled' ? <Circle size={16} color="var(--ledger-ink-2)" /> : isDark ? <Sun size={16} color="var(--ledger-ink-2)" /> : <Moon size={16} color="var(--ledger-ink-2)" />}
         </button>
       </div>
     </div>

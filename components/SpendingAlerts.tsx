@@ -28,12 +28,17 @@ export const SpendingAlerts: React.FC<{ reportData: ReportData }> = ({ reportDat
     return list;
   }, [reportData]);
 
-  const styleMap: any = { danger: 'bg-red-500/10 text-red-500', success: 'bg-green-500/10 text-green-500', warning: 'bg-orange-500/10 text-orange-500', info: 'bg-blue-500/10 text-blue-500' };
+  const styleMap: Record<string, React.CSSProperties> = {
+    danger: { background: 'color-mix(in srgb, var(--ledger-neg) 12%, transparent)', color: 'var(--ledger-neg)' },
+    success: { background: 'color-mix(in srgb, var(--ledger-pos) 12%, transparent)', color: 'var(--ledger-pos)' },
+    warning: { background: 'color-mix(in srgb, var(--ledger-warn) 14%, transparent)', color: 'var(--ledger-warn)' },
+    info: { background: 'color-mix(in srgb, var(--theme-accent) 12%, transparent)', color: 'var(--theme-accent)' },
+  };
 
   return (
     <div className="space-y-3">
       {alerts.map((a, i) => (
-        <div key={i} className={`${styleMap[a.type]} rounded-2xl p-4 flex gap-3`}>
+        <div key={i} className="rounded-2xl p-4 flex gap-3" style={styleMap[a.type]}>
           <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0"><a.icon size={20} /></div>
           <div className="flex-1">
             <div className="flex justify-between font-bold text-sm"><span>{a.title}</span>{a.val && <span className="font-financial">{a.val}</span>}</div>

@@ -62,7 +62,7 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
   return (
     <div
       id={`category-${category.categoryId}`}
-      className="overflow-hidden"
+      className="ledger-deferred-row overflow-hidden"
       style={{
         background: 'var(--ledger-surface)',
         borderRadius: 16,
