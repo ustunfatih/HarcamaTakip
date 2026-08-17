@@ -27,7 +27,7 @@ struct SummaryView: View {
                 if let comparison = report?.comparison {
                     ComparisonCard(
                         comparison: comparison,
-                        total: report?.metrics.first?.numericValue ?? 0,
+                        total: comparison.currentTotalValue ?? report?.metrics.first?.numericValue ?? 0,
                         ytd: report?.ytd
                     )
                     .ledgerRise(index: 1)

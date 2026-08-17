@@ -299,14 +299,17 @@ final class AppStore {
     }
 
     private var reportFilters: MobileReportFilters {
-        let isCustom = selectedDatePreset == "custom"
         return MobileReportFilters(
             budgetId: nil,
             accountId: selectedAccountId,
             flag: selectedFlag.isEmpty ? nil : selectedFlag,
             datePreset: selectedDatePreset,
-            start: isCustom ? selectedStart : nil,
-            end: isCustom ? selectedEnd : nil
+            // Keep client-resolved presets (notably Bu Yıl) explicit after the
+            // first request. `applyCustomRange` stores the range before the
+            // label is changed back to the selected preset, so dropping these
+            // values would make the next refresh silently fall back to Bu Ay.
+            start: selectedStart,
+            end: selectedEnd
         )
     }
 

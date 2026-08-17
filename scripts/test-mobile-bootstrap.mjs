@@ -12,6 +12,7 @@ import {
   areSharedBuildersAvailable,
   buildBudgetPace,
   buildHistoricalMonthlyAverage,
+  buildYtdCumulativeComparison,
   buildYtdMonthlySeries,
 } from '../server/mobileReportBootstrap.js';
 import { getReportRangePlan } from '../server/reports/reportData.js';
@@ -155,6 +156,26 @@ check('ytd monthly series ignores income, splits and transfers', () => {
     tx('2026-03-04', -10_000),                                  // the only real spend
   ], ref);
   assert.equal(series.current[2], 10);
+});
+
+check('ytd comparison uses the same calendar span last year', () => {
+  const ref = new Date(2026, 6, 15); // 15 Jul 2026
+  const comparison = buildYtdCumulativeComparison([
+    tx('2026-01-10', -100_000),
+    tx('2026-07-02', -50_000),
+    tx('2025-01-10', -20_000),
+    tx('2025-07-02', -25_000),
+    tx('2025-07-20', -900_000), // outside the same-day YTD window
+  ], ref);
+
+  assert.equal(comparison.currentTotalValue, 150);
+  assert.equal(comparison.previousTotalValue, 45);
+  assert.equal(comparison.deltaAmount, 105);
+  assert.equal(comparison.currentLabel, 'Bu yıl');
+  assert.equal(comparison.previousLabel, 'Geçen yıl');
+  assert.equal(comparison.points[6].current, 150);
+  assert.equal(comparison.points[6].previous, 45);
+  assert.equal(comparison.points[7].current, null);
 });
 
 check('budget pace marks spending ahead of the elapsed period', () => {

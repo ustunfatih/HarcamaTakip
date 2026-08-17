@@ -77,7 +77,7 @@ struct ComparisonCard: View {
         LedgerCard(label: "Karşılaştırma") {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("BU DÖNEM VS ÖNCEKİ DÖNEM")
+                        Text("\(comparison.currentLabel) vs \(comparison.previousLabel)".uppercased())
                         .font(theme.typography.body(10, .bold))
                         .tracking(0.6)
                         .foregroundStyle(theme.ink3)
