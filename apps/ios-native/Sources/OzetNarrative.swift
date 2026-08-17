@@ -73,6 +73,19 @@ extension OzetNarrative {
             && endParts.year == nowParts.year && endParts.month == nowParts.month
     }
 
+    /// True when the selected range is the current calendar year through today.
+    /// YTD must compare against the same span last year, not against last month.
+    static func isYearToDate(start: String, end: String, now: Date, calendar: Calendar = .current) -> Bool {
+        guard let startDate = Self.date(from: start), let endDate = Self.date(from: end) else { return false }
+        let nowParts = calendar.dateComponents([.year, .month, .day], from: now)
+        let startParts = calendar.dateComponents([.year, .month, .day], from: startDate)
+        let endParts = calendar.dateComponents([.year, .month, .day], from: endDate)
+        return startParts.year == nowParts.year
+            && startParts.month == 1
+            && startParts.day == 1
+            && endParts == nowParts
+    }
+
     static func date(from key: String) -> Date? {
         let parts = key.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
@@ -115,9 +128,13 @@ extension OzetNarrative {
         let elapsed = (start.flatMap { s in end.map { elapsedDays(from: s, to: $0, now: now) } }) ?? 1
         let daysLeft = max(0, periodDays - elapsed)
         let currentMonth = (start.flatMap { s in end.map { isCurrentMonth(start: s, end: $0, now: now) } }) ?? false
+        let yearToDate = (start.flatMap { s in end.map { isYearToDate(start: s, end: $0, now: now) } }) ?? false
 
-        let total = report.metrics.first?.numericValue ?? 0
-        let dailyAverage = report.metrics.dropFirst().first?.numericValue ?? (total / Double(max(1, elapsed)))
+        let metricTotal = report.metrics.first?.numericValue ?? 0
+        let total = yearToDate ? (report.ytd?.totalValue ?? metricTotal) : metricTotal
+        let dailyAverage = yearToDate
+            ? total / Double(max(1, elapsed))
+            : (report.metrics.dropFirst().first?.numericValue ?? (total / Double(max(1, elapsed))))
         let projectedTotal = dailyAverage * Double(periodDays)
 
         // MARK: sentence
@@ -128,18 +145,34 @@ extension OzetNarrative {
             Segment(text: " harcadın", tone: .muted),
         ]
 
-        // The cumulative comparison is the same "vs the same day last month"
-        // figure the web reads off reportBrief.fixedMonthlyComparison.
-        if let comparison = report.comparison,
-           let previous = comparison.previousTotalValue, previous > 0,
-           let delta = comparison.deltaAmount {
+        // YTD compares against the same span last year. Other ranges retain
+        // the monthly comparison wording and values.
+        let comparisonValues: (previous: Double, delta: Double)? = {
+            if yearToDate, let ytd = report.ytd {
+                let previous = ytd.totalValue - ytd.deltaValue
+                return previous > 0 ? (previous, ytd.deltaValue) : nil
+            }
+            guard let comparison = report.comparison,
+                  let previous = comparison.previousTotalValue, previous > 0,
+                  let delta = comparison.deltaAmount else { return nil }
+            return (previous, delta)
+        }()
+
+        if let comparisonValues {
+            let previous = comparisonValues.previous
+            let delta = comparisonValues.delta
             let pct = (delta / previous) * 100
-            let lower = delta <= 0
-            segments.append(Segment(text: " — geçen ayın bugününe göre ", tone: .muted))
-            segments.append(Segment(
-                text: "\(percentText(pct)) daha \(lower ? "az" : "fazla")",
-                tone: lower ? .positive : .negative
-            ))
+            let comparisonLabel = yearToDate ? "geçen yılın aynı dönemine göre" : "geçen ayın bugününe göre"
+            segments.append(Segment(text: " — \(comparisonLabel) ", tone: .muted))
+            if delta == 0 {
+                segments.append(Segment(text: "aynı seviyede", tone: .muted))
+            } else {
+                let lower = delta < 0
+                segments.append(Segment(
+                    text: "\(percentText(pct)) daha \(lower ? "az" : "fazla")",
+                    tone: lower ? .positive : .negative
+                ))
+            }
         }
         segments.append(Segment(text: ".", tone: .muted))
 

@@ -50,6 +50,22 @@ const getPreviousMonthRange = (timezone) => {
 
 const resolveSelectedRange = (settings, options = {}) => {
   if (options.start && options.end) return { start: options.start, end: options.end };
+  if (options.datePreset === 'thisYear') {
+    const today = getTodayInTimezone(settings.timezone);
+    return {
+      start: `${today.getFullYear()}-01-01`,
+      end: toDateString(today),
+    };
+  }
+  if (options.datePreset === 'lastYear') {
+    const today = getTodayInTimezone(settings.timezone);
+    const start = new Date(today);
+    start.setFullYear(start.getFullYear() - 1);
+    return {
+      start: toDateString(start),
+      end: toDateString(today),
+    };
+  }
   if (options.datePreset === 'prevMonth') return getPreviousMonthRange(settings.timezone);
   return getMonthToDateRange(settings.timezone);
 };
@@ -61,6 +77,11 @@ const formatMoney = (amount) => (
     maximumFractionDigits: 0,
   }).format(amount)
 );
+
+const formatPercent = (value) => new Intl.NumberFormat('tr-TR', {
+  maximumFractionDigits: 1,
+  minimumFractionDigits: 0,
+}).format(value);
 
 const formatDateLabel = (dateString) => (
   new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long' }).format(new Date(`${dateString}T12:00:00`))
@@ -142,6 +163,72 @@ const buildDailyCumulativeComparison = (currentTransactions, previousTransaction
     previousTotalValue: previousRunning,
     deltaAmount: delta,
     deltaLabel: delta === 0 ? 'Geçen ayla aynı seviyede' : `${formatMoney(Math.abs(delta))} ${deltaPrefix}`,
+    deltaTone,
+    points,
+  };
+};
+
+const YTD_MONTH_LABELS = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+/**
+ * Year-to-date cumulative comparison. The previous line uses the same
+ * calendar span as the current line, rather than the previous month. This is
+ * the comparison needed when the selected range is 1 January through today.
+ */
+export const buildYtdCumulativeComparison = (ytdTransactions, today) => {
+  const year = today.getFullYear();
+  const todayStr = toDateString(today);
+  const previousYear = year - 1;
+  const sameDayLastYear = `${previousYear}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const currentMonthly = new Array(12).fill(0);
+  const previousMonthly = new Array(12).fill(0);
+
+  for (const transaction of ytdTransactions) {
+    if (transaction.amount >= 0 || transaction.category_name === 'Split' || transaction.transfer_account_id) continue;
+
+    const transactionYear = Number(transaction.date.slice(0, 4));
+    const monthIndex = Number(transaction.date.slice(5, 7)) - 1;
+    if (!Number.isInteger(monthIndex) || monthIndex < 0 || monthIndex > 11) continue;
+
+    const value = Math.abs(transaction.amount) / 1000;
+    if (transactionYear === year && transaction.date >= `${year}-01-01` && transaction.date <= todayStr) {
+      currentMonthly[monthIndex] += value;
+    } else if (transactionYear === previousYear && transaction.date >= `${previousYear}-01-01` && transaction.date <= sameDayLastYear) {
+      previousMonthly[monthIndex] += value;
+    }
+  }
+
+  let currentRunning = 0;
+  let previousRunning = 0;
+  const currentMonth = today.getMonth();
+  const points = YTD_MONTH_LABELS.map((label, index) => {
+    currentRunning += currentMonthly[index];
+    previousRunning += previousMonthly[index];
+    return {
+      index,
+      label,
+      current: index <= currentMonth ? currentRunning : null,
+      previous: previousRunning,
+    };
+  });
+
+  const deltaAmount = currentRunning - previousRunning;
+  const deltaPct = previousRunning > 0 ? (deltaAmount / previousRunning) * 100 : null;
+  const deltaTone = deltaAmount < 0 ? 'good' : deltaAmount > 0 ? 'bad' : 'neutral';
+
+  return {
+    title: 'Yıllık kümülatif',
+    subtitle: 'Bu yıl vs geçen yıl',
+    currentLabel: 'Bu yıl',
+    previousLabel: 'Geçen yıl',
+    currentTotal: formatMoney(currentRunning),
+    currentTotalValue: currentRunning,
+    previousTotal: formatMoney(previousRunning),
+    previousTotalValue: previousRunning,
+    deltaAmount,
+    deltaLabel: previousRunning > 0
+      ? `Geçen yıla göre ${deltaAmount >= 0 ? '+' : ''}${formatPercent(deltaPct)}%`
+      : 'Geçen yıl verisi yok',
     deltaTone,
     points,
   };
@@ -326,14 +413,14 @@ const buildYtd = (ytdTransactions, today) => {
   const currentTotal = sumSpending(current);
   const previousTotal = sumSpending(previous);
   const deltaValue = currentTotal - previousTotal;
-  const deltaPercent = previousTotal > 0 ? Math.round((deltaValue / previousTotal) * 100) : null;
+  const deltaPercent = previousTotal > 0 ? (deltaValue / previousTotal) * 100 : null;
 
   return {
     totalValue: currentTotal,
     totalLabel: formatMoney(currentTotal),
     deltaValue,
     deltaLabel: previousTotal > 0
-      ? `Geçen yıla göre ${deltaValue >= 0 ? '+' : ''}${deltaPercent}%`
+      ? `Geçen yıla göre ${deltaValue >= 0 ? '+' : ''}${formatPercent(deltaPercent)}%`
       : 'Geçen yıl verisi yok',
     monthlySeries: buildYtdMonthlySeries(ytdTransactions, today),
   };
@@ -525,6 +612,17 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
   const topCategory = categories[0];
   const dayCount = getRangeDayCount(rangePlan.selected.start, rangePlan.selected.end);
   const dailyAverage = dayCount > 0 ? totalSpent / dayCount : 0;
+  const todayStr = toDateString(today);
+  const isYearToDate = options.datePreset === 'thisYear'
+    || (rangePlan.selected.start === `${today.getFullYear()}-01-01` && rangePlan.selected.end === todayStr);
+  const ytd = buildYtd(ytdTransactions, today);
+  const comparison = isYearToDate
+    ? buildYtdCumulativeComparison(ytdTransactions, today)
+    : buildDailyCumulativeComparison(
+      selectedTransactions,
+      fixedMonthlyPreviousTransactions,
+      rangePlan.selected.end,
+    );
 
   const effectiveBudget = computeEffectiveBudget(storedBudgets, effectiveFlagValue);
   const proratedTargets = {};
@@ -632,11 +730,7 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
         tone: 'amber',
       },
     ],
-    comparison: buildDailyCumulativeComparison(
-      selectedTransactions,
-      fixedMonthlyPreviousTransactions,
-      rangePlan.selected.end,
-    ),
+    comparison,
     weekdayRhythm: buildWeekdayRhythm(selectedTransactions),
     categories: categoryList,
     focusAreas: categories.slice(0, 3).map((category, index) => ({
@@ -644,7 +738,7 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
       body: `${formatMoney(category.totalAmount)} harcama · ${category.transactions.length} işlem`,
     })),
     transactions: buildTransactionList(selectedTransactions, accountNamesById),
-    ytd: buildYtd(ytdTransactions, today),
+    ytd,
     movers: buildMovers(categories, previousCategories),
     upcoming,
     budgetRisk: buildBudgetRisk(categories, proratedTargets),

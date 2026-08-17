@@ -371,6 +371,9 @@ final class HarcamaTakipTests: XCTestCase {
         XCTAssertFalse(OzetNarrative.isCurrentMonth(start: "2026-07-05", end: "2026-07-15", now: now), "must start on the 1st")
         XCTAssertFalse(OzetNarrative.isCurrentMonth(start: "2026-06-01", end: "2026-06-30", now: now), "previous month")
         XCTAssertFalse(OzetNarrative.isCurrentMonth(start: "2026-06-01", end: "2026-07-15", now: now), "spans two months")
+        XCTAssertTrue(OzetNarrative.isYearToDate(start: "2026-01-01", end: "2026-07-15", now: now))
+        XCTAssertFalse(OzetNarrative.isYearToDate(start: "2026-01-01", end: "2026-07-14", now: now), "must end today")
+        XCTAssertFalse(OzetNarrative.isYearToDate(start: "2025-01-01", end: "2026-07-15", now: now), "must start this year")
     }
 
     func testNarrativeToneSegmentsFollowDirection() throws {
