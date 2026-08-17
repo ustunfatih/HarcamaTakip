@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Moon, Sun } from 'lucide-react';
 import { useReducedMotion } from '../../hooks/useAccessibility';
+import { playUISound } from '../../utils/uiSound';
 
 interface ThemeSwitchProps {
   theme: 'light' | 'dark';
@@ -18,7 +19,10 @@ export const ThemeSwitch: React.FC<ThemeSwitchProps> = ({ theme, onToggle, class
       type="button"
       role="switch"
       aria-checked={isDark}
-      onClick={onToggle}
+      onClick={() => {
+        playUISound(isDark ? 'toggle-off' : 'toggle-on');
+        onToggle();
+      }}
       aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
       className={`relative inline-flex h-8 w-[52px] items-center rounded-full p-[3px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60 ${className}`}
     >

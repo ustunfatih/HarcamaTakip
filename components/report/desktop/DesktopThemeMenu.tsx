@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Palette } from 'lucide-react';
 import { THEMES, ThemeMode, DEFAULT_THEME_ID } from '../../../utils/themes';
 import { ThemeGrid, ThemeModeToggle } from '../mobile/ThemeGrid';
+import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
 
 interface DesktopThemeMenuProps {
   theme: string;
@@ -98,6 +99,7 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
             Tema
           </div>
           <ThemeModeToggle themeId={theme} mode={themeMode} onChange={setThemeMode} />
+          <SoundPreferenceToggle />
           <div style={{ marginTop: 10 }}>
             <ThemeGrid activeThemeId={theme} mode={themeMode} onPick={(id) => { toggleTheme(id); setIsOpen(false); }} compact />
           </div>

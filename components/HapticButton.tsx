@@ -1,5 +1,6 @@
 import React, { forwardRef, useCallback } from 'react';
 import { GlassButton, GlassButtonProps } from './ui/GlassButton';
+import { playUISound } from '../utils/uiSound';
 
 /**
  * HapticButton Component
@@ -52,6 +53,7 @@ const HapticButton = forwardRef<HTMLButtonElement, HapticButtonProps>(
     const handleClick = useCallback(
       (e: React.MouseEvent<HTMLButtonElement>) => {
         triggerHaptic(impact);
+        playUISound('press', { cooldownMs: 60 });
         onClick?.(e);
       },
       [impact, onClick]
