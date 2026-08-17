@@ -1,6 +1,7 @@
 import React from 'react';
 import { Beaker, FileText, Lightbulb, Sparkles, WalletCards } from 'lucide-react';
 import { ReportTabId } from './types';
+import { playUISound } from '../../../utils/uiSound';
 
 interface LedgerMobileTabBarProps {
   isSharedView: boolean;
@@ -39,6 +40,7 @@ export const LedgerMobileTabBar: React.FC<LedgerMobileTabBarProps> = ({
               key={tab.id}
               onClick={() => {
                 if ('vibrate' in navigator) navigator.vibrate(10);
+                if (!isActive) playUISound('select');
                 setActiveTab(tab.id);
                 window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
               }}

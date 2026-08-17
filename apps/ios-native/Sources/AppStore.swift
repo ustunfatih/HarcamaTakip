@@ -40,6 +40,7 @@ final class AppStore {
 
     // Face ID / Touch ID app lock
     var isAppLockEnabled: Bool = UserDefaults.standard.bool(forKey: "appLock")
+    var isSoundEnabled: Bool = UserDefaults.standard.object(forKey: "soundEnabled") as? Bool ?? true
     var isLocked = false
     private var backgroundedAt: Date?
     private let lockGraceSeconds: TimeInterval = 60
@@ -54,6 +55,7 @@ final class AppStore {
         modelContext = ModelContext(modelContainer)
         selectedTheme = AppTheme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .default
         isLocked = isAppLockEnabled
+        SoundEffects.shared.setEnabled(isSoundEnabled)
     }
 
     var hasLiveConfiguration: Bool {
@@ -221,6 +223,11 @@ final class AppStore {
         isAppLockEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "appLock")
         if !enabled { isLocked = false }
+    }
+
+    func setSoundEnabled(_ enabled: Bool) {
+        isSoundEnabled = enabled
+        SoundEffects.shared.setEnabled(enabled)
     }
 
     /// Call when the app returns to the foreground: relock if it was in the

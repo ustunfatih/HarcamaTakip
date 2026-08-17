@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 import { THEMES, THEME_IDS, ThemeMode } from '../../../utils/themes';
+import { playUISound } from '../../../utils/uiSound';
 
 interface ThemeModeToggleProps {
   mode: ThemeMode;
@@ -29,14 +30,14 @@ export const ThemeModeToggle: React.FC<ThemeModeToggleProps> = ({ mode, onChange
 
   return (
     <div className="flex gap-2" role="group" aria-label="Aydınlık, karanlık veya AMOLED mod">
-      <button type="button" onClick={() => onChange('light')} aria-pressed={mode === 'light'} style={buttonStyle(mode === 'light')}>
+      <button type="button" onClick={() => { if (mode !== 'light') playUISound('select'); onChange('light'); }} aria-pressed={mode === 'light'} style={buttonStyle(mode === 'light')}>
         ☀ Aydınlık
       </button>
-      <button type="button" onClick={() => onChange('dark')} aria-pressed={mode === 'dark'} style={buttonStyle(mode === 'dark')}>
+      <button type="button" onClick={() => { if (mode !== 'dark') playUISound('select'); onChange('dark'); }} aria-pressed={mode === 'dark'} style={buttonStyle(mode === 'dark')}>
         ☾ Karanlık
       </button>
       {supportsAmoled ? (
-        <button type="button" onClick={() => onChange('amoled')} aria-pressed={mode === 'amoled'} style={buttonStyle(mode === 'amoled')}>
+        <button type="button" onClick={() => { if (mode !== 'amoled') playUISound('select'); onChange('amoled'); }} aria-pressed={mode === 'amoled'} style={buttonStyle(mode === 'amoled')}>
           ◉ AMOLED
         </button>
       ) : null}
@@ -78,7 +79,7 @@ export const ThemeGrid: React.FC<ThemeGridProps> = ({ activeThemeId, mode, onPic
           <button
             key={id}
             type="button"
-            onClick={() => onPick(id)}
+            onClick={() => { if (!isActive) playUISound('select'); onPick(id); }}
             aria-pressed={isActive}
             aria-label={`${theme.label} teması — ${theme.fontNote}`}
             style={{

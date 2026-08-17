@@ -46,6 +46,7 @@ export type {
 
 // Loader Component
 export { default as Loader } from './Loader';
+export { SoundPreferenceToggle } from './SoundPreferenceToggle';
 
 // Performance helpers
 export { LazyRender } from './LazyRender';

@@ -75,6 +75,14 @@ struct SettingsView: View {
                     Text("Bütçe aşımı ve 3 gün içindeki planlı ödemeler için yerel bildirim gönderir.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                Section("Ses") {
+                    Toggle("Arayüz ses efektleri", isOn: Binding(
+                        get: { store.isSoundEnabled },
+                        set: { store.setSoundEnabled($0); if $0 { SoundEffects.shared.play(.toggleOn) } }
+                    ))
+                    Text("Kısa, düşük seviyeli tıklama ve durum sesleri. Cihaz sessizdeyse çalmaz.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Section("Yerel veri") {
                     LabeledContent("Şema sürümü", value: store.report?.schemaVersion.map(String.init) ?? "—")
                     LabeledContent("Durum", value: store.isUsingCachedData ? "Son kayıt" : "Canlı")

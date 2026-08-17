@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ReportTabId } from './types';
 import { REPORT_TABS } from './constants';
+import { playUISound } from '../../../utils/uiSound';
 
 interface MobileTabBarProps {
   activeTab: ReportTabId;
@@ -64,6 +65,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
             aria-selected={isActive}
             aria-controls={`panel-${tab.id}`}
             onClick={() => {
+              if (!isActive) playUISound('select');
               setActiveTab(tab.id);
               window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
             }}
