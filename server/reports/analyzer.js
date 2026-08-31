@@ -58,6 +58,43 @@ export const compareCategories = (currentCategories, previousCategories) => {
 };
 
 /**
+ * Compare year-to-date spending against the same period last year, bucketed by month
+ * (Jan..current month, both years) for the weekly report's YTD chart.
+ */
+export const buildYearToDateComparison = (currentYearTx, previousYearTx, referenceDate) => {
+  const monthCount = referenceDate.getMonth() + 1;
+
+  const bucketByMonth = (transactions) => {
+    const totals = new Array(monthCount).fill(0);
+    for (const t of transactions) {
+      if (t.amount >= 0 || t.category_name === 'Split' || t.transfer_account_id || t.deleted) continue;
+      const monthIndex = Number(t.date.slice(5, 7)) - 1;
+      if (monthIndex >= 0 && monthIndex < monthCount) {
+        totals[monthIndex] += Math.abs(t.amount) / 1000;
+      }
+    }
+    return totals;
+  };
+
+  const currentMonthly = bucketByMonth(currentYearTx);
+  const previousMonthly = bucketByMonth(previousYearTx);
+  const currentTotal = currentMonthly.reduce((sum, v) => sum + v, 0);
+  const previousTotal = previousMonthly.reduce((sum, v) => sum + v, 0);
+
+  return {
+    currentTotal,
+    previousTotal,
+    overallChange: previousTotal > 0 ? ((currentTotal - previousTotal) / previousTotal) * 100 : null,
+    differenceAmount: currentTotal - previousTotal,
+    monthly: currentMonthly.map((currentAmount, i) => ({
+      monthIndex: i,
+      currentAmount,
+      previousAmount: previousMonthly[i] || 0,
+    })),
+  };
+};
+
+/**
  * Fetch and compare current period with a comparison period.
  */
 export const buildComparison = async (budgetId, flagFilter, currentRange, comparisonRange) => {
