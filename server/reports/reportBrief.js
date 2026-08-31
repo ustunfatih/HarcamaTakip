@@ -323,6 +323,7 @@ export const buildReportBrief = ({
   allTransactions,
   rangePlan,
   budgetMonthCategories = [],
+  ytdComparison = null,
 }) => {
   const selectedTx = reportData.transactions;
   const selectedPreviousTx = sliceTransactionsByRange(allTransactions, rangePlan.previousSelected);
@@ -330,6 +331,7 @@ export const buildReportBrief = ({
   const fixedWeeklyPreviousTx = sliceTransactionsByRange(allTransactions, rangePlan.fixedWeeklyPrevious);
   const fixedMonthlyTx = sliceTransactionsByRange(allTransactions, rangePlan.fixedMonthlyCurrent);
   const fixedMonthlyPreviousTx = sliceTransactionsByRange(allTransactions, rangePlan.fixedMonthlyPrevious);
+  const referenceDate = new Date(`${rangePlan.selected.end}T00:00:00`);
 
   const selectedComparisonBase = compareCategories(aggregateByCategory(selectedTx), aggregateByCategory(selectedPreviousTx));
   const weeklyComparisonBase = compareCategories(aggregateByCategory(fixedWeeklyTx), aggregateByCategory(fixedWeeklyPreviousTx));
@@ -376,7 +378,7 @@ export const buildReportBrief = ({
     budgetMonthCategories,
     currentTransactions: selectedTx,
     selectedRange: rangePlan.selected,
-    referenceDate: new Date(`${rangePlan.selected.end}T00:00:00`),
+    referenceDate,
   });
   const positiveHighlights = buildPositiveHighlights({
     selectedComparison,
@@ -385,6 +387,32 @@ export const buildReportBrief = ({
     smallLeaks,
     budgetRiskCategories,
   });
+
+  const monthlyBudgetTotal = budgetMonthCategories.reduce((sum, c) => sum + Math.max(0, (c.budgeted || 0) / 1000), 0);
+  const monthlyBudget = monthlyBudgetTotal > 0
+    ? {
+        budgetedAmount: monthlyBudgetTotal,
+        spentAmount: fixedMonthlyComparison.currentTotal,
+        remainingAmount: monthlyBudgetTotal - fixedMonthlyComparison.currentTotal,
+        usageRatio: fixedMonthlyComparison.currentTotal / monthlyBudgetTotal,
+      }
+    : null;
+
+  const monthToDateDaysElapsed = getRangeLengthInclusive(rangePlan.fixedMonthlyCurrent.start, rangePlan.fixedMonthlyCurrent.end);
+  const monthToDate = {
+    topCategories: [...fixedMonthlyComparison.categoryChanges]
+      .sort((a, b) => b.currentAmount - a.currentAmount)
+      .slice(0, 3)
+      .map((c) => ({ categoryId: c.categoryId, categoryName: c.categoryName, totalAmount: c.currentAmount })),
+    topPayees: aggregateByPayee(fixedMonthlyTx)
+      .slice(0, 3)
+      .map((p) => ({ payeeName: p.payeeName, totalAmount: p.totalAmount })),
+    progress: {
+      daysElapsed: monthToDateDaysElapsed,
+      daysInMonth: new Date(referenceDate.getFullYear(), referenceDate.getMonth() + 1, 0).getDate(),
+      dailyAverage: fixedMonthlyComparison.currentTotal / Math.max(1, monthToDateDaysElapsed),
+    },
+  };
 
   const pdfSections = [
     {
@@ -437,6 +465,9 @@ export const buildReportBrief = ({
     smallLeaks,
     budgetRiskCategories,
     positiveHighlights,
+    monthlyBudget,
+    monthToDate,
+    ytdComparison,
     aiSummary: {
       status: 'pending',
       text: null,
