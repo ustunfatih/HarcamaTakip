@@ -67,7 +67,6 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
             onClick={() => {
               if (!isActive) playUISound('select');
               setActiveTab(tab.id);
-              window.scrollTo({ top: 0, behavior: isLiteMode ? 'auto' : 'smooth' });
             }}
             style={{
               flex: 1,
