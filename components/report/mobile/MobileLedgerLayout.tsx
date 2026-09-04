@@ -7,6 +7,7 @@ import { MobileHeader } from './MobileHeader';
 import { MobileFilterRow } from './MobileFilterRow';
 import { MobileOzetTab } from './MobileOzetTab';
 import { SkeletonQuickStats, SkeletonChart, SkeletonCategoryList, SkeletonCategoryCard } from '../../Skeleton';
+import { DURATION, EASE } from '../desktop/ledgerMotion';
 const MobileAnalizTab = lazy(() => import('./MobileAnalizTab').then((module) => ({ default: module.MobileAnalizTab })));
 const MobileGelecekTab = lazy(() => import('./MobileGelecekTab').then((module) => ({ default: module.MobileGelecekTab })));
 const MobileZekaTab = lazy(() => import('./MobileZekaTab').then((module) => ({ default: module.MobileZekaTab })));
@@ -48,7 +49,6 @@ interface MobileLedgerLayoutProps {
 }
 
 const TAB_ORDER: ReportTabId[] = ['ana', 'rapor', 'analiz', 'plan', 'zeka'];
-const TAB_TRANSITION_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   reportData,
@@ -151,11 +151,11 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
 
   const tabVariants = useMemo<Variants>(() => ({
     enter: (direction: number) => ({ x: motionDisabled ? 0 : direction > 0 ? 24 : -24, opacity: motionDisabled ? 1 : 0 }),
-    center: { x: 0, opacity: 1, transition: { duration: motionDisabled ? 0 : 0.22, ease: TAB_TRANSITION_EASE } },
+    center: { x: 0, opacity: 1, transition: { duration: motionDisabled ? 0 : DURATION.standard, ease: EASE.smooth } },
     exit: (direction: number) => ({
       x: motionDisabled ? 0 : direction > 0 ? -24 : 24,
       opacity: motionDisabled ? 1 : 0,
-      transition: { duration: motionDisabled ? 0 : 0.16, ease: TAB_TRANSITION_EASE },
+      transition: { duration: motionDisabled ? 0 : 0.16, ease: EASE.smooth },
     }),
   }), [motionDisabled]);
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import { useModalOpen } from '../../../hooks/useModalOpen';
+import { DURATION, EASE } from '../desktop/ledgerMotion';
 
 interface MobileLedgerSheetProps {
   isOpen: boolean;
@@ -61,7 +62,7 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
             className="absolute inset-0"
             style={{ background: 'rgba(0,0,0,0.35)' }}
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: 0.2, ease: 'easeOut' } }}
+            animate={{ opacity: 1, transition: { duration: DURATION.standard, ease: 'easeOut' } }}
             exit={{ opacity: 0, transition: { duration: 0.16, ease: 'easeIn' } }}
           />
           <motion.div
@@ -82,8 +83,8 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
               overflowY: 'auto',
             }}
             initial={{ y: '100%' }}
-            animate={{ y: 0, transition: { duration: 0.26, ease: [0.32, 0.72, 0, 1] } }}
-            exit={{ y: '100%', transition: { duration: 0.2, ease: 'easeIn' } }}
+            animate={{ y: 0, transition: { duration: DURATION.sheet, ease: EASE.sheet } }}
+            exit={{ y: '100%', transition: { duration: DURATION.standard, ease: 'easeIn' } }}
             drag="y"
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.4 }}
