@@ -100,7 +100,17 @@ export const ReportView: React.FC<ReportViewProps> = ({
   selectedBudget,
   selectedAccount,
 }) => {
-  const [isLiteMode, setIsLiteMode] = useState(false);
+  // Two distinct signals: an accessibility preference (prefersReducedMotion)
+  // and a performance heuristic (isLowPower). They used to be one flag
+  // (isLiteMode) computed from hardwareConcurrency/deviceMemory <= 4, which
+  // is a common spec on perfectly capable phones (Chrome caps deviceMemory
+  // at 4 for a large share of Android devices; Safari doesn't implement it
+  // at all) — that silently killed animation for most mobile users.
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [isLowPower, setIsLowPower] = useState(false);
+  // Combined flag for consumers that just need "skip/shorten animation for
+  // any reason" and don't need to distinguish why.
+  const isLiteMode = prefersReducedMotion || isLowPower;
   const [isDesktopLayout, setIsDesktopLayout] = useState(false);
   const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
   const [isBudgetSettingsOpen, setIsBudgetSettingsOpen] = useState(false);
@@ -110,20 +120,27 @@ export const ReportView: React.FC<ReportViewProps> = ({
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const nav = window.navigator as Navigator & {
-      connection?: { saveData?: boolean };
-      deviceMemory?: number;
-    };
-    const lowCpu = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
-    const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4;
-    setIsLiteMode(Boolean(media.matches || lowCpu || lowMemory || nav.connection?.saveData));
+    const update = () => setPrefersReducedMotion(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
   }, []);
 
-  // Mirrored onto the root element so lite-mode CSS can reach portalled UI
-  // (sheets, the tab bar) that lives outside .ledger-lite's own subtree.
   useEffect(() => {
-    document.documentElement.dataset.lite = isLiteMode ? 'true' : 'false';
-  }, [isLiteMode]);
+    if (typeof window === 'undefined') return;
+    const nav = window.navigator as Navigator & {
+      connection?: { saveData?: boolean };
+    };
+    const lowCpu = typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 2;
+    setIsLowPower(Boolean(lowCpu || nav.connection?.saveData));
+  }, []);
+
+  // Mirrored onto the root element so this CSS can reach portalled UI
+  // (sheets, the tab bar) that lives outside the mobile layout's own subtree.
+  useEffect(() => {
+    document.documentElement.dataset.lite = isLowPower ? 'true' : 'false';
+    document.documentElement.dataset.reducedMotion = prefersReducedMotion ? 'true' : 'false';
+  }, [isLowPower, prefersReducedMotion]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
