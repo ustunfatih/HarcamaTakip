@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Bell, CloudOff, RefreshCw, RotateCcw, Trash2, X } from 'lucide-react';
 import { ReportData } from '../types';
 import {
@@ -8,6 +8,7 @@ import {
   resolveOfflineWrite,
 } from '../services/transactionWriteApi';
 import { useModalOpen } from '../hooks/useModalOpen';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 const AlertsCenter = lazy(() => import('./alerts/AlertsCenter'));
 
@@ -85,7 +86,9 @@ const QueueStatus: React.FC = () => {
 };
 
 export const NotificationCenterSheet: React.FC<NotificationCenterSheetProps> = ({ isOpen, onClose, reportData }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalOpen(isOpen);
+  useFocusTrap(dialogRef, isOpen);
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -101,7 +104,12 @@ export const NotificationCenterSheet: React.FC<NotificationCenterSheetProps> = (
   return (
     <div className="fixed inset-0 z-[220] flex items-end justify-center md:items-center md:p-6" role="dialog" aria-modal="true" aria-label="Bildirim ve uyarı merkezi">
       <button type="button" className="absolute inset-0 bg-black/45 backdrop-blur-sm" onClick={onClose} aria-label="Bildirim merkezini kapat" />
-      <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border shadow-2xl md:rounded-[28px]" style={{ background: 'var(--ledger-bg)', borderColor: 'var(--ledger-hairline)' }}>
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] border shadow-2xl md:rounded-[28px] outline-none"
+        style={{ background: 'var(--ledger-bg)', borderColor: 'var(--ledger-hairline)' }}
+      >
         <div className="flex items-center gap-3 border-b px-5 py-4" style={{ borderColor: 'var(--ledger-hairline)' }}>
           <span className="grid h-10 w-10 place-items-center rounded-2xl" style={{ background: 'color-mix(in srgb, var(--theme-accent) 15%, transparent)', color: 'var(--theme-accent)' }}><Bell size={18} /></span>
           <div className="min-w-0 flex-1">

@@ -1,10 +1,13 @@
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion, type PanInfo, type Variants } from 'framer-motion';
 import { ReportBrief, ReportData } from '../../../types';
 import { ReportBriefEntryCard } from '../../ReportBriefEntryCard';
 import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTransactions';
 import { MobileHeader } from './MobileHeader';
 import { MobileFilterRow } from './MobileFilterRow';
 import { MobileOzetTab } from './MobileOzetTab';
+import { SkeletonQuickStats, SkeletonChart, SkeletonCategoryList, SkeletonCategoryCard } from '../../Skeleton';
+import { DURATION, EASE } from '../desktop/ledgerMotion';
 const MobileAnalizTab = lazy(() => import('./MobileAnalizTab').then((module) => ({ default: module.MobileAnalizTab })));
 const MobileGelecekTab = lazy(() => import('./MobileGelecekTab').then((module) => ({ default: module.MobileGelecekTab })));
 const MobileZekaTab = lazy(() => import('./MobileZekaTab').then((module) => ({ default: module.MobileZekaTab })));
@@ -79,7 +82,10 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   const [isHeaderCompact, setIsHeaderCompact] = useState(false);
   const [resolvedMissingPayeeIds, setResolvedMissingPayeeIds] = useState<Set<string>>(new Set());
   const searchAnchorRef = useRef<HTMLDivElement | null>(null);
-  const swipeStartRef = useRef<{ x: number; y: number; at: number } | null>(null);
+  const scrollPositionsRef = useRef<Partial<Record<ReportTabId, number>>>({});
+  const tabDirectionRef = useRef(0);
+  const prefersReducedMotion = useReducedMotion();
+  const motionDisabled = isLiteMode || Boolean(prefersReducedMotion);
   const isSummaryShare = Boolean(isSharedView && reportData.sharedMode === 'summary');
   const { missingTransactions, payeeSuggestions } = useMissingPayeeTransactions(reportData, selectedFlag);
   const visibleMissingTransactions = useMemo(
@@ -110,33 +116,76 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
     categoryElement.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'center' });
   };
 
-  const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
-    if (isLiteMode) return;
-    const touch = event.touches[0];
-    if (!touch) return;
-    swipeStartRef.current = { x: touch.clientX, y: touch.clientY, at: Date.now() };
-  };
+  // Single entry point for every tab change (tap, swipe, or a jump-link inside
+  // a tab's own content) so direction tracking and per-tab scroll position
+  // stay consistent no matter how the change was triggered.
+  const changeTab = useCallback((nextTab: ReportTabId) => {
+    if (nextTab === activeTab) return;
+    scrollPositionsRef.current[activeTab] = window.scrollY;
+    const fromIndex = TAB_ORDER.indexOf(activeTab);
+    const toIndex = TAB_ORDER.indexOf(nextTab);
+    tabDirectionRef.current = toIndex > fromIndex ? 1 : -1;
+    setActiveTab(nextTab);
+  }, [activeTab, setActiveTab]);
 
-  const handleTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
-    if (isLiteMode || !swipeStartRef.current) return;
-    const touch = event.changedTouches[0];
-    if (!touch) return;
-    const start = swipeStartRef.current;
-    swipeStartRef.current = null;
-    const offsetX = touch.clientX - start.x;
-    const offsetY = touch.clientY - start.y;
-    if (Math.abs(offsetY) > Math.abs(offsetX) * 0.75) return;
-    const elapsed = Math.max(1, Date.now() - start.at);
-    const velocityX = offsetX / elapsed;
-    const isSwipe = Math.abs(velocityX) > 0.45 || Math.abs(offsetX) > 80;
-    if (!isSwipe) return;
+  // Restore each tab's own scroll position on return instead of always
+  // resetting to the top, and do it instantly — a smooth scroll fighting the
+  // slide transition reads as two competing motions.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: scrollPositionsRef.current[activeTab] ?? 0, behavior: 'auto' });
+  }, [activeTab]);
+
+  const handleDragEnd = (_event: unknown, info: PanInfo) => {
+    if (isLiteMode) return;
+    const { offset, velocity } = info;
+    if (Math.abs(offset.y) > Math.abs(offset.x) * 0.75) return;
     const currentIndex = TAB_ORDER.indexOf(activeTab);
-    if (offsetX < 0 && currentIndex < TAB_ORDER.length - 1) {
-      setActiveTab(TAB_ORDER[currentIndex + 1]);
-    } else if (offsetX > 0 && currentIndex > 0) {
-      setActiveTab(TAB_ORDER[currentIndex - 1]);
+    const isSwipe = Math.abs(velocity.x) > 450 || Math.abs(offset.x) > 80;
+    if (!isSwipe) return;
+    if (offset.x < 0 && currentIndex < TAB_ORDER.length - 1) {
+      changeTab(TAB_ORDER[currentIndex + 1]);
+    } else if (offset.x > 0 && currentIndex > 0) {
+      changeTab(TAB_ORDER[currentIndex - 1]);
     }
   };
+
+  const tabVariants = useMemo<Variants>(() => ({
+    enter: (direction: number) => ({ x: motionDisabled ? 0 : direction > 0 ? 24 : -24, opacity: motionDisabled ? 1 : 0 }),
+    center: { x: 0, opacity: 1, transition: { duration: motionDisabled ? 0 : DURATION.standard, ease: EASE.smooth } },
+    exit: (direction: number) => ({
+      x: motionDisabled ? 0 : direction > 0 ? -24 : 24,
+      opacity: motionDisabled ? 1 : 0,
+      transition: { duration: motionDisabled ? 0 : 0.16, ease: EASE.smooth },
+    }),
+  }), [motionDisabled]);
+
+  const tabSkeleton = useMemo(() => {
+    switch (activeTab) {
+      case 'analiz':
+        return (
+          <div className="space-y-3 px-4 pt-4">
+            <SkeletonQuickStats />
+            <SkeletonChart />
+            <SkeletonCategoryList count={3} />
+          </div>
+        );
+      case 'plan':
+        return (
+          <div className="space-y-3 px-4 pt-4">
+            <SkeletonCategoryList count={5} />
+          </div>
+        );
+      case 'zeka':
+        return (
+          <div className="space-y-3 px-4 pt-4">
+            <SkeletonCategoryCard />
+            <SkeletonCategoryCard />
+          </div>
+        );
+      default:
+        return <div className="px-4 py-10 text-center text-sm" style={{ color: 'var(--ledger-ink-3)' }}>Bölüm hazırlanıyor…</div>;
+    }
+  }, [activeTab]);
 
   const tabBody = useMemo(() => {
     if (activeTab === 'analiz') {
@@ -182,14 +231,13 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         reportBrief={reportBrief}
         selectedFlag={selectedFlag}
         FLAGS={FLAGS}
-        setActiveTab={setActiveTab}
+        setActiveTab={changeTab}
       />
     );
-  }, [FLAGS, activeTab, isSummaryShare, reportBrief, reportData, selectedFlag, setActiveTab, visibleMissingTransactions.length]);
+  }, [FLAGS, activeTab, changeTab, isSummaryShare, reportBrief, reportData, selectedFlag, visibleMissingTransactions.length]);
 
   return (
     <div
-      className={isLiteMode ? 'ledger-lite' : undefined}
       style={{ minHeight: '100vh', background: 'var(--ledger-bg)', paddingBottom: 96 }}
     >
       {/* lg: caps the column for windows between 1024px and the xl desktop layout; no effect on phones */}
@@ -224,21 +272,37 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         />
         </div>
         <main
+          id={`panel-${activeTab}`}
+          role="tabpanel"
+          tabIndex={0}
+          aria-labelledby={`tab-${activeTab}`}
           style={{ touchAction: 'pan-y' }}
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
         >
-          <Suspense fallback={<div className="px-4 py-10 text-center text-sm" style={{ color: 'var(--ledger-ink-3)' }}>Bölüm hazırlanıyor…</div>}>
-            {tabBody}
-          </Suspense>
+          <AnimatePresence mode="wait" custom={tabDirectionRef.current} initial={false}>
+            <motion.div
+              key={activeTab}
+              custom={tabDirectionRef.current}
+              variants={tabVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              drag={isLiteMode ? false : 'x'}
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.18}
+              onDragEnd={handleDragEnd}
+            >
+              <Suspense fallback={tabSkeleton}>
+                {tabBody}
+              </Suspense>
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 
       <MobileTabBar
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={changeTab}
         isSharedView={isSharedView}
-        isLiteMode={isLiteMode}
       />
 
       <MobileDateRangeSheet

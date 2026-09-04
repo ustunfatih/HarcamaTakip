@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { CategorySpending } from '../../../types';
 import { formatWholeCurrency } from '../mobile/ledgerFormat';
 import { getCategoryIcon } from '../mobile/getCategoryIcon';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -25,6 +26,9 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
   targetAmount,
   onClose,
 }) => {
+  const drawerRef = useRef<HTMLElement | null>(null);
+  useFocusTrap(drawerRef, Boolean(category));
+
   useEffect(() => {
     if (!category) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -69,9 +73,12 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
     <AnimatePresence>
       {category ? (
         <motion.aside
+          ref={drawerRef as React.RefObject<HTMLElement>}
           key={category.categoryId}
           role="dialog"
+          aria-modal="true"
           aria-label={`${category.categoryName} detayı`}
+          tabIndex={-1}
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
@@ -88,6 +95,7 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
             boxShadow: '-12px 0 32px rgba(0,0,0,0.12)',
             display: 'flex',
             flexDirection: 'column',
+            outline: 'none',
           }}
         >
           <div className="flex shrink-0 items-center gap-2.5 px-4 pb-2.5 pt-4">

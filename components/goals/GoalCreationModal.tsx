@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { X, Target, TrendingDown } from 'lucide-react';
 import { GlassEffect } from '../ui/GlassEffect';
 import { GlassButton } from '../ui/GlassButton';
 import { Heading, Text } from '../ui/Typography';
 import { addGoal, SavingsGoal } from '../../utils/goals/goalStorage';
 import { formatCurrency } from '../../utils';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface GoalCreationModalProps {
   isOpen: boolean;
@@ -25,6 +26,8 @@ export const GoalCreationModal: React.FC<GoalCreationModalProps> = ({
   prefilledCategory,
   onGoalCreated
 }) => {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useFocusTrap(dialogRef, isOpen);
   const [title, setTitle] = useState(prefilledTitle);
   const [targetAmount, setTargetAmount] = useState(prefilledAmount);
   const [description, setDescription] = useState(prefilledDescription);
@@ -81,9 +84,12 @@ export const GoalCreationModal: React.FC<GoalCreationModalProps> = ({
       {/* Modal */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
         <GlassEffect
-          className="w-full max-w-md border border-black/10 dark:border-white/10 animate-spring-in"
+          ref={dialogRef}
+          className="w-full max-w-md border border-black/10 dark:border-white/10 animate-spring-in outline-none"
           role="dialog"
+          aria-modal="true"
           aria-labelledby="goal-modal-title"
+          tabIndex={-1}
         >
           {/* Header */}
           <div className="flex items-center justify-between p-5 border-b border-black/5 dark:border-white/5">

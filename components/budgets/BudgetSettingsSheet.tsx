@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useModalOpen } from '../../hooks/useModalOpen';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, Trash2, X } from 'lucide-react';
 import { ReportData, UserBudget } from '../../types';
@@ -567,7 +568,9 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
   onClose,
   reportData,
 }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalOpen(isOpen);
+  useFocusTrap(dialogRef, isOpen);
   const { budgets, setBudget } = useUserBudgets();
   const statementDays = useStatementDays();
   const [activeUserId, setActiveUserId] = useState('baris');
@@ -650,6 +653,11 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
 
           {/* Sheet / Modal */}
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Bütçe ayarları"
+            tabIndex={-1}
             className="relative w-full xl:max-w-[640px] xl:mx-4"
             style={{
               background: 'var(--ledger-surface)',
@@ -662,6 +670,7 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
               // gesture — on iOS the inner list took it, the outer never
               // moved, and the footer below it stayed permanently offscreen.
               overflow: 'hidden',
+              outline: 'none',
             }}
             // On desktop override to rounded modal
             initial={{ y: 60, opacity: 0 }}

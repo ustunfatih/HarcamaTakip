@@ -3,6 +3,7 @@ import { Palette } from 'lucide-react';
 import { THEMES, ThemeMode, DEFAULT_THEME_ID } from '../../../utils/themes';
 import { ThemeGrid, ThemeModeToggle } from '../mobile/ThemeGrid';
 import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 interface DesktopThemeMenuProps {
   theme: string;
@@ -23,6 +24,8 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(panelRef, isOpen);
   const label = (THEMES[theme] || THEMES[DEFAULT_THEME_ID]).label;
 
   useEffect(() => {
@@ -71,8 +74,10 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
 
       {isOpen ? (
         <div
+          ref={panelRef}
           role="dialog"
           aria-label="Tema"
+          tabIndex={-1}
           className="ledger-rise"
           style={{
             position: 'absolute',
@@ -85,6 +90,7 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
             borderRadius: 16,
             boxShadow: '0 16px 40px rgba(0,0,0,0.18)',
             padding: 14,
+            outline: 'none',
           }}
         >
           <div
