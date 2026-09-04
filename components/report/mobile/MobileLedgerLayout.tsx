@@ -238,7 +238,6 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
 
   return (
     <div
-      className={isLiteMode ? 'ledger-lite' : undefined}
       style={{ minHeight: '100vh', background: 'var(--ledger-bg)', paddingBottom: 96 }}
     >
       {/* lg: caps the column for windows between 1024px and the xl desktop layout; no effect on phones */}
@@ -298,7 +297,6 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         activeTab={activeTab}
         setActiveTab={changeTab}
         isSharedView={isSharedView}
-        isLiteMode={isLiteMode}
       />
 
       <MobileDateRangeSheet

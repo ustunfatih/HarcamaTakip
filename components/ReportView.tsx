@@ -119,6 +119,12 @@ export const ReportView: React.FC<ReportViewProps> = ({
     setIsLiteMode(Boolean(media.matches || lowCpu || lowMemory || nav.connection?.saveData));
   }, []);
 
+  // Mirrored onto the root element so lite-mode CSS can reach portalled UI
+  // (sheets, the tab bar) that lives outside .ledger-lite's own subtree.
+  useEffect(() => {
+    document.documentElement.dataset.lite = isLiteMode ? 'true' : 'false';
+  }, [isLiteMode]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {

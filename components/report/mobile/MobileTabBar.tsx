@@ -8,14 +8,12 @@ interface MobileTabBarProps {
   activeTab: ReportTabId;
   setActiveTab: (tab: ReportTabId) => void;
   isSharedView: boolean;
-  isLiteMode: boolean;
 }
 
 export const MobileTabBar: React.FC<MobileTabBarProps> = ({
   activeTab,
   setActiveTab,
   isSharedView,
-  isLiteMode,
 }) => {
   if (isSharedView) {
     return null;
@@ -39,9 +37,12 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         boxShadow: '0 -1px 0 var(--ledger-hairline)',
       }}
     >
-      {/* Sliding accent pill — travels to the active tab instead of popping. */}
+      {/* Sliding accent pill — travels to the active tab instead of popping.
+          Transition lives in index.css so :root[data-lite] and
+          prefers-reduced-motion both govern it uniformly. */}
       <span
         aria-hidden="true"
+        className="ledger-tab-pill"
         style={{
           position: 'absolute',
           top: 6,
@@ -50,7 +51,6 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
           width: `calc(${pillWidthPct}% - 8px)`,
           borderRadius: 12,
           background: 'color-mix(in srgb, var(--theme-accent) 12%, transparent)',
-          transition: isLiteMode ? 'none' : 'left 340ms cubic-bezier(0.3, 1.25, 0.5, 1)',
           pointerEvents: 'none',
         }}
       />

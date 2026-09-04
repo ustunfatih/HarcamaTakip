@@ -3476,15 +3476,18 @@ textarea::placeholder {
 .ledger-detail-in { animation: ledgerDetailIn 340ms cubic-bezier(0.3, 1.1, 0.4, 1) both; }
 .ledger-pace-alert { animation: ledgerPulseDot 1.8s ease infinite; }
 
-/* Lite mode and reduced motion opt out of the whole set. */
-.ledger-lite .ledger-rise,
-.ledger-lite .ledger-bar-in,
-.ledger-lite .ledger-width-in,
-.ledger-lite .ledger-draw-line,
-.ledger-lite .ledger-sweep-in,
-.ledger-lite .ledger-sheet-up,
-.ledger-lite .ledger-detail-in,
-.ledger-lite .ledger-pace-alert {
+/* Lite mode and reduced motion opt out of the whole set. Keyed off the root
+   element (mirrored from React state in ReportView.tsx) rather than an
+   ancestor class on the mobile layout, because sheets and the tab bar
+   portal straight to <body> and sit outside that subtree. */
+:root[data-lite='true'] .ledger-rise,
+:root[data-lite='true'] .ledger-bar-in,
+:root[data-lite='true'] .ledger-width-in,
+:root[data-lite='true'] .ledger-draw-line,
+:root[data-lite='true'] .ledger-sweep-in,
+:root[data-lite='true'] .ledger-sheet-up,
+:root[data-lite='true'] .ledger-detail-in,
+:root[data-lite='true'] .ledger-pace-alert {
   animation: none !important;
 }
 
@@ -3498,6 +3501,24 @@ textarea::placeholder {
   .ledger-detail-in,
   .ledger-pace-alert {
     animation: none !important;
+  }
+}
+
+/* Sliding tab-bar accent pill (components/report/mobile/MobileTabBar.tsx).
+   Previously toggled inline from isLiteMode alone; moved here so the
+   prefers-reduced-motion media query governs it too, not just the lite-mode
+   heuristic. */
+.ledger-tab-pill {
+  transition: left 340ms cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+:root[data-lite='true'] .ledger-tab-pill {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ledger-tab-pill {
+    transition: none;
   }
 }
 
