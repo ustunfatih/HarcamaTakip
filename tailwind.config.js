@@ -1,3 +1,9 @@
+/**
+ * NOTE: Tailwind v4 does NOT load this file. index.css uses `@import 'tailwindcss'`
+ * with no `@config` directive, so everything below is reference-only design intent.
+ * Tokens that are actually applied live in index.css (@theme block + hand-written rules).
+ * Do not add tokens here expecting them to work.
+ */
 /** @type {import('tailwindcss').Config} */
 export default {
   darkMode: 'class',

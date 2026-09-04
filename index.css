@@ -7,6 +7,30 @@
 @import 'tailwindcss';
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, .dark, .dark *));
 
+/*
+ * D1: Tailwind v4 (`@import 'tailwindcss'` above) does NOT load tailwind.config.js
+ * without an @config directive, so the classes below never emit rules from that
+ * file. These are hand-written, minimal replacements for the tokens actually
+ * used in components — see tailwind.config.js for the full note.
+ */
+.text-hig-caption2 {
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 400;
+}
+
+/*
+ * body background/text already come from the theme-token `body { ... }` rule
+ * further down this file (background-color: var(--theme-bg, ...)); that rule
+ * resolves to the same palette value as --ledger-bg, so it is not duplicated
+ * here. Only ::selection was genuinely dead (selection:bg-dss-primary emitted
+ * nothing), so that's the only rule this task adds.
+ */
+body ::selection {
+  background: var(--theme-accent);
+  color: var(--ledger-bg);
+}
+
 @font-face {
   font-family: 'Geist';
   src: url('/fonts/Geist-Variable.woff2') format('woff2');
@@ -1139,6 +1163,10 @@ select {
   animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+.animate-slide-down {
+  animation: slideDown 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -1209,7 +1237,8 @@ select {
   .animate-fade-in,
   .animate-fade-in-up,
   .animate-scale-in,
-  .animate-slide-up {
+  .animate-slide-up,
+  .animate-slide-down {
     animation: none !important;
   }
 }
@@ -1218,6 +1247,18 @@ select {
   from {
     opacity: 0;
     transform: translateY(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
   }
 
   to {
