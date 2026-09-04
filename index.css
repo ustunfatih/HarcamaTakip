@@ -3533,9 +3533,11 @@ textarea::placeholder {
    Previously toggled inline from isLiteMode alone; moved here so the
    prefers-reduced-motion media query governs it too, not just the lite-mode
    heuristic. D7: was 340ms, which docs/design-system/06-motion.md's
-   "standard (card, tab)" row puts at 180-220ms — migrated to the token. */
+   "standard (card, tab)" row puts at 180-220ms — migrated to the token.
+   D8c: animates `transform` (compositor-only), not `left` (forces layout
+   every frame). */
 .ledger-tab-pill {
-  transition: left var(--duration-standard) var(--ease-bounce);
+  transition: transform var(--duration-standard) var(--ease-bounce);
 }
 
 :root[data-lite='true'] .ledger-tab-pill {

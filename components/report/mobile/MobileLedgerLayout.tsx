@@ -271,7 +271,13 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
           isCompact={isHeaderCompact}
         />
         </div>
-        <main style={{ touchAction: 'pan-y' }}>
+        <main
+          id={`panel-${activeTab}`}
+          role="tabpanel"
+          tabIndex={0}
+          aria-labelledby={`tab-${activeTab}`}
+          style={{ touchAction: 'pan-y' }}
+        >
           <AnimatePresence mode="wait" custom={tabDirectionRef.current} initial={false}>
             <motion.div
               key={activeTab}

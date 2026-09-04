@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import { useModalOpen } from '../../../hooks/useModalOpen';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { DURATION, EASE } from '../desktop/ledgerMotion';
 
 interface MobileLedgerSheetProps {
@@ -41,9 +42,7 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  useEffect(() => {
-    if (isOpen) panelRef.current?.focus();
-  }, [isOpen]);
+  useFocusTrap(panelRef, isOpen);
 
   const handleDragEnd = (_event: unknown, info: PanInfo) => {
     if (info.offset.y > 120 || info.velocity.y > 500) onClose();

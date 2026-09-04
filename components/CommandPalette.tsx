@@ -16,6 +16,7 @@ import { ReportData } from '../types';
 import { ReportTabId } from './report/mobile/types';
 import { searchKey } from '../utils/searchKey';
 import { useModalOpen } from '../hooks/useModalOpen';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -63,6 +64,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onTransactionClick,
 }) => {
   useModalOpen(isOpen);
+  // Panel only (not the outer overlay div, which also contains the
+  // click-to-close backdrop button) so the trap's "first focusable
+  // descendant" fallback lands on the search input, not the backdrop.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(panelRef, isOpen);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
@@ -178,7 +184,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   return (
     <div className="fixed inset-0 z-[230] flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Komut merkezi">
       <button type="button" className="absolute inset-0 bg-black/45 backdrop-blur-sm" onClick={onClose} aria-label="Komut merkezini kapat" />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-[24px] border shadow-2xl" style={{ background: 'var(--ledger-surface)', borderColor: 'var(--ledger-hairline)', color: 'var(--ledger-ink-1)' }}>
+      <div
+        ref={panelRef}
+        className="relative w-full max-w-xl overflow-hidden rounded-[24px] border shadow-2xl"
+        style={{ background: 'var(--ledger-surface)', borderColor: 'var(--ledger-hairline)', color: 'var(--ledger-ink-1)' }}
+      >
         <div className="flex items-center gap-3 border-b px-4" style={{ borderColor: 'var(--ledger-hairline)' }}>
           <Search size={18} style={{ color: 'var(--ledger-ink-3)' }} aria-hidden="true" />
           <input
