@@ -22,6 +22,8 @@ Three branches, executed in this order. Do **not** mix concerns across branches 
 
 Branch off the latest `main` each time. If the previous PR has not merged yet, branch off the previous branch and say so in the PR description.
 
+**Appendix C carries a ready-to-paste opening prompt for each of the three branches.** Use those to start each session rather than improvising a brief.
+
 ### 0.2 Commands you will need
 
 ```bash
@@ -876,3 +878,212 @@ Raise these with the user rather than acting on them:
 - Migrating `tailwind.config.js` wholesale to Tailwind v4 `@theme` syntax (D1 ports only what is used).
 - Anything in `apps/ios-native/`.
 - `docs/performance-roadmap.md` Phases 3–5 (baseline governance, trend visibility, threshold tuning) — process work, not code.
+
+---
+
+# Appendix C — Ready-to-paste session prompts
+
+One prompt per branch, to be pasted as the opening message of a fresh session.
+Run them **in order**, and only after the previous branch has merged — each assumes
+the earlier ones have landed.
+
+Each prompt deliberately front-loads the same three things: re-verify before
+changing, respect the hard gates in §0, and tick the §0.6 tracker in the same
+commit. Do not trim those; they are what keeps a session from drifting.
+
+---
+
+## C.1 — Branch 1: design (`claude/design-pass`)
+
+```
+Read docs/WEB_APP_IMPROVEMENT_PLAN.md in this repo in full before doing anything.
+It is a detailed audit of this repo's web app with 21 tasks grouped into three
+branches: D1–D9 design, P1–P6 performance, S1–S6 security.
+
+Work only on BRANCH 1 (`claude/design-pass`, tasks D1–D9) in this session. Do not
+start the performance or security branches — I'll open separate sessions for
+those. Branch off main.
+
+Before you begin:
+1. Read the plan's section 0 completely. The gates there are hard requirements,
+   especially the CSS budget (only ~0.6 KB of headroom) and the literal-source
+   assertions in tests/reliability/viteChunkingContract.test.ts.
+2. Re-verify each task's claim using the commands in Appendix A before you change
+   the corresponding code. The audit was done at commit c6d3046 — if a finding no
+   longer holds, stop and tell me instead of inventing a substitute.
+
+Then work through D1 to D9 in order. D1 (the Tailwind config fix) is the big one
+and needs a genuine visual pass, not just a build — walk every surface the task
+lists, in light and dark, in at least two themes, and report which components you
+had to resize and why.
+
+Rules:
+- Commit after each task with a clear message naming the task ID (e.g. "D2: hide
+  mobile tab bar on desktop layouts"), and tick that task in the §0.6 tracker in
+  the same commit, filling in the commit SHA.
+- Run `npm run build && npm test && npm run perf:budget` before every commit.
+  Build and budget must pass. Note: `npm test` has ONE known pre-existing failure
+  on main — the service worker contract test expects CACHE_VERSION 'v10' while
+  public/sw.js has 'v11'. That one is not yours; every other test must pass, and
+  do not "fix" it by editing the assertion.
+- Make the smallest change that fixes the stated problem. No refactors, no
+  renames, no touching files the task didn't send you to.
+- Turkish UI strings stay Turkish. Colours come from --ledger-* / --theme-* tokens
+  only, never hardcoded hex.
+- If a task turns out to be wrong, already fixed, or riskier than the plan
+  suggests, stop and ask me rather than improvising.
+- In D9, if a component looks like unfinished-but-intended work rather than
+  abandoned code, leave it and list it for me instead of deleting.
+
+When the branch is done, push it and open a PR. In the PR body include the
+before/after bundle table from section 0.4, before/after screenshots of the mobile
+Ana tab and the desktop ledger in both light and dark, and a list of anything you
+deferred.
+```
+
+---
+
+## C.2 — Branch 2: performance (`claude/performance-pass`)
+
+Run this only after the design branch has merged. P1 and P5 both depend on what
+that branch actually shipped.
+
+```
+Read docs/WEB_APP_IMPROVEMENT_PLAN.md in this repo in full before doing anything.
+It is a detailed audit of this repo's web app with 21 tasks grouped into three
+branches: D1–D9 design, P1–P6 performance, S1–S6 security. The design branch
+(D1–D9) has already merged.
+
+Work only on BRANCH 2 (`claude/performance-pass`, tasks P1–P6) in this session.
+Do not start the security branch, and do not revisit design tasks. Branch off main.
+
+Before you begin:
+1. Read the plan's section 0 completely. The gates there are hard requirements,
+   especially the CSS budget and the literal-source assertions in
+   tests/reliability/viteChunkingContract.test.ts — if you edit vite.config.ts,
+   every substring listed in §0.3 must survive verbatim or that test fails.
+2. Re-verify each task's claim using the commands in Appendix A. The audit was
+   done at commit c6d3046 and the design branch has landed since, so some numbers
+   will have moved. If a finding no longer holds, stop and tell me.
+3. Run `npm run build` and record the current chunk sizes. Section 0.4 has the
+   audit-time baseline; capture a fresh one, because that is what you will be
+   measured against, not the old table.
+
+Two things to settle before you touch P1:
+- P1 says to adopt LazyMotion with the `domAnimation` feature bundle. That bundle
+  does NOT include drag or layout animations. The design branch's D3 and D4 may
+  have introduced `drag` on the tab track and the bottom sheets. CHECK THE ACTUAL
+  CODE FIRST. If drag is in use you need `domMax` instead, which roughly halves
+  the saving — or split it: `domAnimation` globally with a nested
+  `LazyMotion features={domMax}` around only the draggable components. Tell me
+  which you chose and what it cost.
+- P5 (dead CSS deletion) is the riskiest task here, because deleting a rule that
+  something still uses is an invisible regression. D9 removed unused components,
+  so re-run the prefix survey in P5 step 1 against the CURRENT tree rather than
+  trusting the counts in the plan. Delete in small commits, one prefix at a time,
+  with a visual pass per commit.
+
+Then work through P1 to P6 in order.
+
+Special note on P6: it explicitly says to MEASURE FIRST. Instrument
+`report:generate` with a realistic dataset and profile a filter change before
+moving anything to a worker. If the cost is consistently under ~50 ms, close the
+task as not-worth-doing and say so in the PR — that is a valid, expected outcome,
+not a failure.
+
+Rules:
+- Commit after each task with a clear message naming the task ID (e.g. "P2: lazy
+  the desktop hero chart"), and tick that task in the §0.6 tracker in the same
+  commit, filling in the commit SHA.
+- Run `npm run build && npm test && npm run perf:budget` before every commit.
+  Build and budget must pass. Note: `npm test` may still have the known
+  pre-existing service worker contract failure (test expects CACHE_VERSION 'v10',
+  public/sw.js has 'v11') unless it was fixed separately. That one is not yours;
+  every other test must pass, and do not "fix" it by editing the assertion.
+- A performance change that breaks a feature is a net loss. After each task, walk
+  the surface it touched and confirm it still works — P1 in particular should be
+  validated with `LazyMotion strict` mode on, which throws if any `motion.*`
+  component was missed during the migration to `m.*`.
+- Make the smallest change that fixes the stated problem. Do not swap libraries,
+  do not restructure chunking beyond what a task asks, and do not widen scope into
+  Appendix B items.
+- If a task turns out to be wrong, already fixed, or riskier than the plan
+  suggests, stop and ask me rather than improvising.
+
+When the branch is done, push it and open a PR. In the PR body include a
+before/after bundle table (fresh baseline vs. final, gzip figures), the measured
+outcome for P6 including the decision if you closed it, and a list of anything you
+deferred.
+```
+
+---
+
+## C.3 — Branch 3: security (`claude/security-pass`)
+
+Run this last. Two of its tasks are decisions rather than instructions — the
+session must bring them back rather than pick for you.
+
+```
+Read docs/WEB_APP_IMPROVEMENT_PLAN.md in this repo in full before doing anything.
+It is a detailed audit of this repo's web app with 21 tasks grouped into three
+branches: D1–D9 design, P1–P6 performance, S1–S6 security. The design and
+performance branches have already merged.
+
+Work only on BRANCH 3 (`claude/security-pass`, tasks S1–S6) in this session.
+Branch off main.
+
+Before you begin:
+1. Read the plan's section 0 completely, and re-verify each task's claim using the
+   commands in Appendix A. The audit was done at commit c6d3046 and two branches
+   have landed since. If a finding no longer holds, stop and tell me.
+2. These are server and API changes. There is no automated coverage for most of
+   them beyond the existing tests in server/ and api/, so be correspondingly
+   careful and extend those tests where a task says to.
+
+THREE THINGS YOU MUST ASK ME ABOUT RATHER THAN DECIDE:
+
+- S2 and S3 both need rate limiting. Doing it correctly on Vercel requires a
+  durable store (Vercel KV / Upstash Redis), because the existing in-memory
+  limiter in server/rateLimiter.js is per-lambda-instance and effectively useless
+  in serverless. That means a new dependency and possibly a cost. Do NOT add it
+  unilaterally. Ask me first, and present the alternative honestly: shipping the
+  in-memory version and documenting it as best-effort. If I choose the in-memory
+  route, describe it as best-effort in code comments and in the PR, never as a fix.
+
+- S6 (sessions cannot be revoked) offers three options: (A) shorten the lifetime
+  to 7 days with a sliding refresh, (B) a real revocation list in a durable store,
+  (C) a SESSION_EPOCH env var mixed into the HMAC so bumping it logs everyone out.
+  The plan recommends A+C together. Ask me before implementing; do not pick.
+
+- S1 requires the Gemini API key to be ROTATED, because any key ever shipped in a
+  build is public. You cannot do that for me. Implement the code change (route
+  everything through the existing /api/ai/generate proxy, drop the VITE_ key), then
+  tell me clearly in the PR body: rotate the key, set it as server-side
+  GEMINI_API_KEY in Vercel, and delete the VITE_GEMINI_API_KEY environment
+  variable from the Vercel project. Add the procedure to docs/SECRETS_ROTATION.md.
+
+Then work through S1 to S6 in order, doing S1, S4 and S5 first (they are
+self-contained), and bringing me the S2/S3/S6 decisions as you reach them.
+
+Rules:
+- Commit after each task with a clear message naming the task ID (e.g. "S5: mark
+  YNAB proxy responses private"), and tick that task in the §0.6 tracker in the
+  same commit, filling in the commit SHA.
+- Run `npm run build && npm test` before every commit. Note: `npm test` may still
+  have the known pre-existing service worker contract failure (test expects
+  CACHE_VERSION 'v10', public/sw.js has 'v11') unless it was fixed separately.
+  That one is not yours; every other test must pass.
+- After S4, verify the deployed headers with `curl -I` against the preview URL and
+  walk the app watching the console for CSP violations — a too-strict CSP breaks
+  the app silently. Check the AI tab and any inline styles specifically.
+- Never weaken a check to make something pass. If a security fix breaks a feature,
+  the fix is to make the feature comply, not to loosen the policy.
+- Take the safer option when a task offers a choice within its own scope.
+- Do not put secrets, tokens, or environment variable VALUES in commit messages,
+  the PR body, or code comments. Name them, never quote them.
+
+When the branch is done, push it and open a PR. In the PR body list each task with
+what changed, call out the manual follow-ups I have to do myself (key rotation,
+Vercel environment variables, confirming PWA_AUTO_LOGIN is false in production),
+and list anything you deferred.
+```
