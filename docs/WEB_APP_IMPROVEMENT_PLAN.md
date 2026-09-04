@@ -76,6 +76,68 @@ Record the same table in each PR description, before and after.
 - **Theme tokens only.** Colours come from `--ledger-*` / `--theme-*` custom properties (see `utils/themes.ts`). Never hardcode a hex value in a component.
 - **`utils/themes.ts` and `public/theme-init.js` are mirrors of each other.** If you touch theme data in one, update the other — there is no generator.
 - If a task turns out to be wrong or already fixed, **stop and report it** rather than inventing a substitute.
+- **Tick the tracker in §0.6** as part of the same commit that implements a task, filling in the commit SHA. A task is done only once its verification step passed.
+
+---
+
+### 0.6 Task status tracker
+
+**Keep this current.** When you finish a task, tick its box and fill in the commit/PR
+column in the same commit that implements it. A task counts as done only when its
+verification step passed — not when the code was written.
+
+Status as of 4 September 2026: **0 of 21 tasks implemented.** The plan has been
+written and merged; no task in it has been started.
+
+#### Branch 1 — design (`claude/design-pass`)
+
+| Done | Task | Summary | Landed in |
+|:---:|---|---|---|
+| [ ] | **D1** | Restore Tailwind theme config — 178 dead `text-hig-caption2` uses + visual pass | — |
+| [ ] | **D2** | Mobile tab bar leaks onto desktop layout at ≥1280px | — |
+| [ ] | **D3** | Give tab switching a real transition + interactive swipe | — |
+| [ ] | **D4** | Base sheet has enter animation but no exit; add drag-to-dismiss | — |
+| [ ] | **D5** | Lite-mode suppression never reaches portalled UI | — |
+| [ ] | **D6** | Lite mode fires on far too many devices | — |
+| [ ] | **D7** | Motion tokens exist in docs but not in code | — |
+| [ ] | **D8** | A11y: tablist semantics, focus trap, layout-animating pill | — |
+| [ ] | **D9** | Delete 26 unreferenced components | — |
+
+#### Branch 2 — performance (`claude/performance-pass`)
+
+| Done | Task | Summary | Landed in |
+|:---:|---|---|---|
+| [ ] | **P1** | Framer Motion ships in full on mobile critical path (~25–30 KB gzip) | — |
+| [ ] | **P2** | Recharts (105 KB gzip) blocks the desktop layout | — |
+| [ ] | **P3** | Both layouts mount simultaneously on desktop | — |
+| [ ] | **P4** | `uisfx` loads eagerly even when sound is off (12 KB gzip) | — |
+| [ ] | **P5** | 219 KB of CSS in one render-blocking stylesheet | — |
+| [ ] | **P6** | Report computation on the main thread (measure first) | — |
+
+#### Branch 3 — security (`claude/security-pass`)
+
+| Done | Task | Summary | Landed in |
+|:---:|---|---|---|
+| [ ] | **S1** | Gemini API key embedded in the public client bundle | — |
+| [ ] | **S2** | No rate limiting on login in production | — |
+| [ ] | **S3** | `/kisi/:token` unauthenticated, unthrottled, leaks its token | — |
+| [ ] | **S4** | No security headers on the Vercel deployment | — |
+| [ ] | **S5** | YNAB proxy marks financial data publicly cacheable | — |
+| [ ] | **S6** | Sessions cannot be revoked (decision required — see task) | — |
+
+#### Work done outside this plan
+
+Recorded here so the tracker reflects reality, but **not** part of the 21 tasks:
+
+| Done | Item | Summary | Landed in |
+|:---:|---|---|---|
+| [x] | Dependency scan | `browserslist` 4.28.4 → 4.28.8, clearing GHSA-73wf-gq98-2v4g and GHSA-c83g-rgw3-j3cx (both CVSS 7.5). The `osv-scan` CI check was already red on `main`; fixed while opening this plan's PR. | `a0a61f0` (PR #302) |
+
+#### Known pre-existing failure, deliberately not fixed
+
+| Item | Detail |
+|---|---|
+| Service worker contract test | `tests/reliability/serviceWorkerContract.test.ts:34` pins the literal `const CACHE_VERSION = 'v10';` while `public/sw.js:10` has been `v11` since commit `4f997a9`. Red on `main`, not run by any GitHub workflow, so it blocks nothing. Bumping the assertion would make it pass but leaves the brittleness — it breaks again on every legitimate cache-version bump. Owner decision required. |
 
 ---
 
