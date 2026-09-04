@@ -3531,6 +3531,18 @@ body[data-modal-open='true'] .ledger-tab-bar {
   display: none;
 }
 
+/* D2: MobileLedgerLayout (and everything it portals to <body>, since a
+   portal's DOM lives outside the `xl:hidden` wrapper that hides the mobile
+   tree) still mounts at desktop widths. Hide the two portalled pieces that
+   have no open/close gate of their own so they don't paint over the desktop
+   layout. */
+@media (min-width: 1280px) {
+  .ledger-tab-bar,
+  .mobile-asistan-composer {
+    display: none;
+  }
+}
+
 /* Contra theme: tactile paper, soft night, and flat AMOLED surfaces. */
 :root[data-accent='contra'] {
   --card-radius: 12px;
