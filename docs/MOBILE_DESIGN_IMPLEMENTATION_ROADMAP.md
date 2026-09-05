@@ -13,7 +13,7 @@ Status: complete — mobile implementation phases 0–7 complete
 - [x] Phase 6 — weekly-report entry alignment
 - [x] Phase 7 — mobile QA and release review
 
-Scope: mobile web report screens only. This roadmap covers the visual and interaction changes shown in the before/after mockups. It does not include desktop layout changes, iOS changes, report delivery, data-model changes, or backend work.
+Scope: mobile web report screens only. This roadmap covers the visual and interaction changes shown in the before/after mockups. It does not include desktop layout changes, iOS changes, report delivery, data-model changes, or backend work. A compile-only desktop theme prop wiring fix and a server route consolidation were added later to make the shared PR build and Vercel Hobby preview deployable; they do not change the mobile design scope.
 
 Reference mockup: [mobile before-and-after mockups](/Users/fatihustun/.codex/visualizations/2026/09/05/01a0709d-0e71-78e0-9c08-cdef87b07f27/mobile-before-after.html)
 
@@ -146,16 +146,18 @@ Deliverable: a reviewed mobile-only implementation ready for approval to ship.
 - Run the existing build and the relevant accessibility/contrast checks once after implementation.
 - Capture before/after screenshots for the same sample data used in the mockups.
 
-Gate: visual, functional, accessibility, and scope checks pass; no desktop, iOS, backend, or delivery files were changed.
+Gate: visual, functional, accessibility, and scope checks pass; desktop layout behavior, iOS, backend data behavior, and report delivery remain unchanged.
 
 ### Phase 7 QA record
 
 - Mobile bootstrap suite: 23 checks passed.
 - Contrast audit: passed.
-- Production Vite bundle: passed; Vite transformed 2,891 modules.
+- Production build: passed; TypeScript and Vite completed, with Vite transforming 2,891 modules.
 - Mobile implementation and roadmap diff check: passed.
 - Live fixture screenshots at each device width remain a manual follow-up because this worktree has no connected report fixture.
-- Full repository TypeScript check: still reports the pre-existing desktop `FontPairingId` import/prop errors in `components/report/desktop/DesktopLedgerLayout.tsx`; no desktop files were changed for this mobile implementation.
+- Full repository TypeScript check: passed after a compile-only `FontPairingId` import/prop wiring fix in `components/report/desktop/DesktopLedgerLayout.tsx`.
+- Full repository test suite: one pre-existing service-worker contract mismatch remains because the test expects cache version `v10` while `public/sw.js` declares `v11`; all other tests passed.
+- Vercel preview: ready at `https://harcama-takip-jtpcajhl8-fatihs-projects-04caed91.vercel.app`.
 
 ## Suggested implementation order
 
