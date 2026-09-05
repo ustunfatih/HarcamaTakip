@@ -59,8 +59,8 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
           // not an interactive control, so it should not paint a focus ring.
           outline: 'none',
           background: 'var(--ledger-bg)',
-          borderRadius: '22px 22px 0 0',
-          padding: '10px 16px max(24px, env(safe-area-inset-bottom)) 16px',
+          borderRadius: 'var(--ledger-mobile-sheet-radius) var(--ledger-mobile-sheet-radius) 0 0',
+          padding: '10px max(var(--ledger-mobile-gutter), env(safe-area-inset-left, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(var(--ledger-mobile-gutter), env(safe-area-inset-right, 0px))',
           maxHeight: '86dvh',
           overflowY: 'auto',
         }}
@@ -71,7 +71,7 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
         />
         <div
           style={{
-            fontFamily: 'var(--font-title)',
+            fontFamily: 'var(--mobile-display-font, var(--font-title))',
             fontSize: 16,
             fontWeight: 800,
             color: 'var(--ledger-ink-1)',

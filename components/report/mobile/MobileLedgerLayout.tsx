@@ -1,6 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { ReportBrief, ReportData } from '../../../types';
-import { ReportBriefEntryCard } from '../../ReportBriefEntryCard';
 import { useMissingPayeeTransactions } from '../../../hooks/useMissingPayeeTransactions';
 import { MobileHeader } from './MobileHeader';
 import { MobileFilterRow } from './MobileFilterRow';
@@ -12,9 +11,10 @@ import { MobileTabBar } from './MobileTabBar';
 import { MobileSummaryInsightsTab } from './MobileSummaryInsightsTab';
 import { MobileDateRangeSheet } from './MobileDateRangeSheet';
 import { MobileThemeSheet } from './MobileThemeSheet';
-import { DATE_OPTIONS } from './constants';
+import { MobilePersonSheet } from './MobilePersonSheet';
+import { MobileWeeklyReportEntryCard } from './MobileWeeklyReportEntryCard';
 import { ReportFlagOption, ReportTabId } from './types';
-import { ThemeMode } from '../../../utils/themes';
+import { FontPairingId, ThemeMode } from '../../../utils/themes';
 
 const ReportBriefSheet = lazy(() => import('../../ReportBriefSheet').then((module) => ({ default: module.ReportBriefSheet })));
 const MissingPayeeSheet = lazy(() => import('../../MissingPayeeSheet').then((module) => ({ default: module.MissingPayeeSheet })));
@@ -34,6 +34,8 @@ interface MobileLedgerLayoutProps {
   theme: string;
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
+  fontPairingId: FontPairingId;
+  setFontPairingId: (fontPairingId: FontPairingId) => void;
   FLAGS: ReportFlagOption[];
   selectedBudget: string;
   isLiteMode: boolean;
@@ -46,6 +48,22 @@ interface MobileLedgerLayoutProps {
 }
 
 const TAB_ORDER: ReportTabId[] = ['ana', 'rapor', 'analiz', 'plan', 'zeka'];
+
+const formatMobileDateRange = (startDate: string, endDate: string) => {
+  const parse = (value: string) => {
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, (month || 1) - 1, day || 1);
+  };
+  const start = parse(startDate);
+  const end = parse(endDate);
+  const startMonth = start.toLocaleDateString('tr-TR', { month: 'short' });
+  const endMonth = end.toLocaleDateString('tr-TR', { month: 'short' });
+  const sameYear = start.getFullYear() === end.getFullYear();
+  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
+    return `${start.getDate()}–${end.getDate()} ${endMonth}`;
+  }
+  return `${start.getDate()} ${startMonth} – ${end.getDate()} ${endMonth}${sameYear ? '' : ` ${end.getFullYear()}`}`;
+};
 
 export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   reportData,
@@ -62,6 +80,8 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   theme,
   themeMode,
   setThemeMode,
+  fontPairingId,
+  setFontPairingId,
   FLAGS,
   selectedBudget,
   isLiteMode,
@@ -76,11 +96,13 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
   const [isMissingPayeeOpen, setIsMissingPayeeOpen] = useState(false);
   const [isDateSheetOpen, setIsDateSheetOpen] = useState(false);
   const [isThemeSheetOpen, setIsThemeSheetOpen] = useState(false);
+  const [isPersonSheetOpen, setIsPersonSheetOpen] = useState(false);
   const [isHeaderCompact, setIsHeaderCompact] = useState(false);
   const [resolvedMissingPayeeIds, setResolvedMissingPayeeIds] = useState<Set<string>>(new Set());
   const searchAnchorRef = useRef<HTMLDivElement | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number; at: number } | null>(null);
   const isSummaryShare = Boolean(isSharedView && reportData.sharedMode === 'summary');
+  const usesDefaultMobilePairing = fontPairingId === 'geist-signal';
   const { missingTransactions, payeeSuggestions } = useMissingPayeeTransactions(reportData, selectedFlag);
   const visibleMissingTransactions = useMemo(
     () => missingTransactions.filter((t) => !resolvedMissingPayeeIds.has(t.id)),
@@ -99,10 +121,7 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const activeDateOption = useMemo(
-    () => DATE_OPTIONS.find((option) => option.id === selectedDatePreset) ?? DATE_OPTIONS[0],
-    [selectedDatePreset]
-  );
+  const activeDateLabel = formatMobileDateRange(reportData.startDate, reportData.endDate);
 
   const handleSearchResultClick = (categoryId: string) => {
     const categoryElement = document.getElementById(`category-${categoryId}`);
@@ -140,7 +159,7 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
 
   const tabBody = useMemo(() => {
     if (activeTab === 'analiz') {
-      return <MobileAnalizTab reportData={reportData} FLAGS={FLAGS} />;
+      return <MobileAnalizTab reportData={reportData} reportBrief={reportBrief} FLAGS={FLAGS} />;
     }
     if (activeTab === 'plan') {
       return <MobileGelecekTab reportData={reportData} />;
@@ -154,7 +173,11 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
           {!isSummaryShare ? (
             <>
               <div className="px-4">
-                <ReportBriefEntryCard brief={reportBrief} onOpen={() => setIsReportBriefOpen(true)} />
+                <MobileWeeklyReportEntryCard
+                  brief={reportBrief}
+                  personLabel={FLAGS.find((flag) => flag.value === selectedFlag)?.label || 'Ailenin'}
+                  onOpen={() => setIsReportBriefOpen(true)}
+                />
               </div>
               <MobileOzetTab
                 reportData={reportData}
@@ -181,7 +204,6 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         reportData={reportData}
         reportBrief={reportBrief}
         selectedFlag={selectedFlag}
-        FLAGS={FLAGS}
         setActiveTab={setActiveTab}
       />
     );
@@ -189,11 +211,18 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
 
   return (
     <div
-      className={isLiteMode ? 'ledger-lite' : undefined}
-      style={{ minHeight: '100vh', background: 'var(--ledger-bg)', paddingBottom: 96 }}
+      className={`mobile-ledger-root${isLiteMode ? ' ledger-lite' : ''}`}
+      style={{
+        minHeight: '100vh',
+        background: 'var(--ledger-bg)',
+        paddingBottom: 'var(--ledger-mobile-bottom-clearance)',
+        '--mobile-display-font': usesDefaultMobilePairing ? "'Bricolage Grotesque', -apple-system, sans-serif" : 'var(--font-title)',
+        '--mobile-body-font': usesDefaultMobilePairing ? "'Albert Sans', -apple-system, sans-serif" : 'var(--font-body)',
+        '--mobile-mono-font': usesDefaultMobilePairing ? "'IBM Plex Mono', ui-monospace, Menlo, monospace" : 'var(--font-financial)',
+      } as React.CSSProperties}
     >
-      {/* lg: caps the column for windows between 1024px and the xl desktop layout; no effect on phones */}
-      <div className="mx-auto w-full lg:max-w-2xl">
+      {/* Caps the mobile column at 42rem while leaving phone widths full-bleed. */}
+      <div className="mx-auto w-full" style={{ maxWidth: 'var(--ledger-mobile-content-max)' }}>
         {/* Header + filters stay pinned together, so the compact pill remains
             reachable after the body scrolls. */}
         <div
@@ -201,8 +230,10 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
           style={{ background: 'var(--ledger-bg)', borderBottom: '1px solid var(--ledger-hairline)' }}
         >
         <MobileHeader
-          reportData={reportData}
+          selectedFlag={selectedFlag}
+          flags={FLAGS}
           setStep={setStep}
+          onOpenPersonSheet={() => setIsPersonSheetOpen(true)}
           onOpenThemeSheet={() => setIsThemeSheetOpen(true)}
           onOpenBudgetSettings={onOpenBudgetSettings}
           onOpenCommandPalette={onOpenCommandPalette}
@@ -214,10 +245,9 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         />
         <MobileFilterRow
           selectedFlag={selectedFlag}
-          handleFlagChange={handleFlagChange}
           FLAGS={FLAGS}
-          dateLabel={activeDateOption.label}
-          dateCompact={activeDateOption.compact}
+          onOpenPersonSheet={() => setIsPersonSheetOpen(true)}
+          dateLabel={activeDateLabel}
           onOpenDateSheet={() => setIsDateSheetOpen(true)}
           onSearchClick={() => searchAnchorRef.current?.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'start' })}
           isCompact={isHeaderCompact}
@@ -251,6 +281,14 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         endDate={reportData.endDate}
       />
 
+      <MobilePersonSheet
+        isOpen={isPersonSheetOpen}
+        onClose={() => setIsPersonSheetOpen(false)}
+        selectedFlag={selectedFlag}
+        handleFlagChange={handleFlagChange}
+        flags={FLAGS}
+      />
+
       <MobileThemeSheet
         isOpen={isThemeSheetOpen}
         onClose={() => setIsThemeSheetOpen(false)}
@@ -258,6 +296,8 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
         themeMode={themeMode}
         toggleTheme={toggleTheme}
         setThemeMode={setThemeMode}
+        fontPairingId={fontPairingId}
+        setFontPairingId={setFontPairingId}
       />
 
       {isReportBriefOpen ? (

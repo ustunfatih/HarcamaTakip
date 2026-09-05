@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HarcamaTakip — desktop direction options</title>
+  <style>
+    @font-face { font-family: Geist; src: url('../../../public/fonts/Geist-Variable.woff2') format('woff2'); font-weight: 100 900; }
+    @font-face { font-family: Geist Mono; src: url('../../../public/fonts/GeistMono-Variable.woff2') format('woff2'); font-weight: 100 900; }
+    :root { color-scheme: light; --board:#dcd9d3; --bg:#f4f1ea; --surface:#fff; --sunken:#ece8dd; --ink:#141414; --sub:#5f5b50; --muted:#98937f; --accent:#176b5b; --pos:#167458; --neg:#c23e2e; --line:rgba(20,20,20,.1); }
+    * { box-sizing: border-box; }
+    body { margin:0; min-width:1080px; padding:42px 48px 64px; background:var(--board); color:var(--ink); font-family:Geist,-apple-system,BlinkMacSystemFont,sans-serif; }
+    .masthead,.grid,.footer { max-width:1240px; margin:0 auto; }
+    .eyebrow { margin:0 0 8px; color:#6e6a5e; font:700 11px/1.2 'Geist Mono',ui-monospace,monospace; letter-spacing:.13em; text-transform:uppercase; }
+    h1 { margin:0; font-size:38px; line-height:1.03; letter-spacing:-.05em; }
+    .lede { max-width:820px; margin:12px 0 0; color:var(--sub); font-size:15px; line-height:1.55; }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:32px; }
+    .option { display:flex; flex-direction:column; gap:12px; min-width:0; }
+    .frame { position:relative; height:300px; overflow:hidden; border:1px solid #9d9a93; border-radius:18px; background:var(--bg); box-shadow:0 14px 26px rgba(20,20,20,.16); }
+    .chrome { display:flex; align-items:center; gap:6px; height:24px; padding:0 10px; border-bottom:1px solid var(--line); background:var(--bg); }
+    .mark { display:grid; width:12px; height:12px; place-items:center; border-radius:2px; background:var(--accent); color:#fff; font-size:8px; font-weight:800; }
+    .wordmark { font-size:9px; font-weight:700; }
+    .context { color:var(--muted); font-size:6px; }
+    .search { width:86px; height:12px; margin-left:auto; border:1px solid var(--line); border-radius:2px; background:var(--surface); color:var(--muted); font:5px 'Geist Mono',monospace; line-height:10px; padding-left:4px; }
+    .circle { width:12px; height:12px; border-radius:50%; background:var(--surface); border:1px solid var(--line); }
+    .body { display:flex; height:276px; }
+    .rail { width:48px; flex:0 0 auto; padding:10px 5px; background:var(--sunken); border-right:1px solid var(--line); }
+    .rail .rail-label { margin-bottom:7px; color:var(--muted); font:5px 'Geist Mono',monospace; letter-spacing:.08em; text-transform:uppercase; }
+    .rail-item { height:20px; margin-bottom:3px; padding:5px 3px; border-left:2px solid transparent; color:var(--sub); font-size:6px; white-space:nowrap; overflow:hidden; }
+    .rail-item.active { border-color:var(--accent); background:rgba(20,20,20,.05); color:var(--ink); font-weight:700; }
+    .content { min-width:0; flex:1; padding:8px; overflow:hidden; }
+    .kpis { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:5px; }
+    .kpi { min-width:0; padding:7px; border:1px solid var(--line); border-radius:6px; background:var(--surface); }
+    .kpi small,.title small { color:var(--muted); font:5px 'Geist Mono',monospace; letter-spacing:.08em; text-transform:uppercase; }
+    .kpi strong { display:block; margin-top:4px; font:800 12px/1 'Geist Mono',monospace; letter-spacing:-.06em; }
+    .kpi span { display:block; margin-top:3px; color:var(--muted); font-size:5px; }
+    .subbar { height:13px; margin-top:5px; border-bottom:1px solid var(--line); color:var(--sub); font-size:5px; }
+    .main-grid { display:grid; grid-template-columns:7fr 5fr; gap:5px; margin-top:6px; }
+    .panel { min-width:0; padding:8px; border-radius:9px; background:var(--surface); }
+    .panel h2 { margin:3px 0 0; font-size:15px; letter-spacing:-.05em; }
+    .panel p { margin:4px 0 0; color:var(--sub); font-size:6px; line-height:1.35; }
+    .mini-line { height:5px; margin-top:6px; border-radius:3px; background:var(--sunken); }
+    .mini-line i { display:block; width:64%; height:100%; border-radius:inherit; background:var(--accent); }
+    .list { margin-top:5px; }
+    .list-row { display:flex; align-items:center; gap:4px; min-height:18px; border-top:1px solid var(--line); font-size:6px; }
+    .list-row b { width:42%; font-weight:700; }
+    .list-row span { color:var(--muted); }
+    .list-row em { margin-left:auto; color:var(--ink); font:700 6px 'Geist Mono',monospace; font-style:normal; }
+    .table { margin-top:6px; padding:7px; border:1px solid var(--line); background:var(--surface); }
+    .table-head { display:flex; justify-content:space-between; color:var(--muted); font:5px 'Geist Mono',monospace; letter-spacing:.08em; text-transform:uppercase; }
+    .table-row { display:grid; grid-template-columns:1.5fr 1fr .7fr; gap:5px; min-height:16px; align-items:center; border-top:1px solid var(--line); font-size:6px; }
+    .table-row:first-of-type { margin-top:4px; }
+    .table-row span:last-child { text-align:right; font:700 6px 'Geist Mono',monospace; }
+    .right-rail { width:60px; flex:0 0 auto; padding:8px 6px; border-left:1px solid var(--line); background:var(--bg); }
+    .right-rail .panel { margin-bottom:5px; padding:5px; border-radius:5px; }
+    .right-rail .mini-label { color:var(--muted); font-size:5px; }
+    .right-rail strong { display:block; margin-top:3px; font:700 8px 'Geist Mono',monospace; }
+    .option h2 { margin:0; font-size:20px; letter-spacing:-.035em; }
+    .option-copy { color:var(--sub); font-size:12px; line-height:1.45; }
+    .badge { align-self:flex-start; padding:5px 8px; border-radius:999px; background:var(--sunken); color:var(--sub); font:700 10px 'Geist Mono',monospace; }
+    .badge.recommended { background:color-mix(in srgb,var(--accent) 13%,var(--surface)); color:var(--accent); }
+    .focused .rail { width:40px; }
+    .focused .right-rail { display:none; }
+    .focused .main-grid { grid-template-columns:1fr 1fr; }
+    .focused .content { padding-right:14px; padding-left:10px; }
+    .command .rail { width:42px; }
+    .command .right-rail { width:82px; }
+    .command .main-grid { grid-template-columns:1fr; }
+    .command .content { padding:7px 9px; }
+    .command .panel.hero { min-height:73px; background:var(--ink); color:var(--bg); }
+    .command .hero p { color:#c8c3b7; }
+    .command .command-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; margin-top:5px; }
+    .command .command-grid .panel { min-height:78px; }
+    .legend { display:flex; flex-wrap:wrap; gap:6px; margin-top:22px; padding:12px 14px; border:1px solid #b8b3aa; border-radius:14px; background:rgba(255,255,255,.5); }
+    .legend span { display:inline-flex; align-items:center; gap:5px; color:var(--sub); font-size:11px; }
+    .legend i { display:block; width:8px; height:8px; border-radius:50%; background:var(--accent); }
+    .legend i.b { background:var(--ink); }
+    .legend i.c { background:var(--pos); }
+    .footer { margin-top:28px; padding-top:16px; border-top:1px solid rgba(20,20,20,.15); color:#6e6a5e; font-size:12px; line-height:1.5; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <p class="eyebrow">HarcamaTakip · desktop review · step 7</p>
+    <h1>Three ways to scale the Ledger</h1>
+    <p class="lede">The mobile foundation stays fixed in all three directions. Only the desktop workspace topology changes, so the next choice is about context, density, and reading focus rather than a new visual language.</p>
+  </header>
+
+  <main class="grid">
+    <section class="option">
+      <div class="frame"><div class="chrome"><div class="mark">H</div><div class="wordmark">HarcamaTakip</div><div class="context">Aile · Ev Hesabı</div><div class="search">⌕ İşlem, satıcı, kategori…</div><div class="circle"></div><div class="circle"></div></div><div class="body"><aside class="rail"><div class="rail-label">Görünüm</div><div class="rail-item active">✦ Özet</div><div class="rail-item">▤ Rapor</div><div class="rail-item">◒ Nabız</div><div class="rail-item">□ Gelecek</div><div class="rail-item">✧ Asistan</div><div class="rail-label" style="margin-top:12px">Kişiler</div><div class="rail-item">Tümü</div><div class="rail-item">Ben</div></aside><div class="content"><div class="kpis"><div class="kpi"><small>Toplam</small><strong>₺58.420</strong><span>1–30 Nisan</span></div><div class="kpi"><small>Bütçe</small><strong>%68</strong><span>₺85k hedef</span></div><div class="kpi"><small>Günlük</small><strong>₺1.880</strong><span>31 günde</span></div><div class="kpi"><small>Tahmin</small><strong>₺86k</strong><span>mevcut hız</span></div></div><div class="subbar">Bu Ay　Geçen Ay　Bu Yıl　　　　　　　　　　　　　　　　　▼ ₺4,1k</div><div class="main-grid"><div class="panel"><div class="title"><small>ÖZET</small><h2>Nisan<span style="color:var(--accent)">.</span></h2></div><p>Harcamalar daha sakin ilerliyor. Bütçe temposu korunuyor.</p><div class="mini-line"><i></i></div><div class="list"><div class="list-row"><b>Bütçe durumu</b><span>%68 kullanıldı</span><em>▼ 6,4%</em></div><div class="list-row"><b>Ev</b><span>12 işlem</span><em>₺18.240</em></div><div class="list-row"><b>Yeme &amp; içme</b><span>18 işlem</span><em>₺12.860</em></div></div></div><div class="panel"><div class="title"><small>BU AY ÖNE ÇIKANLAR</small></div><div class="list"><div class="list-row"><b>Ulaşım</b><em>▲ 8%</em></div><div class="list-row"><b>Market</b><em>▼ 4%</em></div><div class="list-row"><b>Yaklaşan</b><em>3 ödeme</em></div></div></div></div><div class="table"><div class="table-head"><span>Kategoriler</span><span>Tutar　Trend</span></div><div class="table-row"><span>⌂ Ev</span><span>%31,2</span><span>₺18.240</span></div><div class="table-row"><span>✦ Yeme &amp; içme</span><span>%22,0</span><span>₺12.860</span></div></div></div><aside class="right-rail"><div class="panel"><div class="mini-label">YAKLAŞAN</div><strong>₺9.240</strong></div><div class="panel"><div class="mini-label">ZEKA</div><strong>4 içgörü</strong></div></aside></div></div>
+      <span class="badge recommended">A · Recommended starting point</span>
+      <h2>Ledger Workspace</h2>
+      <div class="option-copy">Keep the current three-region shell: persistent navigation, KPI context, inspectable main content, and a useful right rail.</div>
+    </section>
+
+    <section class="option">
+      <div class="frame focused"><div class="chrome"><div class="mark">H</div><div class="wordmark">HarcamaTakip</div><div class="context">Aile · Ev Hesabı</div><div class="search">⌕ İşlem, satıcı, kategori…</div><div class="circle"></div><div class="circle"></div></div><div class="body"><aside class="rail"><div class="rail-label">Görünüm</div><div class="rail-item active">✦ Özet</div><div class="rail-item">▤ Rapor</div><div class="rail-item">◒ Nabız</div><div class="rail-item">□ Gelecek</div><div class="rail-item">✧ Asistan</div></aside><div class="content"><div class="kpis"><div class="kpi"><small>Toplam</small><strong>₺58.420</strong><span>1–30 Nisan</span></div><div class="kpi"><small>Bütçe</small><strong>%68</strong><span>₺85k hedef</span></div><div class="kpi"><small>Günlük</small><strong>₺1.880</strong><span>31 günde</span></div><div class="kpi"><small>Tahmin</small><strong>₺86k</strong><span>mevcut hız</span></div></div><div class="subbar">Bu Ay　Geçen Ay　Bu Yıl　　　　　　　　　　　　　　　　　▼ ₺4,1k</div><div class="main-grid"><div class="panel"><div class="title"><small>ÖZET</small><h2>Nisan<span style="color:var(--accent)">.</span></h2></div><p>Harcamalar daha sakin ilerliyor. Bütçe temposu korunuyor.</p><div class="mini-line"><i></i></div><div class="list"><div class="list-row"><b>Bütçe durumu</b><span>%68 kullanıldı</span><em>▼ 6,4%</em></div><div class="list-row"><b>Ev</b><span>12 işlem</span><em>₺18.240</em></div><div class="list-row"><b>Yeme &amp; içme</b><span>18 işlem</span><em>₺12.860</em></div></div></div><div class="panel"><div class="title"><small>BU AY ÖNE ÇIKANLAR</small></div><div class="list"><div class="list-row"><b>Ulaşım</b><em>▲ 8%</em></div><div class="list-row"><b>Market</b><em>▼ 4%</em></div><div class="list-row"><b>Yaklaşan</b><em>3 ödeme</em></div></div></div></div><div class="table"><div class="table-head"><span>Kategoriler</span><span>Tutar　Trend</span></div><div class="table-row"><span>⌂ Ev</span><span>%31,2</span><span>₺18.240</span></div><div class="table-row"><span>✦ Yeme &amp; içme</span><span>%22,0</span><span>₺12.860</span></div></div></div></div></div>
+      <span class="badge">B · More reading room</span>
+      <h2>Focus Canvas</h2>
+      <div class="option-copy">Keep the left rail and make the right rail contextual or collapsible. Main narrative and analysis get more breathing room.</div>
+    </section>
+
+    <section class="option">
+      <div class="frame command"><div class="chrome"><div class="mark">H</div><div class="wordmark">HarcamaTakip</div><div class="context">Aile · Ev Hesabı</div><div class="search">⌕ İşlem, satıcı, kategori…</div><div class="circle"></div><div class="circle"></div></div><div class="body"><aside class="rail"><div class="rail-label">Görünüm</div><div class="rail-item active">✦ Özet</div><div class="rail-item">▤ Rapor</div><div class="rail-item">◒ Nabız</div><div class="rail-item">□ Gelecek</div><div class="rail-item">✧ Asistan</div></aside><div class="content"><div class="kpis"><div class="kpi"><small>Toplam</small><strong>₺58.420</strong><span>1–30 Nisan</span></div><div class="kpi"><small>Bütçe</small><strong>%68</strong><span>₺85k hedef</span></div><div class="kpi"><small>Günlük</small><strong>₺1.880</strong><span>31 günde</span></div><div class="kpi"><small>Tahmin</small><strong>₺86k</strong><span>mevcut hız</span></div></div><div class="subbar">Bu Ay　Geçen Ay　Bu Yıl　　　　　　　　　　　　　　　　　▼ ₺4,1k</div><div class="panel hero" style="margin-top:6px"><div class="title"><small style="color:#98937f">ÖZET · SONUÇ</small><h2>₺58.420<span style="color:#3fa88e">.</span></h2></div><p>Bu dönem geçen aya göre daha sakin ilerliyor.</p></div><div class="command-grid"><div class="panel"><div class="title"><small>RİTİM</small></div><div class="mini-line"><i></i></div><div class="mini-line" style="margin-top:4px;width:75%"><i style="width:55%"></i></div></div><div class="panel"><div class="title"><small>KATEGORİLER</small></div><div class="list-row"><b>Ev</b><em>₺18k</em></div><div class="list-row"><b>Market</b><em>₺12k</em></div><div class="list-row"><b>Ulaşım</b><em>₺8k</em></div></div></div></div><aside class="right-rail"><div class="panel"><div class="mini-label">KARŞILAŞTIRMA</div><strong>▼ 6,4%</strong></div><div class="panel"><div class="mini-label">YAKLAŞAN</div><strong>3 ödeme</strong></div><div class="panel"><div class="mini-label">ASİSTAN</div><strong>⌕ Sor</strong></div></aside></div></div>
+      <span class="badge">C · Analysis-first</span>
+      <h2>Command Center</h2>
+      <div class="option-copy">Make KPI and chart work dominant, with the assistant and upcoming context available as tools. Strong for analysis; less narrative-led.</div>
+    </section>
+  </main>
+
+  <div class="legend"><span><i></i> Kağıt surfaces and teal accent stay fixed</span><span><i class="b"></i> Mobile five-destination IA stays fixed</span><span><i class="c"></i> Shared semantic trend colors stay fixed</span></div>
+  <footer class="footer">Reference status: Step 7 desktop audit complete. Option A is the recommended continuity baseline, but no option is selected yet. Choose the desktop topology before desktop geometry, typography parity, or component implementation is changed.</footer>
+</body>
+</html>

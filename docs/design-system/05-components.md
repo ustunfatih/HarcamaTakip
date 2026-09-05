@@ -1,5 +1,7 @@
 # Components
 
+> Runtime note (2026-09-04): the current mobile component contract is authoritative in [08-mobile-foundation.md](./08-mobile-foundation.md), while the responsive desktop surface is finalized in [09-desktop-foundation.md](./09-desktop-foundation.md). This file retains the earlier Ledger/Vault component notes as historical context.
+
 ## Ledger Theme — Desktop Components
 
 ### Hero Row (`LedgerHeroRow`)

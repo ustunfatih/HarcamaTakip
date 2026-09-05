@@ -1,5 +1,7 @@
 # Spacing & Border Radius
 
+> Runtime note (2026-09-04): the mobile contract is implemented through the shared `--ledger-mobile-*` tokens documented in [08-mobile-foundation.md](./08-mobile-foundation.md). The finalized responsive desktop measurements use the `--ledger-desktop-*` tokens documented in [09-desktop-foundation.md](./09-desktop-foundation.md).
+
 ## Spacing Scale (4pt grid)
 
 | Token | rem | px | Use |

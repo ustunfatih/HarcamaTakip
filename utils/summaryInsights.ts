@@ -62,6 +62,9 @@ export interface OzetNarrativeModel {
   budgetRisk: { label: string; pctText: string; level: 'high' | 'watch' | 'low' } | null;
   /** Null when no budget has been set for the active person/period. */
   budgetPace: OzetBudgetPace | null;
+  projectedTotalText: string | null;
+  dailyAverageText: string;
+  daysLeft: number;
 }
 
 const moneyFormatter = new Intl.NumberFormat('tr-TR', {
@@ -310,5 +313,8 @@ export const buildOzetNarrative = ({
         }
       : null,
     budgetPace,
+    projectedTotalText: currentMonth && daysLeft > 0 ? formatMoney(projectedTotal, symbol) : null,
+    dailyAverageText: formatMoney(dailyAverage, symbol),
+    daysLeft,
   };
 };

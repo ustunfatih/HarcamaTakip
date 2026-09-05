@@ -2,6 +2,33 @@
   try {
     // Mirrors utils/themes.ts so the first paint already carries the right
     // palette and fonts. Keep both in sync when either changes.
+    var FONT_PAIRINGS = {
+      "geist-signal": {
+        "title": "'Geist', -apple-system, BlinkMacSystemFont, sans-serif",
+        "body": "'Geist', -apple-system, BlinkMacSystemFont, sans-serif",
+        "mono": "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace"
+      },
+      "newsreader-albert": {
+        "title": "'Newsreader', Georgia, 'Times New Roman', serif",
+        "body": "'Albert Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "mono": "'IBM Plex Mono', ui-monospace, Menlo, monospace"
+      },
+      "archivo-fragment": {
+        "title": "'Archivo', -apple-system, BlinkMacSystemFont, sans-serif",
+        "body": "'Archivo', -apple-system, BlinkMacSystemFont, sans-serif",
+        "mono": "'Fragment Mono', ui-monospace, Menlo, monospace"
+      },
+      "news-space": {
+        "title": "'Newsreader', Georgia, 'Times New Roman', serif",
+        "body": "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif",
+        "mono": "'DM Mono', ui-monospace, Menlo, monospace"
+      },
+      "space-albert": {
+        "title": "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif",
+        "body": "'Albert Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+        "mono": "'JetBrains Mono', ui-monospace, Menlo, monospace"
+      }
+    };
     var THEMES = {
       "kagit": {
             "light": {
@@ -340,6 +367,7 @@
 
     var savedTheme = localStorage.getItem('theme');
     var savedMode = localStorage.getItem('themeMode');
+    var savedFontPairing = localStorage.getItem('fontPairing');
     var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
 
     var themeId = 'kagit';
@@ -353,6 +381,7 @@
     }
 
     var theme = THEMES[themeId];
+    var fontPairing = FONT_PAIRINGS[savedFontPairing] || FONT_PAIRINGS['geist-signal'];
     if (mode === 'amoled' && !theme.amoled) mode = 'dark';
     var p = mode === 'amoled' && theme.amoled ? theme.amoled : mode === 'dark' ? theme.dark : theme.light;
     var isDark = mode !== 'light';
@@ -362,6 +391,7 @@
     root.setAttribute('data-theme', isDark ? 'dark' : 'light');
     root.setAttribute('data-theme-mode', mode);
     root.setAttribute('data-accent', themeId);
+    root.setAttribute('data-font-pairing', savedFontPairing && FONT_PAIRINGS[savedFontPairing] ? savedFontPairing : 'geist-signal');
     root.style.colorScheme = isDark ? 'dark' : 'light';
 
     function set(n, v) { root.style.setProperty(n, v); }
@@ -394,10 +424,10 @@
     set('--theme-blob-1', p.sunken);
     set('--theme-blob-2', p.accent);
     set('--theme-blob-3', p.surface);
-    set('--font-title', theme.fonts.title);
-    set('--font-body', theme.fonts.body);
-    set('--font-financial', theme.fonts.mono);
-    set('--ledger-font-mono', theme.fonts.mono);
+    set('--font-title', fontPairing.title);
+    set('--font-body', fontPairing.body);
+    set('--font-financial', fontPairing.mono);
+    set('--ledger-font-mono', fontPairing.mono);
 
     var meta = document.getElementById('theme-color-meta');
     var scheme = document.getElementById('color-scheme-meta');

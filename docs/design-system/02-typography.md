@@ -1,5 +1,7 @@
 # Typography
 
+> Runtime note (2026-09-04): the active default is pairing 01, Geist Signal. The five approved pairings are independent of color themes and are available from both mobile and desktop controls; the current runtime contract is documented in [08-mobile-foundation.md](./08-mobile-foundation.md) and [09-desktop-foundation.md](./09-desktop-foundation.md). The family names and examples below are retained as migration history.
+
 ## Font Families
 
 | Role | Family | Fallback Stack | CSS Token |

@@ -1,7 +1,7 @@
 /**
- * Ledger theme system — nine palettes, each with a light and a dark face plus
- * its own font pairing, matching the Claude Design prototype
- * ("Mobile finance app redesign" · Redesign Prototype.dc.html).
+ * Ledger theme system — nine palettes, each with a light and a dark face.
+ * Font pairing is selected independently so typography can evolve without
+ * coupling a type decision to a color theme.
  *
  * A theme is chosen independently of the light/dark mode: `themeId` picks the
  * palette family, `mode` picks which face of it is applied.
@@ -39,7 +39,7 @@ export interface ThemePalette {
 export interface ThemeDefinition {
   id: string;
   label: string;
-  /** Human-readable font pairing, shown on the picker card */
+  /** Historical pairing metadata retained for palette provenance. */
   fontNote: string;
   fonts: {
     title: string;
@@ -166,6 +166,87 @@ export const THEMES: Record<string, ThemeDefinition> = {
   },
 };
 
+export interface FontPairingDefinition {
+  id: string;
+  number: number;
+  label: string;
+  note: string;
+  fonts: {
+    title: string;
+    body: string;
+    mono: string;
+  };
+}
+
+/** Approved font options from the mobile review; kept independent of color themes. */
+export const FONT_PAIRINGS: Record<string, FontPairingDefinition> = {
+  'geist-signal': {
+    id: 'geist-signal',
+    number: 1,
+    label: 'Geist Signal',
+    note: 'Neutral, compact, current baseline',
+    fonts: {
+      title: "'Geist', -apple-system, BlinkMacSystemFont, sans-serif",
+      body: "'Geist', -apple-system, BlinkMacSystemFont, sans-serif",
+      mono: "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+    },
+  },
+  'newsreader-albert': {
+    id: 'newsreader-albert',
+    number: 3,
+    label: 'Editorial Ledger',
+    note: 'Newsreader lead, Albert Sans interface',
+    fonts: {
+      title: "'Newsreader', Georgia, 'Times New Roman', serif",
+      body: "'Albert Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+      mono: "'IBM Plex Mono', ui-monospace, Menlo, monospace",
+    },
+  },
+  'archivo-fragment': {
+    id: 'archivo-fragment',
+    number: 7,
+    label: 'Confident Utility',
+    note: 'Archivo structure, Fragment Mono detail',
+    fonts: {
+      title: "'Archivo', -apple-system, BlinkMacSystemFont, sans-serif",
+      body: "'Archivo', -apple-system, BlinkMacSystemFont, sans-serif",
+      mono: "'Fragment Mono', ui-monospace, Menlo, monospace",
+    },
+  },
+  'news-space': {
+    id: 'news-space',
+    number: 9,
+    label: 'Magazine + App',
+    note: 'Newsreader narrative, Space Grotesk interface',
+    fonts: {
+      title: "'Newsreader', Georgia, 'Times New Roman', serif",
+      body: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif",
+      mono: "'DM Mono', ui-monospace, Menlo, monospace",
+    },
+  },
+  'space-albert': {
+    id: 'space-albert',
+    number: 10,
+    label: 'Modern Balance',
+    note: 'Space Grotesk display, Albert Sans body',
+    fonts: {
+      title: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif",
+      body: "'Albert Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+      mono: "'JetBrains Mono', ui-monospace, Menlo, monospace",
+    },
+  },
+};
+
+export const FONT_PAIRING_IDS = ['geist-signal', 'newsreader-albert', 'archivo-fragment', 'news-space', 'space-albert'] as const;
+export type FontPairingId = (typeof FONT_PAIRING_IDS)[number];
+export const DEFAULT_FONT_PAIRING_ID: FontPairingId = 'geist-signal';
+
+export const resolveFontPairing = (storedFontPairing: string | null | undefined): FontPairingId => (
+  storedFontPairing && (FONT_PAIRING_IDS as readonly string[]).includes(storedFontPairing)
+    ? storedFontPairing as FontPairingId
+    : DEFAULT_FONT_PAIRING_ID
+);
+
 /** Display order in every picker. */
 export const THEME_IDS = ['kagit', 'murekkep', 'lacivert', 'bahce', 'kehribar', 'gul', 'elektrik', 'deniz', 'contra'] as const;
 
@@ -260,8 +341,9 @@ const hexToRgb = (hex: string): string => {
  * styles beat the stylesheet defaults in index.css, so this is what actually
  * drives every `--ledger-*` consumer at runtime.
  */
-export const applyTheme = (themeId: string, mode: ThemeMode): void => {
+export const applyTheme = (themeId: string, mode: ThemeMode, fontPairingId: string = DEFAULT_FONT_PAIRING_ID): void => {
   const theme = THEMES[themeId] || THEMES[DEFAULT_THEME_ID];
+  const fontPairing = FONT_PAIRINGS[fontPairingId] || FONT_PAIRINGS[DEFAULT_FONT_PAIRING_ID];
   const palette = mode === 'amoled' && theme.amoled ? theme.amoled : mode !== 'light' ? theme.dark : theme.light;
   const root = document.documentElement;
   const isDark = mode !== 'light';
@@ -270,6 +352,7 @@ export const applyTheme = (themeId: string, mode: ThemeMode): void => {
   root.setAttribute('data-theme', isDark ? 'dark' : 'light');
   root.setAttribute('data-theme-mode', mode);
   root.setAttribute('data-accent', theme.id);
+  root.setAttribute('data-font-pairing', fontPairing.id);
   root.style.colorScheme = isDark ? 'dark' : 'light';
 
   const set = (name: string, value: string) => root.style.setProperty(name, value);
@@ -310,11 +393,11 @@ export const applyTheme = (themeId: string, mode: ThemeMode): void => {
   set('--theme-blob-2', palette.accent);
   set('--theme-blob-3', palette.surface);
 
-  // Font trio — each theme carries its own pairing
-  set('--font-title', theme.fonts.title);
-  set('--font-body', theme.fonts.body);
-  set('--font-financial', theme.fonts.mono);
-  set('--ledger-font-mono', theme.fonts.mono);
+  // Font trio — selected independently from the palette family.
+  set('--font-title', fontPairing.fonts.title);
+  set('--font-body', fontPairing.fonts.body);
+  set('--font-financial', fontPairing.fonts.mono);
+  set('--ledger-font-mono', fontPairing.fonts.mono);
 
   const themeColorMeta = document.getElementById('theme-color-meta');
   const colorSchemeMeta = document.getElementById('color-scheme-meta');

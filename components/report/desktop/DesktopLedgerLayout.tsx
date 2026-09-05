@@ -141,22 +141,24 @@ const Topbar: React.FC<{
   themeMode: ThemeMode;
   toggleTheme: (themeId: string) => void;
   setThemeMode: (mode: ThemeMode) => void;
+  fontPairingId: FontPairingId;
+  setFontPairingId: (fontPairingId: FontPairingId) => void;
   onOpenBudgetSettings?: () => void;
   onOpenCommandPalette?: () => void;
   onOpenAlerts?: () => void;
   alertCount?: number;
   onRefresh?: () => void;
   isRefreshing?: boolean;
-}> = ({ accent, theme, themeMode, toggleTheme, setThemeMode, onOpenBudgetSettings, onOpenCommandPalette, onOpenAlerts, alertCount = 0, onRefresh, isRefreshing }) => (
-  <div style={{ height: 48, display: 'flex', alignItems: 'center', gap: 12, padding: '0 20px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0 }}>
+}> = ({ accent, theme, themeMode, toggleTheme, setThemeMode, fontPairingId, setFontPairingId, onOpenBudgetSettings, onOpenCommandPalette, onOpenAlerts, alertCount = 0, onRefresh, isRefreshing }) => (
+  <div className="ledger-desktop-topbar" style={{ height: 'var(--ledger-desktop-topbar-height)', display: 'flex', alignItems: 'center', gap: 'var(--ledger-desktop-topbar-gap)', padding: '0 var(--ledger-desktop-gutter)', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0 }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-      <div style={{ width: 22, height: 22, borderRadius: 2, background: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-serif)', fontSize: 14, color: '#fff', fontStyle: 'italic' }}>H</div>
-      <span style={{ fontFamily: 'var(--font-serif)', fontSize: 18, color: DL.ink, letterSpacing: -0.2 }}>HarcamaTakip</span>
+      <div style={{ width: 22, height: 22, borderRadius: 2, background: accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-title)', fontSize: 14, color: '#fff', fontStyle: 'italic' }}>H</div>
+      <span style={{ fontFamily: 'var(--font-title)', fontSize: 18, color: DL.ink, letterSpacing: -0.2 }}>HarcamaTakip</span>
     </div>
     <div style={{ width: 1, height: 16, background: DL.hl2 }} />
-    <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3 }}>Aile · <span style={{ color: DL.ink, fontWeight: 600 }}>Ev Hesabı</span></span>
+    <span className="ledger-desktop-context" style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, whiteSpace: 'nowrap' }}>Aile · <span style={{ color: DL.ink, fontWeight: 600 }}>Ev Hesabı</span></span>
     <div style={{ flex: 1 }} />
-    <button type="button" onClick={onOpenCommandPalette} aria-label="Genel arama ve komutlar" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 11px', background: DL.surface, border: `0.5px solid ${DL.hl}`, borderRadius: 2, width: 260, color: DL.ink4, cursor: 'pointer', textAlign: 'left' }}>
+    <button type="button" onClick={onOpenCommandPalette} aria-label="Genel arama ve komutlar" className="ledger-desktop-search" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 11px', background: DL.surface, border: `0.5px solid ${DL.hl}`, borderRadius: 2, width: 'var(--ledger-desktop-search-width)', color: DL.ink4, cursor: 'pointer', textAlign: 'left' }}>
       <Search size={13} color={DL.ink4} />
       <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, color: DL.ink4, flex: 1 }}>İşlem, satıcı, kategori…</span>
       <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4, padding: '1px 5px', border: `0.5px solid ${DL.hl2}`, borderRadius: 2 }}>⌘K</span>
@@ -182,7 +184,7 @@ const Topbar: React.FC<{
         <Settings size={13} />
       </button>
     )}
-    <DesktopThemeMenu theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} />
+    <DesktopThemeMenu theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} fontPairingId={fontPairingId} setFontPairingId={setFontPairingId} />
     <button type="button" onClick={onOpenAlerts} aria-label={alertCount > 0 ? `${alertCount} bildirim` : 'Bildirimler'} style={{ width: 30, height: 30, borderRadius: 15, background: 'transparent', border: `0.5px solid ${DL.hl}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: DL.ink2, cursor: 'pointer', position: 'relative' }}>
       <Bell size={13} />
       {alertCount > 0 && <span aria-hidden="true" style={{ position: 'absolute', right: -4, top: -4, minWidth: 14, height: 14, padding: '0 3px', borderRadius: 999, background: DL.neg, color: DL.bg, fontFamily: 'var(--font-financial)', fontSize: 8, fontWeight: 800, display: 'grid', placeItems: 'center' }}>{alertCount > 9 ? '9+' : alertCount}</span>}
@@ -207,12 +209,12 @@ const Sidebar: React.FC<{
 }> = ({ accent, activeTab, setActiveTab, selectedFlag, handleFlagChange, selectedDatePreset, handleDatePreset, FLAGS, reportData }) => {
   const { options: dateOptions, onSelect: onSelectDate } = useDateOptions(selectedFlag);
   return (
-  <div style={{ width: 216, background: DL.sidebar, borderRight: `0.5px solid ${DL.hl}`, display: 'flex', flexDirection: 'column', padding: '14px 0', flexShrink: 0, overflowY: 'auto' }}>
+  <div className="ledger-desktop-sidebar" style={{ width: 'var(--ledger-desktop-sidebar-width)', background: DL.sidebar, borderRight: `0.5px solid ${DL.hl}`, display: 'flex', flexDirection: 'column', padding: '14px 0', flexShrink: 0, overflowY: 'auto' }}>
     <div style={{ padding: '0 18px 8px' }}><DLabel>Görünüm</DLabel></div>
     {REPORT_TABS.map(({ id, label, subtitle, Icon }) => {
       const active = activeTab === id;
       return (
-        <button key={id} onClick={() => setActiveTab(id)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px', background: 'transparent', border: 'none', cursor: 'pointer', borderLeft: `2px solid ${active ? accent : 'transparent'}`, textAlign: 'left' }}>
+        <button type="button" key={id} onClick={() => setActiveTab(id)} aria-current={active ? 'page' : undefined} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'var(--ledger-desktop-nav-item-pad-y) 18px', background: 'transparent', border: 'none', cursor: 'pointer', borderLeft: `2px solid ${active ? accent : 'transparent'}`, textAlign: 'left' }}>
           <Icon size={14} color={active ? DL.ink : DL.ink3} />
           <div>
             <div style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, fontWeight: active ? 700 : 500, color: active ? DL.ink : DL.ink2 }}>{label}</div>
@@ -225,7 +227,7 @@ const Sidebar: React.FC<{
     {FLAGS.map(f => ({ ...f, icon: f.label[0] })).map(f => {
       const active = selectedFlag === f.value;
       return (
-        <button key={f.value} onClick={() => handleFlagChange(f.value)} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 18px', background: active ? 'rgba(17,17,17,0.04)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
+        <button type="button" key={f.value} onClick={() => handleFlagChange(f.value)} aria-pressed={active} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 18px', background: active ? 'rgba(17,17,17,0.04)' : 'transparent', border: 'none', cursor: 'pointer', textAlign: 'left' }}>
           <div style={{ width: 20, height: 20, borderRadius: 6, background: active ? accent : DL.bar, color: active ? '#fff' : DL.ink2, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 700, flexShrink: 0 }}>{f.icon}</div>
           <span style={{ flex: 1, fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: active ? 700 : 500, color: DL.ink }}>{f.label}</span>
         </button>
@@ -235,7 +237,7 @@ const Sidebar: React.FC<{
     {dateOptions.map(opt => {
       const active = selectedDatePreset === opt.id;
       return (
-        <button key={opt.id} onClick={() => onSelectDate(opt.id, handleDatePreset)} style={{ display: 'flex', alignItems: 'center', padding: '7px 18px', background: 'transparent', border: 'none', cursor: 'pointer', borderLeft: `2px solid ${active ? accent : 'transparent'}` }}>
+        <button type="button" key={opt.id} onClick={() => onSelectDate(opt.id, handleDatePreset)} aria-pressed={active} style={{ display: 'flex', alignItems: 'center', padding: '7px 18px', background: 'transparent', border: 'none', cursor: 'pointer', borderLeft: `2px solid ${active ? accent : 'transparent'}` }}>
           <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: active ? 700 : 500, color: active ? DL.ink : DL.ink3 }}>{opt.label}</span>
         </button>
       );
@@ -244,7 +246,7 @@ const Sidebar: React.FC<{
     <div style={{ padding: '12px 18px', borderTop: `0.5px solid ${DL.hl}`, display: 'flex', gap: 8, alignItems: 'center' }}>
       <div style={{ width: 6, height: 6, borderRadius: 3, background: DL.pos }} />
       <div style={{ fontFamily: 'var(--font-body)', fontSize: 10, color: DL.ink3, lineHeight: 1.5, flex: 1 }}>Senkronize</div>
-      <button style={{ width: 22, height: 22, borderRadius: 11, border: `0.5px solid ${DL.hl2}`, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: DL.ink3 }}>
+      <button type="button" aria-label="Senkronizasyonu yenile" style={{ width: 22, height: 22, borderRadius: 11, border: `0.5px solid ${DL.hl2}`, background: 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: DL.ink3 }}>
         <RefreshCw size={11} />
       </button>
     </div>
@@ -327,7 +329,7 @@ const KpiRow: React.FC<{
   ];
 
   return (
-    <motion.div variants={ledgerStagger(0.06, 0.05)} initial="hidden" animate="show" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr 1fr 1fr', gap: 12, padding: '16px 22px 4px', background: DL.bg, flexShrink: 0 }}>
+    <motion.div variants={ledgerStagger(0.06, 0.05)} initial="hidden" animate="show" style={{ display: 'grid', gridTemplateColumns: 'minmax(170px, 1.6fr) repeat(3, minmax(112px, 1fr))', gap: 'var(--ledger-desktop-kpi-gap)', padding: '16px var(--ledger-desktop-gutter) 4px', background: DL.bg, flexShrink: 0 }}>
       {kpis.map((k) => {
         const active = selectedKpi === k.id;
         const clickable = k.selectable && Boolean(onSelectKpi);
@@ -346,7 +348,7 @@ const KpiRow: React.FC<{
             padding: '16px 18px',
             background: DL.surface,
             border: `0.5px solid ${active ? `color-mix(in srgb, ${accent} 55%, transparent)` : DL.hl}`,
-            borderRadius: 12,
+            borderRadius: 'var(--ledger-desktop-kpi-radius)',
             boxShadow: active ? `0 0 0 1px color-mix(in srgb, ${accent} 45%, transparent), 0 4px 12px rgba(17,17,17,0.06)` : '0 1px 2px rgba(17,17,17,0.04)',
             cursor: clickable ? 'pointer' : 'default',
           }}
@@ -396,7 +398,7 @@ const FilterBar: React.FC<{ accent: string; selectedFlag: string; selectedDatePr
   }, [reportData.comparisonData]);
 
   return (
-    <motion.div variants={ledgerStagger(0, 0.25)} initial="hidden" animate="show" style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 22px', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0, gap: 0 }}>
+    <motion.div variants={ledgerStagger(0, 0.25)} initial="hidden" animate="show" style={{ display: 'flex', alignItems: 'center', height: 38, padding: '0 var(--ledger-desktop-gutter)', borderBottom: `0.5px solid ${DL.hl}`, background: DL.bg, flexShrink: 0, gap: 0 }}>
       <motion.div variants={ledgerItem} style={{ display: 'flex', alignItems: 'center', flex: 1, gap: 0 }}>
       <div style={{ display: 'flex' }}>
         {dateOptions.map(opt => {
@@ -421,6 +423,12 @@ const FilterBar: React.FC<{ accent: string; selectedFlag: string; selectedDatePr
 
 // ─── Categories Table ─────────────────────────────────────────────────────────
 type SortKey = 'amount' | 'name' | 'trend' | 'count';
+const SORT_LABELS: Record<SortKey, string> = {
+  amount: 'Tutar',
+  name: 'Kategori',
+  trend: 'Trend',
+  count: 'İşlem',
+};
 
 const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTransactionClick: (catId: string, txId: string) => void; categoryTargets?: Record<string, number>; onOpenDetail?: (categoryId: string) => void }> = ({ reportData, accent, onTransactionClick, categoryTargets, onOpenDetail }) => {
   const prefersReducedMotion = useReducedMotion();
@@ -468,16 +476,25 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
   }, [reportData.categories, sort, group, groupMap]);
 
   const Th: React.FC<{ children?: React.ReactNode; id?: SortKey; align?: 'left' | 'right'; w?: number | string }> = ({ children, id, align = 'left', w }) => (
-    <th onClick={() => id && setSort(id)} style={{ padding: '11px 12px', textAlign: align, fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 700, color: DL.ink3, textTransform: 'uppercase', letterSpacing: 0.6, borderBottom: `0.5px solid ${DL.hl2}`, width: w, cursor: id ? 'pointer' : 'default', userSelect: 'none', background: DL.bg, whiteSpace: 'nowrap' }}>
-      {children}{id && sort === id && <span style={{ marginLeft: 4, color: DL.ink }}>↓</span>}
+    <th scope="col" aria-sort={id ? (sort === id ? 'descending' : 'none') : undefined} style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) var(--ledger-desktop-table-cell-pad-x)', textAlign: align, fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 700, color: DL.ink3, textTransform: 'uppercase', letterSpacing: 0.6, borderBottom: `0.5px solid ${DL.hl2}`, width: w, userSelect: 'none', background: DL.bg, whiteSpace: 'nowrap' }}>
+      {id ? (
+        <button
+          type="button"
+          onClick={() => setSort(id)}
+          aria-label={`${SORT_LABELS[id]} sütununa göre sırala`}
+          style={{ display: 'flex', alignItems: 'center', justifyContent: align === 'right' ? 'flex-end' : 'flex-start', width: '100%', padding: 0, border: 'none', background: 'transparent', color: 'inherit', font: 'inherit', letterSpacing: 'inherit', textTransform: 'inherit', cursor: 'pointer' }}
+        >
+          {children}{sort === id && <span aria-hidden="true" style={{ marginLeft: 4, color: DL.ink }}>↓</span>}
+        </button>
+      ) : children}
     </th>
   );
 
   return (
-    <div style={{ background: DL.surface, border: `0.5px solid ${DL.hl}` }}>
-      <div style={{ display: 'flex', alignItems: 'center', padding: '14px 18px', borderBottom: `0.5px solid ${DL.hl}`, gap: 14 }}>
+    <div className="ledger-desktop-table-wrap" style={{ background: DL.surface, border: `0.5px solid ${DL.hl}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', padding: '14px var(--ledger-desktop-rail-pad-x)', borderBottom: `0.5px solid ${DL.hl}`, gap: 'var(--ledger-desktop-grid-gap)' }}>
         <div>
-          <div style={{ fontFamily: 'var(--font-serif)', fontSize: 22, color: DL.ink, letterSpacing: -0.2, lineHeight: 1 }}>Kategoriler</div>
+          <div style={{ fontFamily: 'var(--font-title)', fontSize: 22, color: DL.ink, letterSpacing: -0.2, lineHeight: 1 }}>Kategoriler</div>
           <div style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: DL.ink3, marginTop: 3 }}>
             {reportData.categories.length} kategori · {reportData.categories.reduce((s, c) => s + c.transactions.length, 0)} işlem
           </div>
@@ -485,7 +502,7 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
         <div style={{ flex: 1 }} />
         <div style={{ display: 'flex', gap: 0 }}>
           {groups.map(g => (
-            <button key={g} onClick={() => setGroup(g)} style={{ padding: '4px 10px', background: group === g ? DL.ink : 'transparent', color: group === g ? DL.bg : DL.ink2, border: `0.5px solid ${group === g ? DL.ink : DL.hl2}`, borderRadius: 2, cursor: 'pointer', marginLeft: -1, fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600 }}>
+            <button type="button" key={g} onClick={() => setGroup(g)} aria-pressed={group === g} style={{ padding: '4px 10px', background: group === g ? DL.ink : 'transparent', color: group === g ? DL.bg : DL.ink2, border: `0.5px solid ${group === g ? DL.ink : DL.hl2}`, borderRadius: 2, cursor: 'pointer', marginLeft: -1, fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600 }}>
               {g === 'all' ? 'Tümü' : g}
             </button>
           ))}
@@ -518,13 +535,19 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
             const gName = groupMap.get(cat.categoryId);
             return (
               <React.Fragment key={cat.categoryId}>
-                <tr className="ledger-deferred-row" onClick={() => onTransactionClick(cat.categoryId, '')} style={{ background: 'transparent', cursor: 'pointer' }}
+                <tr id={`category-${cat.categoryId}`} className="ledger-deferred-row" tabIndex={0} aria-label={`${cat.categoryName} kategorisini aç`} onClick={() => onTransactionClick(cat.categoryId, '')} onKeyDown={event => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    onTransactionClick(cat.categoryId, '');
+                  }
+                }} style={{ background: 'transparent', cursor: 'pointer' }}
                   onMouseEnter={e => (e.currentTarget.style.background = 'rgba(17,17,17,0.02)')}
                   onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}>
-                  <td style={{ padding: '11px 0 11px 20px', borderBottom: `0.5px solid ${DL.hl}` }}>
+                  <td style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) 0 var(--ledger-desktop-table-cell-pad-y) 20px', borderBottom: `0.5px solid ${DL.hl}` }}>
                     <div style={{ width: 4, height: 22, background: color, borderRadius: 1 }} />
                   </td>
-                  <td style={{ padding: '11px 12px', borderBottom: `0.5px solid ${DL.hl}` }}>
+                  <td style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) var(--ledger-desktop-table-cell-pad-x)', borderBottom: `0.5px solid ${DL.hl}` }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <Icon size={16} color={DL.ink2} strokeWidth={1.75} />
                       <div>
@@ -533,8 +556,8 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
                       </div>
                     </div>
                   </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'right', fontFamily: 'var(--font-financial)', fontSize: 12, color: DL.ink2, fontVariantNumeric: 'tabular-nums', borderBottom: `0.5px solid ${DL.hl}` }}>{cat.transactions.length}</td>
-                  <td style={{ padding: '11px 12px', borderBottom: `0.5px solid ${DL.hl}` }}>
+                  <td style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) var(--ledger-desktop-table-cell-pad-x)', textAlign: 'right', fontFamily: 'var(--font-financial)', fontSize: 12, color: DL.ink2, fontVariantNumeric: 'tabular-nums', borderBottom: `0.5px solid ${DL.hl}` }}>{cat.transactions.length}</td>
+                  <td style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) var(--ledger-desktop-table-cell-pad-x)', borderBottom: `0.5px solid ${DL.hl}` }}>
                     {effBudget && effBudget > 0 ? (
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3, alignItems: 'center' }}>
@@ -555,15 +578,15 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
                       </div>
                     ) : <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>—</span>}
                   </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
+                  <td style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) var(--ledger-desktop-table-cell-pad-x)', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
                     <DNum value={cat.totalAmount} size={13} color={DL.ink} dec={false} />
                   </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
+                  <td style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) var(--ledger-desktop-table-cell-pad-x)', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
                     <DTrend pct={cat.trendPct} />
                   </td>
-                  <td style={{ padding: '11px 12px', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
+                  <td style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) var(--ledger-desktop-table-cell-pad-x)', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
                     {merchants.length > 0 && (
-                      <button onClick={e => { e.stopPropagation(); setExpanded(isOpen ? null : cat.categoryId); }} style={{ width: 22, height: 22, border: 'none', background: 'transparent', cursor: 'pointer', color: DL.ink3, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <button type="button" onClick={e => { e.stopPropagation(); setExpanded(isOpen ? null : cat.categoryId); }} aria-label={`${cat.categoryName} mağazalarını ${isOpen ? 'gizle' : 'göster'}`} aria-expanded={isOpen} aria-controls={`category-merchants-${cat.categoryId}`} style={{ width: 22, height: 22, border: 'none', background: 'transparent', cursor: 'pointer', color: DL.ink3, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         {isOpen ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                       </button>
                     )}
@@ -571,7 +594,7 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
                 </tr>
                 {isOpen && (
                   <tr style={{ background: DL.sunken }}>
-                    <td colSpan={7} style={{ padding: '10px 20px 14px 64px', borderBottom: `0.5px solid ${DL.hl}` }}>
+                    <td id={`category-merchants-${cat.categoryId}`} colSpan={7} style={{ padding: '10px 20px 14px 64px', borderBottom: `0.5px solid ${DL.hl}` }}>
                       {/* Two-column payee breakdown, per the prototype's desktop Rapor. */}
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', columnGap: 28 }}>
                         {merchants.map((m, j) => (
@@ -610,11 +633,11 @@ const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief:
   const highlights = reportBrief?.positiveHighlights ?? [];
 
   return (
-    <motion.div variants={ledgerStagger(0.1, 0.35)} initial="hidden" animate="show" style={{ width: 300, borderLeft: `0.5px solid ${DL.hl}`, background: DL.bg, display: 'flex', flexDirection: 'column', overflowY: 'auto', flexShrink: 0 }}>
+    <motion.div className="ledger-desktop-right-rail" variants={ledgerStagger(0.1, 0.35)} initial="hidden" animate="show" style={{ width: 'var(--ledger-desktop-right-rail-width)', borderLeft: `0.5px solid ${DL.hl}`, background: DL.bg, display: 'flex', flexDirection: 'column', overflowY: 'auto', flexShrink: 0 }}>
       {upcoming.length > 0 && (
-        <motion.div variants={ledgerItem} style={{ padding: '16px 18px', borderBottom: `0.5px solid ${DL.hl}` }}>
+        <motion.div variants={ledgerItem} style={{ padding: 'var(--ledger-desktop-rail-pad-y) var(--ledger-desktop-rail-pad-x)', borderBottom: `0.5px solid ${DL.hl}` }}>
           <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 10 }}>
-            <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18, color: DL.ink, letterSpacing: -0.2, lineHeight: 1, flex: 1 }}>Yaklaşan</div>
+            <div style={{ fontFamily: 'var(--font-title)', fontSize: 18, color: DL.ink, letterSpacing: -0.2, lineHeight: 1, flex: 1 }}>Yaklaşan</div>
             <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>{upcoming.length} ödeme</span>
           </div>
           <DNum value={upcoming.reduce((s, u) => s + Math.abs(u.amount / 1000), 0)} size={22} color={DL.ink} dec={false} />
@@ -640,7 +663,7 @@ const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief:
         </motion.div>
       )}
       {highlights.length > 0 && (
-        <motion.div variants={ledgerItem} style={{ padding: '16px 18px' }}>
+        <motion.div variants={ledgerItem} style={{ padding: 'var(--ledger-desktop-rail-pad-y) var(--ledger-desktop-rail-pad-x)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
             <Sparkles size={12} color={accent} strokeWidth={1.75} />
             <DLabel color={accent} size={10}>Zeka</DLabel>
@@ -671,6 +694,8 @@ interface DesktopLedgerLayoutProps {
   theme: string;
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
+  fontPairingId: FontPairingId;
+  setFontPairingId: (fontPairingId: FontPairingId) => void;
   FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
   isSharedView: boolean;
   onTransactionClick: (categoryId: string, transactionId: string) => void;
@@ -688,6 +713,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   reportData, reportBrief, selectedFlag, handleFlagChange, activeTab, setActiveTab,
   selectedDatePreset, handleDatePreset, FLAGS, isSharedView, onTransactionClick,
   theme, themeMode, toggleTheme, setThemeMode,
+  fontPairingId, setFontPairingId,
   onOpenReportBrief, onOpenBudgetSettings, onOpenCommandPalette, onOpenAlerts, alertCount = 0,
   onRefresh, isRefreshing, selectedBudget = '',
 }) => {
@@ -754,30 +780,30 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     const contentStagger = ledgerStagger(0.08, 0.15);
     if (activeTab === 'analiz') {
       return (
-        <motion.div key="analiz" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+        <motion.div key="analiz" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 'var(--ledger-desktop-content-pad)' }}>
           <motion.div variants={ledgerItem}><DesktopNabizView reportData={reportData} FLAGS={FLAGS} /></motion.div>
         </motion.div>
       );
     }
     if (activeTab === 'plan') {
       return (
-        <motion.div key="plan" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+        <motion.div key="plan" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 'var(--ledger-desktop-content-pad)' }}>
           <motion.div variants={ledgerItem}><DesktopGelecekView reportData={reportData} /></motion.div>
         </motion.div>
       );
     }
     if (activeTab === 'zeka') {
       return (
-        <motion.div key="zeka" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+        <motion.div key="zeka" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 'var(--ledger-desktop-content-pad)' }}>
           <motion.div variants={ledgerItem}><DesktopAsistanView reportData={reportData} reportBrief={reportBrief} /></motion.div>
         </motion.div>
       );
     }
     if (activeTab === 'rapor') {
       return (
-        <motion.div key="rapor" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+        <motion.div key="rapor" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 'var(--ledger-desktop-content-pad)' }}>
           <DesktopContentColumn>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ledger-desktop-stack-gap)' }}>
           {!isSharedView ? (
             <>
               {visibleMissingTransactions.length > 0 && (
@@ -788,7 +814,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
               <motion.div variants={ledgerItem}>
                 <LedgerMobileSearchPanel reportData={reportData} disabled={false} onTransactionClick={onTransactionClick} />
               </motion.div>
-              <motion.div variants={ledgerItem} style={{ display: 'grid', gridTemplateColumns: '5fr 7fr', gap: 14, alignItems: 'start' }}>
+              <motion.div variants={ledgerItem} style={{ display: 'grid', gridTemplateColumns: '5fr 7fr', gap: 'var(--ledger-desktop-grid-gap)', alignItems: 'start' }}>
                 <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} legendCount={6} />
                 <MobileTopPayeesCard categories={reportData.categories} limit={8} />
               </motion.div>
@@ -814,12 +840,12 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
       neg: 'var(--ledger-neg)',
     };
     return (
-      <motion.div key="ana" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 22 }}>
+      <motion.div key="ana" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 'var(--ledger-desktop-content-pad)' }}>
       <DesktopContentColumn>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ledger-desktop-stack-gap)' }}>
         {/* 7/5: editorial narrative beside budget pace + movers, per the prototype. */}
-        <motion.div variants={ledgerItem} style={{ display: 'grid', gridTemplateColumns: '7fr 5fr', gap: 14, alignItems: 'start' }}>
-          <div style={{ background: DL.surface, borderRadius: 20, padding: '24px 26px' }}>
+        <motion.div variants={ledgerItem} style={{ display: 'grid', gridTemplateColumns: '7fr 5fr', gap: 'var(--ledger-desktop-grid-gap)', alignItems: 'start' }}>
+          <div style={{ background: DL.surface, borderRadius: 'var(--ledger-desktop-card-radius)', padding: 'var(--ledger-desktop-feature-pad-y) var(--ledger-desktop-feature-pad-x)' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
               <div style={{ fontFamily: 'var(--font-title)', fontSize: 44, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.05, color: DL.ink }}>
                 {ozetModel.monthShort}<span style={{ color: accent }}>.</span>
@@ -839,9 +865,9 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
               ))}
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ledger-desktop-grid-gap)' }}>
             {ozetModel.budgetPace ? <MobileBudgetStatusCard pace={ozetModel.budgetPace} /> : null}
-            <div style={{ background: DL.surface, borderRadius: 20, padding: '18px 20px' }}>
+            <div style={{ background: DL.surface, borderRadius: 'var(--ledger-desktop-card-radius)', padding: 'var(--ledger-desktop-rail-pad-y) var(--ledger-desktop-feature-pad-x)' }}>
               <div className="label-caps" style={{ color: DL.ink3, marginBottom: 2 }}>Bu ay öne çıkanlar</div>
               {ozetModel.movers.length === 0 ? (
                 <div style={{ fontSize: 13, fontWeight: 600, color: DL.ink3, padding: '6px 0' }}>Geçen aya göre belirgin bir değişim yok.</div>
@@ -903,7 +929,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
       style={{ position: 'fixed', inset: 0, zIndex: 10, justifyContent: 'center', background: DL.sunken, fontFamily: 'var(--font-body)' }}
     >
       {/* Centered shell: caps line lengths on wide monitors so charts keep readable proportions */}
-      <div style={{ width: '100%', maxWidth: 1560, display: 'flex', flexDirection: 'column', background: DL.bg, borderLeft: `0.5px solid ${DL.hl2}`, borderRight: `0.5px solid ${DL.hl2}` }}>
+      <div className="ledger-desktop-shell" style={{ width: '100%', maxWidth: 'var(--ledger-desktop-shell-max)', display: 'flex', flexDirection: 'column', background: DL.bg, borderLeft: `0.5px solid ${DL.hl2}`, borderRight: `0.5px solid ${DL.hl2}` }}>
         <Topbar accent={accent} theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} onOpenBudgetSettings={onOpenBudgetSettings} onOpenCommandPalette={onOpenCommandPalette} onOpenAlerts={onOpenAlerts} alertCount={alertCount} onRefresh={onRefresh} isRefreshing={isRefreshing} />
         <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
           {!isSharedView && (

@@ -21,13 +21,15 @@ const runAppleScript = async (script) => {
   return stdout.trim();
 };
 
+const escapeAppleScriptString = (value) =>
+  value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+
 /**
  * Send a text message via iMessage.
  */
 export const sendTextMessage = async (phone, text) => {
-  // Escape double quotes and backslashes in the message text
-  const escapedText = text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-  const escapedPhone = phone.replace(/"/g, '');
+  const escapedText = escapeAppleScriptString(text);
+  const escapedPhone = escapeAppleScriptString(phone);
 
   const script = `
     tell application "Messages"
@@ -38,7 +40,7 @@ export const sendTextMessage = async (phone, text) => {
   `;
 
   await runAppleScript(script);
-  console.log(`[iMessage] Text message sent to ${phone}`);
+  console.log('[iMessage] Text message sent');
 };
 
 /**

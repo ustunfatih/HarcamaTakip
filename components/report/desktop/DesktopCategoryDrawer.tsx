@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { CategorySpending } from '../../../types';
@@ -17,7 +17,8 @@ interface DesktopCategoryDrawerProps {
 
 /**
  * Right slide-in detail panel for a category, the desktop counterpart of the
- * mobile full-screen sheet. 400px wide, translateX(100%) → 0 over 360ms.
+ * mobile full-screen sheet. Its width follows the desktop drawer token so it
+ * can contract slightly at the compact breakpoint.
  */
 export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
   category,
@@ -25,10 +26,39 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
   targetAmount,
   onClose,
 }) => {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!category) return;
+    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusFrame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      restoreFocusRef.current?.focus();
+      restoreFocusRef.current = null;
+    };
+  }, [category?.categoryId]);
+
   useEffect(() => {
     if (!category) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+      ) ?? []);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -70,8 +100,10 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
       {category ? (
         <motion.aside
           key={category.categoryId}
+          ref={dialogRef}
           role="dialog"
-          aria-label={`${category.categoryName} detayı`}
+          aria-modal="true"
+          aria-labelledby={`desktop-category-title-${category.categoryId}`}
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
@@ -81,7 +113,7 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
             top: 0,
             right: 0,
             bottom: 0,
-            width: 400,
+            width: 'var(--ledger-desktop-drawer-width)',
             zIndex: 40,
             background: 'var(--ledger-bg)',
             borderLeft: '1px solid var(--ledger-hairline)',
@@ -102,6 +134,7 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
             <div className="min-w-0 flex-1">
               <div
                 className="truncate"
+                id={`desktop-category-title-${category.categoryId}`}
                 style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 800, color: 'var(--ledger-ink-1)' }}
               >
                 {category.categoryName}
@@ -112,6 +145,7 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
             </div>
             <button
               type="button"
+              ref={closeButtonRef}
               onClick={onClose}
               aria-label="Kapat"
               style={{

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Palette } from 'lucide-react';
-import { THEMES, ThemeMode, DEFAULT_THEME_ID } from '../../../utils/themes';
+import { DEFAULT_THEME_ID, THEMES, type FontPairingId, type ThemeMode } from '../../../utils/themes';
+import { FontPairingGrid } from '../mobile/FontPairingGrid';
 import { ThemeGrid, ThemeModeToggle } from '../mobile/ThemeGrid';
 import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
 
@@ -9,17 +10,22 @@ interface DesktopThemeMenuProps {
   themeMode: ThemeMode;
   toggleTheme: (themeId: string) => void;
   setThemeMode: (mode: ThemeMode) => void;
+  fontPairingId: FontPairingId;
+  setFontPairingId: (fontPairingId: FontPairingId) => void;
 }
 
 /**
  * Desktop counterpart to the mobile theme sheet: one labelled button in the
- * topbar opens a popover with the shared mode toggle and theme grid.
+ * topbar opens a popover with the shared mode toggle, palette grid, and
+ * approved independent font-pairing grid.
  */
 export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
   theme,
   themeMode,
   toggleTheme,
   setThemeMode,
+  fontPairingId,
+  setFontPairingId,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -46,7 +52,7 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
       <button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
-        aria-label="Tema seç"
+        aria-label="Tema ve yazı karakteri seç"
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         style={{
@@ -85,6 +91,8 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
             borderRadius: 16,
             boxShadow: '0 16px 40px rgba(0,0,0,0.18)',
             padding: 14,
+            maxHeight: 'min(720px, calc(100vh - 56px))',
+            overflowY: 'auto',
           }}
         >
           <div
@@ -102,6 +110,26 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
           <SoundPreferenceToggle />
           <div style={{ marginTop: 10 }}>
             <ThemeGrid activeThemeId={theme} mode={themeMode} onPick={(id) => { toggleTheme(id); setIsOpen(false); }} compact />
+          </div>
+          <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--ledger-hairline)' }}>
+            <div
+              style={{
+                fontFamily: 'var(--font-body)',
+                fontSize: 10,
+                fontWeight: 800,
+                letterSpacing: '0.12em',
+                textTransform: 'uppercase',
+                color: 'var(--ledger-ink-3)',
+                marginBottom: 8,
+              }}
+            >
+              Yazı karakteri
+            </div>
+            <FontPairingGrid
+              activeFontPairingId={fontPairingId}
+              onPick={(id) => { setFontPairingId(id); setIsOpen(false); }}
+              compact
+            />
           </div>
         </div>
       ) : null}

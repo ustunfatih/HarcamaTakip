@@ -19,7 +19,7 @@ export const MobileGelecekTab: React.FC<MobileGelecekTabProps> = ({ reportData }
   if (model.isLoading) {
     return (
       <div className="px-4 py-10">
-        <div className="grid place-items-center rounded-[20px] p-8" style={{ background: 'var(--ledger-surface)' }}>
+        <div className="ledger-mobile-card grid place-items-center p-8" style={{ background: 'var(--ledger-surface)' }}>
           <Loader />
         </div>
       </div>

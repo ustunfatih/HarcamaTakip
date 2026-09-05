@@ -119,7 +119,7 @@ export const MobileCategoryDetailSheet: React.FC<MobileCategoryDetailSheetProps>
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 pb-8 pt-1">
-        <div className="mb-2 rounded-[18px] px-4 py-[15px]" style={{ background: 'var(--ledger-surface)' }}>
+        <div className="ledger-mobile-card mb-2 px-4 py-[15px]" style={{ background: 'var(--ledger-surface)' }}>
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-ledger-mono text-[26px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>
               {formatWholeCurrency(category.totalAmount)}
@@ -160,7 +160,7 @@ export const MobileCategoryDetailSheet: React.FC<MobileCategoryDetailSheetProps>
         </div>
 
         {previous !== undefined ? (
-          <div className="mb-2 rounded-[18px] px-4 py-[15px]" style={{ background: 'var(--ledger-surface)' }}>
+          <div className="ledger-mobile-card mb-2 px-4 py-[15px]" style={{ background: 'var(--ledger-surface)' }}>
             <div className="mb-2.5 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>
               Önceki döneme göre
             </div>
@@ -194,7 +194,7 @@ export const MobileCategoryDetailSheet: React.FC<MobileCategoryDetailSheetProps>
         ) : null}
 
         {merchants.length > 0 ? (
-          <div className="mb-2 rounded-[18px] px-4 py-1.5" style={{ background: 'var(--ledger-surface)' }}>
+          <div className="ledger-mobile-card mb-2 px-4 py-1.5" style={{ background: 'var(--ledger-surface)' }}>
             <div className="pb-1 pt-2.5 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>
               Mağazalar
             </div>
@@ -220,7 +220,7 @@ export const MobileCategoryDetailSheet: React.FC<MobileCategoryDetailSheetProps>
           </div>
         ) : null}
 
-        <div className="rounded-[18px] px-4 py-1.5" style={{ background: 'var(--ledger-surface)' }}>
+        <div className="ledger-mobile-card px-4 py-1.5" style={{ background: 'var(--ledger-surface)' }}>
           <div className="pb-1 pt-2.5 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>
             İşlemler
           </div>

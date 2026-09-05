@@ -1,13 +1,12 @@
 import React from 'react';
 import { ArrowLeft, Bell, Palette, RefreshCw, Search, Settings } from 'lucide-react';
-import { ReportData } from '../../../types';
-
-const turkishMonth = (value: string | Date) =>
-  new Date(value).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }).toUpperCase();
+import { ReportFlagOption } from './types';
 
 interface MobileHeaderProps {
-  reportData: ReportData;
+  selectedFlag: string;
+  flags: ReportFlagOption[];
   setStep: (step: number) => void;
+  onOpenPersonSheet: () => void;
   onOpenThemeSheet: () => void;
   onOpenBudgetSettings?: () => void;
   onOpenCommandPalette?: () => void;
@@ -20,8 +19,10 @@ interface MobileHeaderProps {
 }
 
 export const MobileHeader: React.FC<MobileHeaderProps> = ({
-  reportData,
+  selectedFlag,
+  flags,
   setStep,
+  onOpenPersonSheet,
   onOpenThemeSheet,
   onOpenBudgetSettings,
   onOpenCommandPalette,
@@ -31,12 +32,15 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
   isRefreshing = false,
   isCompact = false,
 }) => {
+  const selectedFlagOption = flags.find((flag) => flag.value === selectedFlag) ?? flags[0];
+  const personLabel = selectedFlagOption?.value ? `${selectedFlagOption.label}'in` : 'Ailenin';
+
   return (
     <div
-      className="px-4"
+      className="mobile-ledger-gutter"
       style={{
         background: 'var(--ledger-bg)',
-        paddingTop: isCompact ? 2 : 4,
+        paddingTop: isCompact ? 'max(2px, env(safe-area-inset-top, 0px))' : 'max(4px, env(safe-area-inset-top, 0px))',
         paddingBottom: isCompact ? 4 : 12,
         transition: 'padding 220ms ease',
       }}
@@ -46,10 +50,11 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           type="button"
           onClick={() => setStep(2)}
           aria-label="Geri"
+          className="ledger-mobile-hit"
           style={{
-            width: 44,
-            height: 44,
-            borderRadius: 12,
+            width: 'var(--ledger-mobile-touch-target)',
+            height: 'var(--ledger-mobile-touch-target)',
+            borderRadius: 'var(--ledger-radius-md)',
             background: 'var(--ledger-surface)',
             display: 'grid',
             placeItems: 'center',
@@ -58,21 +63,27 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
           <ArrowLeft size={16} color="var(--ledger-ink-2)" />
         </button>
 
-        <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          onClick={onOpenPersonSheet}
+          aria-label={`Harcaması gösterilen kişi: ${selectedFlagOption?.label ?? 'Ailenin tamamı'}. Kişiyi değiştir.`}
+          className="min-w-0 flex-1 text-left"
+          style={{ minHeight: 'var(--ledger-mobile-touch-target)' }}
+        >
           <div
             style={{
-              fontFamily: 'var(--font-title)',
+              fontFamily: 'var(--mobile-display-font, var(--font-title))',
               fontSize: 12,
               color: 'var(--ledger-ink-3)',
               fontWeight: 600,
               letterSpacing: 0.1,
             }}
           >
-            {turkishMonth(reportData.startDate)}
+            Harcama Takip
           </div>
           <div
             style={{
-              fontFamily: 'var(--font-title)',
+              fontFamily: 'var(--mobile-display-font, var(--font-title))',
               fontSize: 20,
               fontWeight: 800,
               color: 'var(--ledger-ink-1)',
@@ -80,9 +91,9 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
               lineHeight: 1.1,
             }}
           >
-            Harcama
+            {personLabel} harcamaları
           </div>
-        </div>
+        </button>
 
         {onRefresh && (
           <button
@@ -90,10 +101,11 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Verileri yenile"
+            className="ledger-mobile-hit"
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
+              width: 'var(--ledger-mobile-touch-target)',
+              height: 'var(--ledger-mobile-touch-target)',
+              borderRadius: 'var(--ledger-radius-md)',
               background: 'var(--ledger-surface)',
               display: 'grid',
               placeItems: 'center',
@@ -111,10 +123,11 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             type="button"
             onClick={onOpenBudgetSettings}
             aria-label="Bütçe ayarları"
+            className="ledger-mobile-hit"
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
+              width: 'var(--ledger-mobile-touch-target)',
+              height: 'var(--ledger-mobile-touch-target)',
+              borderRadius: 'var(--ledger-radius-md)',
               background: 'var(--ledger-surface)',
               display: 'grid',
               placeItems: 'center',
@@ -130,9 +143,9 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             onClick={onOpenCommandPalette}
             aria-label="Komut ve işlem araması"
             style={{
-              width: 36,
-              height: 36,
-              borderRadius: 12,
+              width: 'var(--ledger-mobile-touch-target)',
+              height: 'var(--ledger-mobile-touch-target)',
+              borderRadius: 'var(--ledger-radius-md)',
               background: 'var(--ledger-surface)',
               display: 'grid',
               placeItems: 'center',
@@ -148,9 +161,9 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
             onClick={onOpenAlerts}
             aria-label={alertCount > 0 ? `${alertCount} bildirim` : 'Bildirimler'}
             style={{
-              width: 36,
-              height: 36,
-              borderRadius: 12,
+              width: 'var(--ledger-mobile-touch-target)',
+              height: 'var(--ledger-mobile-touch-target)',
+              borderRadius: 'var(--ledger-radius-md)',
               background: 'var(--ledger-surface)',
               display: 'grid',
               placeItems: 'center',
@@ -169,13 +182,13 @@ export const MobileHeader: React.FC<MobileHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenThemeSheet}
-          aria-label="Tema seçeneklerini aç"
-          title="Tema"
+          aria-label="Görünüm ayarlarını aç"
+          title="Görünüm ayarları"
           aria-haspopup="dialog"
           style={{
-            width: 36,
-            height: 36,
-            borderRadius: 12,
+            width: 'var(--ledger-mobile-touch-target)',
+            height: 'var(--ledger-mobile-touch-target)',
+            borderRadius: 'var(--ledger-radius-md)',
             background: 'var(--ledger-surface)',
             display: 'grid',
             placeItems: 'center',

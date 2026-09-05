@@ -95,7 +95,7 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
   const previousDotY = selectedPoint != null ? yFn(selectedPoint.previous) : null;
 
   return (
-    <div className="rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
+    <div className="ledger-mobile-card p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
       <div className="mb-1 flex items-start justify-between gap-3">
         <div>
           <div

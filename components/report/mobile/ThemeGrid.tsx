@@ -54,9 +54,8 @@ interface ThemeGridProps {
 }
 
 /**
- * The nine theme cards. Each previews its own palette in the currently
- * selected mode and renders its name in its own title face, so the card shows
- * both the colour and the typography the theme will apply.
+ * The nine palette cards. Each previews its own palette in the currently
+ * selected mode; typography is selected independently in FontPairingGrid.
  */
 export const ThemeGrid: React.FC<ThemeGridProps> = ({ activeThemeId, mode, onPick, compact = false }) => {
   const swatch = (background: string, bordered = false): React.CSSProperties => ({
@@ -81,7 +80,7 @@ export const ThemeGrid: React.FC<ThemeGridProps> = ({ activeThemeId, mode, onPic
             type="button"
             onClick={() => { if (!isActive) playUISound('select'); onPick(id); }}
             aria-pressed={isActive}
-            aria-label={`${theme.label} teması — ${theme.fontNote}`}
+            aria-label={`${theme.label} renk paleti`}
             style={{
               textAlign: 'left',
               minHeight: compact ? 62 : 74,
@@ -107,7 +106,7 @@ export const ThemeGrid: React.FC<ThemeGridProps> = ({ activeThemeId, mode, onPic
                 fontSize: compact ? 11.5 : 12,
                 fontWeight: 800,
                 color: palette.ink1,
-                fontFamily: theme.fonts.title,
+                fontFamily: 'var(--font-title)',
               }}
             >
               {theme.label}
@@ -118,10 +117,10 @@ export const ThemeGrid: React.FC<ThemeGridProps> = ({ activeThemeId, mode, onPic
                 fontSize: 9,
                 marginTop: 2,
                 color: palette.ink3,
-                fontFamily: theme.fonts.body,
+                fontFamily: 'var(--font-body)',
               }}
             >
-              {theme.fontNote}
+              {mode === 'amoled' && theme.amoled ? 'AMOLED renk paleti' : mode === 'dark' ? 'Karanlık renk paleti' : 'Aydınlık renk paleti'}
             </span>
           </button>
         );

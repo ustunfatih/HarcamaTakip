@@ -1,5 +1,9 @@
 # HarcamaTakip design system (Friendly ledger)
 
+> Current implementation sources of truth: [mobile foundation](./design-system/08-mobile-foundation.md), [desktop foundation](./design-system/09-desktop-foundation.md), and the [handoff checklist](./design-system/10-handoff-checklist.md). The summary below contains the earlier macro direction and is retained for context where it does not conflict with the active runtime.
+
+> Desktop audit: [docs/design-system/09-desktop-foundation.md](./design-system/09-desktop-foundation.md). The Neo/Glass color, depth, and component notes below are historical experiments; the active report baseline is the opaque Ledger language and the approved responsive mobile/desktop contract.
+
 ## 1) Direction
 - **Style**: warm editorial household ledger
 - **Tone**: trustworthy, friendly, colorful through meaning rather than decoration

@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { CategorySpending } from '../../../types';
+import { getStableCategoryColor } from './categoryColors';
 
-const MUTED_PALETTE = ['#7C8C74', '#B07A6B', '#8C7A9A', '#C8A36F', '#6B8C94', '#9A8476', '#7689A8', '#A8856B'];
 const REMAINDER_COLOR = '#D8D4CF';
 
 const formatCompactCurrency = (value: number) => `₺${(value / 1000).toFixed(1)}k`;
@@ -38,13 +38,13 @@ export const MobileDonutChartCard: React.FC<MobileDonutChartCardProps> = ({
     const result: DonutSlice[] = [];
     let offset = 0;
 
-    topCats.forEach((cat, index) => {
+    topCats.forEach((cat) => {
       const pct = cat.totalAmount / Math.max(total, 1);
       result.push({
         id: cat.categoryId,
         name: cat.categoryName,
         pct,
-        color: MUTED_PALETTE[index % MUTED_PALETTE.length],
+        color: getStableCategoryColor(cat.categoryId, cat.categoryName),
         offset,
       });
       offset += pct;
@@ -68,7 +68,7 @@ export const MobileDonutChartCard: React.FC<MobileDonutChartCardProps> = ({
   const legendSlices = slices.filter((s) => s.id !== '__remaining__').slice(0, legendCount);
 
   return (
-    <div className="mb-2 rounded-[20px] p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
+    <div className="ledger-mobile-card mb-2 p-[18px]" style={{ background: 'var(--ledger-surface)' }}>
       <div className="mb-3 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>
         Dağılım
       </div>

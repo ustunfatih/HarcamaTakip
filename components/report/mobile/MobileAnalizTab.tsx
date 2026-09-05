@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react';
-import { ReportData } from '../../../types';
+import { ReportBrief, ReportData } from '../../../types';
 import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
 import { ReportFlagOption } from './types';
 import { MobilePulseCards } from './MobilePulseCards';
+import { MobileChangeComparisonCard, MobileYtdChangeCard } from './MobileChangeComparisonCard';
 import { formatWholeCurrency } from './ledgerFormat';
 import {
   useBusiestDay,
@@ -14,10 +15,11 @@ import {
 
 interface MobileAnalizTabProps {
   reportData: ReportData;
+  reportBrief: ReportBrief | null;
   FLAGS: ReportFlagOption[];
 }
 
-export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FLAGS }) => {
+export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, reportBrief, FLAGS }) => {
   const latestComparison = reportData.comparisonData?.[reportData.comparisonData.length - 1];
   const comparisonDelta = latestComparison && latestComparison.current !== null
     ? latestComparison.current - latestComparison.previous
@@ -48,6 +50,19 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, FL
 
   return (
     <div className="ledger-rise px-4 pb-24">
+      <section className="mb-3.5 mt-1 px-1" aria-label="Değişim özeti">
+        <div className="text-[22px] font-extrabold" style={{ color: 'var(--ledger-ink-1)' }}>Neler değişti?</div>
+        <p className="mt-1 text-[14px] font-medium leading-5" style={{ color: 'var(--ledger-ink-2)' }}>
+          Bu hafta, bu ay ve yılbaşından bu yana harcamandaki hareketi aynı dönemlerle karşılaştır.
+        </p>
+      </section>
+
+      <div className="space-y-2">
+        <MobileChangeComparisonCard title="Bu hafta" comparison={reportBrief?.fixedWeeklyComparison} />
+        <MobileChangeComparisonCard title="Bu ay" comparison={reportBrief?.fixedMonthlyComparison} />
+        <MobileYtdChangeCard ytd={reportData.ytdContext} />
+      </div>
+
       {pulseLead ? (
         <p className="display-l mb-3.5 mt-1">
           <span style={{ color: 'var(--ink-narrative)' }}>Bu dönemin nabzı: </span>
