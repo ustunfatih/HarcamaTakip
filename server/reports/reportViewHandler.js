@@ -1,6 +1,6 @@
 import { get } from '@vercel/blob';
 import { Readable } from 'node:stream';
-import { verifyReportToken } from '../../server/reports/reportLink.js';
+import { verifyReportToken } from './reportLink.js';
 
 const sendText = (res, statusCode, body, extraHeaders = {}) => {
   res.statusCode = statusCode;
@@ -20,7 +20,7 @@ const noStoreHeaders = (res) => {
   }
 };
 
-export default async function handler(req, res) {
+export default async function reportViewHandler(req, res) {
   noStoreHeaders(res);
 
   if (req.method !== 'GET') {

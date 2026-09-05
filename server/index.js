@@ -10,7 +10,7 @@ import { apiRateLimiter } from './rateLimiter.js';
 import aiSummaryHandler from './reports/aiSummaryHandler.js';
 import previewHandler from './reports/previewHandler.js';
 import meHandler from '../api/me.js';
-import reportViewHandler from '../api/reports/view.js';
+import reportViewHandler from './reports/reportViewHandler.js';
 import mobileReportBootstrapHandler from '../api/mobile/report/bootstrap.js';
 import { getBudgets, saveBudgets } from './budgetStorage.js';
 import { handler as handleShareEvent } from '../api/share-event.js';

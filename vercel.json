@@ -29,6 +29,10 @@
       "destination": "/api/reports?action=preview"
     },
     {
+      "source": "/api/reports/view",
+      "destination": "/api/reports?action=view"
+    },
+    {
       "source": "/api/mobile/v1/me",
       "destination": "/api/me"
     },
