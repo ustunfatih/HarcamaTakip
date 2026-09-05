@@ -24,7 +24,7 @@ import { MobileComparisonCard } from '../mobile/MobileComparisonCard';
 import { MobileBudgetStatusCard } from '../mobile/MobileBudgetStatusCard';
 import { MobileDonutChartCard } from '../mobile/MobileDonutChartCard';
 import { buildOzetNarrative } from '../../../utils/summaryInsights';
-import { ThemeMode } from '../../../utils/themes';
+import { ThemeMode, type FontPairingId } from '../../../utils/themes';
 import { ledgerItem, ledgerItemStagger, ledgerStagger, ledgerSubItem, ledgerViewExit, useCountUp } from './ledgerMotion';
 import { HeroTrendCard, type LedgerKpiId } from './HeroTrendCard';
 
@@ -930,7 +930,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     >
       {/* Centered shell: caps line lengths on wide monitors so charts keep readable proportions */}
       <div className="ledger-desktop-shell" style={{ width: '100%', maxWidth: 'var(--ledger-desktop-shell-max)', display: 'flex', flexDirection: 'column', background: DL.bg, borderLeft: `0.5px solid ${DL.hl2}`, borderRight: `0.5px solid ${DL.hl2}` }}>
-        <Topbar accent={accent} theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} onOpenBudgetSettings={onOpenBudgetSettings} onOpenCommandPalette={onOpenCommandPalette} onOpenAlerts={onOpenAlerts} alertCount={alertCount} onRefresh={onRefresh} isRefreshing={isRefreshing} />
+        <Topbar accent={accent} theme={theme} themeMode={themeMode} toggleTheme={toggleTheme} setThemeMode={setThemeMode} fontPairingId={fontPairingId} setFontPairingId={setFontPairingId} onOpenBudgetSettings={onOpenBudgetSettings} onOpenCommandPalette={onOpenCommandPalette} onOpenAlerts={onOpenAlerts} alertCount={alertCount} onRefresh={onRefresh} isRefreshing={isRefreshing} />
         <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
           {!isSharedView && (
             <Sidebar
