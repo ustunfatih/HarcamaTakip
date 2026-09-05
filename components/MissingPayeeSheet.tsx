@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useModalOpen } from '../hooks/useModalOpen';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { YNABTransaction } from '../types';
@@ -122,7 +123,9 @@ const MissingPayeeRow: React.FC<{
 export const MissingPayeeSheet: React.FC<MissingPayeeSheetProps> = ({
   isOpen, onClose, transactions, payeeSuggestions, budgetId, FLAGS, onResolved,
 }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalOpen(isOpen);
+  useFocusTrap(dialogRef, isOpen);
   return (
     <AnimatePresence>
       {isOpen && (
@@ -141,11 +144,17 @@ export const MissingPayeeSheet: React.FC<MissingPayeeSheetProps> = ({
             exit={{ opacity: 0 }}
           />
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Satıcı bilgisi eksik"
+            tabIndex={-1}
             className="relative w-full xl:max-w-[520px] xl:mx-4"
             style={{
               background: 'var(--ledger-surface)', borderRadius: '24px 24px 0 0',
               maxHeight: '80vh', display: 'flex', flexDirection: 'column', overflowY: 'auto',
               paddingBottom: 'max(24px, env(safe-area-inset-bottom))',
+              outline: 'none',
             }}
             initial={{ y: 60, opacity: 0, scale: 0.96 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}

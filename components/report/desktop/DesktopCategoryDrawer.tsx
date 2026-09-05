@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { CategorySpending } from '../../../types';
 import { formatWholeCurrency } from '../mobile/ledgerFormat';
 import { getCategoryIcon } from '../mobile/getCategoryIcon';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -26,39 +27,13 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
   targetAmount,
   onClose,
 }) => {
-  const dialogRef = useRef<HTMLElement | null>(null);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (!category) return;
-    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusFrame = window.requestAnimationFrame(() => closeButtonRef.current?.focus());
-    return () => {
-      window.cancelAnimationFrame(focusFrame);
-      restoreFocusRef.current?.focus();
-      restoreFocusRef.current = null;
-    };
-  }, [category?.categoryId]);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  useFocusTrap(drawerRef, Boolean(category));
 
   useEffect(() => {
     if (!category) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
-      if (event.key !== 'Tab') return;
-      const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
-      ) ?? []);
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
@@ -99,11 +74,12 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
     <AnimatePresence>
       {category ? (
         <motion.aside
+          ref={drawerRef as React.RefObject<HTMLElement>}
           key={category.categoryId}
-          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={`desktop-category-title-${category.categoryId}`}
+          tabIndex={-1}
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
@@ -120,6 +96,7 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
             boxShadow: '-12px 0 32px rgba(0,0,0,0.12)',
             display: 'flex',
             flexDirection: 'column',
+            outline: 'none',
           }}
         >
           <div className="flex shrink-0 items-center gap-2.5 px-4 pb-2.5 pt-4">
@@ -145,7 +122,6 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
             </div>
             <button
               type="button"
-              ref={closeButtonRef}
               onClick={onClose}
               aria-label="Kapat"
               style={{

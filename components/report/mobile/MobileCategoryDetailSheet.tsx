@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft } from 'lucide-react';
 import { CategorySpending } from '../../../types';
 import { formatWholeCurrency } from './ledgerFormat';
 import { getCategoryIcon } from './getCategoryIcon';
 import { useModalOpen } from '../../../hooks/useModalOpen';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -27,7 +28,9 @@ export const MobileCategoryDetailSheet: React.FC<MobileCategoryDetailSheetProps>
   targetAmount,
   onClose,
 }) => {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalOpen(Boolean(category));
+  useFocusTrap(dialogRef, Boolean(category));
 
   useEffect(() => {
     if (!category) return;
@@ -73,11 +76,13 @@ export const MobileCategoryDetailSheet: React.FC<MobileCategoryDetailSheetProps>
 
   return createPortal(
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={`${category.categoryName} detayı`}
+      tabIndex={-1}
       className="ledger-detail-in fixed inset-0 z-[130] flex flex-col"
-      style={{ background: 'var(--ledger-bg)' }}
+      style={{ background: 'var(--ledger-bg)', outline: 'none' }}
     >
       <div
         className="flex shrink-0 items-center gap-2.5 px-4 pb-2.5"

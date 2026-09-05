@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useModalOpen } from '../hooks/useModalOpen';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowUpRight,
@@ -311,17 +312,14 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
   const [aiSource, setAiSource] = useState<AiSummarySource | null>(null);
   const [pdfStatus, setPdfStatus] = useState<'idle' | 'previewing' | 'sharing'>('idle');
   const [pdfFeedback, setPdfFeedback] = useState<string>('');
-  const previousActiveElement = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(dialogRef, isOpen);
 
   useEffect(() => {
     if (!isOpen) return undefined;
-
-    previousActiveElement.current = document.activeElement as HTMLElement;
     document.body.style.overflow = 'hidden';
-
     return () => {
       document.body.style.overflow = '';
-      previousActiveElement.current?.focus();
     };
   }, [isOpen]);
 
@@ -482,11 +480,16 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
             exit={{ opacity: 0 }}
           />
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Rapor özeti"
+            tabIndex={-1}
             initial={{ y: 24, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 24, opacity: 0, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="relative flex w-full max-w-[min(56rem,calc(100vw-1rem))] max-h-[92dvh] min-h-0 flex-col overflow-hidden rounded-t-[32px] md:rounded-[32px]"
+            className="relative flex w-full max-w-[min(56rem,calc(100vw-1rem))] max-h-[92dvh] min-h-0 flex-col overflow-hidden rounded-t-[32px] md:rounded-[32px] outline-none"
           >
             <GlassEffect variant="prominent" className="flex h-full min-h-0 flex-1 flex-col rounded-inherit border border-white/15 bg-white/90 dark:bg-zinc-950/92">
               <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-black/5 dark:border-white/10 bg-white/85 px-5 py-4 backdrop-blur-xl dark:bg-zinc-950/85">

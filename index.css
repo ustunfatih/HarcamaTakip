@@ -7,6 +7,55 @@
 @import 'tailwindcss';
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *, .dark, .dark *));
 
+/*
+ * D1: Tailwind v4 (`@import 'tailwindcss'` above) does NOT load tailwind.config.js
+ * without an @config directive, so the classes below never emit rules from that
+ * file. These are hand-written, minimal replacements for the tokens actually
+ * used in components — see tailwind.config.js for the full note.
+ */
+.text-hig-caption2 {
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 400;
+}
+
+/*
+ * body background/text already come from the theme-token `body { ... }` rule
+ * further down this file (background-color: var(--theme-bg, ...)); that rule
+ * resolves to the same palette value as --ledger-bg, so it is not duplicated
+ * here. Only ::selection was genuinely dead (selection:bg-dss-primary emitted
+ * nothing), so that's the only rule this task adds.
+ */
+body ::selection {
+  background: var(--theme-accent);
+  color: var(--ledger-bg);
+}
+
+/*
+ * D7: motion scale from docs/design-system/06-motion.md, previously only
+ * documented — every consumer hardcoded its own duration/easing. The
+ * reduced-motion override here is a "free win": any consumer that switches
+ * to these tokens gets reduced-motion support without its own media query.
+ */
+:root {
+  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-micro: 120ms;
+  --duration-standard: 200ms;
+  --duration-sheet: 260ms;
+  --duration-page: 280ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-micro: 0ms;
+    --duration-standard: 0ms;
+    --duration-sheet: 0ms;
+    --duration-page: 0ms;
+  }
+}
+
 @font-face {
   font-family: 'Geist';
   src: url('/fonts/Geist-Variable.woff2') format('woff2');
@@ -1180,6 +1229,10 @@ select {
   animation: slideUp 0.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
+.animate-slide-down {
+  animation: slideDown 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -1250,7 +1303,8 @@ select {
   .animate-fade-in,
   .animate-fade-in-up,
   .animate-scale-in,
-  .animate-slide-up {
+  .animate-slide-up,
+  .animate-slide-down {
     animation: none !important;
   }
 }
@@ -1259,6 +1313,18 @@ select {
   from {
     opacity: 0;
     transform: translateY(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-40px);
   }
 
   to {
@@ -3476,15 +3542,18 @@ textarea::placeholder {
 .ledger-detail-in { animation: ledgerDetailIn 340ms cubic-bezier(0.3, 1.1, 0.4, 1) both; }
 .ledger-pace-alert { animation: ledgerPulseDot 1.8s ease infinite; }
 
-/* Lite mode and reduced motion opt out of the whole set. */
-.ledger-lite .ledger-rise,
-.ledger-lite .ledger-bar-in,
-.ledger-lite .ledger-width-in,
-.ledger-lite .ledger-draw-line,
-.ledger-lite .ledger-sweep-in,
-.ledger-lite .ledger-sheet-up,
-.ledger-lite .ledger-detail-in,
-.ledger-lite .ledger-pace-alert {
+/* Lite mode and reduced motion opt out of the whole set. Keyed off the root
+   element (mirrored from React state in ReportView.tsx) rather than an
+   ancestor class on the mobile layout, because sheets and the tab bar
+   portal straight to <body> and sit outside that subtree. */
+:root[data-lite='true'] .ledger-rise,
+:root[data-lite='true'] .ledger-bar-in,
+:root[data-lite='true'] .ledger-width-in,
+:root[data-lite='true'] .ledger-draw-line,
+:root[data-lite='true'] .ledger-sweep-in,
+:root[data-lite='true'] .ledger-sheet-up,
+:root[data-lite='true'] .ledger-detail-in,
+:root[data-lite='true'] .ledger-pace-alert {
   animation: none !important;
 }
 
@@ -3498,6 +3567,27 @@ textarea::placeholder {
   .ledger-detail-in,
   .ledger-pace-alert {
     animation: none !important;
+  }
+}
+
+/* Sliding tab-bar accent pill (components/report/mobile/MobileTabBar.tsx).
+   Previously toggled inline from isLiteMode alone; moved here so the
+   prefers-reduced-motion media query governs it too, not just the lite-mode
+   heuristic. D7: was 340ms, which docs/design-system/06-motion.md's
+   "standard (card, tab)" row puts at 180-220ms — migrated to the token.
+   D8c: animates `transform` (compositor-only), not `left` (forces layout
+   every frame). */
+.ledger-tab-pill {
+  transition: transform var(--duration-standard) var(--ease-bounce);
+}
+
+:root[data-lite='true'] .ledger-tab-pill {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ledger-tab-pill {
+    transition: none;
   }
 }
 
@@ -3596,6 +3686,18 @@ textarea::placeholder {
    z-index. See hooks/useModalOpen.ts. */
 body[data-modal-open='true'] .ledger-tab-bar {
   display: none;
+}
+
+/* D2: MobileLedgerLayout (and everything it portals to <body>, since a
+   portal's DOM lives outside the `xl:hidden` wrapper that hides the mobile
+   tree) still mounts at desktop widths. Hide the two portalled pieces that
+   have no open/close gate of their own so they don't paint over the desktop
+   layout. */
+@media (min-width: 1280px) {
+  .ledger-tab-bar,
+  .mobile-asistan-composer {
+    display: none;
+  }
 }
 
 /* Contra theme: tactile paper, soft night, and flat AMOLED surfaces. */

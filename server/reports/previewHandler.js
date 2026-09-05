@@ -19,11 +19,31 @@ import {
   fetchBudgets,
   getWeekDateRange,
   getReportRangePlan,
+  getComparisonRanges,
   aggregateByCategory,
 } from './reportData.js';
-import { generateGeminiSummary } from './analyzer.js';
+import { generateGeminiSummary, buildYearToDateComparison } from './analyzer.js';
 import { buildReportBrief } from './reportBrief.js';
 import { generateReportHTML } from './htmlReportGenerator.js';
+
+/**
+ * Fetch and compute the year-to-date comparison for the YTD card.
+ * Best-effort: on any failure (or missing budgetId), the YTD card is simply omitted.
+ */
+const fetchYtdComparison = async (budgetId, flag, selectedRange) => {
+  try {
+    const { ytd, prevYtd } = getComparisonRanges(selectedRange.start, selectedRange.end);
+    const [currentYearTx, previousYearTx] = await Promise.all([
+      fetchTransactions(budgetId, ytd.start, ytd.end, flag),
+      fetchTransactions(budgetId, prevYtd.start, prevYtd.end, flag),
+    ]);
+    const referenceDate = new Date(`${selectedRange.end}T00:00:00`);
+    return buildYearToDateComparison(currentYearTx, previousYearTx, referenceDate);
+  } catch (err) {
+    console.warn('[Preview] YTD comparison failed (non-critical):', err.message);
+    return null;
+  }
+};
 
 export const config = {
   maxDuration: 60,
@@ -115,11 +135,13 @@ export default async function handler(req, res) {
 
     const monthKey = rangePlan.selected.end.slice(0, 7);
     const budgetMonthCategories = await fetchBudgetCategories(budgetId, monthKey);
+    const ytdComparison = await fetchYtdComparison(budgetId, user.flag, rangePlan.selected);
     const brief = buildReportBrief({
       reportData,
       allTransactions: allTx,
       rangePlan,
       budgetMonthCategories,
+      ytdComparison,
     });
 
     const geminiSummary = await generateGeminiSummary(reportData, brief, { timeoutMs: 2500 });

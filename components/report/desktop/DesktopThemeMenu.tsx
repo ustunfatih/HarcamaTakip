@@ -4,6 +4,7 @@ import { DEFAULT_THEME_ID, THEMES, type FontPairingId, type ThemeMode } from '..
 import { FontPairingGrid } from '../mobile/FontPairingGrid';
 import { ThemeGrid, ThemeModeToggle } from '../mobile/ThemeGrid';
 import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
+import { useFocusTrap } from '../../../hooks/useFocusTrap';
 
 interface DesktopThemeMenuProps {
   theme: string;
@@ -29,6 +30,8 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useFocusTrap(panelRef, isOpen);
   const label = (THEMES[theme] || THEMES[DEFAULT_THEME_ID]).label;
 
   useEffect(() => {
@@ -77,8 +80,10 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
 
       {isOpen ? (
         <div
+          ref={panelRef}
           role="dialog"
           aria-label="Tema"
+          tabIndex={-1}
           className="ledger-rise"
           style={{
             position: 'absolute',
@@ -93,6 +98,7 @@ export const DesktopThemeMenu: React.FC<DesktopThemeMenuProps> = ({
             padding: 14,
             maxHeight: 'min(720px, calc(100vh - 56px))',
             overflowY: 'auto',
+            outline: 'none',
           }}
         >
           <div

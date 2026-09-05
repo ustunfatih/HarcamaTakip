@@ -31,7 +31,7 @@ describe('Service worker reliability contract', () => {
   });
 
   it('bounds missing-script recovery without relying solely on sessionStorage', () => {
-    assertContains("const CACHE_VERSION = 'v10';");
+    assertContains("const CACHE_VERSION = 'v11';");
     assertContains("var SW_RECOVER_PARAM = 'sw-recover';");
     assertContains('url.searchParams.set(SW_RECOVER_PARAM, String(nextAttempts));');
     assertContains('url.searchParams.delete(SW_RECOVER_PARAM);');

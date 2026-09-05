@@ -25,7 +25,7 @@ export const MobileAsistanComposer: React.FC<MobileAsistanComposerProps> = ({
 }) => {
   const composer = (
     <div
-      className="fixed inset-x-0 z-40 px-3 pb-2.5 pt-2"
+      className="mobile-asistan-composer fixed inset-x-0 z-40 px-3 pb-2.5 pt-2"
       style={{
         bottom: 'calc(58px + max(22px, env(safe-area-inset-bottom)))',
         background: 'linear-gradient(transparent, var(--ledger-bg) 35%)',

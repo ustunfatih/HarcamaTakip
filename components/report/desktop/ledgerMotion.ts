@@ -1,6 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import type { Transition, Variants } from 'framer-motion';
+import type { Easing, Transition, Variants } from 'framer-motion';
+
+// Motion scale from docs/design-system/06-motion.md, mirrored in index.css's
+// --duration-*/--ease-* custom properties for CSS consumers. Framer Motion
+// needs actual numbers/easing functions rather than CSS custom properties,
+// so these are the same values kept in sync by hand (there is no generator).
+export const DURATION = {
+  micro: 0.12,
+  standard: 0.2,
+  sheet: 0.26,
+  page: 0.28,
+} as const;
+
+export const EASE = {
+  smooth: [0.16, 1, 0.3, 1] as Easing,
+  bounce: [0.34, 1.56, 0.64, 1] as Easing,
+  sheet: [0.32, 0.72, 0, 1] as Easing,
+} as const;
 
 // Shared choreography tokens for the desktop ledger: every entrance uses the
 // same spring and rise distance so the page settles as one coordinated wave.
