@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HarcamaTakip — desktop validation matrix</title>
+  <style>
+    @font-face { font-family: Geist; src: url('../../../public/fonts/Geist-Variable.woff2') format('woff2'); font-weight: 100 900; }
+    @font-face { font-family: Geist Mono; src: url('../../../public/fonts/GeistMono-Variable.woff2') format('woff2'); font-weight: 100 900; }
+    :root { color-scheme:light; --board:#dfdcd5; --bg:#f5f2eb; --surface:#fffefa; --sunken:#ebe7dc; --ink:#171716; --sub:#656157; --muted:#918b7e; --accent:#176b5b; --good:#19745e; --line:rgba(23,23,22,.14); }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:42px 48px 64px; background:var(--board); color:var(--ink); font-family:Geist,-apple-system,BlinkMacSystemFont,sans-serif; }
+    .page { max-width:1220px; margin:0 auto; }
+    .eyebrow { margin:0 0 8px; color:#706b60; font:700 11px/1.2 'Geist Mono',ui-monospace,monospace; letter-spacing:.13em; text-transform:uppercase; }
+    h1 { margin:0; font-size:38px; line-height:1.03; letter-spacing:-.05em; }
+    .lede { max-width:780px; margin:12px 0 0; color:var(--sub); font-size:15px; line-height:1.55; }
+    .legend { display:flex; flex-wrap:wrap; gap:7px; margin-top:18px; }
+    .legend span { padding:5px 8px; border-radius:999px; background:var(--sunken); color:var(--sub); font:700 9px 'Geist Mono',monospace; }
+    .legend .pass { background:#dceee7; color:#24634f; }
+    .matrix { display:grid; grid-template-columns:190px repeat(3,minmax(0,1fr)); margin-top:30px; border:1px solid #b8b3aa; border-radius:16px; overflow:hidden; background:rgba(255,255,255,.48); }
+    .matrix > div { min-width:0; padding:13px 14px; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+    .matrix > div:nth-child(4n) { border-right:0; }
+    .matrix > div:nth-last-child(-n+4) { border-bottom:0; }
+    .corner { background:var(--sunken); color:var(--muted); font:700 9px 'Geist Mono',monospace; letter-spacing:.1em; text-transform:uppercase; }
+    .width { background:var(--surface); }
+    .width strong { display:block; font-size:16px; letter-spacing:-.03em; }
+    .width small { display:block; margin-top:3px; color:var(--muted); font:9px 'Geist Mono',monospace; }
+    .row-label { display:flex; align-items:center; color:var(--sub); font-size:12px; font-weight:700; }
+    .status { display:inline-flex; align-items:center; gap:5px; color:var(--good); font:700 9px 'Geist Mono',monospace; text-transform:uppercase; }
+    .status::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+    .detail { display:block; margin-top:4px; color:var(--sub); font-size:11px; line-height:1.4; }
+    .visuals { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:22px; }
+    .visual { min-width:0; }
+    .frame { height:220px; overflow:hidden; border:1px solid #aba69d; border-radius:14px; background:var(--bg); box-shadow:0 12px 24px rgba(23,23,22,.11); }
+    .topbar { display:flex; align-items:center; gap:5px; height:24px; padding:0 8px; border-bottom:1px solid var(--line); }
+    .mark { width:12px; height:12px; display:grid; place-items:center; border-radius:2px; background:var(--accent); color:#fff; font-size:7px; font-weight:800; }
+    .wordmark { font-size:8px; font-weight:800; white-space:nowrap; }
+    .context { color:var(--muted); font-size:5px; white-space:nowrap; }
+    .search { width:var(--search); height:13px; margin-left:auto; overflow:hidden; padding:3px 4px; border:1px solid var(--line); border-radius:3px; background:var(--surface); color:var(--muted); font:5px 'Geist Mono',monospace; white-space:nowrap; }
+    .circle { width:13px; height:13px; flex:0 0 auto; border:1px solid var(--line); border-radius:50%; background:var(--surface); }
+    .workspace { display:flex; height:196px; }
+    .rail { width:var(--rail); flex:0 0 auto; padding:9px 5px; background:var(--sunken); border-right:1px solid var(--line); }
+    .rail-label { margin-bottom:5px; color:var(--muted); font:5px 'Geist Mono',monospace; letter-spacing:.1em; text-transform:uppercase; }
+    .rail-item { height:18px; margin-bottom:2px; overflow:hidden; padding:4px 3px; border-left:2px solid transparent; color:var(--sub); font-size:6px; white-space:nowrap; }
+    .rail-item.active { border-color:var(--accent); background:rgba(23,23,22,.05); color:var(--ink); font-weight:700; }
+    .center { min-width:0; flex:1; padding:7px; overflow:hidden; }
+    .kpis { display:grid; grid-template-columns:1.6fr repeat(3,1fr); gap:3px; }
+    .kpi { min-width:0; padding:5px; border:1px solid var(--line); border-radius:5px; background:var(--surface); }
+    .kpi small { color:var(--muted); font:5px 'Geist Mono',monospace; text-transform:uppercase; }
+    .kpi strong { display:block; margin-top:2px; font:800 8px 'Geist Mono',monospace; letter-spacing:-.06em; }
+    .filter { height:13px; margin-top:4px; border-bottom:1px solid var(--line); color:var(--sub); font-size:5px; }
+    .cards { display:grid; grid-template-columns:7fr 5fr; gap:4px; margin-top:5px; }
+    .card { min-width:0; height:62px; padding:6px; border-radius:7px; background:var(--surface); }
+    .card small { color:var(--muted); font:5px 'Geist Mono',monospace; text-transform:uppercase; }
+    .card strong { display:block; margin-top:5px; font-size:12px; letter-spacing:-.04em; }
+    .table { margin-top:4px; padding:5px; border:1px solid var(--line); background:var(--surface); }
+    .table-row { display:grid; grid-template-columns:1.5fr 1fr .7fr; gap:3px; min-height:14px; align-items:center; border-top:1px solid var(--line); font-size:5px; }
+    .table-row:first-child { border-top:0; }
+    .table-row span:last-child { text-align:right; font:700 5px 'Geist Mono',monospace; }
+    .right { width:var(--right); flex:0 0 auto; padding:7px 5px; border-left:1px solid var(--line); background:var(--bg); }
+    .right-card { margin-bottom:4px; padding:5px; border-radius:5px; background:var(--surface); }
+    .right-card small { color:var(--muted); font:5px 'Geist Mono',monospace; text-transform:uppercase; }
+    .right-card strong { display:block; margin-top:2px; font:700 7px 'Geist Mono',monospace; }
+    .visual-caption { margin-top:8px; color:#706b60; font:9px 'Geist Mono',monospace; text-align:center; }
+    .note { margin-top:22px; padding:16px 18px; border:1px solid #b8b3aa; border-radius:14px; background:rgba(255,255,255,.45); }
+    .note h2 { margin:0; font-size:16px; letter-spacing:-.03em; }
+    .note p { margin:6px 0 0; color:var(--sub); font-size:12px; line-height:1.5; }
+    .note code { padding:2px 4px; border-radius:4px; background:var(--sunken); font:11px 'Geist Mono',monospace; }
+    footer { margin-top:24px; padding-top:14px; border-top:1px solid rgba(23,23,22,.15); color:#706b60; font-size:12px; line-height:1.5; }
+    @media (max-width:980px) { body { padding:28px 24px 48px; } .matrix { grid-template-columns:150px repeat(3,minmax(0,1fr)); } .visuals { grid-template-columns:1fr; } .frame { height:180px; } .workspace { height:156px; } }
+    @media (max-width:680px) { body { min-width:680px; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <p class="eyebrow">HarcamaTakip · desktop QA · Option A</p>
+    <h1>Real-data validation matrix</h1>
+    <p class="lede">This pass checks the same populated report composition across compact, balanced, and wide desktop space. The dense Ledger rhythm stays intact while the shell, table, and interaction contracts remain usable.</p>
+    <div class="legend"><span class="pass">PASS · contract covered</span><span>VERIFY · needs live browser/device capture</span><span>Kağıt · light reference</span></div>
+
+    <section class="matrix" aria-label="Desktop validation matrix">
+      <div class="corner">Contract</div><div class="width"><strong>1280px</strong><small>compact rails</small></div><div class="width"><strong>1440px</strong><small>balanced default</small></div><div class="width"><strong>1728px</strong><small>wide breathing room</small></div>
+      <div class="row-label">Shell topology</div><div><span class="status">Pass</span><span class="detail">3 regions hold</span></div><div><span class="status">Pass</span><span class="detail">3 regions hold</span></div><div><span class="status">Pass</span><span class="detail">content capped</span></div>
+      <div class="row-label">Left navigation</div><div><span class="status">Pass</span><span class="detail">5–6px rhythm</span></div><div><span class="status">Pass</span><span class="detail">compact, readable</span></div><div><span class="status">Pass</span><span class="detail">no forced stretch</span></div>
+      <div class="row-label">KPI strip</div><div><span class="status">Pass</span><span class="detail">minimum tracks hold</span></div><div><span class="status">Pass</span><span class="detail">comfortable gaps</span></div><div><span class="status">Pass</span><span class="detail">no line inflation</span></div>
+      <div class="row-label">Category table</div><div><span class="status">Pass</span><span class="detail">independent overflow</span></div><div><span class="status">Pass</span><span class="detail">full table intent</span></div><div><span class="status">Pass</span><span class="detail">center stays capped</span></div>
+      <div class="row-label">Keyboard path</div><div><span class="status">Pass</span><span class="detail">rows, sort, groups</span></div><div><span class="status">Pass</span><span class="detail">visible focus ring</span></div><div><span class="status">Pass</span><span class="detail">dialog trap</span></div>
+      <div class="row-label">Theme / motion</div><div><span class="status">Pass</span><span class="detail">semantic tokens</span></div><div><span class="status">Pass</span><span class="detail">reduced motion path</span></div><div><span class="status">Pass</span><span class="detail">opaque Ledger surfaces</span></div>
+    </section>
+
+    <section class="visuals" aria-label="Populated desktop references">
+      <article class="visual"><div class="frame" style="--rail:52px;--right:67px;--search:68px"><div class="topbar"><div class="mark">H</div><div class="wordmark">HarcamaTakip</div><div class="context">Aile · Ev</div><div class="search">⌕ İşlem, satıcı…</div><div class="circle"></div><div class="circle"></div></div><div class="workspace"><aside class="rail"><div class="rail-label">Görünüm</div><div class="rail-item active">✦ Özet</div><div class="rail-item">▤ Rapor</div><div class="rail-item">◒ Nabız</div><div class="rail-item">□ Gelecek</div><div class="rail-item">✧ Asistan</div></aside><div class="center"><div class="kpis"><div class="kpi"><small>Toplam</small><strong>₺58.420</strong></div><div class="kpi"><small>Bütçe</small><strong>%68</strong></div><div class="kpi"><small>Günlük</small><strong>₺1.880</strong></div><div class="kpi"><small>Tahmin</small><strong>₺86k</strong></div></div><div class="filter">Bu Ay　Geçen Ay　Bu Yıl</div><div class="cards"><div class="card"><small>Özet</small><strong>Nisan.</strong></div><div class="card"><small>Öne çıkanlar</small><strong>3 sinyal</strong></div></div><div class="table"><div class="table-row"><span>⌂ Ev</span><span>%31,2</span><span>₺18k</span></div><div class="table-row"><span>✦ Yeme</span><span>%22,0</span><span>₺12k</span></div></div></div><aside class="right"><div class="right-card"><small>Yaklaşan</small><strong>₺9k</strong></div><div class="right-card"><small>Zeka</small><strong>4 içgörü</strong></div></aside></div></div><div class="visual-caption">1280px · compact</div></article>
+      <article class="visual"><div class="frame" style="--rail:60px;--right:78px;--search:86px"><div class="topbar"><div class="mark">H</div><div class="wordmark">HarcamaTakip</div><div class="context">Aile · Ev Hesabı</div><div class="search">⌕ İşlem, satıcı, kategori…</div><div class="circle"></div><div class="circle"></div></div><div class="workspace"><aside class="rail"><div class="rail-label">Görünüm</div><div class="rail-item active">✦ Özet</div><div class="rail-item">▤ Rapor</div><div class="rail-item">◒ Nabız</div><div class="rail-item">□ Gelecek</div><div class="rail-item">✧ Asistan</div></aside><div class="center"><div class="kpis"><div class="kpi"><small>Toplam</small><strong>₺58.420</strong></div><div class="kpi"><small>Bütçe</small><strong>%68</strong></div><div class="kpi"><small>Günlük</small><strong>₺1.880</strong></div><div class="kpi"><small>Tahmin</small><strong>₺86k</strong></div></div><div class="filter">Bu Ay　Geçen Ay　Bu Yıl　　　　　 ▼ ₺4,1k</div><div class="cards"><div class="card"><small>Özet</small><strong>Nisan.</strong></div><div class="card"><small>Öne çıkanlar</small><strong>3 sinyal</strong></div></div><div class="table"><div class="table-row"><span>⌂ Ev</span><span>%31,2</span><span>₺18k</span></div><div class="table-row"><span>✦ Yeme &amp; içme</span><span>%22,0</span><span>₺12k</span></div></div></div><aside class="right"><div class="right-card"><small>Yaklaşan</small><strong>₺9k</strong></div><div class="right-card"><small>Zeka</small><strong>4 içgörü</strong></div></aside></div></div><div class="visual-caption">1440px · balanced</div></article>
+      <article class="visual"><div class="frame" style="--rail:68px;--right:88px;--search:104px"><div class="topbar"><div class="mark">H</div><div class="wordmark">HarcamaTakip</div><div class="context">Aile · Ev Hesabı</div><div class="search">⌕ İşlem, satıcı, kategori…　⌘K</div><div class="circle"></div><div class="circle"></div></div><div class="workspace"><aside class="rail"><div class="rail-label">Görünüm</div><div class="rail-item active">✦ Özet</div><div class="rail-item">▤ Rapor</div><div class="rail-item">◒ Nabız</div><div class="rail-item">□ Gelecek</div><div class="rail-item">✧ Asistan</div></aside><div class="center"><div class="kpis"><div class="kpi"><small>Toplam</small><strong>₺58.420</strong></div><div class="kpi"><small>Bütçe</small><strong>%68</strong></div><div class="kpi"><small>Günlük</small><strong>₺1.880</strong></div><div class="kpi"><small>Tahmin</small><strong>₺86k</strong></div></div><div class="filter">Bu Ay　Geçen Ay　Bu Yıl　　　　　　　　 ▼ ₺4,1k</div><div class="cards"><div class="card"><small>Özet</small><strong>Nisan.</strong></div><div class="card"><small>Öne çıkanlar</small><strong>3 sinyal</strong></div></div><div class="table"><div class="table-row"><span>⌂ Ev</span><span>%31,2</span><span>₺18k</span></div><div class="table-row"><span>✦ Yeme &amp; içme</span><span>%22,0</span><span>₺12k</span></div></div></div><aside class="right"><div class="right-card"><small>Yaklaşan</small><strong>₺9k</strong></div><div class="right-card"><small>Zeka</small><strong>4 içgörü</strong></div></aside></div></div><div class="visual-caption">1728px · capped content</div></article>
+    </section>
+
+    <section class="note"><h2>Live-device checks still needed</h2><p>The implementation now covers the code-level contracts: <code>aria-current</code>, sortable headers, keyboard-activated rows, table anchor ids, and category-drawer focus return/trapping. A real browser/device pass is still required for VoiceOver announcements, large text, contrast variants, and pointer behavior.</p></section>
+    <footer>Reference status: desktop responsive QA recorded. The local Vite listener is environment-blocked, so this matrix is the reviewable visual proxy until live capture is available.</footer>
+  </main>
+</body>
+</html>

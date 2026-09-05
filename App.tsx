@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useCallback, useEffect, useDeferredValue, useRef, useState } from 'react';
 import { inject } from '@vercel/analytics';
 import { persistStartupFatalDiagnostic } from './utils';
-import { applyTheme, resolveTheme, THEMES, type ThemeMode } from './utils/themes';
+import { applyTheme, resolveFontPairing, resolveTheme, THEMES, type FontPairingId, type ThemeMode } from './utils/themes';
 import { OfflineBanner } from './components/OfflineBanner';
 import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
@@ -223,6 +223,15 @@ const App: React.FC = () => {
     const resolved = resolveTheme(savedTheme, savedMode, prefersDark);
     return { themeId: resolved.themeId, themeMode: resolved.mode };
   });
+  const [fontPairingId, setFontPairingState] = useState<FontPairingId>(() => {
+    if (typeof window === 'undefined') return 'geist-signal';
+    try {
+      return resolveFontPairing(localStorage.getItem('fontPairing'));
+    } catch (e) {
+      console.warn('Unable to access localStorage for font pairing preference');
+      return 'geist-signal';
+    }
+  });
 
   const setTheme = useCallback((nextThemeId: string) => {
     setThemeState((current) => ({
@@ -233,6 +242,10 @@ const App: React.FC = () => {
 
   const setThemeMode = useCallback((nextMode: ThemeMode) => {
     setThemeState((current) => ({ ...current, themeMode: nextMode }));
+  }, []);
+
+  const setFontPairingId = useCallback((nextFontPairingId: FontPairingId) => {
+    setFontPairingState(resolveFontPairing(nextFontPairingId));
   }, []);
 
   useEffect(() => {
@@ -270,7 +283,7 @@ const App: React.FC = () => {
     let timer: number | null = null;
 
     // Apply all theme CSS variables + dark/light class
-    applyTheme(themeId, themeMode);
+    applyTheme(themeId, themeMode, fontPairingId);
 
     if (hasMountedThemeRef.current) {
       root.classList.add('theme-transition');
@@ -280,6 +293,7 @@ const App: React.FC = () => {
     try {
       localStorage.setItem('theme', themeId);
       localStorage.setItem('themeMode', themeMode);
+      localStorage.setItem('fontPairing', fontPairingId);
     } catch (e) {
       console.warn('Unable to save theme preference to localStorage');
     }
@@ -289,7 +303,7 @@ const App: React.FC = () => {
         root.classList.remove('theme-transition');
       }
     };
-  }, [themeId, themeMode]);
+  }, [themeId, themeMode, fontPairingId]);
 
   useEffect(() => {
     const onError = (event: ErrorEvent) => {
@@ -556,6 +570,8 @@ const App: React.FC = () => {
             theme={themeId}
             themeMode={themeMode}
             setThemeMode={setThemeMode}
+            fontPairingId={fontPairingId}
+            setFontPairingId={setFontPairingId}
             selectedBudget={selectedBudget}
             selectedAccount={selectedAccount}
             FLAGS={FLAGS}

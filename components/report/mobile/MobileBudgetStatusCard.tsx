@@ -17,7 +17,7 @@ export const MobileBudgetStatusCard: React.FC<MobileBudgetStatusCardProps> = ({ 
 
   return (
     <section
-      className="ledger-rise rounded-[20px] px-[18px] py-4"
+      className="ledger-mobile-card ledger-rise px-[18px] py-4"
       style={{ background: 'var(--ledger-surface)' }}
       aria-label="Bütçe durumu"
     >

@@ -4,7 +4,7 @@ import { MobileLedgerLayout } from './report/mobile/MobileLedgerLayout';
 import { LedgerMobileCustomDateSheet } from './report/mobile/LedgerMobileCustomDateSheet';
 import { ReportBrief, ReportData } from '../types';
 import { ReportTabId } from './report/mobile/types';
-import { ThemeMode } from '../utils/themes';
+import { FontPairingId, ThemeMode } from '../utils/themes';
 import CommandPalette from './CommandPalette';
 import NotificationCenterSheet from './NotificationCenterSheet';
 
@@ -39,6 +39,8 @@ interface ReportViewProps {
   theme: string;
   themeMode: ThemeMode;
   setThemeMode: (mode: ThemeMode) => void;
+  fontPairingId: FontPairingId;
+  setFontPairingId: (fontPairingId: FontPairingId) => void;
   selectedBudget: string;
   selectedAccount: string;
   FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
@@ -96,6 +98,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
   themeMode,
   setThemeMode,
   theme,
+  fontPairingId,
+  setFontPairingId,
   FLAGS,
   selectedBudget,
   selectedAccount,
@@ -166,6 +170,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
     const categoryElement = document.getElementById(`category-${categoryId}`);
     if (!categoryElement) return;
     categoryElement.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'center' });
+    if (categoryElement instanceof HTMLElement && categoryElement.tabIndex >= 0) {
+      categoryElement.focus({ preventScroll: true });
+    }
   }, [isLiteMode]);
 
   const alertCount = useMemo(
@@ -223,6 +230,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
             theme={theme}
             themeMode={themeMode}
             setThemeMode={setThemeMode}
+            fontPairingId={fontPairingId}
+            setFontPairingId={setFontPairingId}
             FLAGS={FLAGS}
             selectedBudget={selectedBudget}
             isLiteMode={isLiteMode}
@@ -250,6 +259,8 @@ export const ReportView: React.FC<ReportViewProps> = ({
               theme={theme}
               themeMode={themeMode}
               setThemeMode={setThemeMode}
+              fontPairingId={fontPairingId}
+              setFontPairingId={setFontPairingId}
               FLAGS={FLAGS}
               selectedBudget={selectedBudget}
               isSharedView={isSharedView}

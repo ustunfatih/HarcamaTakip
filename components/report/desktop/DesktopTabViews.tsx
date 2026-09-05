@@ -30,13 +30,13 @@ import {
 
 /** The prototype's ~1020px content column with its 12-col-derived splits. */
 export const DesktopContentColumn: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div style={{ maxWidth: 1020, margin: '0 auto', width: '100%' }}>{children}</div>
+  <div style={{ maxWidth: 'var(--ledger-desktop-content-max)', margin: '0 auto', width: '100%' }}>{children}</div>
 );
 
 const grid = (columns: string): React.CSSProperties => ({
   display: 'grid',
   gridTemplateColumns: columns,
-  gap: 14,
+  gap: 'var(--ledger-desktop-grid-gap)',
   alignItems: 'start',
 });
 
@@ -73,11 +73,11 @@ export const DesktopNabizView: React.FC<{ reportData: ReportData; FLAGS: ReportF
       ) : null}
 
       {/* Pulse cards in two columns, as in the prototype's desktop Nabız. */}
-      <div style={{ ...grid('1fr 1fr'), gap: 12 }}>
+      <div style={{ ...grid('1fr 1fr'), gap: 'var(--ledger-desktop-grid-gap)' }}>
         <MobilePulseCards intelligence={reportData.monthlyIntelligence} />
       </div>
 
-      <div style={{ ...grid('7fr 5fr'), gap: 12, marginTop: 12 }}>
+      <div style={{ ...grid('7fr 5fr'), gap: 'var(--ledger-desktop-grid-gap)', marginTop: 'var(--ledger-desktop-grid-gap)' }}>
         <WeekRhythmCard rows={dowRows} height={130} />
         <WhoSpentCard rows={whoSplit} />
       </div>
@@ -119,8 +119,8 @@ export const DesktopGelecekView: React.FC<{ reportData: ReportData }> = ({ repor
         model={model}
         className="mb-4"
       />
-      <div style={{ ...grid('5fr 7fr'), gap: 12 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ ...grid('5fr 7fr'), gap: 'var(--ledger-desktop-grid-gap)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ledger-desktop-stack-gap)' }}>
           <UpcomingFortnightCard model={model} />
           <FutureMonthsCard months={reportData.futurePaymentsByMonth ?? []} barHeight={84} />
         </div>
@@ -142,9 +142,9 @@ export const DesktopAsistanView: React.FC<{ reportData: ReportData; reportBrief:
   return (
     <DesktopContentColumn>
       <div style={grid('7fr 5fr')}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--ledger-desktop-stack-gap)' }}>
           <AssistantHeadlineCard model={model} />
-          <div style={{ ...grid('1fr 1fr'), gap: 10 }}>
+          <div style={{ ...grid('1fr 1fr'), gap: 'var(--ledger-desktop-tight-gap)' }}>
             {model.insights.map((insight, index) => (
               <AssistantInsightCard key={insight.kind} insight={insight} index={index} />
             ))}
@@ -155,10 +155,10 @@ export const DesktopAsistanView: React.FC<{ reportData: ReportData; reportBrief:
         <div
           style={{
             background: 'var(--ledger-surface)',
-            borderRadius: 20,
+            borderRadius: 'var(--ledger-desktop-card-radius)',
             display: 'flex',
             flexDirection: 'column',
-            minHeight: 520,
+            minHeight: 'var(--ledger-desktop-assistant-min-height)',
             position: 'sticky',
             top: 0,
           }}

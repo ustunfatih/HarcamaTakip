@@ -1,6 +1,8 @@
 # Accent Themes
 
-The app ships six runtime-switchable accent themes. All share the Ledger/Vault token foundation — the themes only change `--theme-accent`, background, surface, and text colors. They are stored in `utils/themes.ts` and applied via `applyTheme(id)`.
+> Runtime note (2026-09-04): the app currently ships nine selectable theme families, with Kağıt as the default. See the authoritative [mobile foundation theme table](./08-mobile-foundation.md#all-selectable-theme-families). The palette records below are historical and are not the current runtime set.
+
+The historical theme notes below are retained for migration context. All current themes share the Ledger token foundation and are stored in `utils/themes.ts`.
 
 ---
 

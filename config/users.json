@@ -3,24 +3,24 @@
     {
       "flag": "orange",
       "name": "Barış",
-      "phone": "+905XXXXXXXXX",
-      "email": "brsustun@gmail.com",
+      "phone": "",
+      "email": "",
       "reportsEnabled": true,
       "deliveryMethod": "email"
     },
     {
       "flag": "purple",
       "name": "Şengül",
-      "phone": "+905350559577",
-      "email": "sengulustun@gmail.com",
+      "phone": "",
+      "email": "",
       "reportsEnabled": true,
       "deliveryMethod": "email"
     },
     {
       "flag": "fatih",
       "name": "Fatih",
-      "phone": "+905XXXXXXXXX",
-      "email": "ustunfa@gmail.com",
+      "phone": "",
+      "email": "",
       "reportsEnabled": true,
       "deliveryMethod": "email"
     }

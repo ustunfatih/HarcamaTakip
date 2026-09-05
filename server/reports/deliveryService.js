@@ -1,12 +1,24 @@
 /**
- * Delivery orchestration: iMessage via MacBook relay (primary) + email via Resend (fallback).
- * Reports are uploaded as HTML to Vercel Blob; links are shared via iMessage/email.
+ * Delivery orchestration: iMessage via Mac Mini relay (primary) + email via Resend (fallback).
+ * Reports are uploaded privately to Vercel Blob; expiring signed links are shared via iMessage/email.
  */
 
+import { randomBytes } from 'node:crypto';
 import { put } from '@vercel/blob';
 import { Resend } from 'resend';
+import { createReportLink } from './reportLink.js';
 
-const RELAY_URL = process.env.RELAY_URL;
+const configuredRelayUrl = process.env.RELAY_URL?.trim();
+let RELAY_URL = null;
+if (configuredRelayUrl) {
+  try {
+    const parsedRelayUrl = new URL(configuredRelayUrl);
+    if (parsedRelayUrl.protocol !== 'https:') throw new Error('RELAY_URL must use HTTPS');
+    RELAY_URL = parsedRelayUrl.origin;
+  } catch (error) {
+    console.warn(`[Reports] iMessage relay disabled: ${error.message}`);
+  }
+}
 const RELAY_AUTH_TOKEN = process.env.RELAY_AUTH_TOKEN;
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const RESEND_FROM = process.env.RESEND_FROM || 'HarcamaTakip <mail@ustunfatih.com>';
@@ -15,23 +27,27 @@ const MAX_RETRIES = 3;
 const RETRY_DELAYS_MS = [2000, 10000, 30000]; // 2s, 10s, 30s
 
 /**
- * Upload HTML report to Vercel Blob.
- * Returns the public URL.
+ * Upload HTML report to a private Vercel Blob and return a signed, expiring app URL.
+ * The fileName argument is retained for caller compatibility but is not used as a
+ * pathname, so report names and dates are not exposed in storage URLs.
  */
 export const uploadReportToBlob = async (htmlString, fileName) => {
-  const blob = await put(fileName, htmlString, {
-    access: 'public',
+  void fileName;
+  const pathname = `reports/${randomBytes(24).toString('base64url')}.html`;
+  await put(pathname, htmlString, {
+    access: 'private',
+    addRandomSuffix: false,
     contentType: 'text/html; charset=utf-8',
   });
-  return blob.url;
+  return createReportLink({ pathname });
 };
 
 /**
- * Send report link via iMessage through the MacBook relay.
+ * Send report link via iMessage through the Mac Mini relay.
  */
 const sendViaRelay = async (user, reportUrl, summaryText) => {
   if (!RELAY_URL || !RELAY_AUTH_TOKEN) {
-    throw new Error('MacBook relay not configured (RELAY_URL or RELAY_AUTH_TOKEN missing)');
+    throw new Error('Mac Mini relay not configured (RELAY_URL or RELAY_AUTH_TOKEN missing)');
   }
 
   const response = await fetch(`${RELAY_URL}/send-report`, {
@@ -112,12 +128,12 @@ export const deliverReport = async (user, htmlString, reportData, brief = null) 
   };
 
   // Try iMessage relay (requires uploading HTML to Blob for a shareable URL)
-  if (user.deliveryMethod === 'imessage' && RELAY_URL) {
+  if (user.deliveryMethod === 'imessage' && RELAY_URL && RELAY_AUTH_TOKEN) {
     let reportUrl = null;
     try {
       const fileName = `rapor-${user.name.toLowerCase()}-${reportData.startDate}.html`;
       reportUrl = await uploadReportToBlob(htmlString, fileName);
-      console.log(`[Reports] Report uploaded for ${user.name}: ${reportUrl}`);
+      console.log(`[Reports] Private report link prepared for ${user.name}`);
     } catch (err) {
       console.warn(`[Reports] Blob upload failed for ${user.name}, falling back to email:`, err.message);
     }
@@ -139,6 +155,8 @@ export const deliverReport = async (user, htmlString, reportData, brief = null) 
       }
       console.warn(`[Reports] iMessage failed after ${MAX_RETRIES} attempts for ${user.name}, falling back to email`);
     }
+  } else if (user.deliveryMethod === 'imessage') {
+    console.warn(`[Reports] iMessage relay is not configured for ${user.name}, falling back to email`);
   }
 
   // Email delivery — send HTML report inline, no Blob required

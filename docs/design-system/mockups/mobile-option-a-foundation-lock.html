@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HarcamaTakip — Option A foundation lock</title>
+  <style>
+    @font-face { font-family: Geist; src: url('../../../public/fonts/Geist-Variable.woff2') format('woff2'); font-weight: 100 900; }
+    @font-face { font-family: Geist Mono; src: url('../../../public/fonts/GeistMono-Variable.woff2') format('woff2'); font-weight: 100 900; }
+    :root { color-scheme: light; --board: #dcd9d3; --bg: #f4f1ea; --surface: #fff; --sunken: #ece8dd; --ink: #141414; --sub: #5f5b50; --muted: #98937f; --accent: #176b5b; --positive: #167458; --line: rgba(20,20,20,.11); --radius-card: 20px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 980px; padding: 42px 48px 64px; background: var(--board); color: var(--ink); font-family: Geist, -apple-system, BlinkMacSystemFont, sans-serif; }
+    .masthead, .workspace { max-width: 1120px; margin: 0 auto; }
+    .eyebrow { margin: 0 0 8px; color: #6e6a5e; font: 700 11px/1.2 'Geist Mono', ui-monospace, monospace; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: 38px; line-height: 1.03; letter-spacing: -.05em; }
+    .lede { max-width: 760px; margin: 12px 0 0; color: var(--sub); font-size: 15px; line-height: 1.55; }
+    .workspace { display: grid; grid-template-columns: 430px 1fr; align-items: start; gap: 72px; margin-top: 32px; }
+    .phone-wrap { display: grid; justify-items: center; }
+    .phone { width: 390px; height: 844px; overflow: hidden; border: 1px solid #9d9a93; border-radius: 44px; background: var(--bg); box-shadow: 0 22px 44px rgba(20,20,20,.2), 0 2px 0 rgba(255,255,255,.75) inset; }
+    .screen { position: relative; height: 100%; overflow: hidden; padding: 18px 16px 78px; background: var(--bg); }
+    .header { display: flex; align-items: center; justify-content: space-between; height: 38px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; letter-spacing: -.035em; }
+    .mark { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 850; }
+    .actions { display: flex; gap: 8px; }
+    .action, .filter { display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 13px; }
+    .hero { margin: 24px 2px 14px; }
+    .label { color: var(--muted); font: 800 10px/1.2 'Geist Mono', ui-monospace, monospace; letter-spacing: .13em; text-transform: uppercase; }
+    .hero h2 { margin: 7px 0 0; font-size: 34px; line-height: 1; letter-spacing: -.06em; }
+    .hero h2 i { color: var(--accent); font-style: normal; }
+    .hero p { max-width: 285px; margin: 8px 0 0; color: var(--sub); font-size: 14px; line-height: 1.4; }
+    .filters { display: flex; gap: 8px; margin-bottom: 12px; }
+    .person { display: flex; align-items: center; gap: 4px; flex: 1; min-height: 44px; padding: 4px; border-radius: 14px; background: var(--sunken); }
+    .person span { display: grid; flex: 1; min-height: 36px; place-items: center; border-radius: 10px; color: var(--sub); font-size: 12px; font-weight: 700; }
+    .person span.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(20,20,20,.06); }
+    .filter { flex: 0 0 44px; font-size: 14px; }
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .card { padding: 14px; border: 1px solid rgba(20,20,20,.045); border-radius: var(--radius-card); background: var(--surface); }
+    .money { margin-top: 7px; font: 800 21px/1 'Geist Mono', ui-monospace, monospace; letter-spacing: -.06em; }
+    .micro { margin-top: 6px; color: var(--sub); font-size: 10px; line-height: 1.25; }
+    .micro b { color: var(--positive); }
+    .chart-card { margin-top: 8px; }
+    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .card-head strong { font-size: 15px; letter-spacing: -.025em; }
+    .card-head small { color: var(--muted); font-size: 10px; }
+    .chart { display: flex; align-items: end; gap: 7px; height: 82px; margin-top: 14px; padding: 0 4px; border-bottom: 1px solid var(--line); }
+    .bar { display: block; flex: 1; min-width: 8px; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--accent) 62%, var(--surface)); }
+    .bar:nth-child(2n) { background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
+    .legend { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font: 10px/1.2 'Geist Mono', ui-monospace, monospace; }
+    .legend b { color: var(--ink); font-weight: 700; }
+    .list-card { margin-top: 8px; padding-bottom: 8px; }
+    .rows { margin-top: 7px; }
+    .row { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid rgba(20,20,20,.06); }
+    .icon { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); font-size: 14px; }
+    .row-copy { min-width: 0; flex: 1; }
+    .row-copy strong { display: block; font-size: 13px; font-weight: 750; }
+    .row-copy small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .amount { font: 700 12px/1 'Geist Mono', ui-monospace, monospace; }
+    .tabbar { position: absolute; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 8px 10px 17px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 94%, transparent); }
+    .tab { display: grid; place-items: center; gap: 4px; min-height: 52px; border-radius: 12px; color: var(--muted); font-size: 10px; font-weight: 650; }
+    .tab b { font-size: 16px; font-weight: 500; line-height: 1; }
+    .tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 2px 7px rgba(20,20,20,.08); }
+    .caption { margin-top: 14px; color: #6e6a5e; font: 11px/1.35 'Geist Mono', ui-monospace, monospace; text-align: center; }
+    .panel { display: grid; gap: 12px; }
+    .panel-card { padding: 20px; border: 1px solid #b8b3aa; border-radius: 18px; background: rgba(255,255,255,.55); }
+    .panel-card h2 { margin: 0; font-size: 20px; letter-spacing: -.035em; }
+    .panel-card p { margin: 8px 0 0; color: var(--sub); font-size: 13px; line-height: 1.5; }
+    .rule { display: grid; grid-template-columns: 12px 1fr; gap: 11px; align-items: start; margin-top: 16px; }
+    .rule:first-of-type { margin-top: 18px; }
+    .dot { width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--accent); }
+    .rule strong { display: block; font-size: 13px; }
+    .rule span { display: block; margin-top: 3px; color: var(--sub); font-size: 12px; line-height: 1.4; }
+    .token-strip { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 18px; }
+    .token { padding: 7px 9px; border-radius: 999px; background: var(--sunken); color: var(--sub); font: 11px/1 'Geist Mono', ui-monospace, monospace; }
+    .next { border-color: rgba(23,107,91,.35); background: rgba(255,255,255,.72); }
+    .next .eyebrow { color: var(--accent); }
+    .next strong { font-size: 14px; }
+    .footer { max-width: 1120px; margin: 28px auto 0; padding-top: 16px; border-top: 1px solid rgba(20,20,20,.15); color: #6e6a5e; font-size: 12px; line-height: 1.5; }
+    @media (max-width: 1080px) { body { padding-right: 24px; padding-left: 24px; } .workspace { grid-template-columns: 400px 1fr; gap: 42px; } .phone { transform: scale(.92); transform-origin: top center; margin-bottom: -67px; } }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <p class="eyebrow">HarcamaTakip · mobile review · step 1</p>
+    <h1>Option A foundation locked</h1>
+    <p class="lede">This is the reference frame for every later mobile decision. The information architecture, geometry, surface language, and Apple-informed behavior stay fixed while we evaluate font pairings and color themes.</p>
+  </header>
+
+  <main class="workspace">
+    <section class="phone-wrap" aria-label="Option A mobile reference screen">
+      <div class="phone">
+        <div class="screen">
+          <header class="header"><div class="brand"><div class="mark">H</div>Harcama<span style="color:var(--accent)">Takip</span></div><div class="actions"><div class="action">◐</div><div class="action">⋯</div></div></header>
+          <section class="hero"><div class="label">Nisan 2026</div><h2>Harcama<i>.</i></h2><p>Bu ay harcamalar biraz daha sakin ilerliyor.</p></section>
+          <div class="filters"><div class="person"><span class="active">Hane</span><span>Ben</span><span>Diğer</span></div><div class="filter">N</div><div class="filter">⌕</div></div>
+          <section class="stats">
+            <div class="card"><div class="label">Toplam harcama</div><div class="money">₺58.420</div><div class="micro">01–30 Nisan <b>▼ 6,4%</b></div></div>
+            <div class="card"><div class="label">Bütçe durumu</div><div class="money">%68</div><div class="micro">₺85k aylık hedef</div></div>
+            <div class="card"><div class="label">Günlük ortalama</div><div class="money">₺1.880</div><div class="micro">31 günün 24’ü geçti</div></div>
+            <div class="card"><div class="label">Ay sonu tahmini</div><div class="money">₺86.250</div><div class="micro">Bütçe sınırında</div></div>
+          </section>
+          <section class="card chart-card"><div class="label">Dönem karşılaştırması</div><div class="card-head" style="margin-top:7px"><strong>Harcama ritmi</strong><small>Bu dönem</small></div><div class="chart"><i class="bar" style="height:35%"></i><i class="bar" style="height:54%"></i><i class="bar" style="height:42%"></i><i class="bar" style="height:76%"></i><i class="bar" style="height:61%"></i><i class="bar" style="height:88%"></i><i class="bar" style="height:55%"></i><i class="bar" style="height:72%"></i><i class="bar" style="height:48%"></i></div><div class="legend"><span>● Bu ay　- - Geçen ay</span><b>₺58.420</b></div></section>
+          <section class="card list-card"><div class="label">Dağılım</div><div class="rows"><div class="row"><div class="icon">⌂</div><div class="row-copy"><strong>Ev</strong><small>12 işlem · %31,2</small></div><div class="amount">₺18.240</div></div><div class="row"><div class="icon">✦</div><div class="row-copy"><strong>Yeme &amp; içme</strong><small>18 işlem · %22,0</small></div><div class="amount">₺12.860</div></div><div class="row"><div class="icon">↗</div><div class="row-copy"><strong>Ulaşım</strong><small>9 işlem · %14,4</small></div><div class="amount">₺8.420</div></div></div></section>
+          <nav class="tabbar"><div class="tab active"><b>✦</b>Özet</div><div class="tab"><b>▤</b>Rapor</div><div class="tab"><b>◒</b>Nabız</div><div class="tab"><b>□</b>Gelecek</div><div class="tab"><b>✧</b>Zeka</div></nav>
+        </div>
+      </div>
+      <p class="caption">390 × 844 reference · Kağıt light baseline</p>
+    </section>
+
+    <aside class="panel">
+      <section class="panel-card">
+        <p class="eyebrow">Fixed by Option A</p>
+        <h2>The frame we will build on</h2>
+        <p>Later visual choices can change the personality of this frame, but they cannot change its hierarchy or interaction contract without a new design decision.</p>
+        <div class="rule"><i class="dot"></i><div><strong>Warm editorial canvas</strong><span>Paper-toned background, near-black ink, restrained teal accent, opaque surfaces.</span></div></div>
+        <div class="rule"><i class="dot"></i><div><strong>Conclusion-first hierarchy</strong><span>Month identity and narrative lead; summary cards, charts, and inspectable rows follow.</span></div></div>
+        <div class="rule"><i class="dot"></i><div><strong>Quiet tactile geometry</strong><span>16px category rows, 20px insight cards, pills for filters, and one restrained depth cue.</span></div></div>
+        <div class="rule"><i class="dot"></i><div><strong>Apple-informed behavior</strong><span>44px hit areas, clear focus, safe areas, bottom sheets, inline feedback, and reduced-motion fallbacks.</span></div></div>
+        <div class="token-strip"><span class="token">Geist + Geist Mono baseline</span><span class="token">No default glass</span><span class="token">5-tab shell</span><span class="token">16–20px gutters</span></div>
+      </section>
+      <section class="panel-card next">
+        <p class="eyebrow">Next decision · step 2</p>
+        <strong>Font pairing exploration</strong>
+        <p>We will compare font candidates against this exact frame. Color themes will remain unchanged during that comparison.</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">Reference status: Step 1 complete. This mockup is a visual anchor, not a production screen. The active runtime remains the implementation authority until approved design changes are applied.</footer>
+</body>
+</html>

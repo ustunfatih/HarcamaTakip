@@ -100,7 +100,7 @@ export const MobilePulseCards: React.FC<MobilePulseCardsProps> = ({ intelligence
       {cards.map((card, index) => (
         <div
           key={card.id}
-          className="ledger-rise mb-2 rounded-[18px] px-4 py-[15px]"
+          className="ledger-mobile-card ledger-rise mb-2 px-4 py-[15px]"
           style={{ background: 'var(--ledger-surface)' }}
         >
           <div className="mb-1.5 flex items-center gap-2">

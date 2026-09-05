@@ -10,6 +10,7 @@ import { apiRateLimiter } from './rateLimiter.js';
 import aiSummaryHandler from './reports/aiSummaryHandler.js';
 import previewHandler from './reports/previewHandler.js';
 import meHandler from '../api/me.js';
+import reportViewHandler from './reports/reportViewHandler.js';
 import mobileReportBootstrapHandler from '../api/mobile/report/bootstrap.js';
 import { getBudgets, saveBudgets } from './budgetStorage.js';
 import { handler as handleShareEvent } from '../api/share-event.js';
@@ -279,6 +280,18 @@ const server = createServer((req, res) => {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
       }
       res.end(JSON.stringify({ error: 'Internal server error' }));
+    });
+    return;
+  }
+
+  if (req.url.startsWith('/api/reports/view')) {
+    handleApiRoute(reportViewHandler, req, res).catch((error) => {
+      logger.error({ err: error }, 'Report view route failed');
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      }
+      res.end('Internal server error');
     });
     return;
   }

@@ -18,7 +18,8 @@ interface DesktopCategoryDrawerProps {
 
 /**
  * Right slide-in detail panel for a category, the desktop counterpart of the
- * mobile full-screen sheet. 400px wide, translateX(100%) → 0 over 360ms.
+ * mobile full-screen sheet. Its width follows the desktop drawer token so it
+ * can contract slightly at the compact breakpoint.
  */
 export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
   category,
@@ -77,7 +78,7 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
           key={category.categoryId}
           role="dialog"
           aria-modal="true"
-          aria-label={`${category.categoryName} detayı`}
+          aria-labelledby={`desktop-category-title-${category.categoryId}`}
           tabIndex={-1}
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
@@ -88,7 +89,7 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
             top: 0,
             right: 0,
             bottom: 0,
-            width: 400,
+            width: 'var(--ledger-desktop-drawer-width)',
             zIndex: 40,
             background: 'var(--ledger-bg)',
             borderLeft: '1px solid var(--ledger-hairline)',
@@ -110,6 +111,7 @@ export const DesktopCategoryDrawer: React.FC<DesktopCategoryDrawerProps> = ({
             <div className="min-w-0 flex-1">
               <div
                 className="truncate"
+                id={`desktop-category-title-${category.categoryId}`}
                 style={{ fontFamily: 'var(--font-title)', fontSize: 16, fontWeight: 800, color: 'var(--ledger-ink-1)' }}
               >
                 {category.categoryName}

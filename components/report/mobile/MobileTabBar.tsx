@@ -50,8 +50,8 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         right: 0,
         bottom: 0,
         background: 'var(--ledger-bg)',
-        paddingTop: 6,
-        paddingBottom: 'max(22px, env(safe-area-inset-bottom))',
+        paddingTop: 'var(--ledger-space-2)',
+        paddingBottom: 'max(22px, env(safe-area-inset-bottom, 0px))',
         boxShadow: '0 -1px 0 var(--ledger-hairline)',
       }}
     >
@@ -67,8 +67,8 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
         className="ledger-tab-pill"
         style={{
           position: 'absolute',
-          top: 6,
-          bottom: 'max(22px, env(safe-area-inset-bottom))',
+          top: 'var(--ledger-space-2)',
+          bottom: 'max(22px, env(safe-area-inset-bottom, 0px))',
           left: 0,
           width: `${pillWidthPct}%`,
           pointerEvents: 'none',
@@ -82,7 +82,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
           style={{
             position: 'absolute',
             inset: '0 2px 0 6px',
-            borderRadius: 12,
+            borderRadius: 'var(--ledger-radius-md)',
             background: 'color-mix(in srgb, var(--theme-accent) 12%, transparent)',
           }}
         />
@@ -104,6 +104,7 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
               if (!isActive) playUISound('select');
               setActiveTab(tab.id);
             }}
+            className="ledger-mobile-tab-target"
             onKeyDown={(event) => handleTabKeyDown(event, index)}
             style={{
               flex: 1,
@@ -112,11 +113,10 @@ export const MobileTabBar: React.FC<MobileTabBarProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 5,
-              minHeight: 52,
               padding: '7px 2px',
               background: 'transparent',
               color: isActive ? 'var(--theme-accent)' : 'var(--ledger-ink-3)',
-              borderRadius: 12,
+              borderRadius: 'var(--ledger-radius-md)',
               margin: '0 2px',
               position: 'relative',
               zIndex: 1,

@@ -21,9 +21,9 @@ export const COMPACT_DATE_OPTIONS = DATE_OPTIONS.map((option) => ({
 
 export const REPORT_TABS = [
   { id: 'ana', Icon: House, label: 'Özet', subtitle: 'Durumumuz nasıl?' },
-  { id: 'rapor', Icon: FileText, label: 'Rapor', subtitle: 'Para nereye gitti?' },
-  { id: 'analiz', Icon: Activity, label: 'Nabız', subtitle: 'Ne değişti?' },
-  { id: 'plan', Icon: CalendarClock, label: 'Gelecek', subtitle: 'Sırada ne var?' },
+  { id: 'rapor', Icon: FileText, label: 'Harcamalar', subtitle: 'Para nereye gitti?' },
+  { id: 'analiz', Icon: Activity, label: 'Değişimler', subtitle: 'Ne değişti?' },
+  { id: 'plan', Icon: CalendarClock, label: 'Ödemeler', subtitle: 'Sırada ne var?' },
   { id: 'zeka', Icon: MessageCircle, label: 'Asistan', subtitle: 'Bana açıkla' },
 ] as const;
 

@@ -1,5 +1,7 @@
 # Motion
 
+> Runtime note (2026-09-04): this file retains the general and historical motion scale. Active mobile and desktop Ledger motion contracts are recorded in [08-mobile-foundation.md](./08-mobile-foundation.md) and [09-desktop-foundation.md](./09-desktop-foundation.md), including reduced-motion behavior.
+
 ## Principles
 
 - Motion communicates hierarchy, state changes, and feedback — not decoration.

@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -)",
+      "Bash(git add *)",
+      "Bash(git rebase *)",
+      "Bash(git stash *)",
+      "Bash(git reset *)",
+      "Bash(python3 -c \"import json; d=json.load\\(open\\('/Volumes/Mini/XCode/HarcamaTakip/config/users.json'\\)\\); print\\(list\\(d.keys\\(\\)\\)\\); print\\(list\\(d['users'][0].keys\\(\\)\\)\\)\")",
+      "Bash(npm test *)",
+      "Bash(cat /tmp/server-log.txt; echo \"---\"; lsof -i :4173 2>/dev/null)",
+      "Bash(curl -s -i http://localhost:5174/api/family-settings)",
+      "Bash(curl -s -i -X PUT http://localhost:5174/api/family-settings -H \"Content-Type: application/json\" -d '{\"statementDays\":{\"orange\":26}}')",
+      "Bash(curl -s -i -X PUT http://localhost:5174/api/family-settings -H \"Content-Type: application/json\" -d '{\"statementDays\":{\"orange\":31}}')",
+      "Bash(pkill -f \"node server/index.js\")",
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "Bash(mkdir -p /Volumes/Mini/XCode/HarcamaTakip/.claude)",
+      "Bash(perl -0pi -e 's/<motion\\\\.div variants=\\\\{contentStagger\\\\} initial=\"hidden\" animate=\"show\" style=\\\\{\\\\{ padding: 22 \\\\}\\\\}>\\\\n          <motion\\\\.div variants=\\\\{ledgerItem\\\\}>\\\\{deneyselPanel\\\\}/<motion.div key=\"analiz\" variants={contentStagger} initial=\"hidden\" animate=\"show\" style={{ padding: 22 }}>\\\\n          <motion.div variants={ledgerItem}>{deneyselPanel}/' components/report/desktop/DesktopLedgerLayout.tsx)",
+      "Bash(echo \"tsc exit: $?\")",
+      "Bash(node -e ' *)",
+      "Bash(perl -0pi -e 's/\\(<motion\\\\.div key=\"\\(?:analiz|plan|zeka|rapor|ana\\)\" variants=\\\\{contentStagger\\\\} initial=\"hidden\" animate=\"show\"\\)/$1 exit={ledgerViewExit}/g' components/report/desktop/DesktopLedgerLayout.tsx)"
+    ]
+  }
+}

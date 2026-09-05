@@ -59,6 +59,26 @@ const redactPII = (obj) => {
 };
 
 /**
+ * Remove bearer-like values from request URLs before they reach logs.
+ * Query strings are otherwise useful for diagnosing routes, so preserve their
+ * shape while redacting common token parameters and personal-page path tokens.
+ */
+export const redactRequestUrl = (value) => {
+  if (typeof value !== 'string') return value;
+
+  try {
+    const url = new URL(value, 'http://localhost');
+    for (const key of ['token', 'access_token', 'refresh_token', 'secret', 'code']) {
+      if (url.searchParams.has(key)) url.searchParams.set(key, '[REDACTED]');
+    }
+    if (url.pathname.startsWith('/kisi/')) url.pathname = '/kisi/[REDACTED]';
+    return `${url.pathname}${url.search}`;
+  } catch {
+    return value;
+  }
+};
+
+/**
  * Generate a unique request ID for tracing
  */
 export const generateRequestId = () => {
@@ -111,7 +131,7 @@ const createLogger = () => {
       req: (req) => ({
         id: req.id,
         method: req.method,
-        url: req.url,
+        url: redactRequestUrl(req.url),
         headers: redactPII(req.headers),
         remoteAddress: req.socket?.remoteAddress,
       }),
@@ -242,7 +262,7 @@ export const requestLoggingMiddleware = (req, res) => {
   req.log.info(
     {
       method: req.method,
-      url: req.url,
+      url: redactRequestUrl(req.url),
       headers: redactPII(req.headers),
     },
     'Incoming request'

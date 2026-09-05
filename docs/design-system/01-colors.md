@@ -1,8 +1,10 @@
 # Colors
 
+> Runtime note (2026-09-04): this file contains the original Ledger token record. The active nine-theme values and current `--ledger-ink-1/2/3` aliases are maintained in [08-mobile-foundation.md](./08-mobile-foundation.md) and consumed by the responsive desktop contract in [09-desktop-foundation.md](./09-desktop-foundation.md).
+
 ## 1. Ledger Theme — Warm Paper Palette
 
-Used by both the desktop Ledger layout and the mobile Vault layout via CSS custom properties.
+Used by both the desktop Ledger layout and the mobile Ledger layout via CSS custom properties. “Vault” is historical naming.
 
 ### Light Mode
 

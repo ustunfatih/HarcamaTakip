@@ -2,19 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { CategorySpending } from '../../../types';
 import { getCategoryIcon } from './getCategoryIcon';
-
-const MUTED_PALETTE = [
-  '#7C8C74', '#B07A6B', '#8C7A9A', '#C8A36F',
-  '#6B8C94', '#9A8476', '#7689A8', '#A8856B',
-  '#748C84', '#9A7A7A', '#8C9474', '#6B7A8C',
-];
+import { getStableCategoryColor } from './categoryColors';
 
 const formatWholeCurrency = (value: number) =>
   `₺${Math.round(value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
 
 interface MobileCategoryRowProps {
   category: CategorySpending;
-  colorIndex: number;
   isDark?: boolean;
   userCategoryTarget?: number; // prorated monthly target set by the user
   /** Opens the full-screen category detail; the link is hidden when omitted. */
@@ -23,14 +17,13 @@ interface MobileCategoryRowProps {
 
 export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
   category,
-  colorIndex,
   isDark = false,
   userCategoryTarget,
   onOpenDetail,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const Icon = getCategoryIcon(category.categoryName);
-  const color = MUTED_PALETTE[colorIndex % MUTED_PALETTE.length];
+  const color = getStableCategoryColor(category.categoryId, category.categoryName);
   const hasUserTarget = userCategoryTarget !== undefined && userCategoryTarget > 0;
 
   // Prefer user-defined target over YNAB budget
@@ -65,7 +58,7 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
       className="ledger-deferred-row overflow-hidden"
       style={{
         background: 'var(--ledger-surface)',
-        borderRadius: 16,
+        borderRadius: 'var(--ledger-mobile-row-radius)',
         boxShadow: isDark
           ? 'inset 0 0 0 0.5px var(--ledger-hairline)'
           : '0 1px 2px rgba(0,0,0,0.03)',
@@ -81,7 +74,7 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
         <div
           className="flex h-10 w-10 items-center justify-center shrink-0"
           style={{
-            borderRadius: 12,
+            borderRadius: 'var(--ledger-radius-sm)',
             background: `${color}${isDark ? '33' : '22'}`,
             color,
           }}
@@ -94,7 +87,7 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
             <span
               className="truncate"
               style={{
-                fontFamily: 'var(--font-title)',
+                fontFamily: 'var(--mobile-display-font, var(--font-title))',
                 fontSize: 15,
                 fontWeight: 700,
                 color: 'var(--ledger-ink-1)',
@@ -204,7 +197,7 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
                 fontFamily: 'var(--ledger-font-mono, var(--font-financial))',
                 fontSize: 10,
                 fontWeight: 700,
-                color: category.trendPct > 0 ? 'var(--ledger-neg)' : 'var(--ledger-pos)',
+                color: category.trendPct > 0 ? 'var(--ledger-warn)' : 'var(--ledger-pos)',
               }}
             >
               {category.trendPct > 0 ? '▲' : '▼'} {Math.abs(category.trendPct).toFixed(1)}%
@@ -279,8 +272,8 @@ export const MobileCategoryRow: React.FC<MobileCategoryRowProps> = ({
               onClick={() => onOpenDetail(category.categoryId)}
               className="mt-1.5 w-full"
               style={{
-                minHeight: 44,
-                borderRadius: 10,
+                minHeight: 'var(--ledger-mobile-touch-target)',
+                borderRadius: 'var(--ledger-radius-sm)',
                 border: 'none',
                 background: 'var(--ledger-sunken)',
                 color: 'var(--theme-accent)',

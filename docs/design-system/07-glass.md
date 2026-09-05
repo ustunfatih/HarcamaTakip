@@ -1,5 +1,7 @@
 # iOS 26 Liquid Glass System
 
+> Historical reference (2026-09-04): Liquid Glass utilities remain in the project for controlled contextual use, but the active report baseline is opaque Ledger. Do not apply these materials to new report surfaces without an explicit design decision; see [10-handoff-checklist.md](./10-handoff-checklist.md).
+
 Implemented in `styles/glass.css` (1029 lines). A web approximation of Apple's iOS 26 "Liquid Glass" material using `backdrop-filter: blur() saturate()` plus a specular highlight pseudo-element.
 
 ---

@@ -16,8 +16,8 @@ const badgeStyle = (isLower: boolean): React.CSSProperties => ({
   fontSize: 11,
   fontWeight: 700,
   whiteSpace: 'nowrap',
-  background: `color-mix(in srgb, ${isLower ? 'var(--ledger-pos)' : 'var(--ledger-neg)'} 15%, transparent)`,
-  color: isLower ? 'var(--ledger-pos)' : 'var(--ledger-neg)',
+  background: `color-mix(in srgb, ${isLower ? 'var(--ledger-pos)' : 'var(--ledger-warn)'} 15%, transparent)`,
+  color: isLower ? 'var(--ledger-pos)' : 'var(--ledger-warn)',
 });
 
 interface MobileComparisonCardProps {
@@ -81,7 +81,7 @@ export const MobileComparisonCard: React.FC<MobileComparisonCardProps> = ({ repo
 
   return (
     <section
-      className="ledger-rise rounded-[20px] px-[18px] py-4"
+      className="ledger-mobile-card ledger-rise px-[18px] py-4"
       style={{ background: 'var(--ledger-surface)' }}
       aria-label="Karşılaştırma"
     >

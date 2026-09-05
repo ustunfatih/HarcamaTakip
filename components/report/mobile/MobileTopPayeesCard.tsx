@@ -35,7 +35,7 @@ export const MobileTopPayeesCard: React.FC<MobileTopPayeesCardProps> = ({ catego
 
   return (
     <div
-      className="rounded-[20px] px-[18px] py-4"
+      className="ledger-mobile-card px-[18px] py-4"
       style={{ background: 'var(--ledger-surface)' }}
       aria-label="En çok harcanan yerler"
     >

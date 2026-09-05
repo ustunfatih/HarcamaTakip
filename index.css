@@ -524,6 +524,47 @@ body ::selection {
   --ledger-shell-pad-x: var(--page-x);
   --ledger-shell-pad-y: var(--section-gap-tight);
 
+  /* Mobile Ledger contract — geometry is shared; palettes only change the
+     semantic values above. Contra may intentionally tighten the base radii. */
+  --ledger-mobile-gutter: 1rem;
+  --ledger-mobile-content-max: 42rem;
+  --ledger-mobile-touch-target: 44px;
+  --ledger-mobile-control-visual: 36px;
+  --ledger-mobile-card-gap: var(--ledger-space-2);
+  --ledger-mobile-card-radius: var(--ledger-radius-lg);
+  --ledger-mobile-row-radius: var(--ledger-radius-md);
+  --ledger-mobile-sheet-radius: 1.375rem;
+  --ledger-mobile-sheet-row-height: 56px;
+  --ledger-mobile-tab-height: 3.25rem;
+  --ledger-mobile-bottom-clearance: calc(72px + env(safe-area-inset-bottom, 0px));
+
+  /* Desktop Ledger contract — Option A keeps all three regions, but lets
+     rails and controls breathe or compress with the available viewport. */
+  --ledger-desktop-shell-max: 97.5rem;
+  --ledger-desktop-sidebar-width: clamp(11.5rem, 15vw, 13.5rem);
+  --ledger-desktop-right-rail-width: clamp(15rem, 20vw, 18.75rem);
+  --ledger-desktop-content-max: 63.75rem;
+  --ledger-desktop-content-pad: clamp(1rem, 1.55vw, 1.375rem);
+  --ledger-desktop-gutter: clamp(1rem, 1.55vw, 1.375rem);
+  --ledger-desktop-topbar-height: 3rem;
+  --ledger-desktop-topbar-gap: clamp(0.5rem, 0.85vw, 0.75rem);
+  --ledger-desktop-search-width: clamp(10rem, 18vw, 16.25rem);
+  --ledger-desktop-kpi-gap: clamp(0.5rem, 0.85vw, 0.75rem);
+  --ledger-desktop-nav-item-pad-y: clamp(0.3125rem, 0.4vw, 0.375rem);
+  --ledger-desktop-grid-gap: clamp(0.75rem, 0.85vw, 0.875rem);
+  --ledger-desktop-tight-gap: clamp(0.625rem, 0.7vw, 0.75rem);
+  --ledger-desktop-stack-gap: clamp(0.75rem, 0.95vw, 1rem);
+  --ledger-desktop-card-radius: var(--ledger-radius-lg);
+  --ledger-desktop-kpi-radius: var(--ledger-radius-sm);
+  --ledger-desktop-rail-pad-x: clamp(1rem, 1.25vw, 1.125rem);
+  --ledger-desktop-rail-pad-y: 1rem;
+  --ledger-desktop-feature-pad-x: clamp(1rem, 1.4vw, 1.625rem);
+  --ledger-desktop-feature-pad-y: clamp(1.25rem, 1.5vw, 1.5rem);
+  --ledger-desktop-table-cell-pad-x: 0.75rem;
+  --ledger-desktop-table-cell-pad-y: clamp(0.625rem, 0.7vw, 0.6875rem);
+  --ledger-desktop-drawer-width: clamp(22rem, 27vw, 25rem);
+  --ledger-desktop-assistant-min-height: 32.5rem;
+
   /* Semantic Colors - Light Mode */
   --hig-blue: #007AFF;
   /* iOS HIG standard blue (standardized) */
@@ -3570,6 +3611,73 @@ textarea::placeholder {
 
 .ledger-control:hover {
   background: color-mix(in srgb, var(--theme-accent) 8%, var(--ledger-surface));
+}
+
+/* Shared mobile primitives. Keep the painted surface and the comfortable
+   interaction area separate where a compact header control needs it. */
+.mobile-ledger-gutter {
+  padding-left: max(var(--ledger-mobile-gutter), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--ledger-mobile-gutter), env(safe-area-inset-right, 0px));
+}
+
+.ledger-mobile-card {
+  border-radius: var(--ledger-mobile-card-radius);
+  background: var(--ledger-surface);
+  color: var(--ledger-ink-1);
+}
+
+.ledger-mobile-hit {
+  min-width: var(--ledger-mobile-touch-target);
+  min-height: var(--ledger-mobile-touch-target);
+  touch-action: manipulation;
+}
+
+/* Mobile report typography is scoped to the mobile shell so desktop keeps its
+   existing pairing and theme controls remain user-selectable. */
+.mobile-ledger-root {
+  font-family: var(--mobile-body-font, var(--font-body));
+  --ledger-ink-3: color-mix(in srgb, var(--ledger-ink-2) 74%, var(--ledger-bg));
+  --ink-narrative: color-mix(in srgb, var(--ledger-ink-2) 88%, var(--ledger-bg));
+}
+
+.mobile-ledger-root .display-xl,
+.mobile-ledger-root .display-l {
+  font-family: var(--mobile-display-font, var(--font-title));
+}
+
+.mobile-ledger-root :focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--theme-accent) 72%, var(--ledger-ink-1));
+  outline-offset: 3px;
+}
+
+.ledger-mobile-tab-target {
+  min-height: var(--ledger-mobile-tab-height);
+  touch-action: manipulation;
+}
+
+/* Option A desktop shell primitives. The center column remains flexible; the
+   max-width only protects reading line length on very wide monitors. */
+.ledger-desktop-shell {
+  max-width: var(--ledger-desktop-shell-max);
+}
+
+.ledger-desktop-sidebar {
+  width: var(--ledger-desktop-sidebar-width);
+}
+
+.ledger-desktop-right-rail {
+  width: var(--ledger-desktop-right-rail-width);
+}
+
+.ledger-desktop-search {
+  width: var(--ledger-desktop-search-width);
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.ledger-desktop-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
 }
 
 /* A modal sheet owns the screen: the bottom tab bar is portalled to <body>,

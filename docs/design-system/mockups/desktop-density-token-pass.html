@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HarcamaTakip — desktop density token pass</title>
+  <style>
+    @font-face { font-family: Geist; src: url('../../../public/fonts/Geist-Variable.woff2') format('woff2'); font-weight:100 900; }
+    @font-face { font-family: Geist Mono; src: url('../../../public/fonts/GeistMono-Variable.woff2') format('woff2'); font-weight:100 900; }
+    :root { color-scheme:light; --board:#dedbd4; --bg:#f4f1ea; --surface:#fffefa; --sunken:#ebe7dc; --ink:#171716; --sub:#625e54; --muted:#948e80; --accent:#176b5b; --line:rgba(23,23,22,.13); }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:42px 48px 64px; background:var(--board); color:var(--ink); font-family:Geist,-apple-system,BlinkMacSystemFont,sans-serif; }
+    .page { max-width:1220px; margin:0 auto; }
+    .eyebrow { margin:0 0 8px; color:#706b60; font:700 11px/1.2 'Geist Mono',ui-monospace,monospace; letter-spacing:.13em; text-transform:uppercase; }
+    h1 { margin:0; font-size:38px; line-height:1.03; letter-spacing:-.05em; }
+    .lede { max-width:780px; margin:12px 0 0; color:var(--sub); font-size:15px; line-height:1.55; }
+    .tokens { display:flex; flex-wrap:wrap; gap:7px; margin-top:18px; }
+    .token { padding:5px 8px; border-radius:999px; background:var(--sunken); color:var(--sub); font:700 9px 'Geist Mono',monospace; }
+    .token.accent { background:#dceee7; color:#24634f; }
+    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:28px; }
+    .case { min-width:0; }
+    .frame { height:268px; overflow:hidden; border:1px solid #aaa59c; border-radius:16px; background:var(--bg); box-shadow:0 12px 24px rgba(23,23,22,.12); }
+    .topbar { display:flex; align-items:center; gap:5px; height:27px; padding:0 9px; border-bottom:1px solid var(--line); }
+    .mark { display:grid; width:13px; height:13px; place-items:center; border-radius:2px; background:var(--accent); color:#fff; font-size:8px; font-weight:800; }
+    .wordmark { font-size:9px; font-weight:800; white-space:nowrap; }
+    .context { color:var(--muted); font-size:6px; white-space:nowrap; }
+    .search { width:var(--search); height:14px; margin-left:auto; overflow:hidden; padding:3px 5px; border:1px solid var(--line); border-radius:3px; background:var(--surface); color:var(--muted); font:5px 'Geist Mono',monospace; white-space:nowrap; }
+    .circle { width:14px; height:14px; flex:0 0 auto; border:1px solid var(--line); border-radius:50%; background:var(--surface); }
+    .workspace { display:flex; height:241px; }
+    .rail { width:var(--rail); flex:0 0 auto; padding:10px 6px; background:var(--sunken); border-right:1px solid var(--line); }
+    .rail-label { margin-bottom:5px; color:var(--muted); font:5px 'Geist Mono',monospace; letter-spacing:.1em; text-transform:uppercase; }
+    .rail-item { height:19px; margin-bottom:2px; overflow:hidden; padding:4px 3px; border-left:2px solid transparent; color:var(--sub); font-size:6px; white-space:nowrap; }
+    .rail-item.active { border-color:var(--accent); background:rgba(23,23,22,.05); color:var(--ink); font-weight:700; }
+    .center { min-width:0; flex:1; padding:var(--pad); overflow:hidden; }
+    .kpis { display:grid; grid-template-columns:1.6fr repeat(3,1fr); gap:var(--gap); }
+    .kpi { min-width:0; padding:7px; border:1px solid var(--line); border-radius:8px; background:var(--surface); }
+    .kpi small { color:var(--muted); font:5px 'Geist Mono',monospace; text-transform:uppercase; }
+    .kpi strong { display:block; margin-top:3px; font:800 10px 'Geist Mono',monospace; letter-spacing:-.06em; }
+    .filter { height:15px; margin-top:6px; border-bottom:1px solid var(--line); color:var(--sub); font-size:5px; }
+    .cards { display:grid; grid-template-columns:7fr 5fr; gap:var(--gap); margin-top:var(--gap); }
+    .card { min-width:0; height:90px; padding:10px; border-radius:12px; background:var(--surface); }
+    .card small { color:var(--muted); font:5px 'Geist Mono',monospace; text-transform:uppercase; }
+    .card strong { display:block; margin-top:5px; font-size:15px; letter-spacing:-.04em; }
+    .line { height:5px; margin-top:10px; border-radius:3px; background:var(--sunken); }
+    .line i { display:block; width:68%; height:100%; border-radius:inherit; background:var(--accent); }
+    .table { margin-top:var(--gap); padding:6px; border:1px solid var(--line); background:var(--surface); }
+    .table-row { display:grid; grid-template-columns:1.5fr 1fr .7fr; gap:5px; min-height:18px; align-items:center; border-top:1px solid var(--line); font-size:6px; }
+    .table-row:first-child { border-top:0; }
+    .table-row span:last-child { text-align:right; font:700 6px 'Geist Mono',monospace; }
+    .right { width:var(--right); flex:0 0 auto; padding:var(--pad) 6px; border-left:1px solid var(--line); background:var(--bg); }
+    .right-card { margin-bottom:var(--gap); padding:7px; border-radius:8px; background:var(--surface); }
+    .right-card small { color:var(--muted); font:5px 'Geist Mono',monospace; text-transform:uppercase; }
+    .right-card strong { display:block; margin-top:3px; font:700 9px 'Geist Mono',monospace; }
+    .caption { margin-top:9px; color:#706b60; font:9px 'Geist Mono',monospace; text-align:center; }
+    .case h2 { margin:12px 0 0; font-size:19px; letter-spacing:-.04em; }
+    .case p { margin:5px 0 0; color:var(--sub); font-size:11px; line-height:1.45; }
+    .detail { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:24px; padding:16px 18px; border:1px solid #b8b3aa; border-radius:14px; background:rgba(255,255,255,.45); }
+    .detail h2 { margin:0; font-size:16px; letter-spacing:-.03em; }
+    .detail p { margin:6px 0 0; color:var(--sub); font-size:12px; line-height:1.5; }
+    .detail ul { margin:0; padding-left:18px; color:var(--sub); font-size:12px; line-height:1.6; }
+    footer { margin-top:24px; padding-top:14px; border-top:1px solid rgba(23,23,22,.15); color:#706b60; font-size:12px; line-height:1.5; }
+    @media (max-width:980px) { body { padding:28px 24px 48px; } .grid { grid-template-columns:1fr; } .frame { height:220px; } .workspace { height:193px; } .detail { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <p class="eyebrow">HarcamaTakip · desktop foundation · final density pass</p>
+    <h1>Compact enough to scan, spacious enough to trust.</h1>
+    <p class="lede">The three-region Ledger Workspace remains intact. Repeated spacing and radius decisions now come from a small responsive token set, so the desktop adapts without accumulating one-off values.</p>
+    <div class="tokens"><span class="token accent">Option A retained</span><span class="token">grid gap · 12–14px</span><span class="token">stack gap · 12–16px</span><span class="token">card radius · 20px</span><span class="token">table rhythm · 10–11px</span></div>
+
+    <section class="grid" aria-label="Desktop density comparison">
+      <article class="case"><div class="frame" style="--rail:52px;--right:67px;--search:68px;--gap:10px;--pad:7px"><div class="topbar"><div class="mark">H</div><div class="wordmark">HarcamaTakip</div><div class="context">Aile · Ev</div><div class="search">⌕ İşlem, satıcı…</div><div class="circle"></div><div class="circle"></div></div><div class="workspace"><aside class="rail"><div class="rail-label">Görünüm</div><div class="rail-item active">✦ Özet</div><div class="rail-item">▤ Rapor</div><div class="rail-item">◒ Nabız</div><div class="rail-item">□ Gelecek</div><div class="rail-item">✧ Asistan</div></aside><div class="center"><div class="kpis"><div class="kpi"><small>Toplam</small><strong>₺58.420</strong></div><div class="kpi"><small>Bütçe</small><strong>%68</strong></div><div class="kpi"><small>Günlük</small><strong>₺1.880</strong></div><div class="kpi"><small>Tahmin</small><strong>₺86k</strong></div></div><div class="filter">Bu Ay　Geçen Ay　Bu Yıl</div><div class="cards"><div class="card"><small>Özet</small><strong>Nisan.</strong><div class="line"><i></i></div></div><div class="card"><small>Öne çıkanlar</small><strong>3 sinyal</strong></div></div><div class="table"><div class="table-row"><span>⌂ Ev</span><span>%31,2</span><span>₺18k</span></div><div class="table-row"><span>✦ Yeme</span><span>%22,0</span><span>₺12k</span></div></div></div><aside class="right"><div class="right-card"><small>Yaklaşan</small><strong>₺9k</strong></div><div class="right-card"><small>Zeka</small><strong>4 içgörü</strong></div></aside></div></div><div class="caption">1280px · tight token bounds</div><h2>Compact workspace</h2><p>The rail and controls tighten first; the center still keeps usable KPI and table tracks.</p></article>
+
+      <article class="case"><div class="frame" style="--rail:60px;--right:78px;--search:86px;--gap:12px;--pad:8px"><div class="topbar"><div class="mark">H</div><div class="wordmark">HarcamaTakip</div><div class="context">Aile · Ev Hesabı</div><div class="search">⌕ İşlem, satıcı, kategori…</div><div class="circle"></div><div class="circle"></div></div><div class="workspace"><aside class="rail"><div class="rail-label">Görünüm</div><div class="rail-item active">✦ Özet</div><div class="rail-item">▤ Rapor</div><div class="rail-item">◒ Nabız</div><div class="rail-item">□ Gelecek</div><div class="rail-item">✧ Asistan</div></aside><div class="center"><div class="kpis"><div class="kpi"><small>Toplam</small><strong>₺58.420</strong></div><div class="kpi"><small>Bütçe</small><strong>%68</strong></div><div class="kpi"><small>Günlük</small><strong>₺1.880</strong></div><div class="kpi"><small>Tahmin</small><strong>₺86k</strong></div></div><div class="filter">Bu Ay　Geçen Ay　Bu Yıl　　　　　 ▼ ₺4,1k</div><div class="cards"><div class="card"><small>Özet</small><strong>Nisan.</strong><div class="line"><i></i></div></div><div class="card"><small>Öne çıkanlar</small><strong>3 sinyal</strong></div></div><div class="table"><div class="table-row"><span>⌂ Ev</span><span>%31,2</span><span>₺18k</span></div><div class="table-row"><span>✦ Yeme &amp; içme</span><span>%22,0</span><span>₺12k</span></div></div></div><aside class="right"><div class="right-card"><small>Yaklaşan</small><strong>₺9k</strong></div><div class="right-card"><small>Zeka</small><strong>4 içgörü</strong></div></aside></div></div><div class="caption">1440px · balanced token defaults</div><h2>Balanced workspace</h2><p>Default proportions return: the compact navigation still feels intentional beside the readable center.</p></article>
+
+      <article class="case"><div class="frame" style="--rail:68px;--right:88px;--search:104px;--gap:14px;--pad:9px"><div class="topbar"><div class="mark">H</div><div class="wordmark">HarcamaTakip</div><div class="context">Aile · Ev Hesabı</div><div class="search">⌕ İşlem, satıcı, kategori…　⌘K</div><div class="circle"></div><div class="circle"></div></div><div class="workspace"><aside class="rail"><div class="rail-label">Görünüm</div><div class="rail-item active">✦ Özet</div><div class="rail-item">▤ Rapor</div><div class="rail-item">◒ Nabız</div><div class="rail-item">□ Gelecek</div><div class="rail-item">✧ Asistan</div></aside><div class="center"><div class="kpis"><div class="kpi"><small>Toplam</small><strong>₺58.420</strong></div><div class="kpi"><small>Bütçe</small><strong>%68</strong></div><div class="kpi"><small>Günlük</small><strong>₺1.880</strong></div><div class="kpi"><small>Tahmin</small><strong>₺86k</strong></div></div><div class="filter">Bu Ay　Geçen Ay　Bu Yıl　　　　　　　　 ▼ ₺4,1k</div><div class="cards"><div class="card"><small>Özet</small><strong>Nisan.</strong><div class="line"><i></i></div></div><div class="card"><small>Öne çıkanlar</small><strong>3 sinyal</strong></div></div><div class="table"><div class="table-row"><span>⌂ Ev</span><span>%31,2</span><span>₺18k</span></div><div class="table-row"><span>✦ Yeme &amp; içme</span><span>%22,0</span><span>₺12k</span></div></div></div><aside class="right"><div class="right-card"><small>Yaklaşan</small><strong>₺9k</strong></div><div class="right-card"><small>Zeka</small><strong>4 içgörü</strong></div></aside></div></div><div class="caption">1728px · wide breathing room</div><h2>Wide workspace</h2><p>Extra width becomes quiet breathing room; cards and narrative do not stretch indefinitely.</p></article>
+    </section>
+
+    <section class="detail"><div><h2>What stays consistent</h2><p>Kağıt surfaces, semantic colors, approved font pairing, five-destination navigation, and the three-region Option A topology remain the visual source of truth.</p></div><ul><li>Responsive rails and gutters</li><li>Shared 20px insight-card family</li><li>Tokenized table and KPI density</li><li>Independent table overflow at narrow desktop widths</li></ul></section>
+    <footer>Reference status: final desktop spacing/card-density pass. This mockup visualizes the implementation contract at three widths; live browser capture remains the final environment-dependent check.</footer>
+  </main>
+</body>
+</html>

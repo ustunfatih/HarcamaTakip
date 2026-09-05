@@ -67,10 +67,10 @@ export const MobileDateRangeSheet: React.FC<MobileDateRangeSheetProps> = ({
               alignItems: 'center',
               gap: 10,
               width: '100%',
-              minHeight: 56,
+              minHeight: 'var(--ledger-mobile-sheet-row-height)',
               padding: '11px 14px',
               marginBottom: 6,
-              borderRadius: 14,
+              borderRadius: 'var(--ledger-radius-md)',
               border: `1px solid ${isActive ? 'var(--theme-accent)' : 'var(--ledger-hairline)'}`,
               background: isActive
                 ? 'color-mix(in srgb, var(--theme-accent) 10%, var(--ledger-surface))'
@@ -104,9 +104,9 @@ export const MobileDateRangeSheet: React.FC<MobileDateRangeSheetProps> = ({
             style={{
               width: '100%',
               boxSizing: 'border-box',
-              minHeight: 44,
+              minHeight: 'var(--ledger-mobile-touch-target)',
               padding: '9px 10px',
-              borderRadius: 10,
+              borderRadius: 'var(--ledger-radius-sm)',
               border: '1px solid var(--ledger-hairline)',
               background: 'var(--ledger-surface)',
               color: 'var(--ledger-ink-1)',
@@ -128,9 +128,9 @@ export const MobileDateRangeSheet: React.FC<MobileDateRangeSheetProps> = ({
             style={{
               width: '100%',
               boxSizing: 'border-box',
-              minHeight: 44,
+              minHeight: 'var(--ledger-mobile-touch-target)',
               padding: '9px 10px',
-              borderRadius: 10,
+              borderRadius: 'var(--ledger-radius-sm)',
               border: '1px solid var(--ledger-hairline)',
               background: 'var(--ledger-surface)',
               color: 'var(--ledger-ink-1)',
@@ -146,9 +146,9 @@ export const MobileDateRangeSheet: React.FC<MobileDateRangeSheetProps> = ({
         disabled={!customIsValid}
         style={{
           width: '100%',
-          minHeight: 44,
+          minHeight: 'var(--ledger-mobile-touch-target)',
           marginTop: 10,
-          borderRadius: 12,
+          borderRadius: 'var(--ledger-radius-md)',
           border: 'none',
           background: 'var(--theme-accent)',
           color: '#fff',

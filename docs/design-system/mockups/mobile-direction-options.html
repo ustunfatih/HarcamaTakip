@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HarcamaTakip — Mobile direction options</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #dcd9d3;
+      color: #141414;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 1180px; padding: 44px 48px 72px; }
+    .masthead { max-width: 1180px; margin: 0 auto 30px; }
+    .eyebrow { margin: 0 0 8px; color: #6e6a5e; font: 700 11px/1.2 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 0; font: 800 36px/1.05 "Geist", -apple-system, sans-serif; letter-spacing: -.04em; }
+    .intro { max-width: 760px; margin: 12px 0 0; color: #5f5b50; font-size: 15px; line-height: 1.55; }
+    .options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; max-width: 1180px; margin: 0 auto; }
+    .option { min-width: 0; }
+    .option h2 { margin: 0 0 5px; font: 800 16px/1.2 "Geist", -apple-system, sans-serif; }
+    .option p { min-height: 42px; margin: 0 0 12px; color: #6e6a5e; font-size: 12px; line-height: 1.45; }
+    .phone { width: 100%; aspect-ratio: .53; overflow: hidden; border: 1px solid #9d9a93; border-radius: 34px; background: #f4f1ea; box-shadow: 0 18px 35px rgba(20,20,20,.18); }
+    .phone.current { --bg: #f4f1ea; --surface: #fff; --sunken: #ece8dd; --ink: #141414; --sub: #5f5b50; --muted: #98937f; --line: rgba(20,20,20,.1); --accent: #176b5b; --pos: #167458; --neg: #c23e2e; }
+    .phone.material { --bg: #e8edf3; --surface: rgba(255,255,255,.54); --sunken: rgba(255,255,255,.36); --ink: #172033; --sub: #506078; --muted: #7c8ca2; --line: rgba(255,255,255,.74); --accent: #3975d5; --pos: #217b59; --neg: #c94d4d; background: linear-gradient(145deg,#dce8f4,#f7efe8 52%,#dcebe6); }
+    .phone.system { --bg: #f5f5f7; --surface: #fff; --sunken: #e5e5ea; --ink: #1c1c1e; --sub: #636366; --muted: #8e8e93; --line: rgba(60,60,67,.16); --accent: #007aff; --pos: #34c759; --neg: #ff3b30; background: var(--bg); }
+    .screen { position: relative; height: 100%; padding: 15px 14px 58px; background: var(--bg); color: var(--ink); }
+    .topbar { display: flex; align-items: center; gap: 8px; height: 30px; }
+    .mark { display: grid; width: 24px; height: 24px; place-items: center; border-radius: 7px; background: var(--ink); color: var(--bg); font: 800 13px/1 "Geist", sans-serif; }
+    .material .mark { background: var(--accent); color: #fff; }
+    .brand { font: 800 15px/1 "Geist", -apple-system, sans-serif; letter-spacing: -.03em; }
+    .brand span { color: var(--accent); }
+    .top-actions { display: flex; gap: 5px; margin-left: auto; }
+    .round { display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 12px; }
+    .material .round, .material .card, .material .tabs { backdrop-filter: blur(18px) saturate(150%); -webkit-backdrop-filter: blur(18px) saturate(150%); }
+    .hero { margin-top: 16px; }
+    .label { margin-bottom: 5px; color: var(--muted); font: 800 8px/1.2 "Geist", -apple-system, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+    .hero h3 { margin: 0; font: 800 27px/1 "Geist", -apple-system, sans-serif; letter-spacing: -.06em; }
+    .hero h3 i { color: var(--accent); font-style: normal; }
+    .hero p { margin: 7px 0 0; color: var(--sub); font-size: 10px; line-height: 1.35; }
+    .kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 16px; }
+    .card { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+    .kpi .card { min-height: 78px; padding: 11px; }
+    .kpi .label { font-size: 7px; }
+    .money { font: 800 19px/1.1 "Geist Mono", ui-monospace, monospace; letter-spacing: -.06em; }
+    .micro { margin-top: 6px; color: var(--sub); font-size: 8px; line-height: 1.25; }
+    .micro b { color: var(--pos); }
+    .card.compare { margin-top: 10px; padding: 13px; }
+    .card-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .card-title strong { font: 800 14px/1.1 "Geist", -apple-system, sans-serif; letter-spacing: -.04em; }
+    .card-title small { color: var(--muted); font-size: 8px; }
+    .chart { display: flex; align-items: end; gap: 5px; height: 102px; margin-top: 11px; padding: 9px 5px 0; border-top: 1px dashed var(--line); border-bottom: 1px solid var(--line); }
+    .bar { flex: 1; min-width: 0; border-radius: 4px 4px 0 0; background: var(--accent); opacity: .82; }
+    .bar:nth-child(2n) { background: var(--sunken); border: 1px solid var(--line); }
+    .bar:nth-child(3n) { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+    .legend { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: 8px; }
+    .list { margin-top: 10px; padding: 12px; }
+    .row { display: flex; align-items: center; gap: 8px; min-height: 43px; border-top: 1px solid var(--line); }
+    .row:first-of-type { margin-top: 8px; }
+    .icon { display: grid; width: 25px; height: 25px; flex: 0 0 25px; place-items: center; border-radius: 8px; background: color-mix(in srgb, var(--accent) 15%, var(--surface)); color: var(--accent); font: 800 10px/1 "Geist", sans-serif; }
+    .row-copy { min-width: 0; flex: 1; }
+    .row-copy strong { display: block; overflow: hidden; color: var(--ink); font: 700 11px/1.2 "Geist", sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+    .row-copy small { display: block; margin-top: 3px; color: var(--muted); font-size: 8px; }
+    .row .amount { color: var(--ink); font: 700 10px/1 "Geist Mono", monospace; }
+    .tabs { position: absolute; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(5,1fr); gap: 2px; padding: 7px 8px 13px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); }
+    .tab { display: grid; place-items: center; gap: 3px; min-height: 38px; border-radius: 11px; color: var(--muted); font-size: 7px; }
+    .tab.active { background: var(--surface); color: var(--ink); font-weight: 800; box-shadow: 0 2px 7px rgba(20,20,20,.08); }
+    .tab b { font-size: 13px; font-weight: 500; }
+    .material .tabs { background: rgba(255,255,255,.45); border-color: rgba(255,255,255,.72); }
+    .material .tab.active { background: rgba(255,255,255,.72); }
+    .system .card { border-radius: 13px; }
+    .system .hero h3, .system .card-title strong { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.025em; }
+    .system .kpi .card { min-height: 75px; }
+    .system .money { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+    .decision { max-width: 1180px; margin: 24px auto 0; padding: 15px 17px; border: 1px solid #b8b3aa; border-radius: 15px; background: rgba(255,255,255,.55); color: #5f5b50; font-size: 13px; line-height: 1.5; }
+    .decision strong { color: #141414; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <p class="eyebrow">HarcamaTakip · mobile-first design review</p>
+    <h1>Choose the mobile foundation</h1>
+    <p class="intro">The content and information hierarchy stay constant. Only the treatment changes, so the decision is about typography, surface depth, and how much Apple material language we want to borrow.</p>
+  </header>
+
+  <main class="options">
+    <section class="option">
+      <h2>A · Ledger + Apple behaviors <em>(approved)</em></h2>
+      <p>Keep the current warm brand, Geist pairing, opaque cards, and tactile clarity. Add Apple-informed touch targets, sheets, focus, contrast, and reduced-motion behavior.</p>
+      <div class="phone current">
+        <div class="screen">
+          <div class="topbar"><div class="mark">H</div><div class="brand">Harcama<span>Takip</span></div><div class="top-actions"><div class="round">◐</div><div class="round">⋯</div></div></div>
+          <div class="hero"><div class="label">Nisan 2026</div><h3>Harcama<i>.</i></h3><p>Bu ay harcamalar biraz daha sakin ilerliyor.</p></div>
+          <div class="kpi"><div class="card"><div class="label">Toplam harcama</div><div class="money">₺58.420</div><div class="micro">01–30 Nisan <b>▼ 6,4%</b></div></div><div class="card"><div class="label">Bütçe durumu</div><div class="money">%68</div><div class="micro">₺85k aylık hedef</div></div><div class="card"><div class="label">Günlük ortalama</div><div class="money">₺1.880</div><div class="micro">31 günün 24’ü geçti</div></div><div class="card"><div class="label">Ay sonu tahmini</div><div class="money">₺86.250</div><div class="micro">Bütçe sınırında</div></div></div>
+          <div class="card compare"><div class="label">Dönem karşılaştırması</div><div class="card-title"><strong>Harcama ritmi</strong><small>Bu dönem</small></div><div class="chart"><i class="bar" style="height:35%"></i><i class="bar" style="height:54%"></i><i class="bar" style="height:42%"></i><i class="bar" style="height:76%"></i><i class="bar" style="height:61%"></i><i class="bar" style="height:88%"></i><i class="bar" style="height:55%"></i><i class="bar" style="height:72%"></i><i class="bar" style="height:48%"></i><i class="bar" style="height:67%"></i></div><div class="legend"><span>● Bu ay　- - Geçen ay</span><b>₺58.420</b></div></div>
+          <div class="card list"><div class="label">Dağılım</div><div class="row"><div class="icon">⌂</div><div class="row-copy"><strong>Ev</strong><small>12 işlem · %31,2</small></div><div class="amount">₺18.240</div></div><div class="row"><div class="icon">✦</div><div class="row-copy"><strong>Yeme &amp; içme</strong><small>18 işlem · %22,0</small></div><div class="amount">₺12.860</div></div><div class="row"><div class="icon">↗</div><div class="row-copy"><strong>Ulaşım</strong><small>9 işlem · %14,4</small></div><div class="amount">₺8.420</div></div></div>
+          <nav class="tabs"><div class="tab active"><b>✦</b>Özet</div><div class="tab"><b>▤</b>Rapor</div><div class="tab"><b>◒</b>Nabız</div><div class="tab"><b>□</b>Gelecek</div><div class="tab"><b>✧</b>Zeka</div></nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="option">
+      <h2>B · Material-first glass <em>(excluded)</em></h2>
+      <p>Reference only. This direction is outside the product brief and will not be considered for the mobile foundation.</p>
+      <div class="phone material">
+        <div class="screen">
+          <div class="topbar"><div class="mark">H</div><div class="brand">Harcama<span>Takip</span></div><div class="top-actions"><div class="round">◐</div><div class="round">⋯</div></div></div>
+          <div class="hero"><div class="label">Nisan 2026</div><h3>Harcama<i>.</i></h3><p>Bu ay harcamalar biraz daha sakin ilerliyor.</p></div>
+          <div class="kpi"><div class="card"><div class="label">Toplam harcama</div><div class="money">₺58.420</div><div class="micro">01–30 Nisan <b>▼ 6,4%</b></div></div><div class="card"><div class="label">Bütçe durumu</div><div class="money">%68</div><div class="micro">₺85k aylık hedef</div></div><div class="card"><div class="label">Günlük ortalama</div><div class="money">₺1.880</div><div class="micro">31 günün 24’ü geçti</div></div><div class="card"><div class="label">Ay sonu tahmini</div><div class="money">₺86.250</div><div class="micro">Bütçe sınırında</div></div></div>
+          <div class="card compare"><div class="label">Dönem karşılaştırması</div><div class="card-title"><strong>Harcama ritmi</strong><small>Bu dönem</small></div><div class="chart"><i class="bar" style="height:35%"></i><i class="bar" style="height:54%"></i><i class="bar" style="height:42%"></i><i class="bar" style="height:76%"></i><i class="bar" style="height:61%"></i><i class="bar" style="height:88%"></i><i class="bar" style="height:55%"></i><i class="bar" style="height:72%"></i><i class="bar" style="height:48%"></i><i class="bar" style="height:67%"></i></div><div class="legend"><span>● Bu ay　- - Geçen ay</span><b>₺58.420</b></div></div>
+          <div class="card list"><div class="label">Dağılım</div><div class="row"><div class="icon">⌂</div><div class="row-copy"><strong>Ev</strong><small>12 işlem · %31,2</small></div><div class="amount">₺18.240</div></div><div class="row"><div class="icon">✦</div><div class="row-copy"><strong>Yeme &amp; içme</strong><small>18 işlem · %22,0</small></div><div class="amount">₺12.860</div></div><div class="row"><div class="icon">↗</div><div class="row-copy"><strong>Ulaşım</strong><small>9 işlem · %14,4</small></div><div class="amount">₺8.420</div></div></div>
+          <nav class="tabs"><div class="tab active"><b>✦</b>Özet</div><div class="tab"><b>▤</b>Rapor</div><div class="tab"><b>◒</b>Nabız</div><div class="tab"><b>□</b>Gelecek</div><div class="tab"><b>✧</b>Zeka</div></nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="option">
+      <h2>C · System-forward grouping <em>(secondary exploration)</em></h2>
+      <p>Keep as a possible later experiment after Option A is implemented. It is more Apple-native, but gives up some of the current editorial/ledger personality.</p>
+      <div class="phone system">
+        <div class="screen">
+          <div class="topbar"><div class="mark">H</div><div class="brand">Harcama<span>Takip</span></div><div class="top-actions"><div class="round">◐</div><div class="round">⋯</div></div></div>
+          <div class="hero"><div class="label">Nisan 2026</div><h3>Harcama<i>.</i></h3><p>Bu ay harcamalar biraz daha sakin ilerliyor.</p></div>
+          <div class="kpi"><div class="card"><div class="label">Toplam harcama</div><div class="money">₺58.420</div><div class="micro">01–30 Nisan <b>▼ 6,4%</b></div></div><div class="card"><div class="label">Bütçe durumu</div><div class="money">%68</div><div class="micro">₺85k aylık hedef</div></div><div class="card"><div class="label">Günlük ortalama</div><div class="money">₺1.880</div><div class="micro">31 günün 24’ü geçti</div></div><div class="card"><div class="label">Ay sonu tahmini</div><div class="money">₺86.250</div><div class="micro">Bütçe sınırında</div></div></div>
+          <div class="card compare"><div class="label">Dönem karşılaştırması</div><div class="card-title"><strong>Harcama ritmi</strong><small>Bu dönem</small></div><div class="chart"><i class="bar" style="height:35%"></i><i class="bar" style="height:54%"></i><i class="bar" style="height:42%"></i><i class="bar" style="height:76%"></i><i class="bar" style="height:61%"></i><i class="bar" style="height:88%"></i><i class="bar" style="height:55%"></i><i class="bar" style="height:72%"></i><i class="bar" style="height:48%"></i><i class="bar" style="height:67%"></i></div><div class="legend"><span>● Bu ay　- - Geçen ay</span><b>₺58.420</b></div></div>
+          <div class="card list"><div class="label">Dağılım</div><div class="row"><div class="icon">⌂</div><div class="row-copy"><strong>Ev</strong><small>12 işlem · %31,2</small></div><div class="amount">₺18.240</div></div><div class="row"><div class="icon">✦</div><div class="row-copy"><strong>Yeme &amp; içme</strong><small>18 işlem · %22,0</small></div><div class="amount">₺12.860</div></div><div class="row"><div class="icon">↗</div><div class="row-copy"><strong>Ulaşım</strong><small>9 işlem · %14,4</small></div><div class="amount">₺8.420</div></div></div>
+          <nav class="tabs"><div class="tab active"><b>✦</b>Özet</div><div class="tab"><b>▤</b>Rapor</div><div class="tab"><b>◒</b>Nabız</div><div class="tab"><b>□</b>Gelecek</div><div class="tab"><b>✧</b>Zeka</div></nav>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="decision"><strong>Approved foundation:</strong> A — preserve the current Ledger identity and selectively adopt Apple interaction/accessibility conventions. B is excluded. Future mockups will explore font pairings and color themes within A; C remains a secondary experiment only.</aside>
+</body>
+</html>

@@ -1,38 +1,41 @@
 import React, { useMemo } from 'react';
-import { ArrowRight, CalendarDays, Flame, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarDays } from 'lucide-react';
 import { ReportBrief, ReportData } from '../../../types';
-import { buildOzetNarrative, OzetChip } from '../../../utils/summaryInsights';
+import { buildOzetNarrative } from '../../../utils/summaryInsights';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import { MobileBudgetStatusCard } from './MobileBudgetStatusCard';
 import { MobileComparisonCard } from './MobileComparisonCard';
-import { ReportFlagOption, ReportTabId } from './types';
+import { ReportTabId } from './types';
 
 interface MobileSummaryInsightsTabProps {
   reportData: ReportData;
   reportBrief: ReportBrief | null;
   selectedFlag: string;
-  FLAGS: ReportFlagOption[];
   setActiveTab: (tab: ReportTabId) => void;
 }
 
-const chipIcons: Record<OzetChip['id'], typeof Flame> = {
-  daily: Flame,
-  budget: Wallet,
-  days: CalendarDays,
-};
+const formatSummaryMoney = (value: number, symbol: string) =>
+  `${symbol}${Math.round(value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
 
-const narrativeToneColor: Record<string, string> = {
-  muted: 'var(--ink-narrative)',
-  strong: 'var(--ledger-ink-1)',
-  pos: 'var(--ledger-pos)',
-  neg: 'var(--ledger-neg)',
+const formatPeriodLabel = (startDate: string, endDate: string) => {
+  const parse = (value: string) => {
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, (month || 1) - 1, day || 1);
+  };
+  const start = parse(startDate);
+  const end = parse(endDate);
+  const startMonth = start.toLocaleDateString('tr-TR', { month: 'long' });
+  const endMonth = end.toLocaleDateString('tr-TR', { month: 'long' });
+  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
+    return `${start.getDate()}–${end.getDate()} ${endMonth}`;
+  }
+  return `${start.getDate()} ${startMonth} – ${end.getDate()} ${endMonth}`;
 };
 
 export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> = ({
   reportData,
   reportBrief,
   selectedFlag,
-  FLAGS,
   setActiveTab,
 }) => {
   const effectiveBudget = useEffectiveBudget(selectedFlag);
@@ -40,59 +43,132 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
     () => buildOzetNarrative({ reportData, reportBrief, effectiveBudget }),
     [reportBrief, reportData, effectiveBudget]
   );
-  const selectedUser = FLAGS.find((f) => f.value === selectedFlag);
-  const userLabel = selectedUser && selectedUser.value !== '' ? selectedUser.label : 'Tümü';
+  const symbol = reportData.currencySymbol || '₺';
+  const periodLabel = formatPeriodLabel(reportData.startDate, reportData.endDate);
+  const monthlyComparison = reportBrief?.fixedMonthlyComparison;
+  const comparisonDelta = monthlyComparison?.deltaAmount ?? null;
+  const comparisonPct = monthlyComparison?.deltaPct;
+  const comparisonIsAvailable = Boolean(
+    monthlyComparison && Number.isFinite(monthlyComparison.currentTotal) && Number.isFinite(monthlyComparison.previousTotal)
+  );
+  const primaryDriver = monthlyComparison?.topDrivers?.[0] ?? model.movers[0];
+  const comparisonReason = primaryDriver
+    ? comparisonDelta !== null && comparisonDelta > 0
+      ? `Artışın en büyük payı ${primaryDriver.label.toLocaleLowerCase('tr-TR')} kategorisinde.`
+      : comparisonDelta !== null && comparisonDelta < 0
+        ? `Düşüşün en büyük payı ${primaryDriver.label.toLocaleLowerCase('tr-TR')} kategorisinde.`
+        : `${primaryDriver.label} bu dönemde en çok değişen kategori oldu.`
+    : 'Harcamalarında belirgin bir kategori değişimi yok.';
+  const comparisonColor = comparisonDelta === null || comparisonDelta === 0
+    ? 'var(--ledger-ink-2)'
+    : comparisonDelta > 0
+      ? 'var(--ledger-warn)'
+      : 'var(--ledger-pos)';
 
   return (
     <div className="ledger-rise flex flex-col pb-24">
-      <section className="px-5 pt-3.5">
-        <div className="flex items-start justify-between">
-          <div className="display-xl" style={{ color: 'var(--ledger-ink-1)' }}>
-            {model.monthShort}
-            <span style={{ color: 'var(--theme-accent)' }}>.</span>
+      <section className="px-5 pt-4" aria-label="Harcama özeti">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Seçili dönem</div>
+            <div className="mt-1 text-[15px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>{periodLabel}</div>
           </div>
-          <div className="text-right text-[11px] font-medium leading-[1.45]" style={{ color: 'var(--ledger-ink-3)' }}>
-            {model.dateTop}
-            <br />
-            {model.dateBottom}
-          </div>
+          <CalendarDays size={20} color="var(--theme-accent)" aria-hidden="true" />
         </div>
 
-        <p className="display-l mb-0 mt-3.5">
-          {model.narrative.map((segment, index) => (
-            <span key={index} style={{ color: narrativeToneColor[segment.tone] }}>
-              {segment.text}
-            </span>
-          ))}
-        </p>
-
-        <div className="mb-1 mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-          {model.chips.map((chip) => {
-            const Icon = chipIcons[chip.id];
-            return (
-              <span
-                key={chip.id}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold"
-                style={{ color: 'var(--ledger-ink-3)' }}
-              >
-                <Icon size={12} strokeWidth={2.5} aria-hidden="true" />
-                {chip.text}
+        <div
+          className="ledger-mobile-card mt-3 px-5 py-5"
+          style={{ background: 'var(--ledger-surface)', borderColor: 'color-mix(in srgb, var(--theme-accent) 24%, var(--ledger-hairline))' }}
+        >
+          <div className="text-[14px] font-bold" style={{ color: 'var(--ledger-ink-2)' }}>Bu dönemde harcadığın</div>
+          <div className="mt-1 text-[38px] font-bold leading-none" style={{ color: 'var(--ledger-ink-1)', letterSpacing: -1.3, fontFamily: 'var(--mobile-display-font, var(--font-title))' }}>
+            {formatSummaryMoney(reportData.totalSpent, symbol)}
+          </div>
+          <div className="mt-4 flex items-start justify-between gap-3 border-t pt-3" style={{ borderColor: 'var(--ledger-hairline)' }}>
+            <div className="min-w-0">
+              <div className="text-[12px] font-bold" style={{ color: 'var(--ledger-ink-3)' }}>
+                {monthlyComparison?.comparisonLabel || 'Önceki eş dönemle karşılaştırma'}
+              </div>
+              <div className="mt-1 text-[15px] font-extrabold" style={{ color: comparisonColor }}>
+                {comparisonIsAvailable && comparisonDelta !== null
+                  ? `${comparisonDelta > 0 ? '↑' : comparisonDelta < 0 ? '↓' : '→'} ${formatSummaryMoney(Math.abs(comparisonDelta), symbol)} ${comparisonDelta > 0 ? 'fazla' : comparisonDelta < 0 ? 'az' : 'aynı'}`
+                  : 'Karşılaştırma bekleniyor'}
+              </div>
+            </div>
+            {comparisonIsAvailable && comparisonPct !== null && comparisonPct !== undefined ? (
+              <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold" style={{ background: `color-mix(in srgb, ${comparisonColor} 13%, transparent)`, color: comparisonColor }}>
+                %{Math.abs(comparisonPct).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}
               </span>
-            );
-          })}
-          <span className="text-[11px] font-semibold" style={{ color: 'var(--ledger-ink-3)' }}>
-            · {userLabel}
-          </span>
+            ) : null}
+          </div>
+          <p className="mt-3 text-[14px] font-semibold leading-5" style={{ color: 'var(--ledger-ink-2)' }}>
+            {comparisonIsAvailable ? comparisonReason : 'Geçmiş dönem verisi oluştuğunda burada anlamlı bir karşılaştırma göreceksin.'}
+          </p>
         </div>
       </section>
 
-      <div className="mt-3.5 space-y-2.5 px-4">
+      <div className="mt-3.5 flex flex-col px-4" style={{ gap: 'var(--ledger-mobile-card-gap)' }}>
+        <section className="ledger-mobile-card px-[18px] py-4" style={{ background: 'var(--ledger-surface)' }} aria-label="En çok harcanan kategoriler">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Önce buraya bak</div>
+              <div className="mt-1 text-[15px] font-extrabold" style={{ color: 'var(--ledger-ink-1)' }}>En çok harcanan 3 kategori</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('rapor')}
+              className="ledger-mobile-hit inline-flex items-center gap-1 rounded-full px-3 text-[12px] font-bold"
+              style={{ color: 'var(--theme-accent)', background: 'color-mix(in srgb, var(--theme-accent) 10%, transparent)' }}
+            >
+              Tümü <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+          <div className="mt-3 space-y-3">
+            {reportData.categories.slice(0, 3).map((category) => {
+              const share = reportData.totalSpent > 0 ? (category.totalAmount / reportData.totalSpent) * 100 : 0;
+              return (
+                <div key={category.categoryId}>
+                  <div className="flex items-center justify-between gap-3 text-[13px] font-bold">
+                    <span className="truncate" style={{ color: 'var(--ledger-ink-1)' }}>{category.categoryName}</span>
+                    <span className="shrink-0 font-ledger-mono" style={{ color: 'var(--ledger-ink-2)' }}>{formatSummaryMoney(category.totalAmount, symbol)}</span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full" style={{ background: 'var(--ledger-sunken)' }}>
+                    <div style={{ width: `${Math.max(share > 0 ? 5 : 0, Math.min(100, share))}%`, height: '100%', borderRadius: 999, background: category.color || 'var(--theme-accent)' }} />
+                  </div>
+                </div>
+              );
+            })}
+            {reportData.categories.length === 0 ? <div className="text-[14px] font-semibold" style={{ color: 'var(--ledger-ink-2)' }}>Bu dönemde kategorili harcama yok.</div> : null}
+          </div>
+        </section>
+
+        <div className="grid grid-cols-2 gap-2" aria-label="Dönem göstergeleri">
+          <section className="ledger-mobile-card min-w-0 px-4 py-3.5" style={{ background: 'var(--ledger-surface)' }}>
+            <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Ay sonu tahmini</div>
+          <div className="mt-1 text-[17px] font-extrabold" style={{ color: 'var(--ledger-ink-1)', fontFamily: 'var(--mobile-display-font, var(--font-title))' }}>
+              {model.projectedTotalText || 'Dönem tamamlandı'}
+            </div>
+            <div className="mt-1 text-[12px] font-semibold" style={{ color: 'var(--ledger-ink-2)' }}>
+              {model.projectedTotalText ? `${model.dailyAverageText}/gün · ${model.daysLeft} gün kaldı` : 'Kesinleşen toplam'}
+            </div>
+          </section>
+          <section className="ledger-mobile-card min-w-0 px-4 py-3.5" style={{ background: 'var(--ledger-surface)' }}>
+            <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Bu haftanın toplamı</div>
+            <div className="mt-1 text-[17px] font-extrabold" style={{ color: 'var(--ledger-ink-1)' }}>
+              {reportBrief?.fixedWeeklyComparison ? formatSummaryMoney(reportBrief.fixedWeeklyComparison.currentTotal, symbol) : '—'}
+            </div>
+            <div className="mt-1 truncate text-[12px] font-semibold" style={{ color: reportBrief?.fixedWeeklyComparison && reportBrief.fixedWeeklyComparison.deltaAmount > 0 ? 'var(--ledger-warn)' : 'var(--ledger-ink-2)' }}>
+              {reportBrief?.fixedWeeklyComparison?.summaryText || 'Haftalık karşılaştırma yok'}
+            </div>
+          </section>
+        </div>
+
         {model.budgetPace ? <MobileBudgetStatusCard pace={model.budgetPace} /> : null}
 
         <MobileComparisonCard reportData={reportData} ytd={model.ytd} />
 
         <section
-          className="ledger-rise rounded-[20px] px-[18px] py-4"
+          className="ledger-mobile-card ledger-rise px-[18px] py-4"
           style={{ background: 'var(--ledger-surface)' }}
           aria-label="Bu ay öne çıkanlar"
         >
@@ -115,7 +191,7 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
                 </span>
                 <span
                   className="shrink-0 font-ledger-mono text-[12px] font-bold"
-                  style={{ color: mover.direction === 'up' ? 'var(--ledger-neg)' : 'var(--ledger-pos)' }}
+                  style={{ color: mover.direction === 'up' ? 'var(--ledger-warn)' : 'var(--ledger-pos)' }}
                 >
                   {mover.pctText ? `${mover.pctText} · ` : ''}
                   {mover.amountText}
@@ -147,7 +223,7 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
 
         <div className="flex gap-2">
           <div
-            className="min-w-0 flex-1 rounded-[20px] px-[18px] py-4"
+            className="ledger-mobile-card min-w-0 flex-1 px-[18px] py-4"
             style={{ background: 'var(--ledger-surface)' }}
           >
             <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Yaklaşan</div>
@@ -156,7 +232,7 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
             </div>
           </div>
           <div
-            className="min-w-0 flex-1 rounded-[20px] px-[18px] py-4"
+            className="ledger-mobile-card min-w-0 flex-1 px-[18px] py-4"
             style={{ background: 'var(--ledger-surface)' }}
           >
             <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Bütçe riski</div>
@@ -170,7 +246,7 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
                     : 'var(--ledger-warn)',
               }}
             >
-              {model.budgetRisk ? `${model.budgetRisk.label} → ${model.budgetRisk.pctText}` : 'Risk görünmüyor'}
+              {model.budgetRisk ? `${model.budgetRisk.label} → ${model.budgetRisk.pctText}` : 'Bu kişi için bütçe tanımlanmadı'}
             </div>
           </div>
         </div>
