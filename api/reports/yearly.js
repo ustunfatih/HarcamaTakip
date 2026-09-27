@@ -10,7 +10,7 @@
  *   curl -H "Authorization: Bearer $CRON_SECRET" ".../api/reports/yearly?year=2026&preview=1&ai=1"
  */
 import { getEnabledUsers, getReportSettings } from '../../server/reports/config.js';
-import { fetchTransactions, fetchBudgets } from '../../server/reports/reportData.js';
+import { fetchTransactions, fetchBudgets, getBudgetCurrency } from '../../server/reports/reportData.js';
 import { buildYearlyStats } from '../../server/reports/yearlyStats.js';
 import { generateYearlyReportHTML } from '../../server/reports/yearlyHtml.js';
 import { generateYearlyPersonBlurb } from '../../server/reports/analyzer.js';
@@ -43,15 +43,16 @@ export default async function handler(req, res) {
     const users = getEnabledUsers();
     const settings = getReportSettings();
 
-    let budgetId = settings.budgetId;
-    if (!budgetId) {
-      const budgets = await fetchBudgets();
-      if (!budgets?.length) {
-        res.status(500).json({ error: 'No YNAB budgets found. Ensure YNAB_ACCESS_TOKEN is set.' });
-        return;
-      }
-      budgetId = budgets[0].id;
+    const budgets = await fetchBudgets();
+    const selectedBudget = settings.budgetId
+      ? budgets.find((budget) => budget.id === settings.budgetId)
+      : budgets[0];
+    if (!selectedBudget) {
+      res.status(500).json({ error: settings.budgetId ? 'Configured YNAB budget was not found.' : 'No YNAB budgets found. Ensure YNAB_ACCESS_TOKEN is set.' });
+      return;
     }
+    const budgetId = selectedBudget.id;
+    const currency = getBudgetCurrency(selectedBudget);
 
     const startDate = `${year}-01-01`;
     const endDate = `${year}-12-31`;
@@ -69,11 +70,14 @@ export default async function handler(req, res) {
     const aiBlurbs = {};
     if (withAi) {
       for (const user of users) {
-        aiBlurbs[user.flag] = await generateYearlyPersonBlurb(user.name, stats.perPerson[user.flag], { timeoutMs: 8000 });
+        aiBlurbs[user.flag] = await generateYearlyPersonBlurb(user.name, stats.perPerson[user.flag], {
+          timeoutMs: 8000,
+          currencySymbol: currency.currencySymbol,
+        });
       }
     }
 
-    const htmlString = generateYearlyReportHTML({ stats, users, aiBlurbs });
+    const htmlString = generateYearlyReportHTML({ stats, users, aiBlurbs, currencySymbol: currency.currencySymbol });
 
     if (preview) {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -88,6 +92,8 @@ export default async function handler(req, res) {
       endDate,
       totalSpent: stats.family.totalSpent,
       categories: [],
+      currencySymbol: currency.currencySymbol,
+      currencyCode: currency.currencyCode,
     };
 
     const results = [];

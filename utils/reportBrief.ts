@@ -12,6 +12,12 @@ import type {
   ReportData,
   YNABTransaction,
 } from '../types';
+import {
+  classifyTransaction,
+  getCategoryComparisonKey,
+  normalizeReportTransactions as normalizeTransactionsShared,
+  payeeIdentityKey,
+} from './transactionSemantics.js';
 
 const currencyFormatter = new Intl.NumberFormat('tr-TR', {
   minimumFractionDigits: 0,
@@ -127,29 +133,7 @@ export const getFixedMonthlyComparisonRange = (referenceDate = new Date()) => {
 };
 
 export const normalizeTransactionsForReport = (transactions: YNABTransaction[]): YNABTransaction[] => {
-  const normalized: YNABTransaction[] = [];
-
-  transactions.forEach((transaction) => {
-    if (transaction.category_name === 'Split' && transaction.subtransactions?.length) {
-      transaction.subtransactions.forEach((subtransaction) => {
-        if (subtransaction.deleted) return;
-        normalized.push({
-          ...transaction,
-          id: subtransaction.id,
-          amount: subtransaction.amount,
-          payee_name: subtransaction.payee_name || transaction.payee_name,
-          category_id: subtransaction.category_id,
-          category_name: subtransaction.category_name || 'Kategorisiz',
-          transfer_account_id: subtransaction.transfer_account_id ?? transaction.transfer_account_id,
-        });
-      });
-      return;
-    }
-
-    normalized.push(transaction);
-  });
-
-  return normalized;
+  return normalizeTransactionsShared(transactions);
 };
 
 const filterSpendingTransactions = (
@@ -160,9 +144,7 @@ const filterSpendingTransactions = (
   transactions.filter((transaction) =>
     transaction.date >= startDate &&
     transaction.date <= endDate &&
-    transaction.amount < 0 &&
-    !transaction.transfer_account_id &&
-    !transaction.deleted
+    classifyTransaction(transaction) === 'expense'
   );
 
 const totalSpentForTransactions = (transactions: YNABTransaction[]): number =>
@@ -178,7 +160,9 @@ const groupSpend = (
     const label = scope === 'category'
       ? transaction.category_name || 'Kategorisiz'
       : transaction.payee_name || 'Bilinmeyen Satıcı';
-    const key = label.toLowerCase();
+    const key = scope === 'category'
+      ? getCategoryComparisonKey(transaction.category_id, label)
+      : payeeIdentityKey(transaction);
     const total = (grouped.get(key)?.total || 0) + Math.abs(transaction.amount) / 1000;
     grouped.set(key, { key, label, total });
   });
@@ -253,13 +237,13 @@ const buildDriverSummary = (drivers: ReportBriefDriver[], currencySymbol: string
 const buildActionText = (direction: ReportBriefDirection, drivers: ReportBriefDriver[]): string => {
   if (!drivers.length) {
     return direction === 'down'
-      ? 'Harcamadaki kontrollü seyri korumak için aynı düzeni sürdürmek mantıklı.'
+      ? 'Toplam harcama önceki karşılaştırma döneminden düşük; bu özette düşüşün nedeni belirlenemiyor.'
       : 'Bir sonraki dönemde en büyük kategorileri ayrı izlemek fark yaratır.';
   }
 
   const primaryDriver = drivers[0];
   if (direction === 'down') {
-    return `${primaryDriver.label} tarafındaki iyileşme dikkat çekiyor. Aynı davranışı korumak mantıklı.`;
+    return `${primaryDriver.label} tarafındaki harcama düşüşü öne çıkıyor; nedenini doğrulamak için işlem detaylarını karşılaştırın.`;
   }
   return `Önce ${primaryDriver.label.toLowerCase()} harcamasına bakmak en hızlı etkiyi sağlar.`;
 };
@@ -348,12 +332,16 @@ const buildDailyTrend = (
 
 const buildSmallLeaks = (
   transactions: YNABTransaction[],
-  totalSpent: number,
   rangeDays: number,
   currencySymbol: string
 ): ReportBriefSmallLeak[] => {
-  const dailyAverage = totalSpent / Math.max(1, rangeDays);
-  const threshold = Math.max(150, Math.min(350, dailyAverage * 0.6));
+  const transactionAmounts = transactions.map((transaction) => Math.abs(transaction.amount) / 1000).sort((a, b) => a - b);
+  if (rangeDays < 14 || transactionAmounts.length < 3) return [];
+  const middleIndex = Math.floor(transactionAmounts.length / 2);
+  const medianAmount = transactionAmounts.length % 2 === 0
+    ? (transactionAmounts[middleIndex - 1] + transactionAmounts[middleIndex]) / 2
+    : transactionAmounts[middleIndex];
+  const threshold = medianAmount * 0.25;
   const grouped = new Map<string, {
     merchantName: string;
     categoryName: string;
@@ -363,10 +351,10 @@ const buildSmallLeaks = (
 
   transactions.forEach((transaction) => {
     const amount = Math.abs(transaction.amount) / 1000;
-    if (amount > threshold) return;
+    if (amount <= 0 || amount > threshold) return;
     const merchantName = transaction.payee_name || 'Bilinmeyen Satıcı';
     const categoryName = transaction.category_name || 'Kategorisiz';
-    const key = `${merchantName.toLowerCase()}::${categoryName.toLowerCase()}`;
+    const key = `${payeeIdentityKey(transaction)}::${getCategoryComparisonKey(transaction.category_id, categoryName)}`;
     const current = grouped.get(key);
     grouped.set(key, {
       merchantName,
@@ -381,8 +369,7 @@ const buildSmallLeaks = (
       if (group.occurrenceCount < 3) return null;
 
       const averageAmount = group.totalAmount / group.occurrenceCount;
-      const monthlyImpact = (group.totalAmount / Math.max(1, rangeDays)) * 30;
-      if (monthlyImpact < 400) return null;
+      const monthlyImpact = (group.totalAmount / Math.max(1, rangeDays)) * 30.4375;
 
       const weeklyRate = (group.occurrenceCount / Math.max(1, rangeDays)) * 7;
       const frequencyLabel =
@@ -390,9 +377,11 @@ const buildSmallLeaks = (
           ? 'neredeyse her gün'
           : weeklyRate >= 2
             ? 'haftada birkaç kez'
-            : 'haftada yaklaşık bir kez';
-
-      const reducedWeekly = Math.max(averageAmount * 4, monthlyImpact * 0.2);
+            : weeklyRate >= 0.75
+              ? 'haftada yaklaşık bir kez'
+              : weeklyRate >= 0.3
+                ? 'yaklaşık iki haftada bir'
+                : 'seçili dönemde seyrek';
 
       return {
         id: key,
@@ -403,7 +392,7 @@ const buildSmallLeaks = (
         totalAmount: group.totalAmount,
         monthlyImpact,
         frequencyLabel,
-        actionText: `Bu tempo aylık yaklaşık ${formatAmount(monthlyImpact, currencySymbol)} yapıyor. Haftada bir kez azaltmak bile yaklaşık ${formatAmount(reducedWeekly, currencySymbol)} bırakır.`,
+        actionText: `${group.occurrenceCount} işlem seçili dönemde ${frequencyLabel} gerçekleşti; her işlem seçili dönem ortancasının dörtte biri veya altında. Bu gözlenen gruptur, gereksiz harcama veya tasarruf tutarı anlamına gelmez. Aylık eşdeğer ${formatAmount(monthlyImpact, currencySymbol)} yalnızca seçili dönem hızının 30,4375 güne uyarlanmış değeridir.`,
       } satisfies ReportBriefSmallLeak;
     })
     .filter((item): item is ReportBriefSmallLeak => Boolean(item))
@@ -417,17 +406,28 @@ const buildBudgetRiskCategories = (
   rangeDays: number,
   currencySymbol: string
 ): ReportBriefBudgetRiskCategory[] => {
-  if (!budgetOverview?.categories?.length) return [];
+  if (!budgetOverview?.categories?.length || reportData.sharedMode || reportData.selectedFlag) return [];
+  const budgetMonth = budgetOverview.month.slice(0, 7);
+  if (
+    reportData.startDate !== `${budgetMonth}-01` ||
+    reportData.endDate.slice(0, 7) !== budgetMonth ||
+    reportData.endDate > toLocalDateString(new Date())
+  ) return [];
+  const [budgetYear, budgetMonthNumber] = budgetMonth.split('-').map(Number);
+  const monthDays = new Date(budgetYear, budgetMonthNumber, 0).getDate();
 
   const selectedCategoryMap = new Map(
-    reportData.categories.map((category) => [category.categoryName.toLowerCase(), category.totalAmount])
+    reportData.categories.map((category) => [
+      getCategoryComparisonKey(category.categoryId === category.categoryName ? null : category.categoryId, category.categoryName),
+      category.totalAmount,
+    ])
   );
 
   return budgetOverview.categories
     .filter((category) => category.budgeted > 0)
     .map((category) => {
-      const spentAmount = selectedCategoryMap.get(category.name.toLowerCase()) || 0;
-      const projectedAmount = (spentAmount / Math.max(1, rangeDays)) * 30;
+      const spentAmount = selectedCategoryMap.get(getCategoryComparisonKey(category.id, category.name)) || 0;
+      const projectedAmount = (spentAmount / Math.max(1, rangeDays)) * monthDays;
       const currentUsagePct = (spentAmount / category.budgeted) * 100;
       const projectedUsagePct = (projectedAmount / category.budgeted) * 100;
       const riskLevel =
@@ -450,8 +450,8 @@ const buildBudgetRiskCategories = (
           riskLevel === 'high'
             ? `${category.name} temposu korunursa bütçe yaklaşık ${formatAmount(projectedAmount - category.budgeted, currencySymbol)} aşılabilir.`
             : riskLevel === 'watch'
-              ? `${category.name} için küçük bir yavaşlama bile ay sonu riski azaltır.`
-              : `${category.name} şu an kontrollü gidiyor.`,
+              ? `${category.name} mevcut tempoda bütçenin yaklaşık %${Math.round(projectedUsagePct)} seviyesine gelebilir; bu bir dönem temposu projeksiyonudur.`
+              : `${category.name} mevcut tempoda bütçenin yaklaşık %${Math.round(projectedUsagePct)} seviyesinde kalabilir; bu bir dönem temposu projeksiyonudur.`,
       } satisfies ReportBriefBudgetRiskCategory;
     })
     .filter((item) => item.spentAmount > 0 || item.riskLevel !== 'safe')
@@ -473,9 +473,9 @@ const buildPositiveHighlights = (
   categoryDrops.forEach((driver) => {
     highlights.push({
       id: `drop-${driver.id}`,
-      tone: 'success',
-      title: `${driver.label} tarafında gevşeme var`,
-      description: `${driver.label} harcaması ${formatAmount(Math.abs(driver.amountDelta), currencySymbol)} daha düşük geldi.`,
+      tone: 'info',
+      title: `${driver.label} harcaması azaldı`,
+      description: `${driver.label} harcaması önceki eş döneme göre ${formatAmount(Math.abs(driver.amountDelta), currencySymbol)} daha düşük; fark tek başına nedeni veya tasarrufu göstermez.`,
       amount: Math.abs(driver.amountDelta),
     });
   });
@@ -487,8 +487,8 @@ const buildPositiveHighlights = (
       highlights.push({
         id: `budget-${category.id}`,
         tone: 'info',
-        title: `${category.categoryName} bütçesi kontrollü`,
-        description: `${category.categoryName} için aylık tempo bütçenin yaklaşık %${Math.round(category.projectedUsagePct)} seviyesinde.`,
+        title: `${category.categoryName} bütçe hız göstergesi`,
+        description: `${category.categoryName} için seçili dönem hızından hesaplanan aylık eşdeğer bütçenin yaklaşık %${Math.round(category.projectedUsagePct)}'i. Bu bir projeksiyondur.`,
       });
     });
 
@@ -496,8 +496,8 @@ const buildPositiveHighlights = (
     highlights.push({
       id: 'steady',
       tone: 'info',
-      title: 'Denge korunuyor',
-      description: 'Belirgin bir bozulma görünmüyor. Mevcut düzeni korumak olumlu sonuç veriyor.',
+      title: 'Bu eşiklerde belirgin sinyal yok',
+      description: 'Bu özetin eşikleriyle belirgin kategori düşüşü veya bütçe projeksiyonu bulunmadı.',
     });
   }
 
@@ -586,7 +586,7 @@ const buildPdfSections = (
     id: 'deep-analysis',
     title: 'Detaylı Analiz',
     eyebrow: 'En çok etki eden alanlar',
-    summary: brief.monthlyNarrative?.keyTakeaway || 'Büyümeyi hızlandıran kalemler, küçük kaçaklar ve bütçe riski bir araya getirildi.',
+    summary: brief.monthlyNarrative?.keyTakeaway || 'Harcama değişimleri, sık küçük tutarlı işlemler ve uygun olduğunda bütçe hızı birlikte gösterilir.',
     bullets: [
       ...brief.growthDrivers.slice(0, 3).map((driver) => `${driver.label}: ${formatAmount(Math.abs(driver.amountDelta), currencySymbol)} fark`),
       ...brief.smallLeaks.slice(0, 2).map((leak) => `${leak.merchantName}: aylık yaklaşık ${formatAmount(leak.monthlyImpact, currencySymbol)}`),
@@ -595,7 +595,7 @@ const buildPdfSections = (
   },
   {
     id: 'monthly-intelligence',
-    title: 'Aylık Zeka Raporu',
+    title: 'Dönem Zekası Raporu',
     eyebrow: brief.monthlyNarrative?.periodLabel || brief.selectedRangeSummary.periodLabel,
     summary: brief.monthlyNarrative?.executiveSummary || brief.selectedRangeSummary.summaryText,
     bullets: [
@@ -615,21 +615,22 @@ const buildPdfSections = (
   },
   {
     id: 'positive-highlights',
-    title: 'Olumlu Gelişmeler',
-    eyebrow: 'Kontrol altında kalan alanlar',
-    summary: brief.positiveHighlights[0]?.description || 'Bu dönem öne çıkan olumlu bir hareket bulunmuyor.',
+    title: 'Dönem Sinyalleri',
+    eyebrow: 'Ölçülen değişimler ve bütçe projeksiyonları',
+    summary: brief.positiveHighlights[0]?.description || 'Bu dönem için ölçülen sinyaller bulunmuyor.',
     bullets: brief.positiveHighlights.map((highlight) => highlight.description).slice(0, 4),
   },
 ];
 
 export const buildReportBriefPrompt = (brief: ReportBrief): string => {
+  const currencySymbol = brief.currencySymbol || '₺';
   const growthLines = brief.growthDrivers
     .slice(0, 4)
-    .map((driver) => `- ${driver.label}: ${formatAmount(driver.amountDelta > 0 ? driver.amountDelta : Math.abs(driver.amountDelta))} fark`)
+    .map((driver) => `- ${driver.label}: ${formatAmount(Math.abs(driver.amountDelta), currencySymbol)} artış`)
     .join('\n');
-  const leakLines = brief.smallLeaks
+  const smallTransactionLines = brief.smallLeaks
     .slice(0, 3)
-    .map((leak) => `- ${leak.merchantName} / ${leak.categoryName}: aylık yaklaşık ${formatAmount(leak.monthlyImpact)}`)
+    .map((item) => `- ${item.merchantName} / ${item.categoryName}: ${item.occurrenceCount} küçük tutarlı işlem; dönem hızı aylık eşdeğeri ${formatAmount(item.monthlyImpact, currencySymbol)}`)
     .join('\n');
   const riskLines = brief.budgetRiskCategories
     .slice(0, 3)
@@ -648,11 +649,12 @@ export const buildReportBriefPrompt = (brief: ReportBrief): string => {
       ].map((line) => `- ${line}`).join('\n')
     : '- Aylık anlatı henüz hazırlanmadı.';
 
-  return `Sen kişisel finans koçusun. Aşağıdaki rapor özetine bakarak Türkçe 3 kısa cümlelik yönetici özeti yaz. Dil sade, net ve yapıcı olsun. İlk cümle mevcut durumu, ikinci cümle en büyük baskıyı, üçüncü cümle en mantıklı aksiyonu söylesin.
+  return `Sen kişisel finans verisini açıklayan bir asistansın. Aşağıdaki rapor özetine bakarak Türkçe 3 kısa cümlelik yönetici özeti yaz. Dil sade, net ve yapıcı olsun. İlk cümle ölçülen durumu, ikinci cümle en belirgin değişimi, üçüncü cümle veriye dayalı bir kontrol adımı söylesin.
+Kurallar: neden, alışkanlık, gereksiz harcama, tasarruf tutarı veya finansal hedef uydurma. Bir düşüşü tasarruf diye adlandırma. Aylık eşdeğerleri seçili dönem hızının matematiksel uyarlaması olarak adlandır; tahmin/garanti gibi sunma. Bütçe verisi yoksa bütçe hakkında hüküm verme.
 
 Seçili dönem: ${brief.selectedRangeSummary.periodLabel}
-Toplam harcama: ${formatAmount(brief.selectedRangeSummary.totalSpent)}
-Günlük ortalama: ${formatAmount(brief.selectedRangeSummary.dailyAverage)}
+Toplam harcama: ${formatAmount(brief.selectedRangeSummary.totalSpent, currencySymbol)}
+Günlük ortalama: ${formatAmount(brief.selectedRangeSummary.dailyAverage, currencySymbol)}
 
 Haftalık karşılaştırma:
 - ${brief.fixedWeeklyComparison.summaryText}
@@ -665,14 +667,14 @@ Aylık karşılaştırma:
 En büyük artış sürücüleri:
 ${growthLines || '- Belirgin bir artış sürücüsü yok.'}
 
-Küçük kaçaklar:
-${leakLines || '- Belirgin bir küçük kaçak görünmüyor.'}
+Sık küçük tutarlı işlem örüntüleri:
+${smallTransactionLines || '- Bu ölçüte uyan işlem grubu yok.'}
 
 Bütçe riski:
 ${riskLines || '- Belirgin bir bütçe riski görünmüyor.'}
 
-Olumlu gelişmeler:
-${positiveLines || '- Belirgin olumlu gelişme görünmüyor.'}
+Diğer gözlenen sinyaller:
+${positiveLines || '- Ek sinyal bulunmuyor.'}
 
 Aylık anlatı:
 ${intelligenceLines}`;
@@ -716,12 +718,8 @@ export const buildReportBrief = ({
 
   const baseBrief = {
     generatedAt: new Date().toISOString(),
-    cacheKey: [
-      reportData.startDate,
-      reportData.endDate,
-      Math.round(reportData.totalSpent),
-      reportData.categories.length,
-    ].join(':'),
+    cacheKey: '',
+    currencySymbol,
     selectedRangeSummary: buildSelectedRangeSummary(
       reportData,
       selectedTransactions,
@@ -754,7 +752,7 @@ export const buildReportBrief = ({
       .filter((driver) => driver.amountDelta > 0)
       .sort((left, right) => right.amountDelta - left.amountDelta)
       .slice(0, 6),
-    smallLeaks: buildSmallLeaks(selectedTransactions, reportData.totalSpent, rangeDays, currencySymbol),
+    smallLeaks: buildSmallLeaks(selectedTransactions, rangeDays, currencySymbol),
     budgetRiskCategories: buildBudgetRiskCategories(reportData.budgetOverview, reportData, rangeDays, currencySymbol),
     positiveHighlights: [] as ReportBriefHighlight[],
     aiSummary: {
@@ -764,7 +762,7 @@ export const buildReportBrief = ({
         Math.round(reportData.totalSpent),
         reportData.categories[0]?.categoryName || 'none',
       ].join(':'),
-      fallbackText: 'AI yorumu hazırlanıyor. Bu bölüm, artış baskısını ve en mantıklı aksiyonu birkaç cümlede özetleyecek.',
+      fallbackText: 'AI özeti hazırlanıyor. Özet, ölçülen dönem değişimlerini ve veriye dayalı kontrol adımlarını gösterecek.',
     },
   };
 
@@ -774,6 +772,39 @@ export const buildReportBrief = ({
     baseBrief.budgetRiskCategories,
     currencySymbol
   );
+
+  const analysisFingerprint = JSON.stringify({
+    startDate: reportData.startDate,
+    endDate: reportData.endDate,
+    selectedFlag: reportData.selectedFlag || '',
+    currencyCode: reportData.currencyCode,
+    currencySymbol,
+    totalSpent: reportData.totalSpent,
+    categorizedInflow: reportData.categorizedInflow ?? reportData.totalRefund,
+    unclassifiedInflow: reportData.unclassifiedInflow,
+    categories: reportData.categories.map((category) => [
+      category.categoryId,
+      category.categoryName,
+      category.totalAmount,
+      category.previousAmount,
+      category.trendPct,
+      category.transactions.length,
+    ]),
+    growthDrivers: baseBrief.growthDrivers.map((driver) => [driver.id, driver.amountDelta]),
+    smallTransactions: baseBrief.smallLeaks.map((item) => [item.id, item.totalAmount, item.occurrenceCount]),
+    budgetRiskCategories: baseBrief.budgetRiskCategories.map((item) => [item.id, item.projectedUsagePct]),
+    comparisons: [
+      baseBrief.fixedWeeklyComparison.currentTotal,
+      baseBrief.fixedWeeklyComparison.previousTotal,
+      baseBrief.fixedMonthlyComparison.currentTotal,
+      baseBrief.fixedMonthlyComparison.previousTotal,
+    ],
+    monthlyNarrative: baseBrief.monthlyNarrative
+      ? [baseBrief.monthlyNarrative.executiveSummary, baseBrief.monthlyNarrative.keyTakeaway, baseBrief.monthlyNarrative.actionFocus]
+      : [],
+  });
+  baseBrief.cacheKey = analysisFingerprint;
+  baseBrief.aiSummary.cacheKey = analysisFingerprint;
 
   return {
     ...baseBrief,

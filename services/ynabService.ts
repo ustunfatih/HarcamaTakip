@@ -9,6 +9,7 @@ type DeltaCacheEntry<T> = {
   serverKnowledge?: number;
   items: T[];
   cachedAt: number;
+  sourceFetchedAt?: number;
 };
 
 export interface RequestPolicy {
@@ -83,6 +84,15 @@ export class YNABService {
 
   // Set when a transient failure was masked by serving last-known cached data.
   public servedStaleData = false;
+  /** Oldest upstream fetch time observed for the current report generation. */
+  public sourceDataFetchedAt: number | null = null;
+
+  public recordSourceDataFetchedAt(timestamp: number | null) {
+    if (timestamp === null || !Number.isFinite(timestamp)) return;
+    this.sourceDataFetchedAt = this.sourceDataFetchedAt === null
+      ? timestamp
+      : Math.min(this.sourceDataFetchedAt, timestamp);
+  }
 
   private getHeaders() {
     return {
@@ -140,19 +150,25 @@ export class YNABService {
     const cached = options?.noCache ? null : this.getDeltaCache<T>(cacheKey);
     const requestUrl = this.buildDeltaUrl(url, cached?.serverKnowledge);
     let data: any;
+    let sourceFetchedAtHeader: string | null = null;
     try {
       const response = await this.fetchWithRetry(requestUrl, {
         headers: this.getHeaders(),
       }, endpoint, options);
+      sourceFetchedAtHeader = response.headers.get('X-YNAB-Source-Fetched-At');
       data = await this.handleResponse(response);
     } catch (error) {
       // ponytail: serve last-known data on transient failure; auth/rate-limit/abort still throw
       if (cached?.items?.length && (error instanceof TimeoutError || error instanceof NetworkError)) {
         this.servedStaleData = true;
+        this.recordSourceDataFetchedAt(cached.sourceFetchedAt ?? null);
         return cached.items;
       }
       throw error;
     }
+    const parsedSourceFetchedAt = sourceFetchedAtHeader ? Date.parse(sourceFetchedAtHeader) : Date.now();
+    const sourceFetchedAt = Number.isFinite(parsedSourceFetchedAt) ? parsedSourceFetchedAt : Date.now();
+    this.recordSourceDataFetchedAt(sourceFetchedAt);
     const incoming = (data.data?.[dataKey] || []) as T[];
     const serverKnowledge = typeof data.data?.server_knowledge === 'number'
       ? data.data.server_knowledge
@@ -163,6 +179,7 @@ export class YNABService {
       serverKnowledge,
       items,
       cachedAt: Date.now(),
+      sourceFetchedAt,
     });
 
     return items;
@@ -404,10 +421,11 @@ export class YNABService {
 
     const params = new URLSearchParams({
       since_date: startDate,
+      until_date: endDate,
     });
 
     let transactions = await this.getCollectionWithDelta<YNABTransaction>(
-      `transactions:${budgetId}:${accountId}:${startDate}`,
+      `transactions:${budgetId}:${accountId}:${startDate}:${endDate}`,
       `${url}?${params.toString()}`,
       'transactions',
       'transactions',
@@ -416,12 +434,8 @@ export class YNABService {
 
     // Client-side filtering
     return transactions.filter(t => {
-      const tDate = new Date(t.date);
-      const start = new Date(startDate);
-      const end = new Date(endDate);
-
-      // Removed 'isSpending = t.amount < 0' to allow inflows (refunds/income)
-      // Strictly exclude transfers between accounts
+      // YNAB dates are calendar-day keys; lexical comparison is inclusive and
+      // avoids timezone-dependent parsing of YYYY-MM-DD strings.
       const isNotTransfer = !t.transfer_account_id;
 
       // Flag Filter Logic
@@ -437,7 +451,7 @@ export class YNABService {
         matchesFlag = t.flag_color === flagFilter;
       }
 
-      return tDate >= start && tDate <= end && isNotTransfer && matchesFlag;
+      return t.date >= startDate && t.date <= endDate && isNotTransfer && matchesFlag;
     });
   }
 

@@ -240,8 +240,8 @@ struct MobileMonthlyIntelligence: Codable, Sendable, Equatable {
         spendingDrivers.filter { $0.deltaAmount > 0 }.max { $0.deltaAmount < $1.deltaAmount }
     }
 
-    /// KAZANÇ — the biggest saving.
-    var topSaver: MobileSpendingDriver? {
+    /// DÜŞÜŞ — the largest measured decrease in category spending.
+    var largestSpendingDecline: MobileSpendingDriver? {
         spendingDrivers.filter { $0.deltaAmount < 0 }.min { $0.deltaAmount < $1.deltaAmount }
     }
 
@@ -448,24 +448,75 @@ extension MobileReportBootstrap {
 
     /// Case/diacritic-insensitive search across payee, category, and amount digits.
     func searchTransactions(_ query: String) -> [MobileTransaction] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return [] }
-        let needle = Self.searchKey(trimmed)
-        return (transactions ?? []).filter { txn in
-            Self.searchKey(txn.payee).contains(needle)
-                || Self.searchKey(txn.categoryName).contains(needle)
-                || String(Int(txn.amountValue.rounded())).contains(trimmed)
-        }
+        ReportSearchIndex(report: self).searchTransactions(query)
     }
 
     /// Categories whose name or any payee name matches the query.
     func searchCategories(_ query: String) -> [ReportCategoryBreakdown] {
+        ReportSearchIndex(report: self).searchCategories(query)
+    }
+}
+
+/// Search projections for one immutable report payload. The UI builds this when
+/// report inputs change, so each keystroke only folds the query and scans the
+/// already-normalized strings instead of re-folding every transaction/payee.
+struct ReportSearchIndex {
+    private struct TransactionEntry {
+        let transaction: MobileTransaction
+        let payeeKey: String
+        let categoryKey: String
+        let amountDigits: String
+    }
+
+    private struct CategoryEntry {
+        let category: ReportCategoryBreakdown
+        let nameKey: String
+        let payeeKeys: [String]
+    }
+
+    private let transactionEntries: [TransactionEntry]
+    private let categoryEntries: [CategoryEntry]
+
+    init(report: MobileReportBootstrap?) {
+        let transactions = report?.transactions ?? []
+        let categories = report?.categories ?? []
+        transactionEntries = transactions.map { transaction in
+            TransactionEntry(
+                transaction: transaction,
+                payeeKey: MobileReportBootstrap.searchKey(transaction.payee),
+                categoryKey: MobileReportBootstrap.searchKey(transaction.categoryName),
+                amountDigits: String(Int(transaction.amountValue.rounded()))
+            )
+        }
+        categoryEntries = categories.map { category in
+            CategoryEntry(
+                category: category,
+                nameKey: MobileReportBootstrap.searchKey(category.name),
+                payeeKeys: category.payees.map { MobileReportBootstrap.searchKey($0.name) }
+            )
+        }
+    }
+
+    func searchTransactions(_ query: String) -> [MobileTransaction] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
-        let needle = Self.searchKey(trimmed)
-        return categories.filter { category in
-            Self.searchKey(category.name).contains(needle)
-                || category.payees.contains { Self.searchKey($0.name).contains(needle) }
+        let needle = MobileReportBootstrap.searchKey(trimmed)
+        return transactionEntries.compactMap { entry in
+            guard entry.payeeKey.contains(needle)
+                    || entry.categoryKey.contains(needle)
+                    || entry.amountDigits.contains(trimmed) else { return nil }
+            return entry.transaction
+        }
+    }
+
+    func searchCategories(_ query: String) -> [ReportCategoryBreakdown] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        let needle = MobileReportBootstrap.searchKey(trimmed)
+        return categoryEntries.compactMap { entry in
+            guard entry.nameKey.contains(needle)
+                    || entry.payeeKeys.contains(where: { $0.contains(needle) }) else { return nil }
+            return entry.category
         }
     }
 }
@@ -614,7 +665,7 @@ enum DemoData {
                                      explanation: "Market kaleminde ₺450 artış var."),
                 MobileSpendingDriver(id: "ev", label: "Ev", currentAmount: 900, previousAmount: 1200,
                                      deltaAmount: -300, deltaPct: -25, transactionCount: 1,
-                                     explanation: "Ev kaleminde ₺300 tasarruf var.")
+                                     explanation: "Ev kaleminde harcama ₺300 azaldı; değişimin nedeni bu veriden anlaşılamıyor.")
             ],
             merchantBehavior: [
                 MobileMerchantBehavior(id: "kahve", merchantName: "Kahve", totalAmount: 540, deltaAmount: 120,

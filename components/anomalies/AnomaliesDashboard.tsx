@@ -99,13 +99,13 @@ export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportDa
 
   if (anomalies.length === 0) {
     return (
-      <GlassEffect className="p-6 text-center border border-green-200 dark:border-green-800">
-        <ShieldAlert className="w-10 h-10 text-green-500 mx-auto mb-2" />
-        <p className="text-sm font-bold text-green-600 dark:text-green-400 mb-1">
-          Anomali Tespit Edilmedi
+      <GlassEffect className="p-6 text-center border border-gray-200 dark:border-gray-800">
+        <ShieldAlert className="w-10 h-10 text-gray-400 mx-auto mb-2" />
+        <p className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">
+          Bu dönemde uyarı ölçütlerini karşılayan aday bulunmadı
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          Harcamalarınız normal sınırlar içinde görünüyor.
+          Bu kural tabanlı tarama harcamaların normal olduğunu doğrulamaz ve tüm olağandışı durumları yakalamayabilir.
         </p>
       </GlassEffect>
     );
@@ -120,10 +120,10 @@ export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportDa
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-base font-black text-gray-900 dark:text-white uppercase tracking-tight">
-            Anomali Tespiti
+            Harcama Uyarı Sinyalleri
           </h3>
           <p className="text-hig-caption2 font-bold text-gray-400 uppercase tracking-widest">
-            {anomalies.length} UYARI BULUNDU
+            {anomalies.length} KURAL SİNYALİ
           </p>
         </div>
 
@@ -151,6 +151,9 @@ export const AnomaliesDashboard: React.FC<AnomaliesDashboardProps> = ({ reportDa
           <AnomalyCard key={anomaly.id} anomaly={anomaly} index={index} />
         ))}
       </div>
+      <p className="px-1 text-[11px] leading-4 text-gray-500 dark:text-gray-400">
+        Sinyaller seçili dönemdeki sabit kurallarla üretilir; kişisel geçmişe göre doğrulanmış anomali veya dolandırıcılık tespiti değildir.
+      </p>
     </div>
   );
 };

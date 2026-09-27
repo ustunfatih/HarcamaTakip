@@ -6,6 +6,24 @@ struct ShareURL: Identifiable {
     let url: URL
 }
 
+/// Cheap identity for derived report work. The full payload stays out of
+/// SwiftUI's task-id comparison; refresh transitions cover same-range payloads
+/// whose transaction counts and sync label happen not to change.
+private struct ReportInputRevision: Equatable {
+    let lastSyncedAtLabel: String?
+    let periodLabel: String?
+    let rangeStart: String?
+    let rangeEnd: String?
+    let transactionCount: Int
+    let categoryCount: Int
+    let selectedFlag: String
+    let selectedDatePreset: String
+    let selectedAccountId: String
+    let loadState: AppLoadState
+    let isUsingCachedData: Bool
+    let isRefreshing: Bool
+}
+
 /// Rapor tab — the dense report screen. Mirrors the web MobileOzetTab:
 /// search, cumulative comparison, category donut, full expandable category
 /// list with budget usage + payees, weekly recap, and the missing-payee fix.
@@ -19,6 +37,8 @@ struct ReportView: View {
     @State private var pdfShareURL: ShareURL?
     @State private var detailCategory: ReportCategoryBreakdown?
     @State private var isBriefPresented = false
+    @State private var searchIndex = ReportSearchIndex(report: nil)
+    @State private var weeklyRecap: WeeklyRecap?
     /// Ties each category row to the detail screen it opens, so the push is a
     /// zoom out of that row rather than a slide over it. This is the native
     /// answer to the web's fixed overlay — the row physically becomes the
@@ -52,6 +72,23 @@ struct ReportView: View {
 
     private var categories: [ReportCategoryBreakdown] { store.report?.categories ?? [] }
     private var totalSpent: Double { categories.reduce(0) { $0 + ($1.amountValue ?? 0) } }
+    private var reportInputRevision: ReportInputRevision {
+        let report = store.report
+        return ReportInputRevision(
+            lastSyncedAtLabel: report?.lastSyncedAtLabel,
+            periodLabel: report?.periodLabel,
+            rangeStart: report?.rangeStart,
+            rangeEnd: report?.rangeEnd,
+            transactionCount: report?.transactions?.count ?? 0,
+            categoryCount: report?.categories.count ?? 0,
+            selectedFlag: store.selectedFlag,
+            selectedDatePreset: store.selectedDatePreset,
+            selectedAccountId: store.selectedAccountId,
+            loadState: store.loadState,
+            isUsingCachedData: store.isUsingCachedData,
+            isRefreshing: store.isRefreshing
+        )
+    }
     private var visibleCategories: [ReportCategoryBreakdown] {
         showAllCategories ? categories : Array(categories.prefix(previewCount))
     }
@@ -62,7 +99,7 @@ struct ReportView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     searchField
                     if !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                        SearchResultsView(query: query) { categoryId in
+                        SearchResultsView(query: query, searchIndex: searchIndex) { categoryId in
                             focusCategory(categoryId, proxy: proxy)
                         }
                     }
@@ -117,6 +154,15 @@ struct ReportView: View {
         .safeAreaPadding(.bottom, 84)
         .background(theme.bg.ignoresSafeArea())
         .refreshable { await store.refresh() }
+        .task(id: reportInputRevision) {
+            // Keep the last index visible during a refresh. The completed
+            // refresh changes this task id and rebuilds projections once for
+            // the new immutable payload.
+            guard !store.isRefreshing else { return }
+            let report = store.report
+            searchIndex = ReportSearchIndex(report: report)
+            weeklyRecap = WeeklyRecap.build(from: report?.transactions ?? [])
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("PDF paylaş", systemImage: "square.and.arrow.up") {
@@ -232,10 +278,6 @@ struct ReportView: View {
         withAnimation { proxy.scrollTo("cat-\(categoryId)", anchor: .top) }
     }
 
-    // Last 7 days vs the preceding 7, derived from the transaction list.
-    private var weeklyRecap: WeeklyRecap? {
-        WeeklyRecap.build(from: store.reportTransactions)
-    }
 }
 
 /// A category row: icon in its muted palette colour, budget bar, `B` and

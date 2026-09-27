@@ -6,8 +6,31 @@ import { useStatementDays } from '../../../hooks/useStatementDays';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
 import { daysUntilCutoff } from '../../../utils/statementWindow';
 
-const daysBetween = (start: string | Date, end: string | Date) =>
-  Math.floor((new Date(end).getTime() - new Date(start).getTime()) / 86400000);
+const calendarDay = (value: string | Date): number | null => {
+  let year: number;
+  let month: number;
+  let day: number;
+
+  if (value instanceof Date) {
+    year = value.getFullYear();
+    month = value.getMonth() + 1;
+    day = value.getDate();
+  } else {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+    year = Number(match[1]);
+    month = Number(match[2]);
+    day = Number(match[3]);
+  }
+
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date.getTime() / 86_400_000;
+};
+
+const dateForCalendarDay = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10);
 
 interface MobileHeroCardProps {
   reportData: ReportData;
@@ -17,6 +40,7 @@ interface MobileHeroCardProps {
 }
 
 export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, selectedFlag, selectedDatePreset, onOpenBudgetSettings }) => {
+  const currencySymbol = reportData.currencySymbol || '₺';
   const effectiveBudget = useEffectiveBudget(selectedFlag);
   const statementDays = useStatementDays();
   const statementDay = selectedFlag ? statementDays[selectedFlag] : undefined;
@@ -24,19 +48,46 @@ export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, sele
     ? daysUntilCutoff(statementDay)
     : null;
 
-  const { trendPct, dailyAverage, daysElapsed, daysInPeriod, budgetPct, proratedTarget } = useMemo(() => {
+  const { trendPct, dailyAverage, observedSpend, daysElapsed, daysInPeriod, budgetPct, proratedTarget } = useMemo(() => {
     const prev = reportData.comparisonData?.[reportData.comparisonData.length - 1]?.previous ?? 0;
-    const current = reportData.totalSpent;
-    const pct = prev > 0 ? ((current - prev) / prev) * 100 : 0;
-    const totalDays = Math.max(1, daysBetween(reportData.startDate, reportData.endDate) + 1);
-    const elapsed = Math.max(1, Math.min(totalDays, daysBetween(reportData.startDate, new Date()) + 1));
-    const prorated = effectiveBudget.hasData && effectiveBudget.monthlyTotal > 0
-      ? prorateMonthlyTarget(effectiveBudget.monthlyTotal, reportData.startDate, reportData.endDate)
+    const startDay = calendarDay(reportData.startDate);
+    const endDay = calendarDay(reportData.endDate);
+    const todayDay = calendarDay(new Date());
+    const totalDays = startDay !== null && endDay !== null && endDay >= startDay ? endDay - startDay + 1 : 1;
+    const observedEndDay = endDay !== null && todayDay !== null ? Math.min(endDay, todayDay) : null;
+    const elapsed = startDay !== null && observedEndDay !== null && observedEndDay >= startDay
+      ? observedEndDay - startDay + 1
       : 0;
-    const bPct = prorated > 0 ? Math.max(0, (current / prorated) * 100) : null;
+    const expenseTransactions = reportData.categories.flatMap((category) => category.transactions || [])
+      .filter((transaction) => transaction.amount < 0 && !transaction.deleted && !transaction.transfer_account_id);
+    const datedExpenseRows = expenseTransactions.map((transaction) => ({
+      transaction,
+      day: calendarDay(transaction.date),
+    }));
+    const allExpenseDatesKnown = expenseTransactions.length > 0 && datedExpenseRows.every((row) => row.day !== null);
+    const observedSpend = allExpenseDatesKnown && startDay !== null && observedEndDay !== null
+      ? datedExpenseRows.reduce((sum, row) => row.day! >= startDay && row.day! <= observedEndDay
+        ? sum + Math.abs(row.transaction.amount) / 1000
+        : sum, 0)
+      : endDay !== null && todayDay !== null && endDay <= todayDay
+        ? reportData.totalSpent
+        : null;
+    const fullPeriodElapsed = elapsed === totalDays;
+    const pct = prev > 0 && fullPeriodElapsed && observedSpend !== null
+      ? ((observedSpend - prev) / prev) * 100
+      : null;
+    const sameCalendarMonth = startDay !== null && endDay !== null
+      && new Date(startDay * 86_400_000).getUTCFullYear() === new Date(endDay * 86_400_000).getUTCFullYear()
+      && new Date(startDay * 86_400_000).getUTCMonth() === new Date(endDay * 86_400_000).getUTCMonth();
+    const prorated = effectiveBudget.hasData && effectiveBudget.monthlyTotal > 0 && sameCalendarMonth
+      && startDay !== null && observedEndDay !== null && observedEndDay >= startDay
+      ? prorateMonthlyTarget(effectiveBudget.monthlyTotal, reportData.startDate, dateForCalendarDay(observedEndDay))
+      : 0;
+    const bPct = prorated > 0 && observedSpend !== null ? Math.max(0, (observedSpend / prorated) * 100) : null;
     return {
       trendPct: pct,
-      dailyAverage: current / elapsed,
+      dailyAverage: elapsed > 0 && observedSpend !== null ? observedSpend / elapsed : null,
+      observedSpend,
       daysElapsed: elapsed,
       daysInPeriod: totalDays,
       budgetPct: bPct,
@@ -63,7 +114,7 @@ export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, sele
               color: 'var(--ledger-ink-3)',
             }}
           >
-            Bu Ay Harcanan
+            Dönemde Harcanan
           </div>
           {budgetPct !== null ? (
             // Budget % pill (replaces trend pill when target is set)
@@ -86,9 +137,9 @@ export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, sele
               }}
             >
               %{Math.round(budgetPct)}
-              <span style={{ opacity: 0.7, fontSize: 9 }}>· ₺{Math.round(proratedTarget).toLocaleString('tr-TR')}</span>
+              <span style={{ opacity: 0.7, fontSize: 9 }}>· {currencySymbol}{Math.round(proratedTarget).toLocaleString('tr-TR')}</span>
             </span>
-          ) : Number.isFinite(trendPct) && trendPct !== 0 ? (
+          ) : trendPct !== null && Number.isFinite(trendPct) && trendPct !== 0 ? (
             <span
               style={{
                 display: 'inline-flex',
@@ -119,7 +170,7 @@ export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, sele
             lineHeight: 1,
           }}
         >
-          <AnimatedCounter value={reportData.totalSpent} format="currency" smallDecimals={true} />
+          <AnimatedCounter value={observedSpend ?? reportData.totalSpent} format="currency" smallDecimals={true} />
         </div>
 
         <div className="mt-[14px] flex gap-[6px]">
@@ -155,11 +206,11 @@ export const MobileHeroCard: React.FC<MobileHeroCardProps> = ({ reportData, sele
           {budgetPct !== null ? (
             <span style={{ color: budgetPct >= 100 ? 'var(--ledger-neg)' : 'var(--ledger-ink-3)' }}>
               {budgetPct >= 100
-                ? `₺${Math.round(reportData.totalSpent - proratedTarget).toLocaleString('tr-TR')} aşıldı`
-                : `₺${Math.round(proratedTarget - reportData.totalSpent).toLocaleString('tr-TR')} kalan`}
+                ? `${currencySymbol}${Math.round((observedSpend || 0) - proratedTarget).toLocaleString('tr-TR')} aşıldı`
+                : `${currencySymbol}${Math.round(proratedTarget - (observedSpend || 0)).toLocaleString('tr-TR')} kalan`}
             </span>
           ) : (
-            <span>₺{Math.round(dailyAverage).toLocaleString('tr-TR')} /gün ort.</span>
+            <span>{dailyAverage !== null ? `${currencySymbol}${Math.round(dailyAverage).toLocaleString('tr-TR')} /gün ort.` : 'Gözlenen veri yok'}</span>
           )}
         </div>
 

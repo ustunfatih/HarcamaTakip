@@ -107,18 +107,19 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
  */
 export const deliverReport = async (user, htmlString, reportData, brief = null) => {
   const weekRange = brief?.selectedRangeSummary?.dateRangeLabel || `${reportData.startDate} — ${reportData.endDate}`;
+  const currencySymbol = reportData.currencySymbol || '¤';
 
-  const formatTRY = (amount) => {
+  const formatMoney = (amount) => {
     const formatted = new Intl.NumberFormat('tr-TR', {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
-    return `₺${formatted}`;
+    return `${currencySymbol}${formatted}`;
   };
 
   const summaryText = brief?.selectedRangeSummary
-    ? `${weekRange} için özet hazır. Toplam harcama ${formatTRY(brief.selectedRangeSummary.metrics.totalSpent)}. ${brief.selectedRangeSummary.comparisonText} ${brief.selectedRangeSummary.support}`
-    : `Harcama özeti hazır! ${weekRange} dönemi için toplam ${formatTRY(reportData.totalSpent)} harcadın. ${reportData.categories.length} farklı kategoride ${reportData.categories.reduce((s, c) => s + c.transactions.length, 0)} işlem yapıldı.`;
+    ? `${weekRange} için özet hazır. Toplam harcama ${formatMoney(brief.selectedRangeSummary.metrics.totalSpent)}. ${brief.selectedRangeSummary.comparisonText} ${brief.selectedRangeSummary.support}`
+    : `Harcama özeti hazır! ${weekRange} dönemi için toplam ${formatMoney(reportData.totalSpent)} harcadın. ${reportData.categories.length} farklı kategoride ${reportData.categories.reduce((s, c) => s + c.transactions.length, 0)} işlem yapıldı.`;
 
   const result = {
     user: user.name,

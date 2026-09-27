@@ -54,22 +54,20 @@ struct AnalysisView: View {
         .refreshable { await store.refresh() }
     }
 
-    /// "Bu dönemin nabzı: X yükseldi, Y kaleminde tasarruf var." Falls back to
-    /// the period delta when there is no clear riser or saver.
+    /// Highlights measured changes without treating a spending decline as savings.
     @ViewBuilder
     private var pulseLead: some View {
         let riser = intelligence?.topRiser
-        let saver = intelligence?.topSaver
+        let decline = intelligence?.largestSpendingDecline
 
-        if riser != nil || saver != nil {
+        if riser != nil || decline != nil {
             (
                 Text("Bu dönemin nabzı: ").foregroundStyle(theme.narrative)
                 + (riser.map { Text("\($0.label) harcaman yükseldi").foregroundStyle(theme.ink1) } ?? Text(""))
-                + (riser != nil && saver != nil ? Text(", ").foregroundStyle(theme.narrative) : Text(""))
-                + (saver.map {
-                    Text("\($0.label) kaleminde ").foregroundStyle(theme.narrative)
-                    + Text("tasarruf").foregroundStyle(theme.pos)
-                    + Text(" var").foregroundStyle(theme.narrative)
+                + (riser != nil && decline != nil ? Text(", ").foregroundStyle(theme.narrative) : Text(""))
+                + (decline.map {
+                    Text("\($0.label) harcaması ").foregroundStyle(theme.narrative)
+                    + Text("azaldı").foregroundStyle(theme.ink2)
                 } ?? Text(""))
                 + Text(".").foregroundStyle(theme.narrative)
             )
@@ -77,10 +75,11 @@ struct AnalysisView: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.bottom, 4)
         } else if let comparison = report?.comparison, let delta = comparison.deltaAmount {
+            let direction = delta > 0 ? "daha fazla" : delta < 0 ? "daha az" : "aynı seviyede"
             (
                 Text("Önceki döneme göre ").foregroundStyle(theme.narrative)
-                + Text("\(Money.format(abs(delta))) \(delta <= 0 ? "daha az" : "daha fazla")")
-                    .foregroundStyle(theme.direction(up: delta > 0))
+                + Text(delta == 0 ? direction : "\(Money.format(abs(delta))) \(direction)")
+                    .foregroundStyle(delta == 0 ? theme.ink2 : theme.direction(up: delta > 0))
                 + Text(" harcadın.").foregroundStyle(theme.narrative)
             )
             .ledgerType(theme.typography.displayL, tracking: theme.typography.displayLTracking)

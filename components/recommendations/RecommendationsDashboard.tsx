@@ -2,8 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { ReportData } from '../../types';
 import {
   generateRecommendations,
-  getDifficultyColor,
-  getImpactColor,
   Recommendation
 } from '../../utils/recommendations/generateRecommendations';
 import { getAdaptiveSurfaceClasses } from '../../utils/ui/adaptiveSurface';
@@ -22,9 +20,6 @@ const RecommendationCard: React.FC<{
   index: number;
   onCreateGoal: () => void;
 }> = ({ recommendation, index, onCreateGoal }) => {
-  const difficultyColors = getDifficultyColor(recommendation.difficulty);
-  const impactColors = getImpactColor(recommendation.impact);
-
   return (
     <GlassEffect
       className="p-5 border border-black/5 dark:border-white/10 animate-spring-in"
@@ -40,24 +35,16 @@ const RecommendationCard: React.FC<{
             <h4 className="text-base font-bold text-gray-900 dark:text-white mb-1">
               {recommendation.title}
             </h4>
-            <div className="flex items-center gap-2">
-              <span className={`px-2 py-0.5 rounded-full text-hig-caption2 font-black uppercase tracking-widest ${difficultyColors.bg} ${difficultyColors.text}`}>
-                {difficultyColors.label}
+            {recommendation.category ? (
+              <div className="text-xs font-semibold text-gray-500 dark:text-gray-400">
+                {recommendation.category}
+              </div>
+            ) : null}
+            {recommendation.scenario ? (
+              <span className="mt-1 inline-flex px-2 py-0.5 rounded-full text-hig-caption2 font-bold uppercase tracking-wider bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-300">
+                Örnek senaryo
               </span>
-              <span className={`px-2 py-0.5 rounded-full text-hig-caption2 font-black uppercase tracking-widest ${impactColors.bg} ${impactColors.text}`}>
-                {impactColors.label} Etki
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Savings Badge */}
-        <div className="flex-shrink-0 text-right">
-          <div className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">
-            TAHMİNİ TASARRUF
-          </div>
-          <div className="text-lg sm:text-2xl font-black text-green-600 dark:text-green-400 font-financial">
-            {formatCurrency(recommendation.potentialSavings)}
+            ) : null}
           </div>
         </div>
       </div>
@@ -66,6 +53,26 @@ const RecommendationCard: React.FC<{
       <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
         {recommendation.description}
       </p>
+
+      {recommendation.evidence ? (
+        <div className="mb-4 rounded-xl bg-black/[0.03] dark:bg-white/[0.04] px-3 py-2 text-xs leading-5 text-gray-600 dark:text-gray-300">
+          {recommendation.evidence}
+        </div>
+      ) : null}
+
+      {recommendation.scenario ? (
+        <div className="mb-4 rounded-xl border border-blue-200/70 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-900/10 p-3">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-xs font-bold text-blue-900 dark:text-blue-100">Aylık örnek azaltma senaryosu</span>
+            <span className="text-base font-black text-blue-700 dark:text-blue-300 font-financial">
+              {formatCurrency(recommendation.scenario.amount)} / ay
+            </span>
+          </div>
+          <p className="mt-1 text-[11px] leading-4 text-blue-800 dark:text-blue-200">
+            {recommendation.scenario.formula}. {recommendation.scenario.assumption}
+          </p>
+        </div>
+      ) : null}
 
       {/* Action Steps */}
       <div className="space-y-2 pt-4 border-t border-black/5 dark:border-white/10">
@@ -90,13 +97,15 @@ const RecommendationCard: React.FC<{
       </div>
 
       {/* Action Button */}
-      <button
-        onClick={onCreateGoal}
-        className={`w-full mt-4 py-3 px-4 rounded-xl font-semibold text-sm hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm shadow-emerald-500/20 ${getAdaptiveSurfaceClasses('green', 'soft')}`}
-      >
-        <Target className="w-4 h-4" />
-        <span>Bu Tasarrufu Hedefle</span>
-      </button>
+      {recommendation.scenario ? (
+        <button
+          onClick={onCreateGoal}
+          className={`w-full mt-4 py-3 px-4 rounded-xl font-semibold text-sm hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm shadow-emerald-500/20 ${getAdaptiveSurfaceClasses('green', 'soft')}`}
+        >
+          <Target className="w-4 h-4" />
+          <span>Senaryoyu hedef taslağına aktar</span>
+        </button>
+      ) : null}
     </GlassEffect>
   );
 };
@@ -108,10 +117,6 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
   const recommendations = useMemo(() => {
     return precomputedRecommendations ?? generateRecommendations(reportData);
   }, [precomputedRecommendations, reportData]);
-
-  const totalPotentialSavings = useMemo(() => {
-    return recommendations.reduce((sum, rec) => sum + rec.potentialSavings, 0);
-  }, [recommendations]);
 
   const handleCreateGoal = (recommendation: Recommendation) => {
     setSelectedRecommendation(recommendation);
@@ -125,13 +130,13 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
 
   if (recommendations.length === 0) {
     return (
-      <GlassEffect className="p-6 text-center border border-green-200 dark:border-green-800">
-        <Zap className="w-10 h-10 text-green-500 mx-auto mb-2" />
-        <p className="text-sm font-bold text-green-600 dark:text-green-400 mb-1">
-          Harika Gidiyorsunuz!
+      <GlassEffect className="p-6 text-center border border-gray-200 dark:border-gray-800">
+        <Zap className="w-10 h-10 text-gray-400 mx-auto mb-2" />
+        <p className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">
+          Bu dönemde gösterilecek bir gözlem yok
         </p>
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          Harcamalarınız dengeli görünüyor. Şimdilik yeni öneri yok.
+          Bu, harcamaların dengeli veya geçmişe göre normal olduğu anlamına gelmez; mevcut kurallar yalnızca sınırlı inceleme önerileri üretiyor.
         </p>
       </GlassEffect>
     );
@@ -140,31 +145,26 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
   return (
     <div className="space-y-4">
       {/* Summary Card */}
-      <GlassEffect className="p-5 border border-green-200 dark:border-green-800 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20">
+      <GlassEffect className="p-5 border border-blue-200 dark:border-blue-800 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-white dark:bg-green-900 flex items-center justify-center">
-              <Lightbulb className="w-6 h-6 text-green-600 dark:text-green-400" />
+            <div className="w-12 h-12 rounded-2xl bg-white dark:bg-blue-900 flex items-center justify-center">
+              <Lightbulb className="w-6 h-6 text-blue-600 dark:text-blue-400" />
             </div>
             <div>
-              <h3 className="text-lg font-black text-green-900 dark:text-green-100 uppercase tracking-tight">
-                Tasarruf Fırsatları
+              <h3 className="text-lg font-black text-blue-900 dark:text-blue-100 uppercase tracking-tight">
+                Harcamayı Gözden Geçirin
               </h3>
-              <p className="text-hig-caption2 font-bold text-green-700 dark:text-green-300 uppercase tracking-widest">
-                {recommendations.length} ÖNERİ BULUNDU
+              <p className="text-hig-caption2 font-bold text-blue-700 dark:text-blue-300 uppercase tracking-widest">
+                {recommendations.length} İNCELEME NOKTASI
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between pt-3 border-t border-green-200 dark:border-green-800">
-          <span className="text-sm font-bold text-green-800 dark:text-green-200">
-            Toplam Tasarruf Potansiyeli
-          </span>
-          <span className="text-xl sm:text-3xl font-black text-green-600 dark:text-green-400 font-financial">
-            {formatCurrency(totalPotentialSavings)}
-          </span>
-        </div>
+        <p className="border-t border-blue-200 pt-3 text-xs leading-5 text-blue-800 dark:border-blue-800 dark:text-blue-200">
+          Aylık senaryolar mevcut dönem hızına dayalı varsayımlardır; ayrı senaryolar birbiriyle örtüşebilir ve toplanarak tasarruf tahmini yapılamaz.
+        </p>
       </GlassEffect>
 
       {/* Recommendations List */}
@@ -184,22 +184,22 @@ export const RecommendationsDashboard: React.FC<RecommendationsDashboardProps> =
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         prefilledTitle={selectedRecommendation?.title || ''}
-        prefilledAmount={selectedRecommendation?.potentialSavings || 0}
-        prefilledDescription={selectedRecommendation?.description || ''}
+        prefilledAmount={selectedRecommendation?.scenario?.amount || 0}
+        prefilledDescription={selectedRecommendation?.scenario
+          ? `${selectedRecommendation.description}\n\n${selectedRecommendation.scenario.formula}. ${selectedRecommendation.scenario.assumption}`
+          : selectedRecommendation?.description || ''}
         prefilledCategory={selectedRecommendation?.category}
         onGoalCreated={handleGoalCreated}
       />
 
-      {/* Motivation Card */}
+      {/* Calculation note */}
       <GlassEffect className="p-5 text-center border border-purple-200 dark:border-emerald-800">
         <Zap className="w-8 h-8 text-emerald-600 dark:text-emerald-400 mx-auto mb-2" />
-        <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100 mb-1">
-          Küçük Değişiklikler, Büyük Sonuçlar
+        <p className="text-sm font-bold text-gray-800 dark:text-gray-100 mb-1">
+          Varsayımları kontrol edin
         </p>
-        <p className="text-xs text-emerald-700 dark:text-purple-300">
-          Bu önerileri uygulayarak yılda{' '}
-          <span className="font-black font-financial">{formatCurrency(totalPotentialSavings * 12)}</span>{' '}
-          tasarruf edebilirsiniz!
+        <p className="text-xs text-gray-600 dark:text-gray-400">
+          Tutar gösteren senaryolar 30,4375 günlük aya uyarlanır ve seçili harcama grubunda %10 azalma varsayar. Sonuç tahmin, garanti veya gerçekleşmiş tasarruf değildir.
         </p>
       </GlassEffect>
     </div>

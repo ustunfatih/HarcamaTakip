@@ -109,6 +109,7 @@ async function proxyRequest({ method, url, headers, clientId }) {
       headers: {
         'Content-Type': 'application/json',
         'X-Cache': 'HIT',
+        'X-YNAB-Source-Fetched-At': new Date(cached.timestamp).toISOString(),
         'Cache-Control': `public, max-age=${Math.floor(CACHE_TTL_MS / 1000)}`,
       },
       body: JSON.stringify(cached.payload),
@@ -163,6 +164,10 @@ async function proxyRequest({ method, url, headers, clientId }) {
           : 'no-store',
         'X-Cache': response.ok ? 'MISS' : 'BYPASS',
       };
+      if (response.ok) {
+        const sourceFetchedAt = cacheStore.get(cacheKey)?.timestamp ?? Date.now();
+        responseHeaders['X-YNAB-Source-Fetched-At'] = new Date(sourceFetchedAt).toISOString();
+      }
       const retryAfter = response.headers.get('Retry-After');
       if (retryAfter) {
         responseHeaders['Retry-After'] = retryAfter;

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Bell, Check, MessageCircle, Target, TrendingUp } from 'lucide-react';
+import { Bell, MessageCircle, Target, TrendingUp } from 'lucide-react';
 import { ReportBrief, ReportData } from '../../../types';
 import { QAPair, buildQueryPrompt, callAI } from '../../../utils/aiQuery';
 import { formatWholeCurrency } from '../mobile/ledgerFormat';
@@ -39,53 +39,64 @@ export const useAssistantChat = (reportData: ReportData) => {
 
 export const useAssistantModel = (reportData: ReportData, reportBrief: ReportBrief | null) => {
   const latestComparison = reportData.comparisonData?.[reportData.comparisonData.length - 1];
-  const comparisonDelta = (latestComparison?.current ?? reportData.totalSpent) - (latestComparison?.previous ?? 0);
+  const comparisonDelta = latestComparison && latestComparison.current !== null
+    ? latestComparison.current - latestComparison.previous
+    : null;
+  const comparisonLabel = reportData.comparisonConfig?.previousLabel || 'önceki dönem';
   const budgetOverrun = reportData.budgetOverview?.categories.reduce((sum, category) => {
-    const spent = Math.abs(category.activity || 0);
     const budgeted = Math.abs(category.budgeted || 0);
+    if (budgeted === 0) return sum;
+    const spent = Math.abs(category.activity || 0);
     return spent > budgeted ? sum + (spent - budgeted) : sum;
   }, 0) ?? 0;
-  const forecast = reportData.historicalMonthlyAverage || reportData.totalSpent;
+  const budgetedCategoryCount = reportData.budgetOverview?.categories.filter((category) => Math.abs(category.budgeted || 0) > 0).length ?? 0;
+  const historicalMonthlyAverage = reportData.historicalMonthlyAverage ?? null;
   const patternText = reportBrief?.fixedWeeklyComparison.summaryText;
 
   const insights = useMemo(() => [
     {
-      kind: 'win',
-      tag: 'KAZANÇ',
-      color: 'var(--ledger-pos)',
-      Icon: Check,
-      title: comparisonDelta < 0 ? 'Geçen aya göre daha dengeli gidiyor' : 'Tasarruf fırsatı oluşuyor',
-      body: `${formatWholeCurrency(Math.abs(comparisonDelta))} seviyesinde dönem farkı görünüyor.`,
+      kind: 'comparison',
+      tag: 'KARŞILAŞTIRMA',
+      color: 'var(--theme-accent)',
+      Icon: TrendingUp,
+      title: 'Dönem karşılaştırması',
+      body: comparisonDelta === null
+        ? 'Seçili dönem için karşılaştırılabilir veri bulunmuyor.'
+        : `${comparisonLabel} ile karşılaştırıldığında ${formatWholeCurrency(Math.abs(comparisonDelta))} ${comparisonDelta <= 0 ? 'daha az' : 'daha fazla'} harcama var. Bu fark tek başına tasarruf nedeni göstermez.`,
     },
     {
-      kind: 'watch',
-      tag: 'DİKKAT',
+      kind: 'budget',
+      tag: 'BÜTÇE',
       color: 'var(--ledger-warn)',
       Icon: Bell,
-      title: 'Bütçe baskısı izlenmeli',
-      body: budgetOverrun > 0
-        ? `Aşılan bütçe toplamı ${formatWholeCurrency(budgetOverrun)} civarında.`
-        : 'Şimdilik belirgin bir aşım görünmüyor.',
+      title: 'Bütçe durumu',
+      body: budgetedCategoryCount === 0
+        ? 'Bu raporda karşılaştırılabilir bütçe hedefi yok.'
+        : budgetOverrun > 0
+          ? `${budgetedCategoryCount} bütçeli kategoride toplam ${formatWholeCurrency(budgetOverrun)} tutarında kayıtlı aşım var.`
+          : `${budgetedCategoryCount} bütçeli kategoride kayıtlı aşım görünmüyor.`,
     },
     {
       kind: 'trend',
       tag: 'DESEN',
       color: 'var(--theme-accent)',
       Icon: TrendingUp,
-      title: 'Harcama deseni oluşuyor',
-      body: patternText || 'Haftalık ritim harcamayı birkaç günde yoğunlaştırıyor.',
+      title: 'Haftalık karşılaştırma',
+      body: patternText || 'Karşılaştırılabilir haftalık veri bulunmuyor.',
     },
     {
-      kind: 'forecast',
-      tag: 'TAHMİN',
+      kind: 'history',
+      tag: 'GEÇMİŞ ORTALAMA',
       color: 'var(--ledger-ink-2)',
       Icon: Target,
-      title: 'Ay sonu tahmini hazır',
-      body: `${formatWholeCurrency(forecast)} seviyesinde kapanış tahmini öne çıkıyor.`,
+      title: 'Önceki üç ayın aylık ortalaması',
+      body: historicalMonthlyAverage === null
+        ? 'Karşılaştırma için yeterli geçmiş veri bulunmuyor.'
+        : `Raporlanan geçmiş dönemlerde aylık gider ortalaması ${formatWholeCurrency(historicalMonthlyAverage)}. Bu bir ay sonu tahmini değildir.`,
     },
-  ], [budgetOverrun, comparisonDelta, forecast, patternText]);
+  ], [budgetOverrun, budgetedCategoryCount, comparisonDelta, comparisonLabel, historicalMonthlyAverage, patternText]);
 
-  return { comparisonDelta, budgetOverrun, forecast, insights };
+  return { comparisonDelta, comparisonLabel, budgetOverrun, budgetedCategoryCount, historicalMonthlyAverage, insights };
 };
 
 type AssistantModel = ReturnType<typeof useAssistantModel>;
@@ -105,27 +116,33 @@ export const AssistantHeadlineCard: React.FC<{ model: AssistantModel; titleSize?
   >
     <div className="mb-3 flex items-center gap-2" style={{ color: 'var(--theme-accent)' }}>
       <MessageCircle size={17} />
-      <span className="text-[13px] font-bold">Bu ay nasıl gidiyor?</span>
+      <span className="text-[13px] font-bold">Seçili dönem nasıl gidiyor?</span>
     </div>
     <div
       className="font-bold leading-[1.25] tracking-[-0.3px]"
       style={{ fontSize: titleSize, fontFamily: 'var(--font-title)' }}
     >
-      Geçen aya göre{' '}
-      <span style={{ textDecoration: 'underline', textDecorationThickness: '2px', textUnderlineOffset: 3 }}>
-        {formatWholeCurrency(Math.abs(model.comparisonDelta))} {model.comparisonDelta <= 0 ? 'daha az' : 'daha fazla'}
-      </span>{' '}
-      harcadın. {model.budgetOverrun > 0 ? 'Bütçe aşımı izlenmeli.' : 'Bütçe dengesi korunuyor.'}
+      {model.comparisonDelta === null ? (
+        'Seçili dönem için karşılaştırılabilir veri bulunmuyor.'
+      ) : (
+        <>
+          {model.comparisonLabel} ile karşılaştırıldığında{' '}
+          <span style={{ textDecoration: 'underline', textDecorationThickness: '2px', textUnderlineOffset: 3 }}>
+            {formatWholeCurrency(Math.abs(model.comparisonDelta))} {model.comparisonDelta <= 0 ? 'daha az' : 'daha fazla'}
+          </span>{' '}
+          harcama var.
+        </>
+      )}
     </div>
     <div className="mt-4 flex gap-4 border-t pt-3.5" style={{ borderColor: 'var(--ledger-hairline)' }}>
       {[
-        { label: 'kazanç', value: Math.max(0, -model.comparisonDelta) },
-        { label: 'aşım', value: model.budgetOverrun },
-        { label: 'tahmin', value: model.forecast },
+        { label: 'Dönem farkı', value: model.comparisonDelta === null ? 'Yok' : formatWholeCurrency(Math.abs(model.comparisonDelta)) },
+        { label: 'Bütçe aşımı', value: model.budgetedCategoryCount > 0 ? formatWholeCurrency(model.budgetOverrun) : 'Bütçe yok' },
+        { label: '3 ay ort.', value: model.historicalMonthlyAverage === null ? 'Yok' : formatWholeCurrency(model.historicalMonthlyAverage) },
       ].map((stat) => (
         <div key={stat.label}>
           <div className="text-[11px] font-semibold" style={{ color: 'var(--ledger-ink-3)' }}>{stat.label}</div>
-          <div className="mt-1 font-ledger-mono text-[15px] font-bold">{formatWholeCurrency(stat.value)}</div>
+          <div className="mt-1 font-ledger-mono text-[15px] font-bold">{stat.value}</div>
         </div>
       ))}
     </div>

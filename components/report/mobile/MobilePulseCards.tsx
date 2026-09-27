@@ -17,8 +17,8 @@ interface MobilePulseCardsProps {
 
 /**
  * "Bu ayın nabzı" — the period's headline movements as tagged cards, built from
- * the monthly intelligence payload (spikes, anomalies, small-but-frequent
- * merchants, and savings).
+ * the period intelligence payload (spikes, anomalies, frequent merchants, and
+ * measured declines).
  */
 export const MobilePulseCards: React.FC<MobilePulseCardsProps> = ({ intelligence }) => {
   const cards = useMemo<PulseCard[]>(() => {
@@ -60,33 +60,33 @@ export const MobilePulseCards: React.FC<MobilePulseCardsProps> = ({ intelligence
       });
     }
 
-    const leak = intelligence.merchantBehavior
+    const frequentMerchant = intelligence.merchantBehavior
       .filter((merchant) => merchant.transactionCount >= 4 && merchant.totalAmount > 0)
       .sort((a, b) => b.transactionCount - a.transactionCount)[0];
-    if (leak) {
+    if (frequentMerchant) {
       result.push({
-        id: `leak-${leak.id}`,
-        tag: 'KÜÇÜK KAÇAK',
+        id: `frequent-${frequentMerchant.id}`,
+        tag: 'SIK İŞLEM',
         color: 'var(--theme-accent)',
-        title: `${leak.merchantName}: ${leak.transactionCount} işlemde ${formatWholeCurrency(leak.totalAmount)}`,
-        body: leak.explanation,
-        stats: [{ label: 'İŞLEM BAŞINA', value: formatWholeCurrency(leak.averageAmount) }],
+        title: `${frequentMerchant.merchantName}: ${frequentMerchant.transactionCount} işlemde ${formatWholeCurrency(frequentMerchant.totalAmount)}`,
+        body: `${frequentMerchant.explanation} Sık görünmesi tek başına gereksiz gider veya abonelik olduğu anlamına gelmez.`,
+        stats: [{ label: 'İŞLEM BAŞINA', value: formatWholeCurrency(frequentMerchant.averageAmount) }],
       });
     }
 
-    const saver = intelligence.spendingDrivers
+    const decliner = intelligence.spendingDrivers
       .filter((driver) => driver.deltaAmount < 0)
       .sort((a, b) => a.deltaAmount - b.deltaAmount)[0];
-    if (saver) {
+    if (decliner) {
       result.push({
-        id: `win-${saver.id}`,
-        tag: 'KAZANÇ',
+        id: `decline-${decliner.id}`,
+        tag: 'DÜŞÜŞ',
         color: 'var(--ledger-pos)',
-        title: saver.deltaPct !== null
-          ? `${saver.label} kaleminde %${Math.abs(Math.round(saver.deltaPct))} tasarruf`
-          : `${saver.label} kaleminde tasarruf`,
-        body: saver.explanation,
-        stats: [{ label: 'FARK', value: formatWholeCurrency(Math.abs(saver.deltaAmount)) }],
+        title: decliner.deltaPct !== null
+          ? `${decliner.label} harcaması geçen döneme göre %${Math.abs(Math.round(decliner.deltaPct))} azaldı`
+          : `${decliner.label} harcaması bu dönemde azaldı`,
+        body: `${decliner.explanation} Bu değişim tek başına tasarrufun nedenini veya sürdürülebilirliğini kanıtlamaz.`,
+        stats: [{ label: 'FARK', value: formatWholeCurrency(Math.abs(decliner.deltaAmount)) }],
       });
     }
 

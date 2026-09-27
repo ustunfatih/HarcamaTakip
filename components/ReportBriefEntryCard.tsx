@@ -15,7 +15,7 @@ const moneyFormatter = new Intl.NumberFormat('tr-TR', {
   maximumFractionDigits: 0,
 });
 
-const formatMoney = (amount: number) => `₺${moneyFormatter.format(Math.round(amount))}`;
+const formatMoney = (amount: number, symbol = '₺') => `${symbol}${moneyFormatter.format(Math.round(amount))}`;
 
 export const ReportBriefEntryCard: React.FC<ReportBriefEntryCardProps> = ({ brief, onOpen }) => (
   <GlassEffect variant="prominent" className="p-4 rounded-[24px] border border-black/5 dark:border-white/10 shadow-sm">
@@ -30,13 +30,13 @@ export const ReportBriefEntryCard: React.FC<ReportBriefEntryCardProps> = ({ brie
             Harcama hikayesini tek akışta gör
           </Heading>
           <Text as="p" variant="subheadline" color="secondary" className="mt-1 leading-relaxed">
-            Yönetici özeti, haftalık ve aylık karşılaştırmalar, küçük kaçaklar ve bütçe riski aynı yerde.
+            Yönetici özeti, dönem karşılaştırmaları, sık işlem örüntüleri ve uygun olduğunda bütçe hızı aynı yerde.
           </Text>
         </div>
         {brief ? (
           <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
             <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{brief.selectedRangeSummary.periodLabel}</span>
-            <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{formatMoney(brief.selectedRangeSummary.totalSpent)} toplam</span>
+            <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{formatMoney(brief.selectedRangeSummary.totalSpent, brief.currencySymbol)} toplam</span>
             <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{brief.growthDrivers.length} artış sürücüsü</span>
           </div>
         ) : (

@@ -10,7 +10,7 @@ export type InsightType =
   | 'budget_pacing'
   | 'category_spike'
   | 'daily_average'
-  | 'savings_opportunity';
+  | 'spending_concentration';
 
 export type InsightSeverity = 'info' | 'warning' | 'success' | 'critical';
 
@@ -29,8 +29,40 @@ export interface Insight {
   category?: string;
 }
 
+const parseCalendarDay = (value: string): number | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date.getTime() / 86_400_000;
+};
+
+const getPeriodDayCounts = (startDate: string, endDate: string) => {
+  const startDay = parseCalendarDay(startDate);
+  const endDay = parseCalendarDay(endDate);
+  if (startDay === null || endDay === null || endDay < startDay) return null;
+  const result = { startDay, endDay, total: endDay - startDay + 1, weekdays: 0, weekends: 0 };
+  const fullWeeks = Math.floor(result.total / 7);
+  result.weekends = fullWeeks * 2;
+  const remainder = result.total % 7;
+  const startWeekday = new Date(startDay * 86_400_000).getUTCDay();
+  for (let offset = 0; offset < remainder; offset += 1) {
+    const dayOfWeek = (startWeekday + offset) % 7;
+    if (dayOfWeek === 0 || dayOfWeek === 6) result.weekends += 1;
+  }
+  result.weekdays = result.total - result.weekends;
+  return result;
+};
+
 export const generateInsights = (reportData: ReportData): Insight[] => {
   const insights: Insight[] = [];
+  const formatReportCurrency = (amount: number) => formatCurrency(amount, reportData.currencySymbol);
 
   if (!reportData || !reportData.categories || reportData.categories.length === 0) {
     return insights;
@@ -38,19 +70,19 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
 
   const { categories, totalSpent, startDate, endDate, categoryTrends, recurringItems, historicalMonthlyAverage } = reportData;
 
-  // Calculate date range
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-  const dailyAvg = totalSpent / days;
+  const period = getPeriodDayCounts(startDate, endDate);
+  if (!period) return insights;
+  const days = period.total;
+  const dailyAvg = totalSpent > 0 ? totalSpent / days : 0;
 
   // Sort categories by spending
   const sortedCategories = [...categories].sort((a, b) => b.totalAmount - a.totalAmount);
+  const categoryTotal = sortedCategories.reduce((sum, category) => sum + Math.max(0, category.totalAmount), 0);
 
   // 1. Top Spending Category Insight
   if (sortedCategories.length > 0) {
     const topCat = sortedCategories[0];
-    const topPercentage = (topCat.totalAmount / totalSpent) * 100;
+    const topPercentage = categoryTotal > 0 ? (topCat.totalAmount / categoryTotal) * 100 : 0;
 
     if (topPercentage > 40) {
       insights.push({
@@ -59,7 +91,7 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         severity: 'warning',
         title: `${topCat.categoryName} Ağırlıklı`,
         description: `Harcamalarınızın %${topPercentage.toFixed(0)}'i ${topCat.categoryName} kategorisinde. Bu dengeyi gözden geçirmek isteyebilirsiniz.`,
-        value: formatCurrency(topCat.totalAmount),
+        value: formatReportCurrency(topCat.totalAmount),
         percentage: topPercentage,
         icon: 'AlertCircle',
         color: 'orange',
@@ -73,8 +105,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         type: 'top_category',
         severity: 'info',
         title: `En Çok: ${topCat.categoryName}`,
-        description: `${topCat.categoryName} kategorisinde toplam ${formatCurrency(topCat.totalAmount)} harcadınız (%${topPercentage.toFixed(0)}).`,
-        value: formatCurrency(topCat.totalAmount),
+        description: `${topCat.categoryName} kategorisinde toplam ${formatReportCurrency(topCat.totalAmount)} harcadınız (%${topPercentage.toFixed(0)}).`,
+        value: formatReportCurrency(topCat.totalAmount),
         percentage: topPercentage,
         icon: 'TrendingUp',
         color: 'blue',
@@ -88,78 +120,56 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
   let weekendSpend = 0, weekdaySpend = 0;
   categories.forEach(cat => {
     cat.transactions?.forEach(tx => {
-      if (!tx.date) return;
-      const parts = tx.date.split('-').map(Number);
-      if (parts.length === 3) {
-        const d = new Date(parts[0], parts[1] - 1, parts[2]);
-        const day = d.getDay();
-        const amt = Math.abs(-tx.amount / 1000);
-        if (day === 0 || day === 6) weekendSpend += amt;
-        else weekdaySpend += amt;
-      }
+      const transactionDay = tx.date ? parseCalendarDay(tx.date) : null;
+      if (transactionDay === null || transactionDay < period.startDay || transactionDay > period.endDay) return;
+      const day = new Date(transactionDay * 86_400_000).getUTCDay();
+      const amount = Math.abs(tx.amount) / 1000;
+      if (day === 0 || day === 6) weekendSpend += amount;
+      else weekdaySpend += amount;
     });
   });
 
-  const weekendRatio = weekendSpend / totalSpent;
-  if (weekendRatio > 0.45) {
+  const weekendDailyAverage = period.weekends > 0 ? weekendSpend / period.weekends : 0;
+  const weekdayDailyAverage = period.weekdays > 0 ? weekdaySpend / period.weekdays : 0;
+  if (period.weekends >= 2 && period.weekdays >= 5 && weekendDailyAverage > weekdayDailyAverage * 1.5) {
     insights.push({
       id: 'weekend_heavy',
       type: 'weekend_pattern',
-      severity: 'warning',
-      title: 'Hafta Sonu Yoğunluğu',
-      description: `Harcamalarınızın %${(weekendRatio * 100).toFixed(0)}'ı hafta sonları gerçekleşmiş. Hafta içi ${formatCurrency(weekdaySpend)}, hafta sonu ${formatCurrency(weekendSpend)} harcadınız.`,
-      percentage: weekendRatio * 100,
-      icon: 'Flame',
-      color: 'red',
-      actionable: true,
-      action: 'Hafta sonu harcamalarını azaltın'
-    });
-  } else if (weekendRatio < 0.25 && weekdaySpend > 0) {
-    insights.push({
-      id: 'weekday_heavy',
-      type: 'weekend_pattern',
       severity: 'info',
-      title: 'Hafta İçi Aktif',
-      description: `Harcamalarınızın %${((1 - weekendRatio) * 100).toFixed(0)}'ı hafta içinde. Hafta sonları daha tutumlusunuz.`,
-      percentage: (1 - weekendRatio) * 100,
-      icon: 'Calendar',
-      color: 'green',
-      actionable: false
+      title: 'Hafta sonu günlük harcama ortalaması daha yüksek',
+      description: `Seçili dönemde hafta sonu günlük ortalaması ${formatReportCurrency(weekendDailyAverage)}, hafta içi günlük ortalaması ${formatReportCurrency(weekdayDailyAverage)}. Bu karşılaştırma ${period.weekends} hafta sonu ve ${period.weekdays} hafta içi gününü kapsıyor; tek başına sorun veya tasarruf fırsatı göstermez.`,
+      percentage: weekdayDailyAverage > 0 ? ((weekendDailyAverage / weekdayDailyAverage) - 1) * 100 : undefined,
+      icon: 'Flame',
+      color: 'blue',
+      actionable: true,
+      action: 'İşlem detaylarını gözden geçirin'
     });
   }
 
-  // 3. Daily Average Insight
-  if (dailyAvg < 200) {
+  // 3. Daily average: show the observed statistic without currency-specific
+  // “high/low” thresholds or a judgment about what is normal.
+  if (totalSpent > 0) {
     insights.push({
-      id: 'low_daily_average',
+      id: 'period_daily_average',
       type: 'daily_average',
-      severity: 'success',
-      title: 'Tutumlu Dönem',
-      description: `Günlük ortalama ${formatCurrency(dailyAvg)} ile oldukça kontrollü harcama yaptınız. Harika gidiyorsunuz!`,
-      value: formatCurrency(dailyAvg),
-      icon: 'Award',
-      color: 'green',
+      severity: 'info',
+      title: 'Seçili dönem günlük ortalaması',
+      description: `${days} takvim günündeki ${formatReportCurrency(totalSpent)} brüt harcama, günlük ${formatReportCurrency(dailyAvg)} ortalamaya karşılık geliyor.`,
+      value: formatReportCurrency(dailyAvg),
+      icon: 'Calendar',
+      color: 'blue',
       actionable: false
-    });
-  } else if (dailyAvg > 500) {
-    insights.push({
-      id: 'high_daily_average',
-      type: 'daily_average',
-      severity: 'warning',
-      title: 'Yüksek Günlük Ortalama',
-      description: `Günlük ortalama ${formatCurrency(dailyAvg)}. Bu dönem normalden fazla harcama yaptınız.`,
-      value: formatCurrency(dailyAvg),
-      icon: 'TrendingUp',
-      color: 'orange',
-      actionable: true,
-      action: 'Günlük harcamaları azaltmayı deneyin'
     });
   }
 
   // 4. Category Trends (if available)
   if (categoryTrends) {
     const significantIncreases = Object.entries(categoryTrends)
-      .filter(([_, trend]) => trend.changePercentage > 50 && trend.previousAmount > 100)
+      .filter((entry): entry is [string, { previousAmount: number; changePercentage: number }] => (
+        typeof entry[1].changePercentage === 'number' &&
+        entry[1].changePercentage > 50 &&
+        entry[1].previousAmount > 100
+      ))
       .sort((a, b) => b[1].changePercentage - a[1].changePercentage)
       .slice(0, 1);
 
@@ -170,7 +180,7 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         type: 'category_spike',
         severity: 'warning',
         title: `${categoryName} Artışı`,
-        description: `${categoryName} harcamanız geçen döneme göre %${trend.changePercentage.toFixed(0)} arttı. Önceki dönem: ${formatCurrency(trend.previousAmount)}`,
+        description: `${categoryName} harcamanız geçen döneme göre %${trend.changePercentage.toFixed(0)} arttı. Önceki dönem: ${formatReportCurrency(trend.previousAmount)}`,
         percentage: trend.changePercentage,
         icon: 'TrendingUp',
         color: 'orange',
@@ -181,7 +191,11 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
     }
 
     const significantDecreases = Object.entries(categoryTrends)
-      .filter(([_, trend]) => trend.changePercentage < -30 && trend.previousAmount > 100)
+      .filter((entry): entry is [string, { previousAmount: number; changePercentage: number }] => (
+        typeof entry[1].changePercentage === 'number' &&
+        entry[1].changePercentage < -30 &&
+        entry[1].previousAmount > 100
+      ))
       .sort((a, b) => a[1].changePercentage - b[1].changePercentage)
       .slice(0, 1);
 
@@ -190,12 +204,12 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
       insights.push({
         id: 'category_decrease',
         type: 'spending_trend',
-        severity: 'success',
+        severity: 'info',
         title: `${categoryName} Azalışı`,
-        description: `${categoryName} harcamanız geçen döneme göre %${Math.abs(trend.changePercentage).toFixed(0)} azaldı. Harika tasarruf!`,
+        description: `${categoryName} harcamanız geçen karşılaştırma dönemine göre %${Math.abs(trend.changePercentage).toFixed(0)} azaldı. Bu değişim tek başına tasarrufun nedenini göstermez.`,
         percentage: Math.abs(trend.changePercentage),
         icon: 'TrendingDown',
-        color: 'green',
+        color: 'blue',
         actionable: false,
         category: categoryName
       });
@@ -204,17 +218,12 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
 
   // 5. Recurring Charges Insight
   if (recurringItems && recurringItems.length > 0) {
-    const totalRecurring = recurringItems.reduce((sum, item) => sum + item.averageAmount, 0);
-    const recurringPercentage = (totalRecurring / totalSpent) * 100;
-
     insights.push({
       id: 'recurring_charges',
       type: 'recurring_charges',
       severity: 'info',
-      title: `${recurringItems.length} Düzenli Ödeme`,
-      description: `Toplam ${formatCurrency(totalRecurring)} tutarında ${recurringItems.length} adet düzenli ödemeniz var (harcamanızın %${recurringPercentage.toFixed(0)}'ı).`,
-      value: formatCurrency(totalRecurring),
-      percentage: recurringPercentage,
+      title: `${recurringItems.length} olası düzenli ödeme örüntüsü`,
+      description: `Bu satıcılar için tekrarlayan işlem örüntüsü bulundu. Ödeme sıklığı ve abonelik durumu doğrulanmadığı için tutarlar toplanıp aylık gider olarak sunulmuyor.`,
       icon: 'Repeat',
       color: 'purple',
       actionable: true,
@@ -223,9 +232,9 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
   }
 
   // 6. Budget Pacing (if historical average available)
-  if (historicalMonthlyAverage && historicalMonthlyAverage > 0) {
-    const projectedMonthly = (totalSpent / days) * 30;
-    const difference = projectedMonthly - historicalMonthlyAverage;
+  if (days >= 14 && historicalMonthlyAverage && historicalMonthlyAverage > 0) {
+    const monthlyEquivalent = dailyAvg * 30.4375;
+    const difference = monthlyEquivalent - historicalMonthlyAverage;
     const percentageDiff = (difference / historicalMonthlyAverage) * 100;
 
     if (percentageDiff > 20) {
@@ -233,26 +242,26 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
         id: 'budget_over_pace',
         type: 'budget_pacing',
         severity: 'critical',
-        title: 'Bütçe Hedefinin Üzerinde',
-        description: `Bu hızda devam ederseniz aylık ${formatCurrency(projectedMonthly)} harcayacaksınız. Ortalamanızdan ${formatCurrency(difference)} fazla (%${percentageDiff.toFixed(0)}).`,
-        value: formatCurrency(difference),
+        title: 'Geçmiş aylık ortalamadan daha yüksek harcama hızı',
+        description: `Seçili dönem günlük ortalaması, 30,4375 günlük aya uyarlandığında ${formatReportCurrency(monthlyEquivalent)} / ay karşılığı veriyor. Bu, raporlanan tarihsel ortalamanızdan ${formatReportCurrency(difference)} (%${percentageDiff.toFixed(0)}) yüksek; ay sonu tahmini değildir.`,
+        value: formatReportCurrency(difference),
         percentage: percentageDiff,
         icon: 'AlertTriangle',
         color: 'red',
         actionable: true,
-        action: 'Harcamaları hemen kısın'
+        action: 'Tarih aralığını ve işlem detaylarını karşılaştırın'
       });
     } else if (percentageDiff < -10) {
       insights.push({
         id: 'budget_under_pace',
         type: 'budget_pacing',
-        severity: 'success',
-        title: 'Bütçe Hedefinin Altında',
-        description: `Bu ay ortalamanızdan ${formatCurrency(Math.abs(difference))} az harcıyorsunuz. Tasarruf yapıyorsunuz!`,
-        value: formatCurrency(Math.abs(difference)),
+        severity: 'info',
+        title: 'Geçmiş aylık ortalamadan daha düşük harcama hızı',
+        description: `Seçili dönem günlük ortalaması, 30,4375 günlük aya uyarlandığında ${formatReportCurrency(monthlyEquivalent)} / ay karşılığı veriyor. Bu, raporlanan tarihsel ortalamanızdan ${formatReportCurrency(Math.abs(difference))} (%${Math.abs(percentageDiff).toFixed(0)}) düşük; nedenini veya tasarrufu tek başına kanıtlamaz.`,
+        value: formatReportCurrency(Math.abs(difference)),
         percentage: Math.abs(percentageDiff),
         icon: 'CheckCircle',
-        color: 'green',
+        color: 'blue',
         actionable: false
       });
     }
@@ -265,8 +274,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
 
   categories.forEach(cat => {
     cat.transactions?.forEach(tx => {
-      const amt = Math.abs(-tx.amount / 1000);
-      if (amt > dailyAvg * 3 && amt > 500) {
+      const amt = Math.abs(tx.amount) / 1000;
+      if (dailyAvg > 0 && amt > dailyAvg * 3) {
         unusualCount++;
       }
       if (amt > largestTransaction) {
@@ -282,8 +291,8 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
       type: 'unusual_transaction',
       severity: 'warning',
       title: `${unusualCount} Olağandışı İşlem`,
-      description: `Günlük ortalamanızın 3 katından fazla ${unusualCount} işlem tespit edildi. En büyük: ${largestPayee} - ${formatCurrency(largestTransaction)}`,
-      value: formatCurrency(largestTransaction),
+      description: `Seçili dönem günlük harcama ortalamasının 3 katını aşan ${unusualCount} işlem var. En büyük: ${largestPayee} - ${formatReportCurrency(largestTransaction)}. Bu eşik yalnızca inceleme işaretidir.`,
+      value: formatReportCurrency(largestTransaction),
       icon: 'AlertCircle',
       color: 'yellow',
       actionable: true,
@@ -291,25 +300,24 @@ export const generateInsights = (reportData: ReportData): Insight[] => {
     });
   }
 
-  // 8. Savings Opportunity
-  if (sortedCategories.length >= 3) {
-    const topThreeTotal = sortedCategories.slice(0, 3).reduce((sum, cat) => sum + cat.totalAmount, 0);
-    const potentialSavings = topThreeTotal * 0.15; // Assume 15% reduction possible
-
-    if (potentialSavings > 500) {
-      insights.push({
-        id: 'savings_opportunity',
-        type: 'savings_opportunity',
-        severity: 'info',
-        title: 'Tasarruf Fırsatı',
-        description: `En çok harcadığınız 3 kategoride %15 azaltma yaparsanız ${formatCurrency(potentialSavings)} tasarruf edebilirsiniz.`,
-        value: formatCurrency(potentialSavings),
-        icon: 'PiggyBank',
-        color: 'blue',
-        actionable: true,
-        action: 'Tasarruf planı oluşturun'
-      });
-    }
+  // 8. Measured category concentration; no assumed reduction or savings amount.
+  if (sortedCategories.length >= 3 && categoryTotal > 0) {
+    const topThree = sortedCategories.slice(0, 3);
+    const topThreeTotal = topThree.reduce((sum, cat) => sum + Math.max(0, cat.totalAmount), 0);
+    const topThreeShare = (topThreeTotal / categoryTotal) * 100;
+    insights.push({
+      id: 'spending_concentration',
+      type: 'spending_concentration',
+      severity: 'info',
+      title: 'Harcamalarınızın yoğunlaştığı kategoriler',
+      description: `En yüksek üç kategori (${topThree.map((category) => category.categoryName).join(', ')}) seçili dönem kategori harcamasının %${topThreeShare.toFixed(0)}'ini oluşturuyor. Bu oran yalnızca dağılımı gösterir; tasarruf potansiyelini ölçmez.`,
+      value: `%${topThreeShare.toFixed(1)}`,
+      percentage: topThreeShare,
+      icon: 'PieChart',
+      color: 'blue',
+      actionable: true,
+      action: 'Bu kategorilerdeki işlemleri ve bütçe hedeflerini gözden geçirin',
+    });
   }
 
   // Sort insights by severity (critical > warning > info > success)

@@ -5,7 +5,7 @@ const moneyFormatter = new Intl.NumberFormat('tr-TR', {
   maximumFractionDigits: 0,
 });
 
-const formatMoney = (value: number) => `₺${moneyFormatter.format(Math.round(value))}`;
+const formatMoney = (value: number, symbol = '₺') => `${symbol}${moneyFormatter.format(Math.round(value))}`;
 
 const maxBarWidth = 180;
 
@@ -21,13 +21,13 @@ const tonePalette = {
   border: '#E2E8F0',
 };
 
-const buildComparisonBar = (label: string, value: number, maxValue: number, color: string) => ({
+const buildComparisonBar = (label: string, value: number, maxValue: number, color: string, symbol: string) => ({
   margin: [0, 0, 0, 8],
   stack: [
     {
       columns: [
         { text: label, style: 'metricLabel' },
-        { text: formatMoney(value), style: 'metricValue', alignment: 'right' },
+        { text: formatMoney(value, symbol), style: 'metricValue', alignment: 'right' },
       ],
     },
     {
@@ -63,6 +63,7 @@ const buildSparkline = (values: number[]) => {
 };
 
 const buildDocDefinition = (brief: ReportBrief) => {
+  const currencySymbol = brief.currencySymbol || '₺';
   const weeklyMax = Math.max(
     brief.fixedWeeklyComparison.currentTotal,
     brief.fixedWeeklyComparison.previousTotal,
@@ -98,7 +99,7 @@ const buildDocDefinition = (brief: ReportBrief) => {
           body: [[{
             stack: [
               { text: 'Yönetici Özeti', style: 'cardTitle' },
-              { text: formatMoney(brief.selectedRangeSummary.totalSpent), style: 'bigNumber' },
+              { text: formatMoney(brief.selectedRangeSummary.totalSpent, currencySymbol), style: 'bigNumber' },
               { text: brief.selectedRangeSummary.summaryText, style: 'bodyText' },
               { text: brief.aiSummary.fallbackText, style: 'mutedText', margin: [0, 12, 0, 0] },
             ],
@@ -128,8 +129,8 @@ const buildDocDefinition = (brief: ReportBrief) => {
         style: 'mutedText',
         margin: [0, 0, 0, 10],
       },
-      buildComparisonBar('Önceki 7 gün', brief.fixedWeeklyComparison.previousTotal, weeklyMax, tonePalette.previous),
-      buildComparisonBar('Son 7 gün', brief.fixedWeeklyComparison.currentTotal, weeklyMax, tonePalette.current),
+      buildComparisonBar('Önceki 7 gün', brief.fixedWeeklyComparison.previousTotal, weeklyMax, tonePalette.previous, currencySymbol),
+      buildComparisonBar('Son 7 gün', brief.fixedWeeklyComparison.currentTotal, weeklyMax, tonePalette.current, currencySymbol),
       { text: brief.fixedWeeklyComparison.driverSummary, style: 'bodyText', margin: [0, 6, 0, 14] },
       {
         text: 'Sabit Aylık Karşılaştırma',
@@ -140,8 +141,8 @@ const buildDocDefinition = (brief: ReportBrief) => {
         style: 'mutedText',
         margin: [0, 0, 0, 10],
       },
-      buildComparisonBar('Geçen ay', brief.fixedMonthlyComparison.previousTotal, monthlyMax, tonePalette.previous),
-      buildComparisonBar('Bu ay', brief.fixedMonthlyComparison.currentTotal, monthlyMax, tonePalette.current),
+      buildComparisonBar('Geçen ay', brief.fixedMonthlyComparison.previousTotal, monthlyMax, tonePalette.previous, currencySymbol),
+      buildComparisonBar('Bu ay', brief.fixedMonthlyComparison.currentTotal, monthlyMax, tonePalette.current, currencySymbol),
       { text: brief.fixedMonthlyComparison.driverSummary, style: 'bodyText', margin: [0, 6, 0, 16], pageBreak: 'after' },
       {
         text: 'En Büyük Artış Sürücüleri',
@@ -159,7 +160,7 @@ const buildDocDefinition = (brief: ReportBrief) => {
               },
               {
                 width: 'auto',
-                text: formatMoney(driver.amountDelta),
+                text: formatMoney(driver.amountDelta, currencySymbol),
                 style: 'metricValue',
                 color: tonePalette.danger,
               },
@@ -168,7 +169,7 @@ const buildDocDefinition = (brief: ReportBrief) => {
           }))
         : [{ text: 'Belirgin artış sürücüsü görünmüyor.', style: 'bodyText', margin: [0, 0, 0, 12] }]),
       {
-        text: 'Küçük Kaçaklar',
+        text: 'Sık Küçük Tutarlı İşlemler',
         style: 'sectionTitle',
       },
       ...(brief.smallLeaks.length
@@ -176,11 +177,11 @@ const buildDocDefinition = (brief: ReportBrief) => {
             margin: [0, 0, 0, 12],
             stack: [
               { text: `${leak.merchantName} · ${leak.categoryName}`, style: 'cardTitle' },
-              { text: `${leak.frequencyLabel} · aylık yaklaşık ${formatMoney(leak.monthlyImpact)}`, style: 'mutedText' },
+              { text: `${leak.frequencyLabel} · aylık eşdeğer ${formatMoney(leak.monthlyImpact, currencySymbol)}`, style: 'mutedText' },
               { text: leak.actionText, style: 'bodyText' },
             ],
           }))
-        : [{ text: 'Belirgin küçük kaçak görünmüyor.', style: 'bodyText', margin: [0, 0, 0, 12] }]),
+        : [{ text: 'Bu ölçüte uyan işlem grubu yok.', style: 'bodyText', margin: [0, 0, 0, 12] }]),
       {
         text: 'Bütçe Aşım Riski',
         style: 'sectionTitle',
@@ -206,7 +207,7 @@ const buildDocDefinition = (brief: ReportBrief) => {
           }))
         : [{ text: 'Belirgin bir bütçe riski görünmüyor.', style: 'bodyText', margin: [0, 0, 0, 12] }]),
       {
-        text: 'Olumlu Gelişmeler',
+        text: 'Dönem Sinyalleri',
         style: 'sectionTitle',
       },
       ...brief.positiveHighlights.map((highlight) => ({

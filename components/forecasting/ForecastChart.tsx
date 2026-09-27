@@ -11,7 +11,7 @@ import {
   ReferenceLine
 } from 'recharts';
 import { ReportData } from '../../types';
-import { generateDailyProjection } from '../../utils/forecasting/spendingForecast';
+import { DailyProjection, ForecastData } from '../../utils/forecasting/spendingForecast';
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
 import { LazyRender } from '../ui';
@@ -20,13 +20,14 @@ import { useReducedMotion } from '../../hooks/useAccessibility';
 
 interface ForecastChartProps {
   reportData: ReportData;
-  monthlyBudget?: number;
+  forecast: ForecastData;
+  dailyProjection: DailyProjection;
 }
 
-export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthlyBudget }) => {
+export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, forecast, dailyProjection }) => {
   const prefersReducedMotion = useReducedMotion();
   const chartData = useMemo(() => {
-    const { actual, projected } = generateDailyProjection(reportData);
+    const { actual, projected } = dailyProjection;
     const actualByDay = new Map(actual.map((point) => [point.day, point]));
     const projectedByDay = new Map(projected.map((point) => [point.day, point]));
 
@@ -44,23 +45,17 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
 
       merged.push({
         day,
-        actual: actualPoint?.amount || null,
-        projected: projectedPoint?.amount || null,
-        budget: monthlyBudget || null
+        actual: actualPoint?.amount ?? null,
+        projected: projectedPoint?.amount ?? null,
+        budget: forecast.budgetComparison?.budget ?? null
       });
     }
 
     return merged;
-  }, [reportData, monthlyBudget]);
+  }, [dailyProjection, forecast.budgetComparison]);
 
-  const daysElapsed = useMemo(() => {
-    const now = new Date();
-    const start = new Date(reportData.startDate);
-    return Math.min(
-      Math.ceil((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1,
-      chartData.length
-    );
-  }, [reportData, chartData]);
+  const daysElapsed = forecast.daysElapsed;
+  const currencySymbol = reportData.currencySymbol || '₺';
 
   const CustomTooltip = ({ active, payload }: any) => {
     if (!active || !payload || !payload.length) return null;
@@ -77,7 +72,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
             <div className="w-3 h-3 rounded-full bg-blue-500" />
             <span className="text-xs text-gray-600 dark:text-gray-400">Gerçekleşen:</span>
             <span className="text-xs font-bold text-gray-900 dark:text-white font-financial">
-              {formatCurrency(data.actual)}
+              {formatCurrency(data.actual, currencySymbol)}
             </span>
           </div>
         )}
@@ -86,7 +81,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
             <div className="w-3 h-3 rounded-full bg-teal-500 border-2 border-white dark:border-gray-900" />
             <span className="text-xs text-gray-600 dark:text-gray-400">Tahmini:</span>
             <span className="text-xs font-bold text-gray-900 dark:text-white font-financial">
-              {formatCurrency(data.projected)}
+              {formatCurrency(data.projected, currencySymbol)}
             </span>
           </div>
         )}
@@ -95,13 +90,26 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
             <div className="w-3 h-1 bg-red-500" />
             <span className="text-xs text-gray-600 dark:text-gray-400">Bütçe:</span>
             <span className="text-xs font-bold text-gray-900 dark:text-white font-financial">
-              {formatCurrency(data.budget)}
+              {formatCurrency(data.budget, currencySymbol)}
             </span>
           </div>
         )}
       </GlassEffect>
     );
   };
+
+  if (!chartData.length) {
+    return (
+      <GlassEffect className="p-5 border border-black/5 dark:border-white/10">
+        <h3 className="text-base font-black text-gray-900 dark:text-white">Dönem içi günlük görünüm</h3>
+        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+          {forecast.hasCompleteDailyData
+            ? 'Seçili aralıkta henüz işlenmiş gün bulunmuyor.'
+            : 'Günlük işlem tarihleri bulunmadığından paylaşım özetinden çizgi grafiği üretilemiyor.'}
+        </p>
+      </GlassEffect>
+    );
+  }
 
   return (
     <GlassEffect className="p-5 border border-black/5 dark:border-white/10">
@@ -111,18 +119,18 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
           <div className="flex items-center gap-2 mb-1">
             <TrendingUp className="w-5 h-5 text-teal-600 dark:text-teal-400" />
             <h3 className="text-base font-black text-gray-900 dark:text-white uppercase tracking-tight">
-              Harcama Tahmini
+              Dönem içi günlük görünüm
             </h3>
           </div>
           <p className="text-hig-caption2 font-bold text-gray-400 uppercase tracking-widest">
-            GÜNLÜK PROJEKSİYON
+            GÜNLÜK GÖRÜNÜM
           </p>
         </div>
         <div className="text-right">
-          <div className="text-hig-caption2 font-bold text-gray-400 mb-1">BUGÜN</div>
+          <div className="text-hig-caption2 font-bold text-gray-400 mb-1">GÖZLENEN GÜN</div>
           <div className="flex items-center gap-1 text-sm font-black text-teal-600 dark:text-teal-400">
             <Calendar className="w-4 h-4" />
-            Gün {daysElapsed}
+            {daysElapsed} / {forecast.totalDays}
           </div>
         </div>
       </div>
@@ -144,7 +152,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
                 tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.6 }}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(value) => `₺${(value / 1000).toFixed(0)}k`}
+              tickFormatter={(value) => `${currencySymbol}${(value / 1000).toFixed(0)}k`}
               />
               <Tooltip content={<CustomTooltip />} />
               <Legend
@@ -153,9 +161,9 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
               />
 
             {/* Budget line */}
-            {monthlyBudget && (
+            {forecast.budgetComparison && (
               <ReferenceLine
-                y={monthlyBudget}
+                y={forecast.budgetComparison.budget}
                 stroke="#EF4444"
                 strokeDasharray="3 3"
                 strokeWidth={2}
@@ -169,18 +177,15 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
             )}
 
             {/* Current day marker */}
-            <ReferenceLine
-              x={daysElapsed}
-              stroke="#9333EA"
-              strokeDasharray="5 5"
-              strokeWidth={1}
-              label={{
-                value: 'Bugün',
-                position: 'top',
-                fontSize: 10,
-                fill: '#9333EA'
-              }}
-            />
+              {daysElapsed > 0 && daysElapsed < forecast.totalDays ? (
+                <ReferenceLine
+                  x={daysElapsed}
+                  stroke="#9333EA"
+                  strokeDasharray="5 5"
+                  strokeWidth={1}
+                  label={{ value: 'Veri kesimi', position: 'top', fontSize: 10, fill: '#9333EA' }}
+                />
+              ) : null}
 
               {/* Actual spending line */}
               <Line
@@ -196,17 +201,19 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
               />
 
               {/* Projected spending line */}
-              <Line
-                type="monotone"
-                dataKey="projected"
-                stroke="#9333EA"
-                strokeWidth={2}
-                strokeDasharray="5 5"
-                dot={false}
-                name="Tahmini"
-                isAnimationActive={!prefersReducedMotion}
-                animationDuration={600}
-              />
+              {forecast.daysRemaining > 0 ? (
+                <Line
+                  type="monotone"
+                  dataKey="projected"
+                  stroke="#9333EA"
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
+                  dot={false}
+                  name="Tahmini"
+                  isAnimationActive={!prefersReducedMotion}
+                  animationDuration={600}
+                />
+              ) : null}
             </LineChart>
           </ResponsiveContainer>
         </LazyRender>
@@ -218,11 +225,13 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, monthl
           <div className="w-6 h-0.5 bg-blue-500" />
           <span className="text-hig-caption2 font-bold text-gray-600 dark:text-gray-400">Gerçekleşen</span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-0.5 bg-teal-500 border-t-2 border-dashed" />
-          <span className="text-hig-caption2 font-bold text-gray-600 dark:text-gray-400">Tahmini</span>
-        </div>
-        {monthlyBudget && (
+        {forecast.daysRemaining > 0 ? (
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-0.5 bg-teal-500 border-t-2 border-dashed" />
+            <span className="text-hig-caption2 font-bold text-gray-600 dark:text-gray-400">Tahmini</span>
+          </div>
+        ) : null}
+        {forecast.budgetComparison && (
           <div className="flex items-center gap-2">
             <div className="w-6 h-0.5 bg-red-500 border-t-2 border-dashed" />
             <span className="text-hig-caption2 font-bold text-gray-600 dark:text-gray-400">Bütçe</span>

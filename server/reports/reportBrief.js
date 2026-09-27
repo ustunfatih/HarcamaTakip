@@ -1,17 +1,18 @@
 import { aggregateByCategory, aggregateByPayee, getRangeLengthInclusive } from './reportData.js';
 import { compareCategories } from './analyzer.js';
+import { getCategoryComparisonKey, payeeIdentityKey } from '../../utils/transactionSemantics.js';
 
 const TURKISH_DATE_FORMATTER = new Intl.DateTimeFormat('tr-TR', {
   day: 'numeric',
   month: 'long',
 });
 
-const formatTRY = (amount) => {
+const formatTRY = (amount, symbol = '₺') => {
   const formatted = new Intl.NumberFormat('tr-TR', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount);
-  return `₺${formatted}`;
+  return `${symbol}${formatted}`;
 };
 
 const formatDateRange = (range) => {
@@ -84,26 +85,30 @@ const buildComparisonDrivers = (currentTx, previousTx) => {
 const buildSmallLeaks = (transactions, selectedRange) => {
   const expenses = transactions.filter(t => t.amount < 0 && !t.transfer_account_id && !t.deleted);
   const periodDays = Math.max(1, getRangeLengthInclusive(selectedRange.start, selectedRange.end));
-  const totalSpent = expenses.reduce((sum, t) => sum + Math.abs(t.amount) / 1000, 0);
-  const dailyAverage = totalSpent / periodDays;
-  const smallTxnThreshold = Math.max(150, Math.min(350, dailyAverage * 0.6));
+  const transactionAmounts = expenses.map((t) => Math.abs(t.amount) / 1000).sort((a, b) => a - b);
+  if (periodDays < 14 || transactionAmounts.length < 3) return { threshold: 0, items: [] };
+  const middleIndex = Math.floor(transactionAmounts.length / 2);
+  const medianAmount = transactionAmounts.length % 2 === 0
+    ? (transactionAmounts[middleIndex - 1] + transactionAmounts[middleIndex]) / 2
+    : transactionAmounts[middleIndex];
+  const smallTxnThreshold = medianAmount * 0.25;
 
   const groups = new Map();
   for (const tx of expenses) {
     const amount = Math.abs(tx.amount) / 1000;
     if (amount > smallTxnThreshold) continue;
 
-    const label = tx.payee_name || tx.category_name || 'Kategorisiz';
-    const key = `${tx.payee_id || tx.category_id || label}`;
+    const label = tx.payee_name || 'Bilinmeyen Satıcı';
+    const categoryName = tx.category_name || 'Kategorisiz';
+    const key = `${payeeIdentityKey(tx)}::${getCategoryComparisonKey(tx.category_id, categoryName)}`;
 
     if (!groups.has(key)) {
       groups.set(key, {
         key,
         label,
-        categoryName: tx.category_name || 'Kategorisiz',
+        categoryName,
         totalAmount: 0,
         transactionCount: 0,
-        averageAmount: 0,
       });
     }
 
@@ -116,12 +121,22 @@ const buildSmallLeaks = (transactions, selectedRange) => {
     .map((item) => {
       const averageAmount = item.transactionCount > 0 ? item.totalAmount / item.transactionCount : 0;
       const monthlyProjection = (item.totalAmount / periodDays) * 30;
-      const reductionPotential = monthlyProjection * 0.25;
+      const weeklyRate = (item.transactionCount / periodDays) * 7;
+      const frequencyLabel = weeklyRate >= 5
+        ? 'neredeyse her gün'
+        : weeklyRate >= 2
+          ? 'haftada birkaç kez'
+          : weeklyRate >= 0.75
+            ? 'haftada yaklaşık bir kez'
+            : weeklyRate >= 0.3
+              ? 'yaklaşık iki haftada bir'
+              : 'seçili dönemde seyrek';
       return {
         ...item,
         averageAmount,
         monthlyProjection,
-        reductionPotential,
+        frequencyLabel,
+        actionText: `${item.transactionCount} işlem seçili dönemde ${frequencyLabel} gerçekleşti; her işlem seçili dönem ortancasının dörtte biri veya altında. Bu gözlenen örüntü, gereksiz harcama veya tasarruf tutarı anlamına gelmez. Aylık eşdeğer, seçili dönem hızının 30 güne uyarlanmış değeridir.`,
       };
     })
     .filter(item => item.transactionCount >= 3 || item.totalAmount >= smallTxnThreshold * 3)
@@ -189,36 +204,36 @@ const buildPositiveHighlights = ({
   selectedComparison,
   fixedWeeklyComparison,
   fixedMonthlyComparison,
-  smallLeaks,
   budgetRiskCategories,
+  currencySymbol,
 }) => {
   const highlights = [];
 
-  const savings = selectedComparison.categoryChanges
+  const categoryDrops = selectedComparison.categoryChanges
     .filter(item => item.direction === 'down' && item.previousAmount > 0)
     .slice(0, 3)
     .map(item => ({
-      type: 'success',
-      title: `${item.categoryName} azaldı`,
-      description: `${item.categoryName} harcaması ${formatTRY(item.previousAmount)} seviyesinden ${formatTRY(item.currentAmount)} seviyesine indi.`,
+      type: 'info',
+      title: `${item.categoryName} harcaması azaldı`,
+      description: `${item.categoryName} harcaması karşılaştırılan dönemlerde ${formatTRY(item.previousAmount, currencySymbol)} seviyesinden ${formatTRY(item.currentAmount, currencySymbol)} seviyesine indi; bu fark tek başına nedeni veya tasarrufu göstermez.`,
     }));
 
   const weeklyImprovement = fixedWeeklyComparison.categoryChanges
     .filter(item => item.direction === 'down' && item.previousAmount > 0)
     .slice(0, 1)
     .map(item => ({
-      type: 'success',
-      title: `Son 7 günde iyileşme: ${item.categoryName}`,
-      description: `${item.categoryName} kategorisinde geçen 7 güne göre düşüş var.`,
+      type: 'info',
+      title: `Son 7 günde düşüş: ${item.categoryName}`,
+      description: `${item.categoryName} kategorisinde önceki 7 güne göre harcama düşüşü ölçüldü.`,
     }));
 
   const monthlyImprovement = fixedMonthlyComparison.categoryChanges
     .filter(item => item.direction === 'down' && item.previousAmount > 0)
     .slice(0, 1)
     .map(item => ({
-      type: 'success',
-      title: `Aylık olarak daha iyi giden alan: ${item.categoryName}`,
-      description: `${item.categoryName} bugünkü temposuyla geçen aya göre daha kontrollü ilerliyor.`,
+      type: 'info',
+      title: `Bu ay harcaması azalan kategori: ${item.categoryName}`,
+      description: `${item.categoryName} harcaması geçen ayın aynı günlerine göre daha düşük. Bu fark tek başına tasarrufun nedenini göstermez.`,
     }));
 
   const underBudget = budgetRiskCategories
@@ -227,21 +242,15 @@ const buildPositiveHighlights = ({
     .map(item => ({
       type: 'info',
       title: `${item.categoryName} bütçe içinde`,
-      description: `${item.categoryName} için ay sonu tahmini ${formatTRY(item.projectedMonthSpend)} ve bütçenin altında kalıyor.`,
+      description: `${item.categoryName} için ay sonu tahmini ${formatTRY(item.projectedMonthSpend, currencySymbol)} ve bütçenin altında kalıyor.`,
     }));
 
-  const lowerLeaks = smallLeaks.items.slice(0, 2).map(item => ({
-    type: 'success',
-    title: `Küçük kaçaklar izleniyor: ${item.label}`,
-    description: `${item.label} için aylık etki ${formatTRY(item.monthlyProjection)} civarında. Bunu azaltmak kolay kazanım olabilir.`,
-  }));
-
-  highlights.push(...savings, ...weeklyImprovement, ...monthlyImprovement, ...underBudget, ...lowerLeaks);
+  highlights.push(...categoryDrops, ...weeklyImprovement, ...monthlyImprovement, ...underBudget);
 
   return highlights.slice(0, 6);
 };
 
-const buildSelectedRangeSummary = ({ reportData, selectedRange, selectedComparison }) => {
+const buildSelectedRangeSummary = ({ reportData, selectedRange, selectedComparison, currencySymbol }) => {
   const periodDays = Math.max(1, getRangeLengthInclusive(selectedRange.start, selectedRange.end));
   const transactionCount = reportData.transactions.length;
   const categoryCount = reportData.categories.length;
@@ -254,12 +263,12 @@ const buildSelectedRangeSummary = ({ reportData, selectedRange, selectedComparis
     : `Önceki aynı uzunluktaki döneme göre %${Math.abs(changePercent).toFixed(0)} ${changePercent > 0 ? 'arttı' : 'azaldı'}.`;
 
   const headline = changePercent === null
-    ? `Seçili dönemde toplam harcaman ${formatTRY(reportData.totalSpent)}.`
-    : `Seçili dönemde toplam harcaman ${formatTRY(reportData.totalSpent)} ve önceki aynı döneme göre %${Math.abs(changePercent).toFixed(0)} ${changePercent > 0 ? 'artış' : 'düşüş'} var.`;
+    ? `Seçili dönemde toplam harcaman ${formatTRY(reportData.totalSpent, currencySymbol)}.`
+    : `Seçili dönemde toplam harcaman ${formatTRY(reportData.totalSpent, currencySymbol)} ve önceki aynı döneme göre %${Math.abs(changePercent).toFixed(0)} ${changePercent > 0 ? 'artış' : 'düşüş'} var.`;
 
   const support = topCategory
-    ? `${topCategory.categoryName} en büyük payı aldı. Günlük ortalama ${formatTRY(dailyAverage)}.`
-    : `Günlük ortalama ${formatTRY(dailyAverage)}.`;
+    ? `${topCategory.categoryName} en büyük payı aldı. Günlük ortalama ${formatTRY(dailyAverage, currencySymbol)}.`
+    : `Günlük ortalama ${formatTRY(dailyAverage, currencySymbol)}.`;
 
   return {
     headline,
@@ -282,7 +291,7 @@ const buildSelectedRangeSummary = ({ reportData, selectedRange, selectedComparis
   };
 };
 
-const attachNarrative = (comparison, label, range, previousRange) => {
+const attachNarrative = (comparison, label, range, previousRange, currencySymbol) => {
   const topDrivers = comparison.drivers.combined.map((item) => ({
     label: item.label,
     kind: item.kind,
@@ -296,8 +305,8 @@ const attachNarrative = (comparison, label, range, previousRange) => {
   const totalDifference = comparison.currentTotal - comparison.previousTotal;
   const directionText = totalDifference >= 0 ? 'daha fazla' : 'daha az';
   const actionText = totalDifference >= 0
-    ? 'En hızlı rahatlama, artışı taşıyan kategoriler ve küçük kaçaklarda geliyor.'
-    : 'Bu çizgiyi korumak için iyi giden kategorileri aynı tempoda sürdürmek mantıklı.';
+    ? 'Artışı taşıyan kategori ve satıcı değişimlerini tarih aralığı ve işlem sınıflandırmasıyla birlikte kontrol edin.'
+    : 'Harcamadaki düşüşü izleyin; tek bir dönem farkı nedeni veya sürdürülebilirliği göstermez.';
 
   return {
     ...comparison,
@@ -306,7 +315,7 @@ const attachNarrative = (comparison, label, range, previousRange) => {
     previousRange,
     totalDifference,
     totalDifferenceAbs: Math.abs(totalDifference),
-    totalDifferenceText: `${formatTRY(Math.abs(totalDifference))} ${directionText}`,
+    totalDifferenceText: `${formatTRY(Math.abs(totalDifference), currencySymbol)} ${directionText}`,
     topDrivers,
     explanation: `Bu kart ${formatDateRange(previousRange)} ile ${formatDateRange(range)} arasını karşılaştırır.`,
     actionText,
@@ -325,6 +334,7 @@ export const buildReportBrief = ({
   budgetMonthCategories = [],
   ytdComparison = null,
 }) => {
+  const currencySymbol = reportData.currencySymbol || '₺';
   const selectedTx = reportData.transactions;
   const selectedPreviousTx = sliceTransactionsByRange(allTransactions, rangePlan.previousSelected);
   const fixedWeeklyTx = sliceTransactionsByRange(allTransactions, rangePlan.fixedWeeklyCurrent);
@@ -345,6 +355,7 @@ export const buildReportBrief = ({
     'Seçili Dönem',
     rangePlan.selected,
     rangePlan.previousSelected,
+    currencySymbol,
   );
 
   const fixedWeeklyComparison = attachNarrative(
@@ -355,6 +366,7 @@ export const buildReportBrief = ({
     'Son 7 Gün',
     rangePlan.fixedWeeklyCurrent,
     rangePlan.fixedWeeklyPrevious,
+    currencySymbol,
   );
 
   const fixedMonthlyComparison = attachNarrative(
@@ -365,27 +377,29 @@ export const buildReportBrief = ({
     'Bu Ay Bugüne Kadar',
     rangePlan.fixedMonthlyCurrent,
     rangePlan.fixedMonthlyPrevious,
+    currencySymbol,
   );
 
   const selectedRangeSummary = buildSelectedRangeSummary({
     reportData,
     selectedRange: rangePlan.selected,
     selectedComparison,
+    currencySymbol,
   });
 
   const smallLeaks = buildSmallLeaks(selectedTx, rangePlan.selected);
   const budgetRiskCategories = buildBudgetRiskCategories({
     budgetMonthCategories,
-    currentTransactions: selectedTx,
-    selectedRange: rangePlan.selected,
+    currentTransactions: fixedMonthlyTx,
+    selectedRange: rangePlan.fixedMonthlyCurrent,
     referenceDate,
   });
   const positiveHighlights = buildPositiveHighlights({
     selectedComparison,
     fixedWeeklyComparison,
     fixedMonthlyComparison,
-    smallLeaks,
     budgetRiskCategories,
+    currencySymbol,
   });
 
   const monthlyBudgetTotal = budgetMonthCategories.reduce((sum, c) => sum + Math.max(0, (c.budgeted || 0) / 1000), 0);
@@ -437,8 +451,8 @@ export const buildReportBrief = ({
     },
     {
       id: 'leaks',
-      title: 'Küçük Kaçaklar',
-      subtitle: 'Sık tekrar eden küçük harcamalar',
+      title: 'Sık Küçük Tutarlı İşlemler',
+      subtitle: 'Seçili dönem ortancasına göre küçük tutarlı örüntüler',
     },
     {
       id: 'risk',
@@ -447,8 +461,8 @@ export const buildReportBrief = ({
     },
     {
       id: 'positives',
-      title: 'Olumlu Gelişmeler',
-      subtitle: 'İyi giden alanlar ve korunması gereken davranışlar',
+      title: 'Dönem Sinyalleri',
+      subtitle: 'Ölçülen dönem değişimleri ve bütçe projeksiyonları',
     },
   ];
 

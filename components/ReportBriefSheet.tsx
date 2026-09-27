@@ -6,7 +6,7 @@ import {
   ArrowUpRight,
   Brain,
   CalendarRange,
-  CheckCircle2,
+  Activity,
   Download,
   FileSearch,
   ShieldAlert,
@@ -25,6 +25,7 @@ type AiSummarySource = 'server' | 'client' | 'rule';
 type AiSummaryCacheEntry = { text: string; source: AiSummarySource };
 
 const aiSummaryCache = new Map<string, AiSummaryCacheEntry>();
+const MAX_AI_SUMMARY_CACHE_ENTRIES = 12;
 const ENV_GEMINI_KEY: string = import.meta.env.VITE_GEMINI_API_KEY ?? '';
 
 type ReportBriefSheetProps = {
@@ -43,7 +44,7 @@ const moneyFormatter = new Intl.NumberFormat('tr-TR', {
   maximumFractionDigits: 0,
 });
 
-const formatMoney = (amount: number) => `₺${moneyFormatter.format(Math.round(amount))}`;
+const formatMoney = (amount: number, symbol = '₺') => `${symbol}${moneyFormatter.format(Math.round(amount))}`;
 
 const toneLabel = {
   category: 'Kategori',
@@ -57,13 +58,14 @@ const getClientGeminiKey = (): string => {
 };
 
 const buildClientAiPrompt = (brief: ReportBrief): string => {
+  const symbol = brief.currencySymbol || '₺';
   const growthDrivers = brief.growthDrivers
     .slice(0, 4)
-    .map((driver) => `- ${driver.label}: ₺${Math.round(driver.amountDelta)}`)
+    .map((driver) => `- ${driver.label}: ${formatMoney(driver.amountDelta, symbol)}`)
     .join('\n');
   const smallLeaks = brief.smallLeaks
     .slice(0, 3)
-    .map((leak) => `- ${leak.merchantName}: aylık yaklaşık ₺${Math.round(leak.monthlyImpact)}`)
+    .map((leak) => `- ${leak.merchantName}: seçili dönem hızının aylık eşdeğeri ${formatMoney(leak.monthlyImpact, symbol)}`)
     .join('\n');
   const budgetRisks = brief.budgetRiskCategories
     .slice(0, 3)
@@ -82,16 +84,19 @@ const buildClientAiPrompt = (brief: ReportBrief): string => {
       ].map((line) => `- ${line}`).join('\n')
     : '- Aylık anlatı henüz yok.';
 
-  return `Sen kişisel finans koçusun. Aşağıdaki harcama özeti için Türkçe 3 kısa cümlelik bir yönetici yorumu yaz.
+  return `Sen kişisel finans verisini açıklayan bir asistansın. Aşağıdaki harcama özeti için Türkçe 3 kısa cümlelik bir yönetici yorumu yaz.
 Kurallar:
 - Dil sade ve anlaşılır olsun.
 - İlk cümle mevcut durumu anlatsın.
 - İkinci cümle en büyük baskıyı veya fırsatı söylesin.
 - Üçüncü cümle tek bir net aksiyon önerisi versin.
+- Verinin göstermediği neden, alışkanlık, gereksiz harcama, tasarruf tutarı veya hedef uydurma.
+- Harcama düşüşünü tasarruf diye adlandırma.
+- Aylık eşdeğeri tahmin gibi sunma; seçili dönem hızının matematiksel uyarlaması olduğunu belirt.
 
 Seçili dönem: ${brief.selectedRangeSummary.periodLabel}
-Toplam harcama: ₺${Math.round(brief.selectedRangeSummary.totalSpent)}
-Günlük ortalama: ₺${Math.round(brief.selectedRangeSummary.dailyAverage)}
+Toplam harcama: ${formatMoney(brief.selectedRangeSummary.totalSpent, symbol)}
+Günlük ortalama: ${formatMoney(brief.selectedRangeSummary.dailyAverage, symbol)}
 
 Haftalık karşılaştırma:
 - ${brief.fixedWeeklyComparison.summaryText}
@@ -104,14 +109,14 @@ Aylık karşılaştırma:
 En büyük artış sürücüleri:
 ${growthDrivers || '- Belirgin artış sürücüsü yok'}
 
-Küçük kaçaklar:
-${smallLeaks || '- Belirgin küçük kaçak görünmüyor'}
+Sık küçük tutarlı işlem örüntüleri:
+${smallLeaks || '- Bu ölçüte uyan işlem grubu yok'}
 
 Bütçe riski:
 ${budgetRisks || '- Belirgin bütçe riski görünmüyor'}
 
-Olumlu gelişmeler:
-${positiveHighlights || '- Belirgin olumlu gelişme görünmüyor'}
+Diğer gözlenen sinyaller:
+${positiveHighlights || '- Ek sinyal bulunmuyor'}
 
 Aylık anlatı:
 ${monthlyNarrative}`;
@@ -135,25 +140,26 @@ const generateClientAiSummary = async (brief: ReportBrief, signal: AbortSignal):
 };
 
 const buildRuleBasedAiSummary = (brief: ReportBrief): string => {
-  const trendSentence = `${brief.selectedRangeSummary.periodLabel} döneminde toplam ${formatMoney(brief.selectedRangeSummary.totalSpent)} harcama yapıldı ve günlük ortalama ${formatMoney(brief.selectedRangeSummary.dailyAverage)} seviyesinde.`;
+  const symbol = brief.currencySymbol || '₺';
+  const trendSentence = `${brief.selectedRangeSummary.periodLabel} döneminde toplam ${formatMoney(brief.selectedRangeSummary.totalSpent, symbol)} harcama yapıldı ve günlük ortalama ${formatMoney(brief.selectedRangeSummary.dailyAverage, symbol)} seviyesinde.`;
 
   const topGrowth = brief.growthDrivers[0];
   const topLeak = brief.smallLeaks[0];
   const topRisk = brief.budgetRiskCategories[0];
 
   const pressureSentence = topGrowth
-    ? `Harcama baskısının ana kaynağı ${topGrowth.label} tarafında görülen +${formatMoney(topGrowth.amountDelta)} artış.`
+    ? `En belirgin artış ${topGrowth.label} tarafında ${formatMoney(topGrowth.amountDelta, symbol)} olarak ölçüldü.`
     : topLeak
-      ? `Sık tekrar eden küçük harcamalarda ${topLeak.merchantName} tarafındaki aylık ${formatMoney(topLeak.monthlyImpact)} etki öne çıkıyor.`
+      ? `${topLeak.merchantName} ile ilişkili ${topLeak.occurrenceCount} küçük tutarlı işlem görüldü; aylık eşdeğer ${formatMoney(topLeak.monthlyImpact, symbol)} seçili dönem hızının matematiksel uyarlamasıdır.`
       : topRisk
         ? `${topRisk.categoryName} kategorisi ay sonu için %${Math.round(topRisk.projectedUsagePct)} kullanım riski taşıyor.`
-        : 'Belirgin bir artış baskısı görünmüyor, harcama dengesi genel olarak kontrol altında.';
+        : 'Bu özetin eşikleriyle belirgin bir artış veya bütçe sinyali bulunmadı.';
 
   const actionSentence = topLeak
-    ? `${topLeak.actionText} Bunu bu hafta uygularsanız en hızlı tasarruf etkisini burada görürsünüz.`
+    ? `${topLeak.actionText} İşlemlerin kategori ve satıcı eşleşmelerini gözden geçirin.`
     : topRisk
-      ? `${topRisk.actionText} Bu kategoriye kısa vadede limit koymak tasarruf açısından en etkili adım olur.`
-      : 'Bu dönemde en mantıklı aksiyon, yüksek tutarlı kategorilerde haftalık harcama limiti belirleyip düzeni korumak.';
+      ? `${topRisk.actionText} Projeksiyonun geçerli bütçe ayına ve seçili kişi kapsamına uyduğunu kontrol edin.`
+      : 'Karar vermeden önce kategori ataması eksik işlemleri ve önceki eş dönem kapsamını kontrol edin.';
 
   return `${trendSentence} ${pressureSentence} ${actionSentence}`;
 };
@@ -204,7 +210,7 @@ const Sparkline: React.FC<{ values: Array<{ label: string; value: number }> }> =
   );
 };
 
-const ComparisonBars: React.FC<{ comparison: ReportBriefComparison }> = ({ comparison }) => {
+const ComparisonBars: React.FC<{ comparison: ReportBriefComparison; currencySymbol: string }> = ({ comparison, currencySymbol }) => {
   const maxValue = Math.max(
     comparison.previousTotal,
     comparison.currentTotal,
@@ -217,7 +223,7 @@ const ComparisonBars: React.FC<{ comparison: ReportBriefComparison }> = ({ compa
         <div key={bar.label} className="space-y-1.5">
           <div className="flex items-center justify-between gap-3 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
             <span>{bar.label}</span>
-            <span className="font-financial">{formatMoney(bar.value)}</span>
+            <span className="font-financial">{formatMoney(bar.value, currencySymbol)}</span>
           </div>
           <div className="h-2 rounded-full bg-black/5 dark:bg-white/10 overflow-hidden">
             <div
@@ -231,7 +237,7 @@ const ComparisonBars: React.FC<{ comparison: ReportBriefComparison }> = ({ compa
   );
 };
 
-const DriverRow: React.FC<{ driver: ReportBriefDriver }> = ({ driver }) => (
+const DriverRow: React.FC<{ driver: ReportBriefDriver; currencySymbol: string }> = ({ driver, currencySymbol }) => (
   <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/75 dark:bg-zinc-900/60 p-3">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
@@ -243,14 +249,14 @@ const DriverRow: React.FC<{ driver: ReportBriefDriver }> = ({ driver }) => (
         <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{driver.reason}</div>
       </div>
       <div className="shrink-0 text-right">
-        <div className="text-sm font-black text-red-500 font-financial">+{formatMoney(driver.amountDelta)}</div>
-        <div className="text-[11px] text-gray-400">önce {formatMoney(driver.previousAmount)}</div>
+        <div className="text-sm font-black text-red-500 font-financial">+{formatMoney(driver.amountDelta, currencySymbol)}</div>
+        <div className="text-[11px] text-gray-400">önce {formatMoney(driver.previousAmount, currencySymbol)}</div>
       </div>
     </div>
   </div>
 );
 
-const SmallLeakRow: React.FC<{ leak: ReportBriefSmallLeak }> = ({ leak }) => (
+const SmallLeakRow: React.FC<{ leak: ReportBriefSmallLeak; currencySymbol: string }> = ({ leak, currencySymbol }) => (
   <div className="rounded-2xl border border-black/5 dark:border-white/10 bg-white/75 dark:bg-zinc-900/60 p-3">
     <div className="flex items-start justify-between gap-3">
       <div className="min-w-0">
@@ -260,8 +266,8 @@ const SmallLeakRow: React.FC<{ leak: ReportBriefSmallLeak }> = ({ leak }) => (
         <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{leak.actionText}</div>
       </div>
       <div className="shrink-0 text-right">
-        <div className="text-sm font-black text-amber-500 font-financial">{formatMoney(leak.monthlyImpact)}</div>
-        <div className="text-[11px] text-gray-400">aylık etki</div>
+        <div className="text-sm font-black text-amber-500 font-financial">{formatMoney(leak.monthlyImpact, currencySymbol)}</div>
+        <div className="text-[11px] text-gray-400">aylık eşdeğer</div>
       </div>
     </div>
   </div>
@@ -280,13 +286,13 @@ export const ReportBriefEntryCard: React.FC<ReportBriefEntryCardProps> = ({ brie
             Harcama hikayesini tek akışta gör
           </Heading>
           <Text as="p" variant="subheadline" color="secondary" className="mt-1 leading-relaxed">
-            Yönetici özeti, sabit haftalık ve aylık karşılaştırmalar, küçük kaçaklar ve bütçe riski aynı yerde.
+            Yönetici özeti, dönem karşılaştırmaları, sık işlem örüntüleri ve uygun olduğunda bütçe hızı aynı yerde.
           </Text>
         </div>
         {brief ? (
           <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
             <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{brief.selectedRangeSummary.periodLabel}</span>
-            <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{formatMoney(brief.selectedRangeSummary.totalSpent)} toplam</span>
+            <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{formatMoney(brief.selectedRangeSummary.totalSpent, brief.currencySymbol)} toplam</span>
             <span className="rounded-full bg-black/5 dark:bg-white/8 px-3 py-1">{brief.growthDrivers.length} artış sürücüsü</span>
           </div>
         ) : (
@@ -354,9 +360,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
         if (response.ok) {
           const payload = await response.json() as { summary?: string | null; source?: string };
           summary = payload.summary?.trim() || null;
-          if (summary && payload.source === 'server') {
-            source = 'server';
-          }
+          if (summary && (payload.source === 'server' || payload.source === 'rule')) source = payload.source;
         }
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -382,6 +386,9 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
       if (summary) {
         const resolvedSource = source || 'server';
         aiSummaryCache.set(brief.aiSummary.cacheKey, { text: summary, source: resolvedSource });
+        if (aiSummaryCache.size > MAX_AI_SUMMARY_CACHE_ENTRIES) {
+          aiSummaryCache.delete(aiSummaryCache.keys().next().value!);
+        }
         setAiSummary(summary);
         setAiSource(resolvedSource);
         setAiStatus('ready');
@@ -390,6 +397,9 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
 
       const ruleSummary = buildRuleBasedAiSummary(brief);
       aiSummaryCache.set(brief.aiSummary.cacheKey, { text: ruleSummary, source: 'rule' });
+      if (aiSummaryCache.size > MAX_AI_SUMMARY_CACHE_ENTRIES) {
+        aiSummaryCache.delete(aiSummaryCache.keys().next().value!);
+      }
       setAiSummary(ruleSummary);
       setAiSource('rule');
       setAiStatus('ready');
@@ -530,7 +540,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                               Yönetici Özeti
                             </Text>
                             <div className="mt-2 text-4xl font-black tracking-tighter text-[#191919] dark:text-white font-display">
-                              {formatMoney(brief.selectedRangeSummary.totalSpent)}
+                              {formatMoney(brief.selectedRangeSummary.totalSpent, brief.currencySymbol)}
                             </div>
                             <Text as="p" variant="subheadline" color="secondary" className="mt-2 max-w-2xl leading-relaxed">
                               {brief.selectedRangeSummary.summaryText}
@@ -539,7 +549,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                           <div className="grid min-w-[180px] gap-2 sm:grid-cols-2 xl:grid-cols-1">
                             <div className="rounded-2xl bg-black/5 dark:bg-white/8 p-3">
                               <div className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-400">Günlük ortalama</div>
-                              <div className="mt-1 text-lg font-black text-[#191919] dark:text-white font-financial">{formatMoney(brief.selectedRangeSummary.dailyAverage)}</div>
+                              <div className="mt-1 text-lg font-black text-[#191919] dark:text-white font-financial">{formatMoney(brief.selectedRangeSummary.dailyAverage, brief.currencySymbol)}</div>
                             </div>
                             <div className="rounded-2xl bg-black/5 dark:bg-white/8 p-3">
                               <div className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-400">İşlem sayısı</div>
@@ -633,7 +643,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                             {comparison.comparisonLabel}
                           </Text>
                           <div className="mt-4">
-                            <ComparisonBars comparison={comparison} />
+                            <ComparisonBars comparison={comparison} currencySymbol={brief.currencySymbol} />
                           </div>
                           <div className="mt-4 rounded-2xl bg-black/5 p-4 dark:bg-white/8 space-y-2">
                             <div className="text-[11px] font-black uppercase tracking-[0.18em] text-gray-400">Bu farkın ana nedenleri</div>
@@ -654,7 +664,7 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                         <div className="mt-4 space-y-3">
                           {brief.growthDrivers.length ? (
                             brief.growthDrivers.slice(0, 5).map((driver) => (
-                              <DriverRow key={driver.id} driver={driver} />
+                              <DriverRow key={driver.id} driver={driver} currencySymbol={brief.currencySymbol} />
                             ))
                           ) : (
                             <div className="rounded-2xl bg-black/5 p-4 text-sm text-gray-500 dark:bg-white/8 dark:text-gray-400">
@@ -668,16 +678,16 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                         <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
                           <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-amber-500">
                             <Wallet size={14} />
-                            Küçük Kaçaklar
+                            Sık Küçük Tutarlı İşlemler
                           </div>
                           <div className="mt-4 space-y-3">
                             {brief.smallLeaks.length ? (
                               brief.smallLeaks.slice(0, 3).map((leak) => (
-                                <SmallLeakRow key={leak.id} leak={leak} />
+                                <SmallLeakRow key={leak.id} leak={leak} currencySymbol={brief.currencySymbol} />
                               ))
                             ) : (
                               <div className="rounded-2xl bg-black/5 p-4 text-sm text-gray-500 dark:bg-white/8 dark:text-gray-400">
-                                Belirgin bir küçük kaçak görünmüyor.
+                                Bu ölçüte uyan işlem grubu yok.
                               </div>
                             )}
                           </div>
@@ -718,13 +728,13 @@ export const ReportBriefSheet: React.FC<ReportBriefSheetProps> = ({ brief, isOpe
                         </GlassEffect>
 
                         <GlassEffect variant="regular" className="p-5 rounded-[28px] border border-black/5 dark:border-white/10">
-                          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-green-600 dark:text-green-300">
-                            <CheckCircle2 size={14} />
-                            Olumlu Gelişmeler
+                          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em] text-blue-600 dark:text-blue-300">
+                            <Activity size={14} />
+                            Dönem Sinyalleri
                           </div>
                           <div className="mt-4 space-y-3">
                             {brief.positiveHighlights.map((highlight) => (
-                              <div key={highlight.id} className="rounded-2xl bg-green-500/5 p-3">
+                              <div key={highlight.id} className="rounded-2xl bg-blue-500/5 p-3">
                                 <div className="text-sm font-black text-[#191919] dark:text-white">{highlight.title}</div>
                                 <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">{highlight.description}</div>
                               </div>

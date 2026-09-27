@@ -697,11 +697,11 @@ export const buildMobileReportBootstrap = async (session, options = {}) => {
     // re-parsing the localised label.
     rangeStart: rangePlan.selected.start,
     rangeEnd: rangePlan.selected.end,
-    lastSyncedAtLabel: `Canlı YNAB verisi · ${new Intl.DateTimeFormat('tr-TR', {
-      hour: '2-digit',
-      minute: '2-digit',
+    lastSyncedAtLabel: `Rapor oluşturuldu · ${new Intl.DateTimeFormat('tr-TR', {
+      dateStyle: 'short',
+      timeStyle: 'short',
       timeZone: settings.timezone || 'Europe/Istanbul',
-    }).format(new Date())} itibarıyla`,
+    }).format(new Date())}`,
     metrics: [
       {
         label: 'Aylık harcama',

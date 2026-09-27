@@ -1,6 +1,6 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { ReportData } from '../../types';
-import { calculateSpendingForecast, ForecastData } from '../../utils/forecasting/spendingForecast';
+import { ForecastData } from '../../utils/forecasting/spendingForecast';
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
 import {
@@ -18,12 +18,10 @@ import {
 interface BudgetProjectionProps {
   reportData: ReportData;
   monthlyBudget?: number;
+  forecast: ForecastData;
 }
 
-export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, monthlyBudget }) => {
-  const forecast: ForecastData = useMemo(() => {
-    return calculateSpendingForecast(reportData, monthlyBudget);
-  }, [reportData, monthlyBudget]);
+export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, forecast }) => {
 
   const trendConfig = {
     increasing: {
@@ -40,27 +38,29 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
     },
     stable: {
       icon: Minus,
-      label: 'Dengeli',
+      label: 'Durağan',
       color: 'text-blue-600 dark:text-blue-400',
       bg: 'bg-blue-50 dark:bg-blue-900/20'
     }
   };
 
+  const currencySymbol = reportData.currencySymbol || '₺';
+
   const confidenceConfig = {
     low: {
-      label: 'Düşük',
+      label: 'Sınırlı',
       color: 'text-gray-500',
-      description: 'Daha fazla veri gerekli'
+      description: forecast.hasCompleteDailyData ? '9 veya daha az gözlenen gün' : 'Günlük işlem tarihleri bulunmuyor'
     },
     medium: {
       label: 'Orta',
       color: 'text-blue-500',
-      description: '10+ günlük veri'
+      description: '10–19 gözlenen gün'
     },
     high: {
-      label: 'Yüksek',
+      label: 'Geniş',
       color: 'text-green-500',
-      description: '20+ günlük veri'
+      description: '20 veya daha fazla gözlenen gün'
     }
   };
 
@@ -100,6 +100,19 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
 
   const confidenceInfo = confidenceConfig[forecast.confidence];
 
+  if (!forecast.hasObservedDays) {
+    return (
+      <GlassEffect className="p-5 border border-black/5 dark:border-white/10">
+        <h3 className="text-sm font-bold text-gray-700 dark:text-gray-300 mb-1">Tahmin için veri yok</h3>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {forecast.daysElapsed === 0
+            ? 'Seçili aralıkta henüz geçmiş takvim günü yok. Harcama hızı oluştuğunda dönem sonu tahmini gösterilecek.'
+            : 'Kısmi dönem tahmini için günlük işlem tarihleri gerekiyor; paylaşım özeti bu ayrıntıyı içermiyor.'}
+        </p>
+      </GlassEffect>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Main Projection Card */}
@@ -107,16 +120,16 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
         <div className="flex items-start justify-between mb-4">
           <div>
             <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 mb-1">
-              Dönem Sonu Tahmini
+              {forecast.daysRemaining > 0 ? 'Dönem Sonu Tahmini' : 'İşlenen Dönem Toplamı'}
             </h3>
             <div className="text-xl sm:text-3xl font-black text-gray-900 dark:text-white font-financial">
-              {formatCurrency(forecast.projectedTotal)}
+              {formatCurrency(forecast.projectedTotal, currencySymbol)}
             </div>
           </div>
           <div className={`flex items-center gap-2 px-3 py-1.5 rounded-xl ${trendInfo.bg}`}>
             <TrendIcon className={`w-4 h-4 ${trendInfo.color}`} />
             <span className={`text-xs font-bold ${trendInfo.color}`}>
-              {trendInfo.label}
+              {!forecast.hasCompleteDailyData || forecast.daysElapsed < 6 ? 'Yeterli veri yok' : trendInfo.label}
             </span>
           </div>
         </div>
@@ -128,7 +141,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
               GÜNLÜK ORT.
             </div>
             <div className="text-lg font-black text-gray-900 dark:text-white font-financial">
-              {formatCurrency(forecast.dailyAverage)}
+              {formatCurrency(forecast.dailyAverage, currencySymbol)}
             </div>
           </div>
           <div className="text-center p-3 rounded-xl bg-gray-50 dark:bg-gray-800/50">
@@ -154,7 +167,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
           <div className="flex items-center gap-2">
             <Activity className={`w-4 h-4 ${confidenceInfo.color}`} />
             <span className="text-xs font-bold text-gray-600 dark:text-gray-400">
-              Güven Seviyesi:
+              Veri Kapsamı:
             </span>
             <span className={`text-xs font-black ${confidenceInfo.color}`}>
               {confidenceInfo.label}
@@ -190,13 +203,13 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
             <div className="flex items-center justify-between">
               <span className="text-sm font-bold text-gray-600 dark:text-gray-400">Bütçe</span>
               <span className="text-sm font-black text-gray-900 dark:text-white font-financial">
-                {formatCurrency(forecast.budgetComparison.budget)}
+                {formatCurrency(forecast.budgetComparison.budget, currencySymbol)}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-sm font-bold text-gray-600 dark:text-gray-400">Tahmini</span>
+                <span className="text-sm font-bold text-gray-600 dark:text-gray-400">{forecast.daysRemaining > 0 ? 'Tahmini' : 'Gerçekleşen'}</span>
               <span className="text-sm font-black text-gray-900 dark:text-white font-financial">
-                {formatCurrency(forecast.budgetComparison.projected)}
+                {formatCurrency(forecast.budgetComparison.projected, currencySymbol)}
               </span>
             </div>
 
@@ -207,7 +220,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
                 <div className="text-right">
                   <span className={`text-lg font-black ${budgetStatusConfig[forecast.budgetComparison.status].color}`}>
                     {forecast.budgetComparison.difference > 0 ? '+' : ''}
-                    <span className="font-financial">{formatCurrency(forecast.budgetComparison.difference)}</span>
+                    <span className="font-financial">{formatCurrency(forecast.budgetComparison.difference, currencySymbol)}</span>
                   </span>
                   <div className={`text-xs font-bold ${budgetStatusConfig[forecast.budgetComparison.status].color}`}>
                     {forecast.budgetComparison.percentageDifference > 0 ? '+' : ''}
@@ -236,7 +249,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
       {forecast.categoryForecasts.length > 0 && (
         <GlassEffect className="p-5 border border-black/5 dark:border-white/10">
           <h3 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight mb-4">
-            Kategori Tahminleri
+            {forecast.daysRemaining > 0 ? 'Kategori Tahminleri' : 'Kategori Toplamları'}
           </h3>
           <div className="space-y-2">
             {forecast.categoryForecasts.map(cat => (
@@ -251,7 +264,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
                       {cat.categoryName}
                     </span>
                     <span className="text-xs font-black text-gray-900 dark:text-white font-financial">
-                      {formatCurrency(cat.projectedTotal)}
+                      {formatCurrency(cat.projectedTotal, currencySymbol)}
                     </span>
                   </div>
                   <div className="h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden">

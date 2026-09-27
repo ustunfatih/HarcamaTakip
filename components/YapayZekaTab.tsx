@@ -7,6 +7,7 @@ const ENV_GEMINI_KEY: string = import.meta.env.VITE_GEMINI_API_KEY || '';
 
 import { CategorySpending, ReportData } from '../types';
 import { formatCurrency } from '../utils';
+import { payeeIdentityKey } from '../utils/transactionSemantics.js';
 import { QAPair, buildQueryPrompt } from '../utils/aiQuery';
 import {
   Sparkles,
@@ -40,7 +41,7 @@ interface YapayZekaTabProps {
 interface AIOneri {
   baslik: string;
   aciklama: string;
-  tasarruf: string;
+  kanıt: string;
 }
 
 interface AIAnomali {
@@ -64,7 +65,24 @@ interface AIInsights {
 // ---------------------------------------------------------------------------
 
 function buildPrompt(reportData: ReportData, personName: string): string {
-  const { totalSpent, startDate, endDate, categories, historicalMonthlyAverage } = reportData;
+  const {
+    totalSpent,
+    startDate,
+    endDate,
+    categories,
+    historicalMonthlyAverage,
+    totalExpense,
+    totalRefund,
+    unclassifiedInflow,
+    netSpending,
+  } = reportData;
+  const grossExpense = totalExpense ?? totalSpent;
+  const categorizedInflow = reportData.categorizedInflow ?? totalRefund;
+  const formatAmount = (amount: number) => formatCurrency(amount, reportData.currencySymbol);
+  const currencyLabel = reportData.currencyCode || reportData.currencySymbol || 'rapor para birimi';
+  const referenceAverage = historicalMonthlyAverage === undefined
+    ? 'hesaplanmadı'
+    : formatAmount(historicalMonthlyAverage);
 
   const kategoriDokumu = categories
     .slice()
@@ -74,7 +92,10 @@ function buildPrompt(reportData: ReportData, personName: string): string {
         c.trendPct !== undefined
           ? ` [değişim: ${c.trendPct > 0 ? '+' : ''}${c.trendPct.toFixed(0)}%]`
           : '';
-      return `- ${c.categoryName}: ${formatCurrency(c.totalAmount)} TL (${c.transactions.length} işlem)${trend}`;
+      const previous = c.previousAmount === undefined
+        ? ''
+        : ` [önceki karşılaştırılabilir dönem: ${formatAmount(c.previousAmount)}]`;
+      return `- ${c.categoryName}: ${formatAmount(c.totalAmount)} (${c.transactions.length} gider işlemi)${previous}${trend}`;
     })
     .join('\n');
 
@@ -82,8 +103,12 @@ function buildPrompt(reportData: ReportData, personName: string): string {
 
 Kişi: ${personName}
 Dönem: ${startDate} - ${endDate}
-Toplam Harcama: ${formatCurrency(totalSpent)} TL
-Önceki dönem ortalama: ${formatCurrency(historicalMonthlyAverage ?? 0)} TL
+Para birimi: ${currencyLabel}
+Brüt gider (kategoriye yazılan pozitif hareketler düşülmeden): ${formatAmount(grossExpense)}
+Kategoriye yazılan pozitif hareketler (iade/mahsup olduğu kaynakta doğrulanmıyor): ${categorizedInflow === undefined ? 'hesaplanmadı' : formatAmount(categorizedInflow)}
+Net gider: ${netSpending === undefined ? 'hesaplanmadı' : formatAmount(netSpending)}
+Anlamı belirlenemeyen pozitif nakit akışı: ${unclassifiedInflow === undefined ? 'hesaplanmadı' : formatAmount(unclassifiedInflow)}
+Önceki üç aylık dönemin aylık gider ortalaması: ${referenceAverage}
 
 Kategori Dökümü (değişim % önceki döneme göre):
 ${kategoriDokumu}
@@ -92,22 +117,23 @@ Yanıtını SADECE geçerli JSON formatında ver, başka hiçbir şey ekleme:
 {
   "ozet": "2-3 cümle harcama özeti",
   "oneriler": [
-    { "baslik": "öneri başlığı", "aciklama": "detaylı açıklama", "tasarruf": "₺XXX" },
-    { "baslik": "öneri başlığı", "aciklama": "detaylı açıklama", "tasarruf": "₺XXX" },
-    { "baslik": "öneri başlığı", "aciklama": "detaylı açıklama", "tasarruf": "₺XXX" }
+    { "baslik": "öneri başlığı", "aciklama": "detaylı açıklama", "kanıt": "öneriyi destekleyen ölçülmüş veri veya veri sınırı" }
   ],
   "dikkatCekici": "dikkat çekici hareketler, 1-2 cümle",
   "aylikYorum": "bu dönemin karakterini anlatan 2 cümle",
-  "anomaliler": [
-    { "kategori": "Kategori Adı", "artis": "+%85", "aciklama": "neden arttı (1 cümle)", "oneri": "ne yapmalı (1 cümle)" }
-  ],
-  "haftalikOzet": "paylaşmaya uygun bülten tarzında 2-3 cümle özet"
+  "anomaliler": [],
+  "haftalikOzet": "seçili döneme uygun paylaşılabilir 2-3 cümle özet"
 }
 
-Not: anomaliler dizisini SADECE trendPct verisi %40'tan fazla artış gösteren kategoriler için doldur. Yoksa boş dizi [] kullan.`;
+Kurallar:
+- Yalnızca verilen ölçümleri kullan; işlem satırları veya dış bağlam verilmediği için neden, alışkanlık, hedef ya da kullanıcı tercihi uydurma.
+- Brüt gideri net gider diye sunma. Kategoriye yazılan pozitif hareketlerin iade veya mahsup olduğu kaynakta doğrulanmıyor; anlamı belirlenemeyen pozitif nakit akışını da gider sayma. Para birimini değiştirme.
+- Önceki üç aylık aylık ortalamayı yalnızca genel bağlam olarak kullan; seçili dönemin uzunluğu bir ay değilse doğrudan toplamlarla kıyaslama.
+- Önerilerde tasarruf tutarı veya yüzdesi tahmin etme. Her önerinin kanıt alanında hangi veriye dayandığını ve gerekiyorsa sınırını belirt. Veri yeterli değilse daha az öneri ver veya boş dizi kullan.
+- anomaliler alanını boş dizi bırak; anomali kartları uygulama tarafından aynı dönemlerin gerçek kategori tutarlarından hesaplanır.`;
 }
 
-function parseAIResponse(text: string): AIInsights {
+function parseAIResponse(text: string, reportData: ReportData): AIInsights {
   // Strip markdown code fences if present
   const cleaned = text
     .replace(/```json\s*/gi, '')
@@ -127,7 +153,28 @@ function parseAIResponse(text: string): AIInsights {
   }
 
   // Normalize new optional fields with safe defaults
-  if (!Array.isArray(parsed.anomaliler)) parsed.anomaliler = [];
+  parsed.oneriler = parsed.oneriler
+    .filter((item: unknown) => {
+      if (!item || typeof item !== 'object') return false;
+      const recommendation = item as Record<string, unknown>;
+      return typeof recommendation.baslik === 'string' && typeof recommendation.aciklama === 'string';
+    })
+    .slice(0, 3)
+    .map((item: Record<string, unknown>) => ({
+      baslik: item.baslik as string,
+      aciklama: item.aciklama as string,
+      kanıt: typeof item.kanıt === 'string'
+        ? item.kanıt
+        : 'Bu öneri için ölçülmüş tasarruf etkisi hesaplanmadı.',
+    }));
+  parsed.anomaliler = reportData.categories
+    .filter((category) => category.previousAmount !== undefined && category.previousAmount > 0 && (category.trendPct ?? 0) > 40)
+    .map((category) => ({
+      kategori: category.categoryName,
+      artis: `+${category.trendPct!.toFixed(0)}%`,
+      aciklama: `${formatCurrency(category.previousAmount!, reportData.currencySymbol)} → ${formatCurrency(category.totalAmount, reportData.currencySymbol)} (${formatCurrency(category.totalAmount - category.previousAmount!, reportData.currencySymbol)} artış).`,
+      oneri: 'İşlem listesini inceleyip artışın hangi işlemlerden geldiğini doğrulayın; bu rapor artışın nedenini belirlemez.',
+    }));
   if (typeof parsed.haftalikOzet !== 'string') parsed.haftalikOzet = '';
 
   return parsed as AIInsights;
@@ -138,40 +185,44 @@ function buildCategoryDeepDivePrompt(
   reportData: ReportData,
   personName: string
 ): string {
-  const topMerchants = Object.entries(
-    category.transactions.reduce(
-      (acc, t) => {
-        const name = t.payee_name || 'Bilinmeyen';
-        acc[name] = (acc[name] || 0) + Math.abs(t.amount / 1000);
-        return acc;
-      },
-      {} as Record<string, number>
-    )
-  )
-    .sort(([, a], [, b]) => b - a)
+  const formatAmount = (amount: number) => formatCurrency(amount, reportData.currencySymbol);
+  const merchantTotals = new Map<string, { name: string; amount: number }>();
+  category.transactions.forEach((transaction) => {
+    if (transaction.deleted || transaction.transfer_account_id || transaction.amount >= 0) return;
+    const key = payeeIdentityKey(transaction);
+    const current = merchantTotals.get(key) || {
+      name: transaction.payee_name || 'Bilinmeyen satıcı',
+      amount: 0,
+    };
+    current.amount += Math.abs(transaction.amount / 1000);
+    merchantTotals.set(key, current);
+  });
+  const topMerchants = [...merchantTotals.values()]
+    .sort((a, b) => b.amount - a.amount)
     .slice(0, 5);
 
   const trendText =
-    category.trendPct !== undefined
-      ? `Önceki döneme göre değişim: ${category.trendPct > 0 ? '+' : ''}${category.trendPct.toFixed(0)}%`
+    category.trendPct !== undefined && (category.previousAmount ?? 0) > 0
+      ? `Önceki karşılaştırılabilir döneme göre değişim: ${category.trendPct > 0 ? '+' : ''}${category.trendPct.toFixed(0)}% (önceki tutar: ${formatAmount(category.previousAmount!)})`
       : 'Önceki dönem karşılaştırma verisi yok';
 
   return `Sen bir kişisel finans danışmanısın. "${category.categoryName}" kategorisini detaylıca analiz et.
 
 Kişi: ${personName}
 Dönem: ${reportData.startDate} - ${reportData.endDate}
+Para birimi: ${reportData.currencyCode || reportData.currencySymbol || 'rapor para birimi'}
 Kategori: ${category.categoryName}
-Toplam Harcama: ${formatCurrency(category.totalAmount)} TL
-İşlem Sayısı: ${category.transactions.length}
+Brüt gider: ${formatAmount(category.totalAmount)}
+Gider işlem sayısı: ${category.transactions.filter((transaction) => !transaction.deleted && !transaction.transfer_account_id && transaction.amount < 0).length}
 ${trendText}
 
 En Çok Harcanan Yerler:
-${topMerchants.map(([name, amount]) => `- ${name}: ${formatCurrency(amount)} TL`).join('\n')}
+${topMerchants.map(({ name, amount }) => `- ${name}: ${formatAmount(amount)}`).join('\n') || '- Satıcı verisi yok'}
 
 Bu kategori hakkında Türkçe, kişisel ve yapıcı bir analiz yaz (3-4 cümle):
-1. Harcama düzeyi normal mi, yüksek mi?
-2. Öne çıkan satıcı veya desen nedir?
-3. Bu kategoride tasarruf için 1 spesifik öneri.`;
+1. Ölçümler ve varsa karşılaştırılabilir dönem farkı nedir? Kullanıcının kişisel normu veya hedefi verilmediği için normal/yüksek etiketi verme.
+2. Öne çıkan satıcı payları veya ölçülebilir desen nedir? Sebep uydurma.
+3. En fazla bir eyleme dönük öneri ver; tasarruf tutarı veya yüzde tahmin etme. Veriler yetersizse bunu açıkça belirt.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -352,8 +403,32 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
 
     // Cache: key -> AIInsights
     const cache = useRef<Record<string, AIInsights>>({});
+    const generationSequence = useRef(0);
 
-    const cacheKey = `${selectedFlag}:${reportData.startDate}:${reportData.endDate}`;
+    const reportFingerprint = JSON.stringify({
+      startDate: reportData.startDate,
+      endDate: reportData.endDate,
+      currencyCode: reportData.currencyCode,
+      currencySymbol: reportData.currencySymbol,
+      totalSpent: reportData.totalSpent,
+      totalExpense: reportData.totalExpense,
+      totalRefund: reportData.totalRefund,
+      categorizedInflow: reportData.categorizedInflow,
+      netSpending: reportData.netSpending,
+      unclassifiedInflow: reportData.unclassifiedInflow,
+      historicalMonthlyAverage: reportData.historicalMonthlyAverage,
+      categories: reportData.categories.map((category) => [
+        category.categoryId,
+        category.categoryName,
+        category.totalAmount,
+        category.transactions.length,
+        category.previousAmount,
+        category.trendPct,
+      ]),
+    });
+    const cacheKey = `${selectedFlag}:${personName}:${reportFingerprint}`;
+    const activeCacheKey = useRef(cacheKey);
+    activeCacheKey.current = cacheKey;
 
     // Category deep-dive state
     const [deepDiveCategory, setDeepDiveCategory] = useState<string | null>(null);
@@ -424,9 +499,13 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
     // ------------------------------------------------------------------
     const generateInsights = useCallback(
       async (force = false) => {
+        const requestId = ++generationSequence.current;
+        const requestCacheKey = cacheKey;
 
         if (!force && cache.current[cacheKey]) {
           setInsights(cache.current[cacheKey]);
+          setError(null);
+          setLoading(false);
           return;
         }
 
@@ -436,15 +515,23 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
         try {
           const prompt = buildPrompt(reportData, personName);
           const text = await callAI(prompt);
-          const parsed = parseAIResponse(text);
-          cache.current[cacheKey] = parsed;
+          const parsed = parseAIResponse(text, reportData);
+          if (requestId !== generationSequence.current || activeCacheKey.current !== requestCacheKey) return;
+          // Keep only a small recent window; each key includes a content fingerprint.
+          if (!cache.current[requestCacheKey] && Object.keys(cache.current).length >= 12) {
+            delete cache.current[Object.keys(cache.current)[0]];
+          }
+          cache.current[requestCacheKey] = parsed;
           setInsights(parsed);
         } catch (err: unknown) {
+          if (requestId !== generationSequence.current || activeCacheKey.current !== requestCacheKey) return;
           const msg =
             err instanceof Error ? err.message : 'Bilinmeyen bir hata oluştu.';
           setError(`Yapay zeka yanıtı alınamadı: ${msg}`);
         } finally {
-          setLoading(false);
+          if (requestId === generationSequence.current && activeCacheKey.current === requestCacheKey) {
+            setLoading(false);
+          }
         }
       },
       // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -524,9 +611,9 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
         `📊 Harcama Bültenim`,
         `📅 ${reportData.startDate} — ${reportData.endDate}`,
         ``,
-        `💰 Toplam: ${formatCurrency(reportData.totalSpent)} TL`,
+        `💰 Brüt gider: ${formatCurrency(reportData.totalExpense ?? reportData.totalSpent, reportData.currencySymbol)}`,
         topCat
-          ? `🏆 En Çok: ${topCat.categoryName} (${formatCurrency(topCat.totalAmount)} TL)`
+          ? `🏆 En Çok: ${topCat.categoryName} (${formatCurrency(topCat.totalAmount, reportData.currencySymbol)})`
           : '',
         ``,
         `"${insights.haftalikOzet}"`,
@@ -688,8 +775,8 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
                       </p>
                       <div className="flex flex-wrap gap-4">
                         <div>
-                          <div className="text-white/35 text-[10px] uppercase tracking-widest mb-0.5">Toplam</div>
-                          <div className="text-white font-black text-sm">{formatCurrency(reportData.totalSpent)} TL</div>
+                          <div className="text-white/35 text-[10px] uppercase tracking-widest mb-0.5">Brüt Gider</div>
+                          <div className="text-white font-black text-sm">{formatCurrency(reportData.totalExpense ?? reportData.totalSpent, reportData.currencySymbol)}</div>
                         </div>
                         {reportData.categories[0] && (
                           <div>
@@ -699,8 +786,8 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
                         )}
                         {reportData.historicalMonthlyAverage !== undefined && reportData.historicalMonthlyAverage > 0 && (
                           <div>
-                            <div className="text-white/35 text-[10px] uppercase tracking-widest mb-0.5">Önceki Dönem Ort.</div>
-                            <div className="text-white font-black text-sm">{formatCurrency(reportData.historicalMonthlyAverage)} TL</div>
+                        <div className="text-white/35 text-[10px] uppercase tracking-widest mb-0.5">Önceki 3 Ay Ort.</div>
+                            <div className="text-white font-black text-sm">{formatCurrency(reportData.historicalMonthlyAverage, reportData.currencySymbol)}</div>
                           </div>
                         )}
                       </div>
@@ -772,7 +859,7 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
                       <h3 className="font-black tracking-tight text-white uppercase text-sm leading-tight">
                         Tasarruf Önerileri
                       </h3>
-                      <p className="text-white/40 text-xs mt-0.5">3 somut adım</p>
+                      <p className="text-white/40 text-xs mt-0.5">En fazla 3 veri dayanaklı öneri; tutar tahmini içermez</p>
                     </div>
                   </div>
 
@@ -801,16 +888,14 @@ export const YapayZekaTab: React.FC<YapayZekaTabProps> = memo(
                           {oneri.aciklama}
                         </p>
                         <div
-                          className="rounded-lg px-3 py-1.5 text-center"
+                          className="rounded-lg px-3 py-1.5"
                           style={{
                             background: 'rgba(255,255,255,0.04)',
                             border: '1px solid rgba(255,255,255,0.08)',
                           }}
                         >
-                          <span className="text-white font-black text-sm">
-                            {oneri.tasarruf}
-                          </span>
-                          <span className="text-white/40 text-xs ml-1">tasarruf</span>
+                          <span className="text-white/40 text-xs">Veri dayanağı: </span>
+                          <span className="text-white/75 text-xs">{oneri.kanıt}</span>
                         </div>
                       </div>
                     ))}

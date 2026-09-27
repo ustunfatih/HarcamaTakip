@@ -17,6 +17,8 @@ import { GlassEffect } from './ui/GlassEffect';
 interface MonthlyIntelligencePanelProps {
   intelligence?: MonthlyIntelligence;
   compact?: boolean;
+  selectedFlag?: string;
+  currencySymbol?: string;
 }
 
 const moneyFormatter = new Intl.NumberFormat('tr-TR', {
@@ -24,7 +26,7 @@ const moneyFormatter = new Intl.NumberFormat('tr-TR', {
   minimumFractionDigits: 0,
 });
 
-const formatMoney = (value: number) => `₺${moneyFormatter.format(Math.round(value))}`;
+const formatMoney = (value: number, symbol = '₺') => `${symbol}${moneyFormatter.format(Math.round(value))}`;
 
 const severityClass = {
   info: 'bg-blue-500/10 text-blue-600 dark:text-blue-300',
@@ -54,7 +56,7 @@ const Metric: React.FC<{ label: string; value: string; tone?: 'good' | 'warn' | 
   );
 };
 
-export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> = ({ intelligence, compact = false }) => {
+export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> = ({ intelligence, compact = false, selectedFlag = '', currencySymbol = '₺' }) => {
   const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(null);
 
   const topCategory = useMemo(() => {
@@ -65,7 +67,7 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
   if (!intelligence) {
     return (
       <GlassEffect variant="regular" className="rounded-[28px] border border-black/5 p-5 dark:border-white/10">
-        <SectionHeader icon={<Activity size={16} />} title="Aylık Zeka" subtitle="Aylık analiz hazırlanıyor..." />
+        <SectionHeader icon={<Activity size={16} />} title="Dönem Zekası" subtitle="Seçili dönem analizi hazırlanıyor..." />
       </GlassEffect>
     );
   }
@@ -83,7 +85,7 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
           <div className="space-y-3">
             <SectionHeader
               icon={<ListChecks size={16} />}
-              title="Aylık Anlatı Raporu"
+              title="Dönem Anlatı Raporu"
               subtitle={intelligence.narrative.executiveSummary}
             />
             <div className="rounded-2xl bg-white/70 p-4 text-sm font-semibold leading-relaxed text-gray-700 dark:bg-zinc-900/60 dark:text-gray-300">
@@ -93,8 +95,14 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
             </div>
           </div>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-            <Metric label="Ay Sonu Tempo" value={formatMoney(intelligence.spendingTempo.projectedTotal)} tone={intelligence.spendingTempo.status === 'fast' ? 'bad' : intelligence.spendingTempo.status === 'calm' ? 'good' : 'neutral'} />
-            <Metric label="30 Günlük Sabit Gider" value={formatMoney(intelligence.scheduledCommand.next30DaysTotal)} tone="warn" />
+            <Metric
+              label={intelligence.spendingTempo.elapsedDays > 0 ? 'Dönem Sonu Tempo' : 'Harcama Temposu'}
+              value={intelligence.spendingTempo.elapsedDays > 0
+                ? formatMoney(intelligence.spendingTempo.projectedTotal, currencySymbol)
+                : 'Veri yok'}
+              tone={intelligence.spendingTempo.status === 'fast' ? 'bad' : intelligence.spendingTempo.status === 'calm' ? 'good' : 'neutral'}
+            />
+            <Metric label="30 Günlük Sabit Gider" value={formatMoney(intelligence.scheduledCommand.next30DaysTotal, currencySymbol)} tone="warn" />
             <Metric label="Hesap Sağlığı" value={`${intelligence.accountHealth.warningCount} uyarı`} tone={intelligence.accountHealth.warningCount > 0 ? 'warn' : 'good'} />
           </div>
         </div>
@@ -111,7 +119,7 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
                   <div className="mt-1 text-xs font-semibold text-gray-500 dark:text-gray-400">{driver.explanation}</div>
                 </div>
                 <div className={`shrink-0 text-right text-sm font-black font-financial ${driver.deltaAmount >= 0 ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-300'}`}>
-                  {driver.deltaAmount >= 0 ? '+' : '-'}{formatMoney(Math.abs(driver.deltaAmount))}
+                  {driver.deltaAmount >= 0 ? '+' : '-'}{formatMoney(Math.abs(driver.deltaAmount), currencySymbol)}
                 </div>
               </div>
             )) : (
@@ -130,7 +138,7 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
                     <div className="text-sm font-black text-[#191919] dark:text-white">{merchant.merchantName}</div>
                     <div className="mt-1 text-xs font-semibold text-gray-500 dark:text-gray-400">{merchant.explanation}</div>
                   </div>
-                  <div className="text-right text-sm font-black font-financial text-[#191919] dark:text-white">{formatMoney(merchant.totalAmount)}</div>
+                  <div className="text-right text-sm font-black font-financial text-[#191919] dark:text-white">{formatMoney(merchant.totalAmount, currencySymbol)}</div>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {merchant.categories.map((category) => (
@@ -156,7 +164,7 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
                     <div className="text-sm font-black text-[#191919] dark:text-white">{item.merchantName}</div>
                     <div className="mt-1 text-xs font-semibold text-gray-500 dark:text-gray-400">{item.explanation}</div>
                   </div>
-                  <div className="text-right text-sm font-black font-financial text-amber-600 dark:text-amber-300">{formatMoney(item.currentAmount)}</div>
+                  <div className="text-right text-sm font-black font-financial text-amber-600 dark:text-amber-300">{formatMoney(item.currentAmount, currencySymbol)}</div>
                 </div>
               </div>
             ))}
@@ -164,7 +172,7 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
         </GlassEffect>
 
         <GlassEffect variant="regular" className="rounded-[28px] border border-black/5 p-5 dark:border-white/10">
-          <SectionHeader icon={<AlertTriangle size={16} />} title="Anomali Zaman Çizelgesi" subtitle="Ay içinde açıklama isteyen olaylar." />
+          <SectionHeader icon={<AlertTriangle size={16} />} title="Anomali Zaman Çizelgesi" subtitle="Seçili dönemde açıklama isteyen olaylar." />
           <div className="mt-4 space-y-2">
             {visibleEvents.map((event) => (
               <div key={event.id} className="rounded-2xl bg-white/70 p-3 dark:bg-zinc-900/60">
@@ -174,7 +182,7 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
                     <div className="text-sm font-black text-[#191919] dark:text-white">{event.title}</div>
                     <div className="mt-1 text-xs font-semibold text-gray-500 dark:text-gray-400">{event.description}</div>
                   </div>
-                  {event.amount ? <div className="shrink-0 text-xs font-black font-financial text-gray-500">{formatMoney(event.amount)}</div> : null}
+                  {event.amount ? <div className="shrink-0 text-xs font-black font-financial text-gray-500">{formatMoney(event.amount, currencySymbol)}</div> : null}
                 </div>
               </div>
             ))}
@@ -185,34 +193,40 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
       <div className="grid gap-4 xl:grid-cols-2">
         <GlassEffect variant="regular" className="rounded-[28px] border border-black/5 p-5 dark:border-white/10">
           <SectionHeader icon={<Users size={16} />} title="Hane Karşılaştırması" subtitle="YNAB flag bilgisine göre kişi dağılımı." />
-          <div className="mt-4 space-y-2">
-            {visibleHousehold.map((member) => (
-              <div key={member.id} className="rounded-2xl bg-white/70 p-3 dark:bg-zinc-900/60">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="text-sm font-black text-[#191919] dark:text-white">{member.label}</div>
-                    <div className="mt-1 text-xs font-semibold text-gray-500 dark:text-gray-400">{member.topCategoryName || 'Kategori yok'} · {member.transactionCount} işlem</div>
+          {selectedFlag ? (
+            <p className="mt-4 rounded-2xl bg-white/70 p-3 text-sm font-semibold text-gray-500 dark:bg-zinc-900/60 dark:text-gray-400">
+              Kişi filtresi açıkken hane payı hesaplanmıyor. Hane karşılaştırmasını görmek için kişi filtresini kaldırın.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-2">
+              {visibleHousehold.map((member) => (
+                <div key={member.id} className="rounded-2xl bg-white/70 p-3 dark:bg-zinc-900/60">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <div className="text-sm font-black text-[#191919] dark:text-white">{member.label}</div>
+                      <div className="mt-1 text-xs font-semibold text-gray-500 dark:text-gray-400">{member.topCategoryName || 'Kategori yok'} · {member.transactionCount} işlem</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-black font-financial text-[#191919] dark:text-white">{formatMoney(member.totalAmount, currencySymbol)}</div>
+                      <div className="text-[11px] font-semibold text-gray-400">%{member.sharePct.toFixed(0)}</div>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-sm font-black font-financial text-[#191919] dark:text-white">{formatMoney(member.totalAmount)}</div>
-                    <div className="text-[11px] font-semibold text-gray-400">%{member.sharePct.toFixed(0)}</div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/5 dark:bg-white/8">
+                    <div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, member.sharePct)}%` }} />
                   </div>
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/5 dark:bg-white/8">
-                  <div className="h-full rounded-full bg-blue-600" style={{ width: `${Math.min(100, member.sharePct)}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </GlassEffect>
 
         <GlassEffect variant="regular" className="rounded-[28px] border border-black/5 p-5 dark:border-white/10">
           <SectionHeader icon={<Landmark size={16} />} title="Hesap Sağlığı" subtitle={intelligence.accountHealth.summary} />
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <Metric label="Toplam" value={formatMoney(intelligence.accountHealth.totalBalance)} />
-            <Metric label="Nakit" value={formatMoney(intelligence.accountHealth.cashBalance)} tone="good" />
-            <Metric label="Borç" value={formatMoney(intelligence.accountHealth.debtBalance)} tone={intelligence.accountHealth.debtBalance > 0 ? 'warn' : 'good'} />
-            <Metric label="Temizlenmemiş" value={formatMoney(intelligence.accountHealth.unclearedTotal)} tone={intelligence.accountHealth.unclearedTotal > 500 ? 'warn' : 'neutral'} />
+            <Metric label="Toplam" value={formatMoney(intelligence.accountHealth.totalBalance, currencySymbol)} />
+            <Metric label="Nakit" value={formatMoney(intelligence.accountHealth.cashBalance, currencySymbol)} tone="good" />
+            <Metric label="Borç" value={formatMoney(intelligence.accountHealth.debtBalance, currencySymbol)} tone={intelligence.accountHealth.debtBalance > 0 ? 'warn' : 'good'} />
+            <Metric label="Temizlenmemiş" value={formatMoney(intelligence.accountHealth.unclearedTotal, currencySymbol)} tone={intelligence.accountHealth.unclearedTotal > 500 ? 'warn' : 'neutral'} />
           </div>
         </GlassEffect>
       </div>
@@ -241,7 +255,7 @@ export const MonthlyIntelligencePanel: React.FC<MonthlyIntelligencePanelProps> =
                     {category.topMerchants.map((merchant) => (
                       <div key={merchant.merchantName} className="flex justify-between gap-3 text-xs font-semibold text-gray-500 dark:text-gray-400">
                         <span>{merchant.merchantName} · {merchant.count} işlem</span>
-                        <span className="font-financial">{formatMoney(merchant.amount)}</span>
+                        <span className="font-financial">{formatMoney(merchant.amount, currencySymbol)}</span>
                       </div>
                     ))}
                   </div>

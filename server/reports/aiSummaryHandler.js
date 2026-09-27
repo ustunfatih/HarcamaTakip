@@ -18,6 +18,7 @@ const normalizeBrief = (brief) => {
   const weekly = brief.fixedWeeklyComparison || {};
   const monthly = brief.fixedMonthlyComparison || {};
   return {
+    currencySymbol: limitText(brief.currencySymbol, 8) || '₺',
     selectedRangeSummary: {
       periodLabel: limitText(range.periodLabel, 120),
       totalSpent: Number.isFinite(Number(range.totalSpent)) ? Number(range.totalSpent) : 0,
@@ -38,6 +39,7 @@ const normalizeBrief = (brief) => {
     smallLeaks: Array.isArray(brief.smallLeaks) ? brief.smallLeaks.slice(0, 2).map((item) => ({
       merchantName: limitText(item?.merchantName, 120),
       monthlyImpact: Number.isFinite(Number(item?.monthlyImpact)) ? Number(item.monthlyImpact) : 0,
+      occurrenceCount: Number.isFinite(Number(item?.occurrenceCount)) ? Math.max(0, Math.floor(Number(item.occurrenceCount))) : 0,
       actionText: limitText(item?.actionText, 220),
     })) : [],
     budgetRiskCategories: Array.isArray(brief.budgetRiskCategories) ? brief.budgetRiskCategories.slice(0, 2).map((item) => ({
@@ -54,20 +56,21 @@ const normalizeBrief = (brief) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const formatTRY = (value) => {
+const formatMoney = (value, symbol = '₺') => {
   const formatted = new Intl.NumberFormat('tr-TR', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(Math.round(value || 0));
-  return `₺${formatted}`;
+  return `${symbol}${formatted}`;
 };
 
 const buildPrompt = (brief) => {
+  const symbol = brief.currencySymbol || '₺';
   const growthDrivers = Array.isArray(brief?.growthDrivers)
-    ? brief.growthDrivers.slice(0, 2).map((driver) => `- ${driver.label}: ₺${Math.round(driver.amountDelta)}`).join('\n')
+    ? brief.growthDrivers.slice(0, 2).map((driver) => `- ${driver.label}: ${formatMoney(driver.amountDelta, symbol)}`).join('\n')
     : '';
   const smallLeaks = Array.isArray(brief?.smallLeaks)
-    ? brief.smallLeaks.slice(0, 2).map((leak) => `- ${leak.merchantName}: aylık yaklaşık ₺${Math.round(leak.monthlyImpact)}`).join('\n')
+    ? brief.smallLeaks.slice(0, 2).map((leak) => `- ${leak.merchantName}: ${leak.occurrenceCount} küçük tutarlı işlem; dönem hızının aylık eşdeğeri ${formatMoney(leak.monthlyImpact, symbol)}`).join('\n')
     : '';
   const budgetRisks = Array.isArray(brief?.budgetRiskCategories)
     ? brief.budgetRiskCategories.slice(0, 2).map((risk) => `- ${risk.categoryName}: tahmini kullanım %${Math.round(risk.projectedUsagePct)}`).join('\n')
@@ -81,10 +84,13 @@ Kurallar:
 - Tam olarak 3 cümle yaz.
 - Sade dil kullan.
 - Son cümlede tek bir aksiyon öner.
+- Yalnızca verilen ölçümleri kullan; neden, alışkanlık, gereksiz harcama veya tasarruf uydurma.
+- Harcama düşüşünü tasarruf ya da iyileşme olarak adlandırma.
+- Aylık eşdeğer, seçili dönem hızının matematiksel uyarlamasıdır; tahmin veya garanti değildir.
 
 Seçili dönem: ${brief?.selectedRangeSummary?.periodLabel || 'Bilinmiyor'}
-Toplam harcama: ₺${Math.round(brief?.selectedRangeSummary?.totalSpent || 0)}
-Günlük ortalama: ₺${Math.round(brief?.selectedRangeSummary?.dailyAverage || 0)}
+Toplam harcama: ${formatMoney(brief?.selectedRangeSummary?.totalSpent || 0, symbol)}
+Günlük ortalama: ${formatMoney(brief?.selectedRangeSummary?.dailyAverage || 0, symbol)}
 
 Haftalık karşılaştırma:
 - ${brief?.fixedWeeklyComparison?.summaryText || 'Veri yok'}
@@ -97,37 +103,38 @@ Aylık karşılaştırma:
 En büyük artış sürücüleri:
 ${growthDrivers || '- Belirgin artış sürücüsü yok'}
 
-Küçük kaçaklar:
-${smallLeaks || '- Belirgin küçük kaçak görünmüyor'}
+Sık küçük tutarlı işlem örüntüleri:
+${smallLeaks || '- Bu ölçüte uyan işlem grubu yok'}
 
 Bütçe riski:
 ${budgetRisks || '- Belirgin bütçe riski görünmüyor'}
 
-Olumlu gelişmeler:
+Diğer gözlenen sinyaller:
 ${positiveHighlights || '- Belirgin olumlu gelişme görünmüyor'}`;
 };
 
 const buildRuleBasedSummary = (brief) => {
+  const symbol = brief?.currencySymbol || '₺';
   const selectedSummary = brief?.selectedRangeSummary || {};
   const firstDriver = Array.isArray(brief?.growthDrivers) ? brief.growthDrivers[0] : null;
   const firstLeak = Array.isArray(brief?.smallLeaks) ? brief.smallLeaks[0] : null;
   const firstRisk = Array.isArray(brief?.budgetRiskCategories) ? brief.budgetRiskCategories[0] : null;
 
-  const sentence1 = `${selectedSummary.periodLabel || 'Seçili dönem'} için toplam harcama ${formatTRY(selectedSummary.totalSpent)} ve günlük ortalama ${formatTRY(selectedSummary.dailyAverage)} seviyesinde gerçekleşti.`;
+  const sentence1 = `${selectedSummary.periodLabel || 'Seçili dönem'} için toplam harcama ${formatMoney(selectedSummary.totalSpent, symbol)} ve günlük ortalama ${formatMoney(selectedSummary.dailyAverage, symbol)} seviyesinde gerçekleşti.`;
 
   const sentence2 = firstDriver
-    ? `Artış baskısının ana nedeni ${firstDriver.label} tarafındaki ${formatTRY(firstDriver.amountDelta)} yükseliş.`
+    ? `En belirgin artış ${firstDriver.label} tarafında ${formatMoney(firstDriver.amountDelta, symbol)} olarak ölçüldü.`
     : firstLeak
-      ? `Sık tekrar eden küçük harcamalarda ${firstLeak.merchantName} aylık yaklaşık ${formatTRY(firstLeak.monthlyImpact)} etki yaratıyor.`
-      : firstRisk
-        ? `${firstRisk.categoryName} kategorisinde ay sonu kullanım oranı %${Math.round(firstRisk.projectedUsagePct || 0)} seviyesine çıkıyor.`
-        : 'Belirgin bir artış baskısı görünmüyor ve harcama temposu görece dengeli ilerliyor.';
+      ? `${firstLeak.merchantName} ile ilişkili ${firstLeak.occurrenceCount} küçük tutarlı işlem görüldü; aylık eşdeğer ${formatMoney(firstLeak.monthlyImpact, symbol)} seçili dönem hızının matematiksel uyarlamasıdır.`
+    : firstRisk
+        ? `${firstRisk.categoryName} kategorisi için dönem temposuna dayalı bütçe kullanım projeksiyonu %${Math.round(firstRisk.projectedUsagePct || 0)}.`
+        : 'Bu özetin eşikleriyle belirgin bir artış veya bütçe sinyali bulunmadı.';
 
   const sentence3 = firstRisk?.actionText
-    ? `${firstRisk.actionText} Bu adım, kısa vadede en hızlı tasarruf etkisini verir.`
+    ? `${firstRisk.actionText} Projeksiyonun ilgili bütçe ayı ve seçili kişi kapsamına uyduğunu kontrol edin.`
     : firstLeak?.actionText
-      ? `${firstLeak.actionText} Bu davranış değişikliğiyle bu ay görünür tasarruf yakalayabilirsiniz.`
-      : 'Bu hafta yüksek tutarlı kategorilere net bir üst limit koyup harcamayı günlük takip etmek en etkili aksiyon olur.';
+      ? `${firstLeak.actionText} İşlemlerin kategori ve satıcı eşleşmelerini gözden geçirin.`
+      : 'Karar vermeden önce işlem sınıflandırmalarını ve karşılaştırılan tarih aralıklarını kontrol edin.';
 
   return `${sentence1} ${sentence2} ${sentence3}`;
 };

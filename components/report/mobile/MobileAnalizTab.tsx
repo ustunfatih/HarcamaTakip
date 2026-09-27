@@ -5,6 +5,8 @@ import { ReportFlagOption } from './types';
 import { MobilePulseCards } from './MobilePulseCards';
 import { MobileChangeComparisonCard, MobileYtdChangeCard } from './MobileChangeComparisonCard';
 import { formatWholeCurrency } from './ledgerFormat';
+import { formatCurrency } from '../../../utils';
+import { SpendingForecastPanel } from '../shared/SpendingForecastPanel';
 import {
   useBusiestDay,
   useDayOfWeek,
@@ -17,9 +19,10 @@ interface MobileAnalizTabProps {
   reportData: ReportData;
   reportBrief: ReportBrief | null;
   FLAGS: ReportFlagOption[];
+  selectedFlag?: string;
 }
 
-export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, reportBrief, FLAGS }) => {
+export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, reportBrief, FLAGS, selectedFlag = '' }) => {
   const latestComparison = reportData.comparisonData?.[reportData.comparisonData.length - 1];
   const comparisonDelta = latestComparison && latestComparison.current !== null
     ? latestComparison.current - latestComparison.previous
@@ -29,17 +32,17 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, re
     : null;
 
   const topDrivers = useMemo(() => Object.entries(reportData.categoryTrends ?? {})
-    .map(([categoryId, trend]) => ({
-      categoryId,
-      name: reportData.categories.find((category) => category.categoryId === categoryId)?.categoryName ?? 'Kategori',
+    .map(([categoryName, trend]) => ({
+      name: categoryName,
       change: trend.changePercentage,
     }))
+    .filter((driver): driver is { name: string; change: number } => typeof driver.change === 'number')
     .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
     .slice(0, 3), [reportData.categories, reportData.categoryTrends]);
 
-  const dowRows = useDayOfWeek(reportData);
-  const busiestDay = useBusiestDay(dowRows);
-  const whoSplit = useWhoSplit(reportData, FLAGS);
+  const daySummary = useDayOfWeek(reportData);
+  const busiestDay = useBusiestDay(daySummary);
+  const whoSplit = useWhoSplit(reportData, FLAGS, selectedFlag);
 
   const pulseLead = useMemo(() => {
     const riser = topDrivers.find((driver) => driver.change > 0);
@@ -63,6 +66,10 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, re
         <MobileYtdChangeCard ytd={reportData.ytdContext} />
       </div>
 
+      <div className="mb-3.5 mt-4">
+        <SpendingForecastPanel reportData={reportData} />
+      </div>
+
       {pulseLead ? (
         <p className="display-l mb-3.5 mt-1">
           <span style={{ color: 'var(--ink-narrative)' }}>Bu dönemin nabzı: </span>
@@ -72,22 +79,26 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, re
           {pulseLead.riser && pulseLead.saver ? (
             <>
               <span style={{ color: 'var(--ink-narrative)' }}>, {pulseLead.saver.name} kaleminde ise </span>
-              <span style={{ color: 'var(--ledger-pos)' }}>tasarruf</span>
+              <span style={{ color: 'var(--ledger-ink-2)' }}>harcama düşüşü</span>
               <span style={{ color: 'var(--ink-narrative)' }}> var</span>
             </>
           ) : null}
           {!pulseLead.riser && pulseLead.saver ? (
             <>
-              <span style={{ color: 'var(--ledger-pos)' }}>{pulseLead.saver.name} kaleminde tasarruf</span>
+              <span style={{ color: 'var(--ledger-ink-2)' }}>{pulseLead.saver.name} harcaması azaldı</span>
               <span style={{ color: 'var(--ink-narrative)' }}> var</span>
             </>
           ) : null}
-          <span style={{ color: 'var(--ink-narrative)' }}>.</span>
+          {pulseLead.saver ? (
+            <span style={{ color: 'var(--ink-narrative)' }}> (bu düşüş tek başına tasarrufun nedenini göstermez).</span>
+          ) : (
+            <span style={{ color: 'var(--ink-narrative)' }}>.</span>
+          )}
         </p>
       ) : comparisonDelta !== null ? (
         <p className="display-l mb-3.5 mt-1">
           <span style={{ color: 'var(--ink-narrative)' }}>Önceki döneme göre </span>
-          <span style={{ color: comparisonDelta <= 0 ? 'var(--ledger-pos)' : 'var(--ledger-neg)' }}>
+          <span style={{ color: comparisonDelta > 0 ? 'var(--ledger-warn)' : 'var(--ledger-ink-2)' }}>
             {formatWholeCurrency(Math.abs(comparisonDelta))} {comparisonDelta <= 0 ? 'daha az' : 'daha fazla'}
           </span>
           <span style={{ color: 'var(--ink-narrative)' }}> harcadın</span>
@@ -102,18 +113,18 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, re
 
       {busiestDay ? (
         <p className="mb-3 mt-1 px-1 text-[13px] font-semibold leading-6" style={{ color: 'var(--ledger-ink-2)' }}>
-          En yoğun günün {busiestDay.name} — haftalık harcamanın %{busiestDay.pct}'i.
+          {daySummary.source === 'transactions' ? 'En yüksek günlük ortalama harcama' : 'En yüksek günlük harcama özeti'} {busiestDay.name} gününde: {formatCurrency(busiestDay.average, reportData.currencySymbol)} / gün ({busiestDay.occurrences} gün{busiestDay.transactionCount !== null ? `, ${busiestDay.transactionCount} işlem` : ''}).
         </p>
       ) : null}
 
       <div className="space-y-2">
-        <WeekRhythmCard rows={dowRows} />
-        <WhoSpentCard rows={whoSplit} />
+        <WeekRhythmCard summary={daySummary} periodLabel={`${reportData.startDate} — ${reportData.endDate}`} />
+        <WhoSpentCard rows={whoSplit} currencySymbol={reportData.currencySymbol} />
       </div>
 
       {/* Full intelligence breakdown sits below the curated pulse cards. */}
       <div className="mt-2">
-        <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} compact />
+        <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} compact selectedFlag={selectedFlag} currencySymbol={reportData.currencySymbol} />
       </div>
     </div>
   );

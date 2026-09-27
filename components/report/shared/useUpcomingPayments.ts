@@ -1,6 +1,54 @@
 import { useMemo } from 'react';
 import { ExpandedScheduledTransaction, ReportData } from '../../../types';
 
+const MILLISECONDS_PER_DAY = 86_400_000;
+
+/**
+ * Map a calendar date to an integer day ordinal. Date-only YNAB values are
+ * calendar dates, not UTC instants; timestamp values are first converted to
+ * the user's local calendar date.
+ */
+const getCalendarDay = (value: string | Date): number | undefined => {
+  let year: number;
+  let month: number;
+  let day: number;
+
+  if (typeof value === 'string') {
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (dateOnly) {
+      year = Number(dateOnly[1]);
+      month = Number(dateOnly[2]);
+      day = Number(dateOnly[3]);
+    } else {
+      const instant = new Date(value);
+      if (Number.isNaN(instant.getTime())) return undefined;
+      year = instant.getFullYear();
+      month = instant.getMonth() + 1;
+      day = instant.getDate();
+    }
+  } else {
+    if (Number.isNaN(value.getTime())) return undefined;
+    year = value.getFullYear();
+    month = value.getMonth() + 1;
+    day = value.getDate();
+  }
+
+  // setUTCFullYear avoids Date.UTC's special handling of years 0–99, and the
+  // round-trip check rejects impossible values such as 2026-02-30.
+  const calendarDate = new Date(0);
+  calendarDate.setUTCHours(0, 0, 0, 0);
+  calendarDate.setUTCFullYear(year, month - 1, day);
+  if (
+    calendarDate.getUTCFullYear() !== year ||
+    calendarDate.getUTCMonth() !== month - 1 ||
+    calendarDate.getUTCDate() !== day
+  ) {
+    return undefined;
+  }
+
+  return calendarDate.getTime() / MILLISECONDS_PER_DAY;
+};
+
 export interface UpcomingPayment extends ExpandedScheduledTransaction {
   daysUntil: number;
 }
@@ -43,10 +91,11 @@ export const computeUpcomingPayments = (
   historicalAverage: number | undefined,
   now: number = Date.now()
 ): UpcomingPaymentsModel => {
+  const today = getCalendarDay(new Date(now));
   const items = (scheduled ?? [])
     .map((item) => ({
       ...item,
-      daysUntil: Math.floor((new Date(item.date).getTime() - now) / 86_400_000),
+      daysUntil: (getCalendarDay(item.date) ?? Number.NaN) - (today ?? Number.NaN),
     }))
     .filter((item) => item.daysUntil >= 0 && item.daysUntil <= 30)
     .sort((a, b) => a.daysUntil - b.daysUntil);

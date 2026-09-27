@@ -19,8 +19,8 @@ export interface SearchFilter {
 // Predefined quick filters
 export const QUICK_FILTERS: SearchFilter[] = [
   {
-    id: 'refunds',
-    label: 'İadeler',
+    id: 'positive-inflows',
+    label: 'Pozitif hareketler',
     filter: (t) => t.amount > 0,
   },
   {

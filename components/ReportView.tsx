@@ -115,7 +115,9 @@ export const ReportView: React.FC<ReportViewProps> = ({
   // Combined flag for consumers that just need "skip/shorten animation for
   // any reason" and don't need to distinguish why.
   const isLiteMode = prefersReducedMotion || isLowPower;
-  const [isDesktopLayout, setIsDesktopLayout] = useState(false);
+  const [isDesktopLayout, setIsDesktopLayout] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
+  );
   const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
   const [isBudgetSettingsOpen, setIsBudgetSettingsOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -179,6 +181,10 @@ export const ReportView: React.FC<ReportViewProps> = ({
     () => Math.min(99, (reportData?.potentialDuplicates?.length ?? 0) + (reportData?.recurringItems?.length ?? 0)),
     [reportData?.potentialDuplicates?.length, reportData?.recurringItems?.length]
   );
+  const syncMetadata = reportData?.syncMetadata;
+  const sourceFetchedAtLabel = syncMetadata?.sourceDataFetchedAt
+    ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(syncMetadata.sourceDataFetchedAt))
+    : null;
 
 
   if (isLoading && !reportData) {
@@ -213,8 +219,18 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
       ) : null}
 
+      {syncMetadata ? (
+        <div className="content-wrap pt-2" role="status" aria-live="polite">
+          <p className="px-1 text-xs" style={{ color: syncMetadata.sourceIsStale ? 'var(--ledger-warn)' : 'var(--ledger-ink-3)' }}>
+            {sourceFetchedAtLabel
+              ? `YNAB verisi ${sourceFetchedAtLabel} itibarıyla${syncMetadata.sourceIsStale ? ' (önbellekteki son bilinen veri)' : ''}.`
+              : 'YNAB kaynak verisinin güncellenme zamanı bilinmiyor.'}
+          </p>
+        </div>
+      ) : null}
+
       <>
-        <div className="xl:hidden">
+        {!isDesktopLayout ? <div className="xl:hidden">
           <MobileLedgerLayout
             reportData={reportData}
             reportBrief={reportBrief}
@@ -242,7 +258,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
             onRefresh={handleRefresh}
             isRefreshing={isRefreshing}
           />
-        </div>
+        </div> : null}
 
         {isDesktopLayout ? (
           <Suspense fallback={null}>

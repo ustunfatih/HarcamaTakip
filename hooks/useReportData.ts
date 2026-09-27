@@ -34,8 +34,13 @@ import {
   buildPreviousEqualRange,
   getFixedMonthlyComparisonRange,
   getFixedWeeklyComparisonRange,
-  normalizeTransactionsForReport,
 } from '../utils/reportBrief';
+import {
+  classifyTransaction,
+  getCategoryComparisonKey,
+  normalizeReportTransactions,
+  payeeIdentityKey,
+} from '../utils/transactionSemantics.js';
 import { getCapDay } from '../components/report/mobile/kumulatifUtils';
 import { LOCAL_SNAPSHOT_STORAGE_KEY, parseLocalSnapshot, serializeLocalSnapshot } from '../utils/localSnapshot';
 import { buildFuturePaymentMonths } from '../utils/futurePayments';
@@ -49,6 +54,7 @@ const SCHEDULED_CACHE_TTL_MS = 5 * 60 * 1000;
 
 type ScheduledCacheEntry = {
   cachedAt: number;
+  sourceDataFetchedAt: number | null;
   scheduled: YNABScheduledTransaction[];
   expandedByMonths: Map<number, ExpandedScheduledTransaction[]>;
 };
@@ -69,6 +75,7 @@ const deduplicatedFetch = <T>(key: string, fetcher: () => Promise<T>): Promise<T
 
 type ReportSnapshot = {
   signature: string;
+  sourceDataFetchedAt: number | null;
   rawTransactions: YNABTransaction[];
   prevTransactions: YNABTransaction[];
   historyTransactions: YNABTransaction[];
@@ -104,9 +111,14 @@ const applyFlagFilter = (transactions: YNABTransaction[], flagFilter: string | n
   });
 };
 
-const setScheduledCacheEntry = (key: string, scheduled: YNABScheduledTransaction[]): ScheduledCacheEntry => {
+const setScheduledCacheEntry = (
+  key: string,
+  scheduled: YNABScheduledTransaction[],
+  sourceDataFetchedAt: number | null,
+): ScheduledCacheEntry => {
   const nextEntry: ScheduledCacheEntry = {
     cachedAt: Date.now(),
+    sourceDataFetchedAt,
     scheduled,
     expandedByMonths: new Map<number, ExpandedScheduledTransaction[]>(),
   };
@@ -147,7 +159,10 @@ export const fetchScheduledTransactionsShared = async (
 ): Promise<YNABScheduledTransaction[]> => {
   const key = toScheduledCacheKey(budgetId, accountId, flagFilter);
   const cached = getValidScheduledCacheEntry(key);
-  if (cached) return cached.scheduled;
+  if (cached) {
+    service.recordSourceDataFetchedAt(cached.sourceDataFetchedAt);
+    return cached.scheduled;
+  }
 
   if (!signal) {
     const inFlight = scheduledInFlightRequests.get(key);
@@ -156,7 +171,7 @@ export const fetchScheduledTransactionsShared = async (
 
   const request = service.getScheduledTransactions(budgetId, accountId, flagFilter, { signal, noCache })
     .then((scheduled) => {
-      setScheduledCacheEntry(key, scheduled);
+      setScheduledCacheEntry(key, scheduled, service.sourceDataFetchedAt);
       return scheduled;
     })
     .finally(() => {
@@ -174,6 +189,25 @@ const toLocalDateString = (date: Date): string => {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+};
+
+const inclusiveCalendarDays = (startDate: string, endDate: string): number => {
+  const parseOrdinal = (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return null;
+    const [, year, month, day] = match;
+    const timestamp = Date.UTC(Number(year), Number(month) - 1, Number(day));
+    const parsed = new Date(timestamp);
+    if (
+      parsed.getUTCFullYear() !== Number(year) ||
+      parsed.getUTCMonth() !== Number(month) - 1 ||
+      parsed.getUTCDate() !== Number(day)
+    ) return null;
+    return timestamp / 86_400_000;
+  };
+  const start = parseOrdinal(startDate);
+  const end = parseOrdinal(endDate);
+  return start === null || end === null || end < start ? 0 : end - start + 1;
 };
 
 const parseDateSafe = (dateString: string): Date | null => {
@@ -198,6 +232,16 @@ const addYearsClamped = (date: Date, years: number): Date => {
   return target;
 };
 
+const addMonthsClamped = (date: Date, months: number): Date => {
+  const target = new Date(date);
+  const originalDay = target.getDate();
+  target.setDate(1);
+  target.setMonth(target.getMonth() + months);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(originalDay, lastDay));
+  return target;
+};
+
 const minDateString = (dates: string[]): string =>
   dates.reduce((min, current) => (current < min ? current : min));
 
@@ -212,7 +256,7 @@ const filterTransactionsByDateRange = (
   transactions.filter((transaction) => transaction.date >= startDate && transaction.date <= endDate);
 
 const isSpendTransaction = (transaction: YNABTransaction): boolean =>
-  transaction.amount < 0 && transaction.category_name !== 'Split' && !transaction.transfer_account_id && !transaction.deleted;
+  classifyTransaction(transaction) === 'expense';
 
 const sumSpending = (transactions: YNABTransaction[]): number =>
   transactions.reduce((sum, transaction) => sum + (isSpendTransaction(transaction) ? Math.abs(transaction.amount) / 1000 : 0), 0);
@@ -237,7 +281,7 @@ const buildTopCategoryDriver = (
     const map = new Map<string, { label: string; amount: number }>();
     transactions.filter(isSpendTransaction).forEach((transaction) => {
       const label = transaction.category_name || 'Kategorisiz';
-      const key = label.toLowerCase();
+      const key = getCategoryComparisonKey(transaction.category_id, label);
       const current = map.get(key) || { label, amount: 0 };
       current.amount += Math.abs(transaction.amount) / 1000;
       map.set(key, current);
@@ -375,7 +419,11 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
   const forceApiCacheRef = useRef(false);
   const preferLocalSnapshotRef = useRef(false);
   /** Caches the full unfiltered transaction superset so flag changes skip the network. */
-  const rawUnfilteredTxCacheRef = useRef<{ key: string; transactions: YNABTransaction[] } | null>(null);
+  const rawUnfilteredTxCacheRef = useRef<{
+    key: string;
+    transactions: YNABTransaction[];
+    sourceDataFetchedAt: number | null;
+  } | null>(null);
   /** Stable identity map for category.transactions arrays — prevents cascade useMemo in CategoryCards. */
   const stableCategoryTxRef = useRef<Map<string, YNABTransaction[]>>(new Map());
 
@@ -402,7 +450,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
     toLocalDateString(new Date(today.getFullYear(), today.getMonth(), 1))
   );
   const [endDate, setEndDate] = useState<string>(
-    toLocalDateString(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+    toLocalDateString(today)
   );
 
   const restoreLocalSnapshot = useCallback((): boolean => {
@@ -614,6 +662,10 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       const isActiveRequest = () => requestId === reportRequestIdRef.current && !abortController.signal.aborted;
       const service = new YNABService();
       service.servedStaleData = false;
+      service.sourceDataFetchedAt = null;
+      if (canUseLocalSnapshot && localSnapshot) {
+        service.recordSourceDataFetchedAt(localSnapshot.sourceDataFetchedAt);
+      }
       const budgetMonth = toBudgetMonth(useEnd);
       const merchantRules = loadMerchantRules();
       const scheduledPromise: Promise<YNABScheduledTransaction[]> = canUseLocalSnapshot && localSnapshot
@@ -623,8 +675,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         ? Promise.resolve(localSnapshot.budgetCategories || [])
         : service.getBudgetCategories(useBudget, budgetMonth, { signal: abortController.signal, noCache: shouldBypassApiCache });
 
-      const historyStart = new Date(useStart);
-      historyStart.setMonth(historyStart.getMonth() - 3);
+      const historyStart = addMonthsClamped(new Date(useStart), -3);
       const historyEnd = new Date(useStart);
       historyEnd.setDate(historyEnd.getDate() - 1);
       const historyStartStr = toLocalDateString(historyStart);
@@ -633,7 +684,10 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       const fixedWeeklyComparisonRange = getFixedWeeklyComparisonRange();
       const fixedMonthlyComparisonRange = getFixedMonthlyComparisonRange();
 
-      let prevRange: { start: string; end: string } | null = null;
+      let prevRange: { start: string; end: string } | null = {
+        start: selectedPreviousRange.startDate,
+        end: selectedPreviousRange.endDate,
+      };
       let comparisonConfig: ComparisonConfig | undefined;
       let comparisonType: ComparisonConfig['type'] | undefined;
 
@@ -641,7 +695,10 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         const isPrev = usePreset === 'prevMonth';
         const currStart = new Date(useStart);
         const prevStart = new Date(currStart.getFullYear(), currStart.getMonth() - 1, 1);
-        const prevEnd = new Date(currStart.getFullYear(), currStart.getMonth(), 0);
+        const previousMonthDays = new Date(currStart.getFullYear(), currStart.getMonth(), 0).getDate();
+        const prevEnd = isPrev
+          ? new Date(currStart.getFullYear(), currStart.getMonth(), 0)
+          : new Date(currStart.getFullYear(), currStart.getMonth() - 1, Math.min(new Date().getDate(), previousMonthDays));
         comparisonType = 'daily';
         comparisonConfig = {
           type: 'daily',
@@ -654,7 +711,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       } else if (usePreset === 'thisYear') {
         const curr = new Date(useStart);
         const pS = new Date(curr.getFullYear() - 1, 0, 1);
-        const pE = new Date(curr.getFullYear() - 1, 11, 31);
+        const pE = addYearsClamped(new Date(useEnd), -1);
         comparisonType = 'monthly';
         comparisonConfig = {
           type: 'monthly',
@@ -695,6 +752,9 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         ? rawUnfilteredTxCacheRef.current
         : null;
       const hadReusableTransactionCache = Boolean(reusableTransactionCache);
+      if (reusableTransactionCache) {
+        service.recordSourceDataFetchedAt(reusableTransactionCache.sourceDataFetchedAt);
+      }
 
       const requiredRequests = await Promise.allSettled([
         canUseLocalSnapshot && localSnapshot
@@ -705,7 +765,11 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
             // Cache miss: fetch without flag filter, store full set, then filter
             : service.getTransactions(useBudget, useAccount, supersetStart, supersetEnd, null, { signal: abortController.signal, noCache: shouldBypassApiCache })
                 .then((all) => {
-                  rawUnfilteredTxCacheRef.current = { key: txCacheKey, transactions: all };
+                  rawUnfilteredTxCacheRef.current = {
+                    key: txCacheKey,
+                    transactions: all,
+                    sourceDataFetchedAt: service.sourceDataFetchedAt,
+                  };
                   return applyFlagFilter(all, useFlag || null);
                 }),
       ]);
@@ -720,32 +784,41 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         hadReusableTransactionCache
       );
       const processedSupersetTransactions = applyMerchantRules(rawSupersetTransactions, merchantRules);
-      const normalizedSupersetTransactions = normalizeTransactionsForReport(processedSupersetTransactions);
+      const normalizedSupersetTransactions = normalizeReportTransactions(processedSupersetTransactions);
       const rawTransactions = filterTransactionsByDateRange(rawSupersetTransactions, useStart, useEnd);
-      const prevTransactionsRaw = prevRange
-        ? filterTransactionsByDateRange(rawSupersetTransactions, prevRange.start, prevRange.end)
-        : [];
+      const previousComparisonRange = prevRange || {
+        start: selectedPreviousRange.startDate,
+        end: selectedPreviousRange.endDate,
+      };
+      const previousPeriodDays = inclusiveCalendarDays(previousComparisonRange.start, previousComparisonRange.end);
+      const prevTransactionsRaw = filterTransactionsByDateRange(
+        rawSupersetTransactions,
+        previousComparisonRange.start,
+        previousComparisonRange.end,
+      );
       const historyRaw = filterTransactionsByDateRange(rawSupersetTransactions, historyStartStr, historyEndStr);
-      const transactions = applyMerchantRules(rawTransactions, merchantRules);
-      const prevTransactionsTrend = applyMerchantRules(prevTransactionsRaw, merchantRules);
-      const histTx = applyMerchantRules(historyRaw, merchantRules);
+      const transactions = normalizeReportTransactions(applyMerchantRules(rawTransactions, merchantRules));
+      const prevTransactionsTrend = normalizeReportTransactions(applyMerchantRules(prevTransactionsRaw, merchantRules));
+      const histTx = normalizeReportTransactions(applyMerchantRules(historyRaw, merchantRules));
       if (!isActiveRequest()) return;
+      const categoryGroupNameById = await budgetCategoriesPromise
+        .then((categories) => new Map(categories.map((category) => [category.id, category.category_group_name])))
+        .catch(() => new Map<string, string>());
+      const classificationOptions = { categoryGroupNameById };
 
       let comparisonData: ComparisonDataPoint[] = [];
       if (comparisonType === 'daily') {
         const daily: Record<number, number> = {};
         const prevD: Record<number, number> = {};
         transactions.forEach((t) => {
-          if (t.category_name !== 'Split') {
-            const day = new Date(t.date).getDate();
-            daily[day] = (daily[day] || 0) + (-t.amount / 1000);
-          }
+          if (!isSpendTransaction(t)) return;
+          const day = Number(t.date.slice(8, 10));
+          daily[day] = (daily[day] || 0) + (Math.abs(t.amount) / 1000);
         });
         prevTransactionsTrend.forEach((t) => {
-          if (t.category_name !== 'Split') {
-            const day = new Date(t.date).getDate();
-            prevD[day] = (prevD[day] || 0) + (-t.amount / 1000);
-          }
+          if (!isSpendTransaction(t)) return;
+          const day = Number(t.date.slice(8, 10));
+          prevD[day] = (prevD[day] || 0) + (Math.abs(t.amount) / 1000);
         });
         const capDay = getCapDay(useStart, useEnd);
         let rC = 0;
@@ -759,16 +832,14 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         const monthly: Record<number, number> = {};
         const prevM: Record<number, number> = {};
         transactions.forEach((t) => {
-          if (t.category_name !== 'Split') {
-            const month = new Date(t.date).getMonth();
-            monthly[month] = (monthly[month] || 0) + (-t.amount / 1000);
-          }
+          if (!isSpendTransaction(t)) return;
+          const month = Number(t.date.slice(5, 7)) - 1;
+          monthly[month] = (monthly[month] || 0) + (Math.abs(t.amount) / 1000);
         });
         prevTransactionsTrend.forEach((t) => {
-          if (t.category_name !== 'Split') {
-            const month = new Date(t.date).getMonth();
-            prevM[month] = (prevM[month] || 0) + (-t.amount / 1000);
-          }
+          if (!isSpendTransaction(t)) return;
+          const month = Number(t.date.slice(5, 7)) - 1;
+          prevM[month] = (prevM[month] || 0) + (Math.abs(t.amount) / 1000);
         });
         const currentMonth = new Date().getMonth();
         let rC = 0;
@@ -787,39 +858,40 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       let potentialDuplicates: any[] = [];
       let histExp = 0;
       // Single pass over histTx: compute historical expense total AND payee grouping simultaneously
-      const pG: Record<string, number[]> = {};
-      const pD: Record<string, string[]> = {};
+      const merchantActivity = new Map<string, { payee: string; amounts: number[]; dates: string[] }>();
+      const trackMerchantActivity = (transaction: YNABTransaction) => {
+        if (!transaction.payee_name) return;
+        const key = payeeIdentityKey(transaction);
+        const current = merchantActivity.get(key) || { payee: transaction.payee_name, amounts: [], dates: [] };
+        current.amounts.push(Math.abs(transaction.amount / 1000));
+        current.dates.push(transaction.date);
+        merchantActivity.set(key, current);
+      };
       histTx.forEach((t) => {
-        if (t.amount >= 0 || t.transfer_account_id) return;
-        histExp += (-t.amount / 1000);
-        if (t.payee_name && t.category_name !== 'Split') {
-          (pG[t.payee_name] ??= []).push(Math.abs(t.amount / 1000));
-          (pD[t.payee_name] ??= []).push(t.date);
-        }
+        if (!isSpendTransaction(t)) return;
+        histExp += (Math.abs(t.amount) / 1000);
+        trackMerchantActivity(t);
       });
       historicalMonthlyAverage = histExp / 3;
       // Single pass over current transactions for payee grouping (avoids spread + filter allocation)
       transactions.forEach((t) => {
-        if (t.amount >= 0 || t.transfer_account_id || t.category_name === 'Split') return;
-        if (t.payee_name) {
-          (pG[t.payee_name] ??= []).push(Math.abs(t.amount / 1000));
-          (pD[t.payee_name] ??= []).push(t.date);
-        }
+        if (!isSpendTransaction(t)) return;
+        trackMerchantActivity(t);
       });
-      Object.entries(pG).forEach(([p, ams]) => {
-        if (ams.length >= 3) {
-          const avg = ams.reduce((a, b) => a + b, 0) / ams.length;
-          const variance = ams.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / ams.length;
+      merchantActivity.forEach(({ payee, amounts, dates }) => {
+        if (amounts.length >= 3) {
+          const avg = amounts.reduce((a, b) => a + b, 0) / amounts.length;
+          const variance = amounts.reduce((a, b) => a + Math.pow(b - avg, 2), 0) / amounts.length;
           if (Math.sqrt(variance) < (avg * 0.15) && avg > 100) {
-            recurringItems.push({ payee: p, averageAmount: avg, count: ams.length, lastDate: pD[p].sort().reverse()[0] });
+            recurringItems.push({ payee, averageAmount: avg, count: amounts.length, lastDate: dates.sort().reverse()[0] });
           }
         }
       });
 
       const seen: Record<string, number> = {};
       transactions.forEach((t) => {
-        if (t.amount >= 0 || t.category_name === 'Split') return;
-        const k = `${t.payee_name}|${t.amount}|${t.date}`;
+        if (!isSpendTransaction(t)) return;
+        const k = `${payeeIdentityKey(t)}|${t.amount}|${t.date}`;
         if (seen[k]) {
           potentialDuplicates.push({ payee: t.payee_name || 'Bilinmeyen', amount: Math.abs(t.amount / 1000), date: t.date });
         }
@@ -840,53 +912,79 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       };
 
       const categoryMap: Record<string, CategorySpending> = {};
-      const process = (t: YNABTransaction, amt: number, cId: string, cName: string) => {
-        if (amt > 0) totalExpense += amt; else totalIncome += Math.abs(amt);
-        if (!categoryMap[cId]) categoryMap[cId] = { categoryId: cId, categoryName: cName, totalAmount: 0, transactions: [], color: '' };
-        categoryMap[cId].totalAmount += amt;
-        categoryMap[cId].transactions.push(t);
-        trackDayOfWeek(t.date, amt);
-      };
+      let totalRefund = 0;
+      let unclassifiedInflow = 0;
       transactions.forEach((t) => {
-        if (t.category_name === 'Split' && t.subtransactions) {
-          t.subtransactions.forEach((st) => {
-            if (!st.deleted) {
-              process(
-                {
-                  ...t,
-                  id: st.id,
-                  amount: st.amount,
-                  payee_name: st.payee_name || t.payee_name,
-                  category_id: st.category_id,
-                  category_name: st.category_name || 'Kategorisiz'
-                },
-                -st.amount / 1000,
-                st.category_id || 'uncategorized',
-                st.category_name || 'Kategorisiz'
-              );
-            }
-          });
-        } else {
-          process(t, -t.amount / 1000, t.category_id || 'uncategorized', t.category_name || 'Kategorisiz');
+        const classification = classifyTransaction(t, classificationOptions);
+        const amount = Math.abs(t.amount) / 1000;
+        if (classification === 'income') {
+          totalIncome += amount;
+          return;
         }
+        if (classification === 'unclassified_inflow') {
+          unclassifiedInflow += amount;
+          return;
+        }
+        if (classification === 'categorized_inflow') {
+          totalRefund += amount;
+          return;
+        }
+        if (classification !== 'expense') return;
+
+        totalExpense += amount;
+        const categoryName = t.category_name || 'Kategorisiz';
+        const categoryKey = getCategoryComparisonKey(t.category_id, categoryName);
+        if (!categoryMap[categoryKey]) {
+          categoryMap[categoryKey] = {
+            categoryId: t.category_id || categoryName,
+            categoryName,
+            totalAmount: 0,
+            transactions: [],
+            color: '',
+          };
+        }
+        categoryMap[categoryKey].totalAmount += amount;
+        categoryMap[categoryKey].transactions.push(t);
+        trackDayOfWeek(t.date, amount);
       });
 
-      const prevMap: Record<string, number> = {};
+      const prevMap = new Map<string, { amount: number; categoryName: string }>();
       prevTransactionsTrend.forEach((t) => {
-        if (t.category_name !== 'Split') {
-          const r = -t.amount / 1000;
-          if (r > 0) {
-            const key = t.category_name || 'Kategorisiz';
-            prevMap[key] = (prevMap[key] || 0) + r;
-          }
-        }
+        if (!isSpendTransaction(t)) return;
+        const categoryName = t.category_name || 'Kategorisiz';
+        const key = getCategoryComparisonKey(t.category_id, categoryName);
+        const current = prevMap.get(key) || { amount: 0, categoryName };
+        current.amount += Math.abs(t.amount) / 1000;
+        prevMap.set(key, current);
       });
       const trends: Record<string, any> = {};
-      Object.values(categoryMap).forEach((c) => {
-        const p = prevMap[c.categoryName] || 0;
-        trends[c.categoryName] = {
-          previousAmount: p,
-          changePercentage: p > 0 ? ((c.totalAmount - p) / p) * 100 : (c.totalAmount > 0 ? 100 : 0)
+      const trendsByCategoryKey = new Map<string, { previousAmount: number; changePercentage: number | null }>();
+      const displayTrendTotals = new Map<string, { currentAmount: number; previousAmount: number }>();
+      const allCategoryKeys = new Set([...Object.keys(categoryMap), ...prevMap.keys()]);
+      allCategoryKeys.forEach((categoryKey) => {
+        const current = categoryMap[categoryKey];
+        const previous = prevMap.get(categoryKey);
+        const label = current?.categoryName || previous?.categoryName || 'Kategorisiz';
+        const currentAmount = current?.totalAmount || 0;
+        const previousAmount = previous?.amount || 0;
+        const trend = {
+          previousAmount,
+          changePercentage: previousAmount > 0
+            ? ((currentAmount - previousAmount) / previousAmount) * 100
+            : null
+        };
+        trendsByCategoryKey.set(categoryKey, trend);
+        const displayTotals = displayTrendTotals.get(label) || { currentAmount: 0, previousAmount: 0 };
+        displayTotals.currentAmount += currentAmount;
+        displayTotals.previousAmount += previousAmount;
+        displayTrendTotals.set(label, displayTotals);
+      });
+      displayTrendTotals.forEach(({ currentAmount, previousAmount }, label) => {
+        trends[label] = {
+          previousAmount,
+          changePercentage: previousAmount > 0
+            ? ((currentAmount - previousAmount) / previousAmount) * 100
+            : null,
         };
       });
 
@@ -977,20 +1075,26 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       if (!isActiveRequest()) return;
 
       // Enrich categories with trend and budget data
-      const budgetCategoryByName = new Map<string, { budgeted: number }>();
+      const budgetCategoryById = new Map<string, { budgeted: number }>();
       if (budgetOverview?.categories) {
         budgetOverview.categories.forEach((bc) => {
-          budgetCategoryByName.set(bc.name.toLowerCase(), { budgeted: Math.abs(bc.budgeted / 1000) });
+          budgetCategoryById.set(getCategoryComparisonKey(bc.id, bc.name), {
+            budgeted: Math.abs(bc.budgeted / 1000),
+          });
         });
       }
       const enrichedCategories = Object.values(categoryMap)
         .sort((a, b) => b.totalAmount - a.totalAmount)
         .map((c) => {
-          const trend = trends[c.categoryName];
-          const budgetEntry = budgetCategoryByName.get(c.categoryName.toLowerCase());
+          const categoryKey = getCategoryComparisonKey(
+            c.categoryId === c.categoryName ? null : c.categoryId,
+            c.categoryName,
+          );
+          const trend = trendsByCategoryKey.get(categoryKey);
+          const budgetEntry = budgetCategoryById.get(categoryKey);
           return {
             ...c,
-            trendPct: trend?.changePercentage,
+            trendPct: trend?.changePercentage ?? undefined,
             previousAmount: trend?.previousAmount,
             budgetedAmount: budgetEntry?.budgeted,
             budgetUsedPct: budgetEntry && budgetEntry.budgeted > 0
@@ -1026,10 +1130,11 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       if (!isActiveRequest()) return;
 
       const baseReportData: ReportData = {
-        totalSpent: stableCategories.reduce((s, c) => s + c.totalAmount, 0),
+        totalSpent: totalExpense,
         startDate: useStart,
         endDate: useEnd,
         categories: stableCategories,
+        selectedFlag: useFlag || '',
         comparisonData: comparisonData.length > 0 ? comparisonData : undefined,
         comparisonConfig,
         comparisonType: comparisonConfig?.type || 'daily',
@@ -1037,6 +1142,10 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         dayOfWeekCounts,
         totalIncome,
         totalExpense,
+        totalRefund,
+        categorizedInflow: totalRefund,
+        unclassifiedInflow,
+        netSpending: totalExpense - totalRefund,
         historicalMonthlyAverage,
         categoryTrends: trends,
         recurringItems,
@@ -1044,8 +1153,13 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         cashFlowStats: {
           income: totalIncome,
           expense: totalExpense,
-          net: totalIncome - totalExpense,
-          savingsRate: totalIncome > 0 ? ((totalIncome - totalExpense) / totalIncome) * 100 : 0
+          categorizedInflow: totalRefund,
+          refund: totalRefund,
+          unclassifiedInflow,
+          net: totalIncome + totalRefund + unclassifiedInflow - totalExpense,
+          savingsRate: totalIncome > 0 && unclassifiedInflow === 0 && totalRefund === 0
+            ? ((totalIncome - totalExpense) / totalIncome) * 100
+            : null
         },
         cashFlowForecast,
         budgetOverview,
@@ -1059,6 +1173,14 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         syncMetadata: {
           mode: canUseLocalSnapshot ? 'snapshot' : reusedTransactionCache ? 'incremental' : 'full',
           syncedAt: new Date().toISOString(),
+          sourceDataFetchedAt: service.sourceDataFetchedAt === null
+            ? null
+            : new Date(service.sourceDataFetchedAt).toISOString(),
+          sourceDataAgeMs: service.sourceDataFetchedAt === null
+            ? null
+            : Math.max(0, Date.now() - service.sourceDataFetchedAt),
+          sourceIsStale: service.servedStaleData || canUseLocalSnapshot || service.sourceDataFetchedAt === null ||
+            Date.now() - service.sourceDataFetchedAt > 60_000,
           cacheKey: txCacheKey,
           reusedTransactionCache,
           transactionCount: rawSupersetTransactions.length,
@@ -1085,6 +1207,10 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         scheduledTransactions: expandedScheduledForIntelligence,
         futurePaymentsByMonth: futurePaymentsByMonth || [],
         accountSnapshots,
+        selectedFlag: useFlag || '',
+        previousComparisonAvailable: previousPeriodDays > 0,
+        previousPeriodDays,
+        previousPeriodStartDate: previousComparisonRange.start,
       });
       const nextReportData: ReportData = {
         ...baseReportData,
@@ -1124,6 +1250,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       }
       reportSnapshotRef.current = {
         signature,
+        sourceDataFetchedAt: service.sourceDataFetchedAt,
         rawTransactions,
         prevTransactions: prevTransactionsRaw,
         historyTransactions: historyRaw,
@@ -1253,7 +1380,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       e = customRange.end;
     } else if (preset === 'thisMonth') {
       s = toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 1));
-      e = toLocalDateString(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+      e = toLocalDateString(now);
     } else if (preset === 'prevMonth') {
       s = toLocalDateString(new Date(now.getFullYear(), now.getMonth() - 1, 1));
       e = toLocalDateString(new Date(now.getFullYear(), now.getMonth(), 0));

@@ -19,7 +19,7 @@ export const InsightsDashboard: React.FC<InsightsDashboardProps> = ({ reportData
       <div className="fintech-card p-8 text-center">
         <Sparkles className="w-12 h-12 text-gray-300 dark:text-gray-700 mx-auto mb-3" />
         <p className="text-sm text-gray-500 dark:text-gray-400">
-          Yeterli veri bulunmuyor. Daha fazla işlem yaptıkça içgörüler burada görünecek.
+          Bu dönemde mevcut kurallarla gösterilecek bir içgörü oluşmadı. Bu, harcamaların normal olduğu anlamına gelmez.
         </p>
       </div>
     );
@@ -36,7 +36,7 @@ export const InsightsDashboard: React.FC<InsightsDashboardProps> = ({ reportData
           </h2>
         </div>
         <p className="text-hig-caption2 font-bold text-gray-400 uppercase tracking-widest">
-          AI TABANLI ANALİZ • {insights.length} İÇGÖRÜ
+          KURAL TABANLI ÖZET • {insights.length} İÇGÖRÜ
         </p>
       </div>
 

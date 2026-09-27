@@ -10,14 +10,15 @@ import {
   yCoord,
 } from './kumulatifUtils';
 
-const formatWholeCurrency = (value: number) =>
-  `₺${Math.round(value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
+const formatWholeCurrency = (value: number, symbol = '₺') =>
+  `${symbol}${Math.round(value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
 
 interface MobileKumulatifCardProps {
   reportData: ReportData;
 }
 
 export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ reportData }) => {
+  const currencySymbol = reportData.currencySymbol || '₺';
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   const cumulativePoints = reportData.comparisonData ?? [];
@@ -108,7 +109,7 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
             className="mt-1 text-[24px] font-bold font-ledger-mono"
             style={{ color: 'var(--ledger-ink-1)' }}
           >
-            {formatWholeCurrency(total)}
+            {formatWholeCurrency(total, currencySymbol)}
           </div>
         </div>
         <div className="text-right">
@@ -123,7 +124,7 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
               fontWeight: 700,
             }}
           >
-            {isLower ? '▼' : '▲'} {formatWholeCurrency(diff)}
+            {isLower ? '▼' : '▲'} {formatWholeCurrency(diff, currencySymbol)}
           </span>
           <div className="mt-1 text-[10px]" style={{ color: 'var(--ledger-ink-3)' }}>
             vs geçen ay
@@ -259,7 +260,7 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
                   className="text-[13px] font-bold"
                   style={{ color: 'var(--ledger-ink-1)', fontFamily: 'var(--ledger-font-mono, monospace)' }}
                 >
-                  {formatWholeCurrency(selectedPoint.current)}
+                  {formatWholeCurrency(selectedPoint.current, currencySymbol)}
                 </div>
               </div>
             )}
@@ -274,7 +275,7 @@ export const MobileKumulatifCard: React.FC<MobileKumulatifCardProps> = ({ report
                 className="text-[13px] font-bold"
                 style={{ color: 'var(--ledger-ink-2)', fontFamily: 'var(--ledger-font-mono, monospace)' }}
               >
-                {formatWholeCurrency(selectedPoint.previous)}
+                {formatWholeCurrency(selectedPoint.previous, currencySymbol)}
               </div>
             </div>
           </div>
