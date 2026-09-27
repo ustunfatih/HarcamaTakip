@@ -150,10 +150,12 @@ export class YNABService {
     const cached = options?.noCache ? null : this.getDeltaCache<T>(cacheKey);
     const requestUrl = this.buildDeltaUrl(url, cached?.serverKnowledge);
     let data: any;
+    let sourceFetchedAtHeader: string | null = null;
     try {
       const response = await this.fetchWithRetry(requestUrl, {
         headers: this.getHeaders(),
       }, endpoint, options);
+      sourceFetchedAtHeader = response.headers.get('X-YNAB-Source-Fetched-At');
       data = await this.handleResponse(response);
     } catch (error) {
       // ponytail: serve last-known data on transient failure; auth/rate-limit/abort still throw
@@ -164,7 +166,6 @@ export class YNABService {
       }
       throw error;
     }
-    const sourceFetchedAtHeader = response.headers.get('X-YNAB-Source-Fetched-At');
     const parsedSourceFetchedAt = sourceFetchedAtHeader ? Date.parse(sourceFetchedAtHeader) : Date.now();
     const sourceFetchedAt = Number.isFinite(parsedSourceFetchedAt) ? parsedSourceFetchedAt : Date.now();
     this.recordSourceDataFetchedAt(sourceFetchedAt);

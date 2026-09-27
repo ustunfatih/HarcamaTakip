@@ -77,7 +77,8 @@ const createReportAnalysisSignature = (reportData: ReportData): string => {
     Object.entries(reportData.categoryTrends).forEach(([categoryName, trend]) => {
       pushString(categoryName);
       pushNumber(trend.previousAmount);
-      pushNumber(trend.changePercentage);
+      if (trend.changePercentage == null) parts.push('n:null');
+      else pushNumber(trend.changePercentage);
     });
   }
 

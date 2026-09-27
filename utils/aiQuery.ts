@@ -32,6 +32,7 @@ export function buildQueryPrompt(
     netSpending,
   } = reportData;
   const grossExpense = totalExpense ?? totalSpent;
+  const categorizedInflow = reportData.categorizedInflow ?? totalRefund;
   const currencyLabel = reportData.currencyCode || reportData.currencySymbol || 'rapor para birimi';
   const referenceAverage = historicalMonthlyAverage === undefined
     ? 'hesaplanmadı'
@@ -52,7 +53,7 @@ Kişi: ${personName}
 Dönem: ${startDate} - ${endDate}
 Para birimi: ${currencyLabel}
 Brüt gider: ${formatAmt(grossExpense, reportData)}
-Kategoriye yazılan pozitif hareketler (iade/mahsup olduğu kaynakta doğrulanmıyor): ${(reportData.categorizedInflow ?? totalRefund) === undefined ? 'hesaplanmadı' : formatAmt(reportData.categorizedInflow ?? totalRefund, reportData)}
+Kategoriye yazılan pozitif hareketler (iade/mahsup olduğu kaynakta doğrulanmıyor): ${categorizedInflow === undefined ? 'hesaplanmadı' : formatAmt(categorizedInflow, reportData)}
 Net gider: ${netSpending === undefined ? 'hesaplanmadı' : formatAmt(netSpending, reportData)}
 Anlamı belirlenemeyen pozitif nakit akışı: ${unclassifiedInflow === undefined ? 'hesaplanmadı' : formatAmt(unclassifiedInflow, reportData)}
 Önceki üç aylık dönemin aylık gider ortalaması: ${referenceAverage}
