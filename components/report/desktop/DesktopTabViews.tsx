@@ -5,6 +5,7 @@ import { ReportBrief, ReportData } from '../../../types';
 import { ReportFlagOption } from '../mobile/types';
 import { MobilePulseCards } from '../mobile/MobilePulseCards';
 import { formatWholeCurrency } from '../mobile/ledgerFormat';
+import { formatCurrency } from '../../../utils';
 import { useUpcomingPayments } from '../shared/useUpcomingPayments';
 import {
   FutureMonthsCard,
@@ -27,6 +28,7 @@ import {
   useAssistantChat,
   useAssistantModel,
 } from '../shared/AsistanCards';
+import { SpendingForecastPanel } from '../shared/SpendingForecastPanel';
 
 /** The prototype's ~1020px content column with its 12-col-derived splits. */
 export const DesktopContentColumn: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -42,13 +44,15 @@ const grid = (columns: string): React.CSSProperties => ({
 
 // ─── Nabız ────────────────────────────────────────────────────────────────────
 
-export const DesktopNabizView: React.FC<{ reportData: ReportData; FLAGS: ReportFlagOption[] }> = ({
+export const DesktopNabizView: React.FC<{ reportData: ReportData; FLAGS: ReportFlagOption[]; selectedFlag?: string }> = ({
   reportData,
   FLAGS,
+  selectedFlag = '',
 }) => {
-  const dowRows = useDayOfWeek(reportData);
-  const busiestDay = useBusiestDay(dowRows);
-  const whoSplit = useWhoSplit(reportData, FLAGS);
+  const daySummary = useDayOfWeek(reportData);
+  const busiestDay = useBusiestDay(daySummary);
+  const whoSplit = useWhoSplit(reportData, FLAGS, selectedFlag);
+  const weekdayMeasure = daySummary.source === 'transactions' ? 'harcama' : 'harcama özeti';
 
   return (
     <DesktopContentColumn>
@@ -64,10 +68,13 @@ export const DesktopNabizView: React.FC<{ reportData: ReportData; FLAGS: ReportF
             maxWidth: 640,
           }}
         >
-          <span style={{ color: 'var(--ink-narrative)' }}>Bu dönemin nabzı: en yoğun günün </span>
+          <span style={{ color: 'var(--ink-narrative)' }}>Bu dönemde en yüksek günlük ortalama {weekdayMeasure}: </span>
           <span style={{ color: 'var(--ledger-ink-1)' }}>{busiestDay.name}</span>
-          <span style={{ color: 'var(--ink-narrative)' }}> — haftalık harcamanın </span>
-          <span style={{ color: 'var(--ledger-ink-1)' }}>%{busiestDay.pct}'i</span>
+          <span style={{ color: 'var(--ink-narrative)' }}> — {formatCurrency(busiestDay.average, reportData.currencySymbol)} / gün, </span>
+          <span style={{ color: 'var(--ledger-ink-1)' }}>{busiestDay.occurrences} gün</span>
+          {busiestDay.transactionCount !== null ? (
+            <span style={{ color: 'var(--ink-narrative)' }}> · {busiestDay.transactionCount} işlem</span>
+          ) : null}
           <span style={{ color: 'var(--ink-narrative)' }}>.</span>
         </p>
       ) : null}
@@ -78,8 +85,12 @@ export const DesktopNabizView: React.FC<{ reportData: ReportData; FLAGS: ReportF
       </div>
 
       <div style={{ ...grid('7fr 5fr'), gap: 'var(--ledger-desktop-grid-gap)', marginTop: 'var(--ledger-desktop-grid-gap)' }}>
-        <WeekRhythmCard rows={dowRows} height={130} />
-        <WhoSpentCard rows={whoSplit} />
+        <WeekRhythmCard summary={daySummary} height={130} periodLabel={`${reportData.startDate} — ${reportData.endDate}`} />
+        <WhoSpentCard rows={whoSplit} currencySymbol={reportData.currencySymbol} />
+      </div>
+
+      <div style={{ marginTop: 'var(--ledger-desktop-grid-gap)' }}>
+        <SpendingForecastPanel reportData={reportData} />
       </div>
     </DesktopContentColumn>
   );

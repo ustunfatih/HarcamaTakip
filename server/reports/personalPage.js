@@ -9,12 +9,12 @@ const esc = (str) => String(str ?? '')
   .replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;');
 
-const formatTRY = (amount) => {
+const formatMoney = (amount, currencySymbol = '¤') => {
   const value = new Intl.NumberFormat('tr-TR', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount || 0);
-  return `₺${value}`;
+  return `${currencySymbol}${value}`;
 };
 
 const formatShortDate = (dateStr) => {
@@ -65,17 +65,17 @@ const renderDelta = (totalSpent, previousTotal) => {
   `;
 };
 
-const renderCategories = (categories) => {
+const renderCategories = (categories, currencySymbol) => {
   if (!categories.length) return '<div class="empty-note">Bu dönemde henüz harcama yok.</div>';
   return categories.map((c) => `
     <div class="cat-row">
       <span class="cat-name">${esc(c.categoryName)}</span>
-      <span class="amount">${esc(formatTRY(c.totalAmount))}</span>
+      <span class="amount">${esc(formatMoney(c.totalAmount, currencySymbol))}</span>
     </div>
   `).join('');
 };
 
-const renderTransactions = (transactions) => {
+const renderTransactions = (transactions, currencySymbol) => {
   if (!transactions.length) return '<div class="empty-note">Bu dönemde henüz işlem yok.</div>';
   return transactions.map((t) => `
     <div class="tx-row">
@@ -83,12 +83,12 @@ const renderTransactions = (transactions) => {
         <div class="tx-payee">${esc(t.payee_name || 'Bilinmeyen')}</div>
         <div class="tx-meta">${esc(formatShortDate(t.date))} · ${esc(t.account_name)}</div>
       </div>
-      <span class="amount">${esc(formatTRY(Math.abs(t.amount) / 1000))}</span>
+      <span class="amount">${esc(formatMoney(Math.abs(t.amount) / 1000, currencySymbol))}</span>
     </div>
   `).join('');
 };
 
-const renderMissingPayeeSection = (transactions, token) => {
+const renderMissingPayeeSection = (transactions, token, currencySymbol) => {
   if (!transactions.length) return '';
   return `
     <section class="section">
@@ -97,7 +97,7 @@ const renderMissingPayeeSection = (transactions, token) => {
         <form class="missing-form" method="POST" action="/kisi/${esc(token)}">
           <input type="hidden" name="transactionId" value="${esc(t.id)}">
           <div class="missing-meta">
-            <div class="tx-meta">${esc(formatShortDate(t.date))} · ${esc(formatTRY(Math.abs(t.amount) / 1000))}</div>
+            <div class="tx-meta">${esc(formatShortDate(t.date))} · ${esc(formatMoney(Math.abs(t.amount) / 1000, currencySymbol))}</div>
             <input class="missing-input" type="text" name="payeeName" placeholder="Bu harcama nereden? (ör. Migros, taksi…)" required>
           </div>
           <button class="missing-save" type="submit">Kaydet</button>
@@ -117,6 +117,7 @@ export const generatePersonalPageHTML = ({
   categories,
   transactions,
   missingPayeeTransactions,
+  currencySymbol = '¤',
 }) => `<!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -135,21 +136,21 @@ export const generatePersonalPageHTML = ({
     <p class="period">${esc(periodLabel)}</p>
 
     <div class="hero-label">Bu dönem harcanan</div>
-    <div class="hero-value">${esc(formatTRY(totalSpent))}</div>
+    <div class="hero-value">${esc(formatMoney(totalSpent, currencySymbol))}</div>
     ${renderDelta(totalSpent, previousTotal)}
     ${countdown !== null && countdown !== undefined ? `<div class="countdown">Ekstre kesimine ${countdown} gün</div>` : ''}
 
     <section class="section">
       <div class="section-title">En Çok Harcanan Kategoriler</div>
-      ${renderCategories(categories)}
+      ${renderCategories(categories, currencySymbol)}
     </section>
 
     <section class="section">
       <div class="section-title">Son İşlemler</div>
-      ${renderTransactions(transactions)}
+      ${renderTransactions(transactions, currencySymbol)}
     </section>
 
-    ${renderMissingPayeeSection(missingPayeeTransactions, token)}
+    ${renderMissingPayeeSection(missingPayeeTransactions, token, currencySymbol)}
 
     <p class="footer">Otomatik güncellenir · HarcamaTakip</p>
   </div>

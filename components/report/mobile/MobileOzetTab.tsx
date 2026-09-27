@@ -13,6 +13,7 @@ import { MobileKumulatifCard } from './MobileKumulatifCard';
 import { MobileTopPayeesCard } from './MobileTopPayeesCard';
 import { MobileCategoryDetailSheet } from './MobileCategoryDetailSheet';
 import { REDESIGN_CATEGORY_PREVIEW_COUNT } from './constants';
+import { formatCurrency } from '../../../utils';
 
 interface MobileOzetTabProps {
   reportData: ReportData;
@@ -142,8 +143,15 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
           </div>
 
           <div className="px-4 pb-2">
-            <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} maxSlices={reportData.categories.length} legendCount={reportData.categories.length} />
+            <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} currencySymbol={reportData.currencySymbol} maxSlices={reportData.categories.length} legendCount={reportData.categories.length} />
           </div>
+
+          <p className="px-4 pb-2 text-[11px] leading-4" style={{ color: 'var(--ledger-ink-3)' }}>
+            Kategori dağılımı brüt giderleri gösterir. Kategoriye yazılan pozitif hareketler: {formatCurrency(reportData.categorizedInflow ?? reportData.totalRefund ?? 0, reportData.currencySymbol)} · bunlar düşüldükten sonraki net harcama: {formatCurrency(reportData.netSpending ?? (reportData.totalSpent - (reportData.categorizedInflow ?? reportData.totalRefund ?? 0)), reportData.currencySymbol)}. Kaynak, pozitif hareketlerin iade veya mahsup olduğunu doğrulamıyor.
+            {(reportData.unclassifiedInflow || 0) > 0
+              ? ` ${formatCurrency(reportData.unclassifiedInflow || 0, reportData.currencySymbol)} pozitif hareket sınıflandırılamadı.`
+              : ''}
+          </p>
 
           <p className="ledger-readable px-4 pb-2 text-[14px] font-medium leading-6" style={{ color: 'var(--ledger-ink-2)' }}>
             {topCategories.length > 0
@@ -229,7 +237,7 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
                 <span className="block truncate text-[14px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>{transaction.payee_name || 'Bilinmeyen işlem'}</span>
                 <span className="mt-0.5 block truncate text-[12px] font-medium" style={{ color: 'var(--ledger-ink-3)' }}>{category.categoryName} · {new Date(transaction.date).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })}</span>
               </span>
-              <span className="shrink-0 font-ledger-mono text-[14px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>₺{Math.abs(transaction.amount / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}</span>
+              <span className="shrink-0 font-ledger-mono text-[14px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>{formatCurrency(Math.abs(transaction.amount / 1000), reportData.currencySymbol)}</span>
             </button>
           ))}
           {transactions.length > 80 ? <div className="px-1 text-[12px] font-semibold" style={{ color: 'var(--ledger-ink-3)' }}>İlk 80 işlem gösteriliyor; arama ile daraltabilirsin.</div> : null}

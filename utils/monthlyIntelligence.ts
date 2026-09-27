@@ -14,6 +14,12 @@ import type {
   SpendingTempoInsight,
   YNABTransaction,
 } from '../types';
+import {
+  classifyTransaction,
+  getCategoryComparisonKey,
+  normalizeReportTransactions,
+  payeeIdentityKey,
+} from './transactionSemantics.js';
 
 const moneyFormatter = new Intl.NumberFormat('tr-TR', {
   maximumFractionDigits: 0,
@@ -50,6 +56,10 @@ type BuildInput = {
   scheduledTransactions: ExpandedScheduledTransaction[];
   futurePaymentsByMonth: FuturePaymentMonth[];
   accountSnapshots: AccountSnapshot[];
+  selectedFlag?: string;
+  previousComparisonAvailable?: boolean;
+  previousPeriodDays?: number;
+  previousPeriodStartDate?: string;
   referenceDate?: Date;
 };
 
@@ -60,13 +70,44 @@ const parseDate = (dateString: string): Date => {
   return new Date(year, (month || 1) - 1, day || 1);
 };
 
+const calendarDay = (value: string | Date): number | null => {
+  let year: number;
+  let month: number;
+  let day: number;
+
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    year = value.getFullYear();
+    month = value.getMonth() + 1;
+    day = value.getDate();
+  } else {
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (dateOnly) {
+      year = Number(dateOnly[1]);
+      month = Number(dateOnly[2]);
+      day = Number(dateOnly[3]);
+    } else {
+      const instant = new Date(value);
+      if (Number.isNaN(instant.getTime())) return null;
+      year = instant.getFullYear();
+      month = instant.getMonth() + 1;
+      day = instant.getDate();
+    }
+  }
+
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return date.getTime() / 86_400_000;
+};
+
 const inclusiveDays = (startDate: string, endDate: string): number => {
   const diff = parseDate(endDate).getTime() - parseDate(startDate).getTime();
   return Math.max(1, Math.round(diff / 86_400_000) + 1);
 };
 
-const isExpense = (transaction: YNABTransaction) =>
-  transaction.amount < 0 && !transaction.transfer_account_id && !transaction.deleted;
+const isExpense = (transaction: YNABTransaction) => classifyTransaction(transaction) === 'expense';
 
 const amountOf = (transaction: YNABTransaction) => Math.abs(transaction.amount) / 1000;
 
@@ -76,13 +117,22 @@ const getTransactionFlagKey = (transaction: YNABTransaction) => {
   return transaction.flag_color || 'unassigned';
 };
 
-const groupTransactions = (transactions: YNABTransaction[], scope: GroupScope): Map<string, GroupStats> => {
+const groupTransactions = (
+  transactions: YNABTransaction[],
+  scope: GroupScope,
+  merchantIdentity: 'stable' | 'name' = 'stable',
+): Map<string, GroupStats> => {
   const groups = new Map<string, GroupStats>();
   transactions.filter(isExpense).forEach((transaction) => {
     const label = scope === 'category'
       ? transaction.category_name || 'Kategorisiz'
       : transaction.payee_name || 'Bilinmeyen Satıcı';
-    const id = `${scope}:${label.toLowerCase()}`;
+    const identity = scope === 'category'
+      ? getCategoryComparisonKey(transaction.category_id, label)
+      : merchantIdentity === 'name'
+        ? payeeIdentityKey({ ...transaction, payee_id: null })
+        : payeeIdentityKey(transaction);
+    const id = `${scope}:${identity}`;
     const current = groups.get(id) ?? {
       id,
       label,
@@ -169,11 +219,11 @@ const buildMerchantBehavior = (
                 : 'decreased';
 
       const behaviorText = {
-        new: 'bu ay ilk kez belirginleşti',
+        new: 'seçili dönemde ilk kez belirginleşti',
         increased: 'geçen döneme göre büyüdü',
         decreased: 'geçen döneme göre azaldı',
-        frequent: 'sık küçük harcama davranışı gösteriyor',
-        recurring: 'düzenli bir alışkanlık gibi görünüyor',
+        frequent: `seçili dönemde ${merchant.count} işlemle sık göründü`,
+        recurring: 'benzer tutarlarda tekrarlayan işlem örüntüsü gösteriyor; ödeme aralığı doğrulanmadı',
       }[behavior];
 
       return {
@@ -203,15 +253,17 @@ const buildFixedCostDrift = (
   scheduledTransactions: ExpandedScheduledTransaction[],
   symbol: string
 ): FixedCostDriftInsight[] => {
-  const current = groupTransactions(selectedTransactions, 'merchant');
-  const previous = groupTransactions(previousTransactions, 'merchant');
+  // Expanded scheduled rows do not retain YNAB's payee_id yet, so this one
+  // cross-source join must use the same normalized name fallback on both sides.
+  const current = groupTransactions(selectedTransactions, 'merchant', 'name');
+  const previous = groupTransactions(previousTransactions, 'merchant', 'name');
   const scheduledByMerchant = new Map<string, ExpandedScheduledTransaction[]>();
 
   scheduledTransactions
     .filter((transaction) => transaction.amount < 0)
     .forEach((transaction) => {
       const merchant = transaction.payee_name || 'Bilinmeyen Satıcı';
-      const key = `merchant:${merchant.toLowerCase()}`;
+      const key = `merchant:${payeeIdentityKey({ payee_id: null, payee_name: merchant })}`;
       scheduledByMerchant.set(key, [...(scheduledByMerchant.get(key) || []), transaction]);
     });
 
@@ -257,27 +309,59 @@ const buildSpendingTempo = (
   selectedTransactions: YNABTransaction[],
   previousTransactions: YNABTransaction[],
   symbol: string,
-  referenceDate: Date
+  referenceDate: Date,
+  previousComparisonAvailable: boolean,
+  comparablePreviousPeriodDays?: number,
 ): SpendingTempoInsight => {
-  const totalDays = inclusiveDays(reportData.startDate, reportData.endDate);
-  const today = referenceDate;
-  const end = parseDate(reportData.endDate);
-  const effectiveEnd = today < end ? today : end;
-  const elapsedDays = Math.min(totalDays, Math.max(1, Math.round((effectiveEnd.getTime() - parseDate(reportData.startDate).getTime()) / 86_400_000) + 1));
-  const selectedTotal = selectedTransactions.filter(isExpense).reduce((sum, transaction) => sum + amountOf(transaction), 0);
+  const start = parseDate(reportData.startDate);
+  const startDay = calendarDay(reportData.startDate);
+  const endDay = calendarDay(reportData.endDate);
+  const todayDay = calendarDay(referenceDate);
+  const totalDays = startDay !== null && endDay !== null && endDay >= startDay
+    ? endDay - startDay + 1
+    : inclusiveDays(reportData.startDate, reportData.endDate);
+  const effectiveEndDay = endDay !== null && todayDay !== null ? Math.min(endDay, todayDay) : null;
+  const elapsedDays = startDay !== null && effectiveEndDay !== null && effectiveEndDay >= startDay
+    ? effectiveEndDay - startDay + 1
+    : 0;
+  // A future-dated row belongs to the selected calendar range, but it is not
+  // observed spending yet and must not inflate the daily pace or its forecast.
+  const observedExpenses = selectedTransactions.flatMap((transaction) => {
+    if (!isExpense(transaction)) return [];
+    const day = calendarDay(transaction.date);
+    if (day === null || startDay === null || effectiveEndDay === null || day < startDay || day > effectiveEndDay) return [];
+    return [{ transaction, day, amount: amountOf(transaction) }];
+  });
+  const selectedTotal = observedExpenses.reduce((sum, row) => sum + row.amount, 0);
   const previousTotal = previousTransactions.filter(isExpense).reduce((sum, transaction) => sum + amountOf(transaction), 0);
-  const dailyAverage = selectedTotal / elapsedDays;
-  const previousDailyAverage = previousTotal / totalDays;
-  const projectedTotal = dailyAverage * totalDays;
-  const tempoPct = previousDailyAverage > 0 ? ((dailyAverage - previousDailyAverage) / previousDailyAverage) * 100 : null;
+  const dailyAverage = elapsedDays > 0 ? selectedTotal / elapsedDays : 0;
+  const comparisonType = reportData.comparisonConfig?.type || reportData.comparisonType;
+  let previousPeriodDays = previousComparisonAvailable && Number.isFinite(comparablePreviousPeriodDays)
+    ? Math.max(0, Math.floor(comparablePreviousPeriodDays || 0))
+    : 0;
+  if (previousPeriodDays === 0 && previousComparisonAvailable && comparisonType === 'daily') {
+    const previousStart = new Date(start.getFullYear(), start.getMonth() - 1, 1);
+    const previousEnd = new Date(start.getFullYear(), start.getMonth(), 0);
+    previousPeriodDays = Math.round((previousEnd.getTime() - previousStart.getTime()) / 86_400_000) + 1;
+  } else if (previousPeriodDays === 0 && previousComparisonAvailable && comparisonType === 'monthly') {
+    const previousYear = start.getFullYear() - 1;
+    previousPeriodDays = Math.round(
+      (new Date(previousYear + 1, 0, 1).getTime() - new Date(previousYear, 0, 1).getTime()) / 86_400_000,
+    );
+  }
+  const previousDailyAverage = previousPeriodDays > 0 ? previousTotal / previousPeriodDays : null;
+  const projectedTotal = elapsedDays > 0 ? dailyAverage * totalDays : 0;
+  const tempoPct = elapsedDays > 0 && previousDailyAverage !== null && previousDailyAverage > 0
+    ? ((dailyAverage - previousDailyAverage) / previousDailyAverage) * 100
+    : null;
   const dailyTotals = new Map<string, number>();
   let weekendTotal = 0;
 
-  selectedTransactions.filter(isExpense).forEach((transaction) => {
-    const amount = amountOf(transaction);
-    dailyTotals.set(transaction.date, (dailyTotals.get(transaction.date) || 0) + amount);
-    const day = parseDate(transaction.date).getDay();
-    if (day === 0 || day === 6) weekendTotal += amount;
+  observedExpenses.forEach(({ transaction, day, amount }) => {
+    const dateKey = new Date(day * 86_400_000).toISOString().slice(0, 10);
+    dailyTotals.set(dateKey, (dailyTotals.get(dateKey) || 0) + amount);
+    const weekday = new Date(day * 86_400_000).getUTCDay();
+    if (weekday === 0 || weekday === 6) weekendTotal += amount;
   });
 
   const highestDayEntry = Array.from(dailyTotals.entries()).sort((a, b) => b[1] - a[1])[0];
@@ -295,27 +379,58 @@ const buildSpendingTempo = (
     highestDay: highestDayEntry ? { date: highestDayEntry[0], amount: highestDayEntry[1] } : undefined,
     status,
     explanation: status === 'fast'
-      ? `Harcama temposu hızlanmış görünüyor; mevcut hız ay sonunu yaklaşık ${formatMoney(projectedTotal, symbol)} seviyesine taşır.`
+      ? `Seçili dönemdeki günlük hız 30,4375 günlük aya uyarlandığında yaklaşık ${formatMoney(dailyAverage * 30.4375, symbol)} / ay karşılığı veriyor. Bu dönem hızı karşılaştırmasıdır; ay sonu tahmini değildir.`
       : status === 'calm'
-        ? `Bu dönem tempo daha sakin; mevcut hız korunursa ay sonu baskısı azalır.`
-        : `Harcama temposu geçen dönemle benzer; günlük ortalama ${formatMoney(dailyAverage, symbol)} seviyesinde.`,
+        ? `Seçili dönemin günlük harcama ortalaması önceki karşılaştırma döneminden düşük. Bu değişim tek başına tasarrufun nedenini göstermez.`
+        : elapsedDays === 0
+          ? 'Seçili aralık için henüz geçmiş takvim günü yok; harcama hızı hesaplanmadı.'
+          : previousDailyAverage === null
+            ? `Seçili dönemdeki günlük harcama ortalaması ${formatMoney(dailyAverage, symbol)}; bu aralık için önceki karşılaştırma oluşturulmadı.`
+            : previousDailyAverage === 0
+              ? `Seçili dönemde günlük ortalama ${formatMoney(dailyAverage, symbol)}; karşılaştırma döneminde gider işlemi olmadığı için değişim oranı hesaplanamadı.`
+              : `Seçili dönemdeki günlük harcama ortalaması ${formatMoney(dailyAverage, symbol)}; karşılaştırma döneminin günlük ortalaması ${formatMoney(previousDailyAverage, symbol)}.`,
   };
 };
 
 const buildAnomalyTimeline = (
   selectedTransactions: YNABTransaction[],
-  drivers: SpendingDriverInsight[],
+  previousTransactions: YNABTransaction[],
   tempo: SpendingTempoInsight,
   fixedCostDrift: FixedCostDriftInsight[],
   reportData: ReportData,
-  symbol: string
+  symbol: string,
+  referenceDate: Date,
+  previousPeriodStartDate?: string,
 ): AnomalyTimelineEvent[] => {
-  const selectedExpenses = selectedTransactions.filter(isExpense);
-  const dailyAverage = tempo.dailyAverage || (reportData.totalSpent / Math.max(1, tempo.elapsedDays));
+  const startDay = calendarDay(reportData.startDate);
+  const endDay = calendarDay(reportData.endDate);
+  const todayDay = calendarDay(referenceDate);
+  const observedEndDay = endDay !== null && todayDay !== null ? Math.min(endDay, todayDay) : null;
+  const selectedExpenses = selectedTransactions.filter((transaction) => {
+    if (!isExpense(transaction) || startDay === null || observedEndDay === null) return false;
+    const day = calendarDay(transaction.date);
+    return day !== null && day >= startDay && day <= observedEndDay;
+  });
+  const previousStartDay = previousPeriodStartDate ? calendarDay(previousPeriodStartDate) : null;
+  const matchedPreviousTransactions = previousStartDay === null
+    ? []
+    : previousTransactions.filter((transaction) => {
+      if (!isExpense(transaction)) return false;
+      const day = calendarDay(transaction.date);
+      return day !== null && day >= previousStartDay && day < previousStartDay + tempo.elapsedDays;
+    });
+  const observedDrivers = tempo.elapsedDays > 0 && previousStartDay !== null
+    ? buildSpendingDrivers(selectedExpenses, matchedPreviousTransactions, symbol)
+    : [];
+  const dailyAverage = tempo.dailyAverage;
+  const observedTotal = dailyAverage * tempo.elapsedDays;
+  const observedThroughDate = observedEndDay === null
+    ? reportData.endDate
+    : new Date(observedEndDay * 86_400_000).toISOString().slice(0, 10);
   const events: AnomalyTimelineEvent[] = [];
 
   selectedExpenses
-    .filter((transaction) => amountOf(transaction) > Math.max(1_000, dailyAverage * 1.8))
+    .filter((transaction) => tempo.elapsedDays > 0 && dailyAverage > 0 && amountOf(transaction) > Math.max(1_000, dailyAverage * 1.8))
     .sort((left, right) => amountOf(right) - amountOf(left))
     .slice(0, 4)
     .forEach((transaction) => {
@@ -331,18 +446,18 @@ const buildAnomalyTimeline = (
       });
     });
 
-  drivers
-    .filter((driver) => driver.scope === 'category' && driver.deltaAmount > Math.max(500, reportData.totalSpent * 0.08))
+  observedDrivers
+    .filter((driver) => driver.scope === 'category' && driver.previousAmount > 0 && driver.deltaAmount > Math.max(500, observedTotal * 0.08))
     .slice(0, 3)
     .forEach((driver) => {
       events.push({
         id: `driver:${driver.id}`,
-        date: reportData.endDate,
+        date: observedThroughDate,
         type: 'category_spike',
         title: `${driver.label} kategorisi sıçradı`,
         description: driver.explanation,
         amount: driver.deltaAmount,
-        severity: driver.deltaAmount > reportData.totalSpent * 0.18 ? 'high' : 'watch',
+        severity: driver.deltaAmount > observedTotal * 0.18 ? 'high' : 'watch',
       });
     });
 
@@ -351,7 +466,7 @@ const buildAnomalyTimeline = (
       id: `tempo:${tempo.highestDay.date}`,
       date: tempo.highestDay.date,
       type: 'tempo_spike',
-      title: 'Ayın en yoğun harcama günü',
+      title: 'Seçili dönemin en yoğun harcama günü',
       description: `${dateFormatter.format(parseDate(tempo.highestDay.date))} günü toplam ${formatMoney(tempo.highestDay.amount, symbol)} harcandı.`,
       amount: tempo.highestDay.amount,
       severity: tempo.highestDay.amount > dailyAverage * 2 ? 'watch' : 'info',
@@ -380,8 +495,8 @@ const buildHouseholdComparison = (selectedTransactions: YNABTransaction[]): Hous
   const groups = new Map<string, {
     total: number;
     count: number;
-    categories: Map<string, number>;
-    merchants: Map<string, number>;
+    categories: Map<string, { name: string; amount: number }>;
+    merchants: Map<string, { name: string; amount: number }>;
   }>();
 
   selectedTransactions.filter(isExpense).forEach((transaction) => {
@@ -392,8 +507,14 @@ const buildHouseholdComparison = (selectedTransactions: YNABTransaction[]): Hous
     current.count += 1;
     const category = transaction.category_name || 'Kategorisiz';
     const merchant = transaction.payee_name || 'Bilinmeyen Satıcı';
-    current.categories.set(category, (current.categories.get(category) || 0) + amount);
-    current.merchants.set(merchant, (current.merchants.get(merchant) || 0) + amount);
+    const categoryKey = getCategoryComparisonKey(transaction.category_id, category);
+    const categoryTotal = current.categories.get(categoryKey) || { name: category, amount: 0 };
+    categoryTotal.amount += amount;
+    current.categories.set(categoryKey, categoryTotal);
+    const merchantKey = payeeIdentityKey(transaction);
+    const merchantTotal = current.merchants.get(merchantKey) || { name: merchant, amount: 0 };
+    merchantTotal.amount += amount;
+    current.merchants.set(merchantKey, merchantTotal);
     groups.set(key, current);
   });
 
@@ -405,8 +526,8 @@ const buildHouseholdComparison = (selectedTransactions: YNABTransaction[]): Hous
       totalAmount: group.total,
       transactionCount: group.count,
       sharePct: total > 0 ? (group.total / total) * 100 : 0,
-      topCategoryName: Array.from(group.categories.entries()).sort((a, b) => b[1] - a[1])[0]?.[0],
-      topMerchantName: Array.from(group.merchants.entries()).sort((a, b) => b[1] - a[1])[0]?.[0],
+      topCategoryName: Array.from(group.categories.values()).sort((a, b) => b.amount - a.amount)[0]?.name,
+      topMerchantName: Array.from(group.merchants.values()).sort((a, b) => b.amount - a.amount)[0]?.name,
     }))
     .sort((left, right) => right.totalAmount - left.totalAmount);
 };
@@ -419,19 +540,22 @@ const buildCategoryExplanations = (
   const previousByCategory = groupTransactions(previousTransactions, 'category');
 
   return reportData.categories.slice(0, 12).map((category) => {
-    const topMerchants = new Map<string, { amount: number; count: number }>();
+    const topMerchants = new Map<string, { amount: number; count: number; name: string }>();
     category.transactions.forEach((transaction) => {
       const merchant = transaction.payee_name || 'Bilinmeyen Satıcı';
-      const current = topMerchants.get(merchant) || { amount: 0, count: 0 };
+      const merchantKey = payeeIdentityKey(transaction);
+      const current = topMerchants.get(merchantKey) || { amount: 0, count: 0, name: merchant };
       current.amount += amountOf(transaction);
       current.count += 1;
-      topMerchants.set(merchant, current);
+      topMerchants.set(merchantKey, current);
     });
-    const previous = previousByCategory.get(`category:${category.categoryName.toLowerCase()}`)?.amount || 0;
+    const categoryId = category.categoryId === category.categoryName ? null : category.categoryId;
+    const categoryKey = getCategoryComparisonKey(categoryId, category.categoryName);
+    const previous = previousByCategory.get(`category:${categoryKey}`)?.amount || 0;
     const deltaAmount = category.totalAmount - previous;
     const averageTransaction = category.transactions.length > 0 ? category.totalAmount / category.transactions.length : 0;
     const merchantRows = Array.from(topMerchants.entries())
-      .map(([merchantName, value]) => ({ merchantName, ...value }))
+      .map(([, value]) => ({ merchantName: value.name, amount: value.amount, count: value.count }))
       .sort((left, right) => right.amount - left.amount)
       .slice(0, 4);
     const primaryMerchant = merchantRows[0];
@@ -461,34 +585,43 @@ const buildNarrative = (
   symbol: string
 ): MonthlyNarrativeReport => {
   const periodLabel = `${dateFormatter.format(parseDate(reportData.startDate))} - ${dateFormatter.format(parseDate(reportData.endDate))}`;
+  const observedTotal = tempo.dailyAverage * tempo.elapsedDays;
+  const periodSpendSummary = tempo.elapsedDays === tempo.totalDays && tempo.elapsedDays > 0
+    ? `${periodLabel} döneminde toplam ${formatMoney(reportData.totalSpent, symbol)} harcandı.`
+    : tempo.elapsedDays > 0
+      ? `${periodLabel} aralığında bugüne kadar ${formatMoney(observedTotal, symbol)} gözlenen gider kaydedildi.`
+      : `${periodLabel} aralığında henüz geçmiş takvim günü bulunmadığından harcama toplamı raporlanmadı.`;
+  const tempoForecastText = tempo.elapsedDays > 0
+    ? `Seçili dönem sonunda temponun karşılığı ${formatMoney(tempo.projectedTotal, symbol)}. Bu ay sonu tahmini değildir.`
+    : 'Henüz geçmiş takvim günü olmadığından harcama temposu tahmini oluşturulmadı.';
   const topDriver = drivers.find((driver) => driver.deltaAmount > 0);
   const topMerchant = merchants[0];
   const fixedTotal = fixedCostDrift.reduce((sum, item) => sum + item.currentAmount, 0);
-  const executiveSummary = `${periodLabel} döneminde toplam ${formatMoney(reportData.totalSpent, symbol)} harcandı. ${tempo.explanation}`;
+  const executiveSummary = `${periodSpendSummary} ${tempo.explanation}`;
   const keyTakeaway = topDriver
-    ? `Ayın ana hikayesi ${topDriver.label}: ${topDriver.explanation}`
-    : 'Ayın ana hikayesi dengeli seyir; tek bir kalem toplamı aşırı sürüklemiyor.';
+    ? `Dönemin ana hikayesi ${topDriver.label}: ${topDriver.explanation}`
+    : 'Dönemde tek bir harcama kaleminin toplamı belirgin biçimde sürüklediği görülmüyor.';
   const spendingStory = topMerchant
     ? `${topMerchant.merchantName} satıcı davranışı öne çıkıyor: ${topMerchant.explanation}`
     : 'Satıcı tarafında tek başına tabloyu domine eden belirgin bir davranış görünmüyor.';
   const actionFocus = fixedTotal > 0
-    ? `Sabit ve tekrar eden giderlerde görünen ${formatMoney(fixedTotal, symbol)} etkiyi gelecek ayın başında kontrol etmek en faydalı takip olur.`
+    ? `Sabit ve tekrar eden giderlerde görünen ${formatMoney(fixedTotal, symbol)} etkiyi sonraki dönemin başında kontrol etmek faydalı olabilir.`
     : topDriver
       ? `${topDriver.label} detayını kategori ekranında açıp en büyük satıcıları kontrol etmek en hızlı içgörü sağlar.`
-      : 'Bu ay için en faydalı takip, harcama temposunu ve yeni satıcıları izlemek olur.';
+      : 'Bu dönem için harcama temposunu ve yeni satıcıları izlemek faydalı olabilir.';
 
   return {
-    title: 'Aylık Anlatı Raporu',
+    title: 'Dönem Anlatı Raporu',
     periodLabel,
     executiveSummary,
     keyTakeaway,
     spendingStory,
     actionFocus,
     bulletHighlights: [
-      `Toplam harcama ${formatMoney(reportData.totalSpent, symbol)}.`,
+      periodSpendSummary,
       topDriver ? `En büyük değişim ${topDriver.label} tarafında.` : 'Büyük değişim sürücüsü sınırlı.',
-      topMerchant ? `Satıcı tarafında ${topMerchant.merchantName} öne çıkıyor.` : 'Satıcı dağılımı dengeli.',
-      `Ay sonu temposu ${formatMoney(tempo.projectedTotal, symbol)} seviyesine işaret ediyor.`,
+      topMerchant ? `Satıcı tarafında ${topMerchant.merchantName} öne çıkıyor.` : 'Satıcı tarafında belirgin bir örüntü bulunamadı.',
+      tempoForecastText,
     ],
   };
 };
@@ -501,17 +634,41 @@ export const buildMonthlyIntelligence = ({
   scheduledTransactions,
   futurePaymentsByMonth,
   accountSnapshots,
+  selectedFlag,
+  previousComparisonAvailable = false,
+  previousPeriodDays,
+  previousPeriodStartDate,
   referenceDate,
 }: BuildInput): MonthlyIntelligence => {
   const now = referenceDate ?? new Date();
   const symbol = reportData.currencySymbol || '₺';
-  const spendingDrivers = buildSpendingDrivers(selectedTransactions, previousTransactions, symbol);
-  const merchantBehavior = buildMerchantBehavior(selectedTransactions, previousTransactions, historyTransactions, symbol);
-  const fixedCostDrift = buildFixedCostDrift(selectedTransactions, previousTransactions, scheduledTransactions, symbol);
-  const spendingTempo = buildSpendingTempo(reportData, selectedTransactions, previousTransactions, symbol, now);
-  const anomalyTimeline = buildAnomalyTimeline(selectedTransactions, spendingDrivers, spendingTempo, fixedCostDrift, reportData, symbol);
-  const householdComparison = buildHouseholdComparison(selectedTransactions);
-  const categoryExplanations = buildCategoryExplanations(reportData, previousTransactions, symbol);
+  const normalizedSelectedTransactions = normalizeReportTransactions(selectedTransactions);
+  const normalizedPreviousTransactions = normalizeReportTransactions(previousTransactions);
+  const normalizedHistoryTransactions = normalizeReportTransactions(historyTransactions);
+  const spendingDrivers = buildSpendingDrivers(normalizedSelectedTransactions, normalizedPreviousTransactions, symbol);
+  const merchantBehavior = buildMerchantBehavior(normalizedSelectedTransactions, normalizedPreviousTransactions, normalizedHistoryTransactions, symbol);
+  const fixedCostDrift = buildFixedCostDrift(normalizedSelectedTransactions, normalizedPreviousTransactions, scheduledTransactions, symbol);
+  const spendingTempo = buildSpendingTempo(
+    reportData,
+    normalizedSelectedTransactions,
+    normalizedPreviousTransactions,
+    symbol,
+    now,
+    previousComparisonAvailable,
+    previousPeriodDays,
+  );
+  const anomalyTimeline = buildAnomalyTimeline(
+    normalizedSelectedTransactions,
+    normalizedPreviousTransactions,
+    spendingTempo,
+    fixedCostDrift,
+    reportData,
+    symbol,
+    now,
+    previousPeriodStartDate,
+  );
+  const householdComparison = buildHouseholdComparison(normalizedSelectedTransactions);
+  const categoryExplanations = buildCategoryExplanations(reportData, normalizedPreviousTransactions, symbol);
   const narrative = buildNarrative(reportData, spendingDrivers, merchantBehavior, spendingTempo, fixedCostDrift, symbol);
   const in30Days = new Date(now);
   in30Days.setDate(now.getDate() + 30);
@@ -535,7 +692,9 @@ export const buildMonthlyIntelligence = ({
     fixedCostDrift,
     anomalyTimeline,
     spendingTempo,
-    householdComparison,
+    // The selected transactions are already flag-filtered. A household share
+    // from that subset would misleadingly assign the selected person 100%.
+    householdComparison: selectedFlag ? [] : householdComparison,
     categoryExplanations,
     scheduledCommand: {
       next30DaysTotal,

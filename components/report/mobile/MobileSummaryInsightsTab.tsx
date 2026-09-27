@@ -26,10 +26,12 @@ const formatPeriodLabel = (startDate: string, endDate: string) => {
   const end = parse(endDate);
   const startMonth = start.toLocaleDateString('tr-TR', { month: 'long' });
   const endMonth = end.toLocaleDateString('tr-TR', { month: 'long' });
-  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
-    return `${start.getDate()}–${end.getDate()} ${endMonth}`;
+  const startYear = start.getFullYear();
+  const endYear = end.getFullYear();
+  if (startYear === endYear && start.getMonth() === end.getMonth()) {
+    return `${start.getDate()}–${end.getDate()} ${endMonth} ${endYear}`;
   }
-  return `${start.getDate()} ${startMonth} – ${end.getDate()} ${endMonth}`;
+  return `${start.getDate()} ${startMonth} ${startYear} – ${end.getDate()} ${endMonth} ${endYear}`;
 };
 
 export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> = ({
@@ -46,24 +48,47 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
   const symbol = reportData.currencySymbol || '₺';
   const periodLabel = formatPeriodLabel(reportData.startDate, reportData.endDate);
   const monthlyComparison = reportBrief?.fixedMonthlyComparison;
-  const comparisonDelta = monthlyComparison?.deltaAmount ?? null;
-  const comparisonPct = monthlyComparison?.deltaPct;
-  const comparisonIsAvailable = Boolean(
-    monthlyComparison && Number.isFinite(monthlyComparison.currentTotal) && Number.isFinite(monthlyComparison.previousTotal)
-  );
-  const primaryDriver = monthlyComparison?.topDrivers?.[0] ?? model.movers[0];
+  const selectedRangeComparison = reportBrief?.selectedRangeSummary;
+  const now = new Date();
+  const isCurrentMonthToDate = (() => {
+    const [startYear, startMonth, startDay] = reportData.startDate.split('-').map(Number);
+    const [endYear, endMonth, endDay] = reportData.endDate.split('-').map(Number);
+    return startYear === now.getFullYear()
+      && startMonth === now.getMonth() + 1
+      && startDay === 1
+      && endYear === now.getFullYear()
+      && endMonth === now.getMonth() + 1
+      && endDay === now.getDate();
+  })();
+  const comparisonDelta = isCurrentMonthToDate
+    ? monthlyComparison?.deltaAmount ?? null
+    : selectedRangeComparison?.comparisonAmount ?? null;
+  const comparisonPct = isCurrentMonthToDate
+    ? monthlyComparison?.deltaPct
+    : selectedRangeComparison?.comparisonPct;
+  const comparisonIsAvailable = isCurrentMonthToDate
+    ? Boolean(monthlyComparison && Number.isFinite(monthlyComparison.currentTotal) && Number.isFinite(monthlyComparison.previousTotal) && monthlyComparison.previousTotal > 0)
+    : Boolean(selectedRangeComparison && Number.isFinite(selectedRangeComparison.comparisonAmount));
+  const comparisonLabel = isCurrentMonthToDate
+    ? monthlyComparison?.comparisonLabel || 'Geçen ayın aynı günleriyle karşılaştırma'
+    : 'Önceki eş uzunluktaki dönemle karşılaştırma';
+  const primaryDriver = isCurrentMonthToDate
+    ? monthlyComparison?.topDrivers?.[0] ?? model.movers[0]
+    : model.movers[0];
   const comparisonReason = primaryDriver
     ? comparisonDelta !== null && comparisonDelta > 0
       ? `Artışın en büyük payı ${primaryDriver.label.toLocaleLowerCase('tr-TR')} kategorisinde.`
       : comparisonDelta !== null && comparisonDelta < 0
         ? `Düşüşün en büyük payı ${primaryDriver.label.toLocaleLowerCase('tr-TR')} kategorisinde.`
         : `${primaryDriver.label} bu dönemde en çok değişen kategori oldu.`
-    : 'Harcamalarında belirgin bir kategori değişimi yok.';
+    : selectedRangeComparison?.comparisonDirection === 'new' && !isCurrentMonthToDate
+      ? 'Önceki eş dönemde harcama yoktu; bu dönemde yeni harcama oluştu.'
+      : 'Harcamalarında belirgin bir kategori değişimi yok.';
   const comparisonColor = comparisonDelta === null || comparisonDelta === 0
     ? 'var(--ledger-ink-2)'
     : comparisonDelta > 0
       ? 'var(--ledger-warn)'
-      : 'var(--ledger-pos)';
+      : 'var(--ledger-ink-2)';
 
   return (
     <div className="ledger-rise flex flex-col pb-24">
@@ -80,18 +105,26 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
           className="ledger-mobile-card mt-3 px-5 py-5"
           style={{ background: 'var(--ledger-surface)', borderColor: 'color-mix(in srgb, var(--theme-accent) 24%, var(--ledger-hairline))' }}
         >
-          <div className="text-[14px] font-bold" style={{ color: 'var(--ledger-ink-2)' }}>Bu dönemde harcadığın</div>
+          <div className="text-[14px] font-bold" style={{ color: 'var(--ledger-ink-2)' }}>Brüt harcama</div>
           <div className="mt-1 text-[38px] font-bold leading-none" style={{ color: 'var(--ledger-ink-1)', letterSpacing: -1.3, fontFamily: 'var(--mobile-display-font, var(--font-title))' }}>
             {formatSummaryMoney(reportData.totalSpent, symbol)}
+          </div>
+          <div className="mt-2 text-[11px] leading-4" style={{ color: 'var(--ledger-ink-3)' }}>
+            Kategoriye yazılan pozitif hareketler {formatSummaryMoney(reportData.categorizedInflow ?? reportData.totalRefund ?? 0, symbol)} düşüldüğünde net harcama {formatSummaryMoney(reportData.netSpending ?? (reportData.totalSpent - (reportData.categorizedInflow ?? reportData.totalRefund ?? 0)), symbol)}. Bu hareketlerin iade veya mahsup olduğu kaynakta doğrulanmıyor.
+            {(reportData.unclassifiedInflow || 0) > 0
+              ? ` ${formatSummaryMoney(reportData.unclassifiedInflow || 0, symbol)} pozitif hareket gelir/iade olarak sınıflandırılamadı.`
+              : ''}
           </div>
           <div className="mt-4 flex items-start justify-between gap-3 border-t pt-3" style={{ borderColor: 'var(--ledger-hairline)' }}>
             <div className="min-w-0">
               <div className="text-[12px] font-bold" style={{ color: 'var(--ledger-ink-3)' }}>
-                {monthlyComparison?.comparisonLabel || 'Önceki eş dönemle karşılaştırma'}
-              </div>
-              <div className="mt-1 text-[15px] font-extrabold" style={{ color: comparisonColor }}>
-                {comparisonIsAvailable && comparisonDelta !== null
-                  ? `${comparisonDelta > 0 ? '↑' : comparisonDelta < 0 ? '↓' : '→'} ${formatSummaryMoney(Math.abs(comparisonDelta), symbol)} ${comparisonDelta > 0 ? 'fazla' : comparisonDelta < 0 ? 'az' : 'aynı'}`
+              {comparisonLabel}
+            </div>
+            <div className="mt-1 text-[15px] font-extrabold" style={{ color: comparisonColor }}>
+              {comparisonIsAvailable && comparisonDelta !== null
+                  ? selectedRangeComparison?.comparisonDirection === 'new' && !isCurrentMonthToDate
+                    ? `${formatSummaryMoney(Math.abs(comparisonDelta), symbol)} yeni harcama`
+                    : `${comparisonDelta > 0 ? '↑' : comparisonDelta < 0 ? '↓' : '→'} ${formatSummaryMoney(Math.abs(comparisonDelta), symbol)} ${comparisonDelta > 0 ? 'fazla' : comparisonDelta < 0 ? 'az' : 'aynı'}`
                   : 'Karşılaştırma bekleniyor'}
               </div>
             </div>
@@ -144,16 +177,16 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
 
         <div className="grid grid-cols-2 gap-2" aria-label="Dönem göstergeleri">
           <section className="ledger-mobile-card min-w-0 px-4 py-3.5" style={{ background: 'var(--ledger-surface)' }}>
-            <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Ay sonu tahmini</div>
+            <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>{model.projectedTotalText ? 'Ay sonu tahmini' : 'Dönem toplamı'}</div>
           <div className="mt-1 text-[17px] font-extrabold" style={{ color: 'var(--ledger-ink-1)', fontFamily: 'var(--mobile-display-font, var(--font-title))' }}>
-              {model.projectedTotalText || 'Dönem tamamlandı'}
+              {model.projectedTotalText || formatSummaryMoney(reportData.totalSpent, symbol)}
             </div>
             <div className="mt-1 text-[12px] font-semibold" style={{ color: 'var(--ledger-ink-2)' }}>
-              {model.projectedTotalText ? `${model.dailyAverageText}/gün · ${model.daysLeft} gün kaldı` : 'Kesinleşen toplam'}
+              {model.projectedTotalText ? `${model.dailyAverageText}/gün · ${model.daysLeft} gün kaldı` : `${periodLabel} için işlenen harcama`}
             </div>
           </section>
           <section className="ledger-mobile-card min-w-0 px-4 py-3.5" style={{ background: 'var(--ledger-surface)' }}>
-            <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Bu haftanın toplamı</div>
+            <div className="label-caps" style={{ color: 'var(--ledger-ink-3)' }}>Son 7 gün</div>
             <div className="mt-1 text-[17px] font-extrabold" style={{ color: 'var(--ledger-ink-1)' }}>
               {reportBrief?.fixedWeeklyComparison ? formatSummaryMoney(reportBrief.fixedWeeklyComparison.currentTotal, symbol) : '—'}
             </div>
@@ -163,21 +196,21 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
           </section>
         </div>
 
-        {model.budgetPace ? <MobileBudgetStatusCard pace={model.budgetPace} /> : null}
+        {model.budgetPace ? <MobileBudgetStatusCard pace={model.budgetPace} currencySymbol={symbol} /> : null}
 
         <MobileComparisonCard reportData={reportData} ytd={model.ytd} />
 
         <section
           className="ledger-mobile-card ledger-rise px-[18px] py-4"
           style={{ background: 'var(--ledger-surface)' }}
-          aria-label="Bu ay öne çıkanlar"
+          aria-label="Kategori değişimleri"
         >
           <div className="mb-1 label-caps" style={{ color: 'var(--ledger-ink-3)' }}>
-            Bu ay öne çıkanlar
+            Kategori değişimleri
           </div>
           {model.movers.length === 0 ? (
             <div className="py-1.5 text-[13px] font-semibold" style={{ color: 'var(--ledger-ink-3)' }}>
-              Geçen aya göre belirgin bir değişim yok.
+              Seçili karşılaştırmada belirgin bir değişim yok.
             </div>
           ) : (
             model.movers.map((mover) => (
@@ -191,7 +224,7 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
                 </span>
                 <span
                   className="shrink-0 font-ledger-mono text-[12px] font-bold"
-                  style={{ color: mover.direction === 'up' ? 'var(--ledger-warn)' : 'var(--ledger-pos)' }}
+                  style={{ color: mover.direction === 'up' ? 'var(--ledger-warn)' : 'var(--ledger-ink-2)' }}
                 >
                   {mover.pctText ? `${mover.pctText} · ` : ''}
                   {mover.amountText}
@@ -246,7 +279,7 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
                     : 'var(--ledger-warn)',
               }}
             >
-              {model.budgetRisk ? `${model.budgetRisk.label} → ${model.budgetRisk.pctText}` : 'Bu kişi için bütçe tanımlanmadı'}
+              {model.budgetRisk ? `${model.budgetRisk.label} → ${model.budgetRisk.pctText}` : 'Bu dönem için projeksiyon yok'}
             </div>
           </div>
         </div>

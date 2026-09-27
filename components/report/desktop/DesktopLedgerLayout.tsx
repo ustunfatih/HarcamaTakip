@@ -6,7 +6,7 @@ import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import { useStatementDays } from '../../../hooks/useStatementDays';
 import { prorateMonthlyTarget } from '../../../utils/budgets/prorateBudget';
 import { statementWindow, daysUntilCutoff } from '../../../utils/statementWindow';
-import { formatDateRange } from '../../../utils';
+import { formatCurrency, formatDateRange } from '../../../utils';
 import { DayOfWeekChart } from '../../DayOfWeekChart';
 import { ReportBriefEntryCard } from '../../ReportBriefEntryCard';
 import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
@@ -48,6 +48,21 @@ const DL = {
 
 const MUTED_PALETTE = ['#7C8C74','#B07A6B','#8C7A9A','#C8A36F','#6B8C94','#9A8476','#7689A8','#A8856B','#748C84','#9A7A7A','#8C9474','#6B7A8C'];
 
+const calendarDayOrdinal = (value: string): number | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const timestamp = Date.UTC(year, month - 1, day);
+  const parsed = new Date(timestamp);
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) return null;
+  return timestamp / 86_400_000;
+};
+
+const dateKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
 const DATE_OPTIONS = [
   { id: 'thisMonth', label: 'Bu Ay' },
   { id: 'prevMonth', label: 'Geçen Ay' },
@@ -75,8 +90,8 @@ const useDateOptions = (selectedFlag: string) => {
 };
 
 // ─── Primitive components ─────────────────────────────────────────────────────
-const DNum: React.FC<{ value: number; size?: number; color?: string; dec?: boolean; countUp?: boolean }> = ({
-  value, size = 20, color = DL.ink, dec = true, countUp = false,
+const DNum: React.FC<{ value: number; size?: number; color?: string; dec?: boolean; countUp?: boolean; currencySymbol?: string }> = ({
+  value, size = 20, color = DL.ink, dec = true, countUp = false, currencySymbol = '₺',
 }) => {
   const shown = useCountUp(value, { enabled: countUp, delay: 250 });
   const abs = Math.abs(shown);
@@ -88,7 +103,7 @@ const DNum: React.FC<{ value: number; size?: number; color?: string; dec?: boole
   return (
     <span style={{ fontFamily: 'var(--font-financial)', fontVariantNumeric: 'tabular-nums', fontSize: size, color, letterSpacing: -0.4, lineHeight: 1, whiteSpace: 'nowrap' }}>
       {shown < 0 && '−'}
-      <span style={{ fontSize: size * 0.62, opacity: 0.55, marginRight: 1 }}>₺</span>
+      <span style={{ fontSize: size * 0.62, opacity: 0.55, marginRight: 1 }}>{currencySymbol}</span>
       {whole}
       {dec && cents && <span style={{ opacity: 0.4, fontSize: size * 0.62 }}>,{cents}</span>}
     </span>
@@ -270,32 +285,72 @@ const KpiRow: React.FC<{
   const cutoffCountdown = selectedDatePreset === 'ekstre' && statementDay !== undefined
     ? daysUntilCutoff(statementDay)
     : null;
-  const daysPassed = useMemo(() => {
-    const start = new Date(reportData.startDate);
-    const end = new Date(reportData.endDate);
-    const today = new Date();
-    const eff = today < end ? today : end;
-    return Math.max(1, Math.round((eff.getTime() - start.getTime()) / 86400000) + 1);
-  }, [reportData.startDate, reportData.endDate]);
-
+  const today = new Date();
+  const todayKey = dateKey(today);
   const totalDays = useMemo(() => {
-    const start = new Date(reportData.startDate);
-    const end = new Date(reportData.endDate);
-    return Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1);
+    const start = calendarDayOrdinal(reportData.startDate);
+    const end = calendarDayOrdinal(reportData.endDate);
+    return start === null || end === null || end < start ? 0 : end - start + 1;
   }, [reportData.startDate, reportData.endDate]);
+  const daysPassed = useMemo(() => {
+    const start = calendarDayOrdinal(reportData.startDate);
+    const end = calendarDayOrdinal(reportData.endDate);
+    const todayOrdinal = calendarDayOrdinal(todayKey);
+    if (start === null || end === null || todayOrdinal === null || end < start) return 0;
+    return Math.max(0, Math.min(todayOrdinal - start + 1, totalDays));
+  }, [reportData.startDate, reportData.endDate, todayKey, totalDays]);
+  const datedTransactions = useMemo(
+    () => reportData.categories.flatMap((category) => category.transactions || []),
+    [reportData.categories],
+  );
+  const observedSpending = useMemo(() => {
+    if (daysPassed === 0) return null;
+    if (daysPassed === totalDays) return reportData.totalSpent;
+    const start = calendarDayOrdinal(reportData.startDate);
+    if (start === null) return null;
+    if (datedTransactions.length === 0) return reportData.totalSpent === 0 ? 0 : null;
+    const lastObservedDay = start + daysPassed - 1;
+    return datedTransactions.reduce((sum, transaction) => {
+      if (!Number.isFinite(transaction.amount) || transaction.amount >= 0 || transaction.deleted || transaction.transfer_account_id) return sum;
+      const transactionDay = calendarDayOrdinal(transaction.date);
+      if (transactionDay === null || transactionDay < start || transactionDay > lastObservedDay) return sum;
+      return sum + Math.abs(transaction.amount) / 1000;
+    }, 0);
+  }, [daysPassed, totalDays, reportData.totalSpent, reportData.startDate, datedTransactions]);
 
-  const dailyAvg = reportData.totalSpent / daysPassed;
-  const forecast = Math.round(dailyAvg * totalDays);
+  const isCurrentMonthToDate = reportData.startDate === `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-01`
+    && reportData.endDate === todayKey;
+  const monthDays = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const dailyAvg = observedSpending !== null && daysPassed > 0 ? observedSpending / daysPassed : null;
+  const hasFuturePeriodDays = daysPassed > 0 && daysPassed < totalDays;
+  const forecastHorizon = isCurrentMonthToDate ? monthDays : hasFuturePeriodDays ? totalDays : daysPassed;
+  const forecast = dailyAvg === null ? null : Math.round(dailyAvg * forecastHorizon);
+  const forecastLabel = forecast === null
+    ? 'Tahmin için veri yok'
+    : isCurrentMonthToDate ? 'Ay Sonu Tahmini'
+      : hasFuturePeriodDays ? 'Dönem Sonu Tahmini' : 'Dönem Toplamı';
+  const forecastHint = forecast === null
+    ? daysPassed === 0 ? 'işlenmiş gün bulunmuyor' : 'işlem tarihleri projeksiyon için eksik'
+    : isCurrentMonthToDate
+      ? `mevcut hız · ${Math.max(0, monthDays - daysPassed)} gün kaldı`
+      : hasFuturePeriodDays ? `mevcut hız · ${totalDays - daysPassed} gün kaldı` : 'seçili dönemde işlenen harcama';
 
   // User budget takes precedence over YNAB budget
-  const userProrated = effectiveBudget.hasData && effectiveBudget.monthlyTotal > 0
+  const selectedSingleMonth = reportData.startDate.slice(0, 7) === reportData.endDate.slice(0, 7);
+  const userProrated = selectedSingleMonth && effectiveBudget.hasData && effectiveBudget.monthlyTotal > 0
     ? prorateMonthlyTarget(effectiveBudget.monthlyTotal, reportData.startDate, reportData.endDate)
     : 0;
-  const budgetTotal = userProrated > 0 ? userProrated : (reportData.budgetOverview?.totalBudgeted ?? 0);
-  const budgetPct = budgetTotal > 0 ? Math.round((reportData.totalSpent / budgetTotal) * 100) : null;
+  const ynabProrated = selectedSingleMonth && (reportData.budgetOverview?.totalBudgeted ?? 0) > 0
+    ? prorateMonthlyTarget(reportData.budgetOverview!.totalBudgeted, reportData.startDate, reportData.endDate)
+    : 0;
+  const budgetTotal = userProrated > 0 ? userProrated : ynabProrated;
+  const budgetPct = budgetTotal > 0 && observedSpending !== null
+    ? Math.round((observedSpending / budgetTotal) * 100)
+    : null;
   const budgetHint = userProrated > 0
-    ? (effectiveBudget.userLabel ?? `₺${Math.round(userProrated / 1000)}k hedef`)
-    : (budgetTotal > 0 ? `₺${Math.round(budgetTotal / 1000)}k bütçe` : 'Bütçe yok');
+    ? (effectiveBudget.userLabel ?? 'Seçili aralığa uyarlanmış kişi bütçesi')
+    : budgetTotal > 0 ? 'Seçili aralığa uyarlanmış aylık bütçe'
+      : selectedSingleMonth ? 'Bütçe yok' : 'Tek aylık bütçe bu aralıkta hesaplanmadı';
 
   // Overall period delta vs the previous comparable period (cumulative series
   // → the last point carries the totals). Powers the reference-style pills.
@@ -316,16 +371,16 @@ const KpiRow: React.FC<{
   }> = [
     {
       id: 'total',
-      label: 'Toplam Harcama',
+      label: 'Brüt Harcama',
       value: reportData.totalSpent,
-      hint: cutoffCountdown !== null
+      hint: `${cutoffCountdown !== null
         ? `${formatDateRange(reportData.startDate, reportData.endDate)} · Ekstre kesimine ${cutoffCountdown} gün`
-        : formatDateRange(reportData.startDate, reportData.endDate),
+        : formatDateRange(reportData.startDate, reportData.endDate)} · Net ${formatCurrency(reportData.netSpending ?? (reportData.totalSpent - (reportData.totalRefund || 0)), reportData.currencySymbol)}`,
       big: true, dec: true, bar: false, pillPct: overallDeltaPct, selectable: hasTrendSeries,
     },
     { id: 'budget', label: 'Bütçe Kullanımı', value: budgetPct, suffix: budgetPct !== null ? '%' : null, hint: budgetHint, bar: budgetPct !== null, dec: false, big: false, selectable: hasTrendSeries && budgetTotal > 0 },
-    { id: 'avg', label: 'Günlük Ortalama', value: dailyAvg, hint: `${daysPassed} günde`, big: false, dec: false, bar: false, selectable: hasTrendSeries },
-    { id: 'forecast', label: 'Ay Sonu Tahmini', value: forecast, hint: 'mevcut hız', big: false, dec: false, bar: false, pillPct: overallDeltaPct, selectable: hasTrendSeries },
+    { id: 'avg', label: 'Günlük Ortalama', value: dailyAvg, hint: dailyAvg === null ? 'günlük veri yok' : `${daysPassed} işlenmiş günde`, big: false, dec: false, bar: false, selectable: hasTrendSeries && dailyAvg !== null },
+    { id: 'forecast', label: forecastLabel, value: forecast, hint: forecastHint, big: false, dec: false, bar: false, pillPct: overallDeltaPct, selectable: hasTrendSeries && forecast !== null },
   ];
 
   return (
@@ -360,7 +415,7 @@ const KpiRow: React.FC<{
             {k.suffix === '%' && k.value !== null ? (
               <span style={{ fontFamily: 'var(--font-financial)', fontSize: k.big ? 38 : 26, fontWeight: 500, color: DL.ink, fontVariantNumeric: 'tabular-nums', letterSpacing: -0.5, lineHeight: 1 }}>%{k.value}</span>
             ) : k.value !== null ? (
-              <DNum value={k.value as number} size={k.big ? 36 : 24} color={DL.ink} dec={k.dec} countUp />
+              <DNum value={k.value as number} size={k.big ? 36 : 24} color={DL.ink} dec={k.dec} countUp currencySymbol={reportData.currencySymbol} />
             ) : (
               <span style={{ fontFamily: 'var(--font-financial)', fontSize: 24, color: DL.ink4 }}>—</span>
             )}
@@ -413,7 +468,7 @@ const FilterBar: React.FC<{ accent: string; selectedFlag: string; selectedDatePr
       <div style={{ flex: 1 }} />
       {comparison && (
         <span style={{ fontFamily: 'var(--font-financial)', fontSize: 11, color: comparison.better ? DL.pos : DL.neg, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-          {comparison.better ? '▼' : '▲'} ₺{Math.abs(Math.round(comparison.diff / 1000))}k geçen döneme göre
+          {comparison.better ? '▼' : '▲'} {formatCurrency(Math.abs(comparison.diff), reportData.currencySymbol)} geçen döneme göre
         </span>
       )}
       </motion.div>
@@ -562,7 +617,7 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 3, alignItems: 'center' }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink3 }}>₺{Math.round(effBudget / 1000)}k</span>
+                            <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink3 }}>{formatCurrency(effBudget, reportData.currencySymbol)}</span>
                             {hasUserTarget && <span style={{ padding: '0 3px', borderRadius: 3, background: `${accent}22`, color: accent, fontFamily: 'var(--font-financial)', fontSize: 8, fontWeight: 700 }}>B</span>}
                           </span>
                           <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, fontWeight: 600, color: over ? DL.neg : DL.ink2 }}>%{Math.round(bPct ?? 0)}</span>
@@ -579,7 +634,7 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
                     ) : <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>—</span>}
                   </td>
                   <td style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) var(--ledger-desktop-table-cell-pad-x)', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
-                    <DNum value={cat.totalAmount} size={13} color={DL.ink} dec={false} />
+                    <DNum value={cat.totalAmount} size={13} color={DL.ink} dec={false} currencySymbol={reportData.currencySymbol} />
                   </td>
                   <td style={{ padding: 'var(--ledger-desktop-table-cell-pad-y) var(--ledger-desktop-table-cell-pad-x)', textAlign: 'right', borderBottom: `0.5px solid ${DL.hl}` }}>
                     <DTrend pct={cat.trendPct} />
@@ -603,7 +658,7 @@ const CategoriesTable: React.FC<{ reportData: ReportData; accent: string; onTran
                               <span style={{ display: 'block', fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: DL.ink2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.name}</span>
                               <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>{m.count} işlem</span>
                             </span>
-                            <DNum value={m.amount} size={12} color={DL.ink} dec={false} />
+                            <DNum value={m.amount} size={12} color={DL.ink} dec={false} currencySymbol={reportData.currencySymbol} />
                           </div>
                         ))}
                       </div>
@@ -640,7 +695,7 @@ const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief:
             <div style={{ fontFamily: 'var(--font-title)', fontSize: 18, color: DL.ink, letterSpacing: -0.2, lineHeight: 1, flex: 1 }}>Yaklaşan</div>
             <span style={{ fontFamily: 'var(--font-financial)', fontSize: 10, color: DL.ink4 }}>{upcoming.length} ödeme</span>
           </div>
-          <DNum value={upcoming.reduce((s, u) => s + Math.abs(u.amount / 1000), 0)} size={22} color={DL.ink} dec={false} />
+          <DNum value={upcoming.reduce((s, u) => s + Math.abs(u.amount / 1000), 0)} size={22} color={DL.ink} dec={false} currencySymbol={reportData.currencySymbol} />
           <div style={{ marginTop: 12 }}>
             {upcoming.slice(0, 6).map((u, i) => {
               const daysUntil = Math.ceil((new Date(u.date).getTime() - Date.now()) / 86400000);
@@ -655,7 +710,7 @@ const RightRail: React.FC<{ reportData: ReportData; accent: string; reportBrief:
                     <div style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: DL.ink, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{u.payee_name ?? u.category_name ?? '—'}</div>
                     <div style={{ fontFamily: 'var(--font-financial)', fontSize: 9, color: DL.ink4 }}>{u.isRecurring ? 'aylık' : 'tek seferlik'}</div>
                   </div>
-                  <DNum value={Math.abs(u.amount / 1000)} size={12} color={DL.ink} dec={false} />
+                  <DNum value={Math.abs(u.amount / 1000)} size={12} color={DL.ink} dec={false} currencySymbol={reportData.currencySymbol} />
                 </div>
               );
             })}
@@ -737,7 +792,12 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     [detailCategoryId, reportData.categories]
   );
   const periodCaption = useMemo(() => {
-    const fmt = (v: string) => new Date(v).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+    const parse = (value: string) => {
+      const [year, month, day] = value.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    };
+    const options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+    const fmt = (value: string) => parse(value).toLocaleDateString('tr-TR', options);
     return `${fmt(reportData.startDate)} – ${fmt(reportData.endDate)}`;
   }, [reportData.startDate, reportData.endDate]);
 
@@ -748,11 +808,13 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
   );
 
   const heroBudgetTotal = useMemo(() => {
-    const prorated = desktopEffectiveBudget.hasData && desktopEffectiveBudget.monthlyTotal > 0
-      ? prorateMonthlyTarget(desktopEffectiveBudget.monthlyTotal, reportData.startDate, reportData.endDate)
-      : 0;
-    const total = prorated > 0 ? prorated : (reportData.budgetOverview?.totalBudgeted ?? 0);
-    return total > 0 ? total : null;
+    if (reportData.startDate.slice(0, 7) !== reportData.endDate.slice(0, 7)) return null;
+    const monthlyTarget = desktopEffectiveBudget.hasData && desktopEffectiveBudget.monthlyTotal > 0
+      ? desktopEffectiveBudget.monthlyTotal
+      : (reportData.budgetOverview?.totalBudgeted ?? 0);
+    if (monthlyTarget <= 0) return null;
+    const prorated = prorateMonthlyTarget(monthlyTarget, reportData.startDate, reportData.endDate);
+    return prorated > 0 ? prorated : null;
   }, [desktopEffectiveBudget, reportData.startDate, reportData.endDate, reportData.budgetOverview]);
 
   const heroTotalDays = useMemo(() => {
@@ -781,7 +843,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
     if (activeTab === 'analiz') {
       return (
         <motion.div key="analiz" variants={contentStagger} initial="hidden" animate="show" exit={ledgerViewExit} style={{ padding: 'var(--ledger-desktop-content-pad)' }}>
-          <motion.div variants={ledgerItem}><DesktopNabizView reportData={reportData} FLAGS={FLAGS} /></motion.div>
+          <motion.div variants={ledgerItem}><DesktopNabizView reportData={reportData} FLAGS={FLAGS} selectedFlag={selectedFlag} /></motion.div>
         </motion.div>
       );
     }
@@ -815,7 +877,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
                 <LedgerMobileSearchPanel reportData={reportData} disabled={false} onTransactionClick={onTransactionClick} />
               </motion.div>
               <motion.div variants={ledgerItem} style={{ display: 'grid', gridTemplateColumns: '5fr 7fr', gap: 'var(--ledger-desktop-grid-gap)', alignItems: 'start' }}>
-                <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} legendCount={6} />
+                <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} legendCount={6} currencySymbol={reportData.currencySymbol} />
                 <MobileTopPayeesCard categories={reportData.categories} limit={8} />
               </motion.div>
               <motion.div variants={ledgerItem}>
@@ -896,6 +958,9 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
               metric={selectedKpi}
               budgetTotal={heroBudgetTotal}
               totalDays={heroTotalDays}
+              startDate={reportData.startDate}
+              endDate={reportData.endDate}
+              currencySymbol={reportData.currencySymbol || '₺'}
               accent={accent}
               dateOptions={heroDateOptions}
               selectedDatePreset={selectedDatePreset}
@@ -910,7 +975,7 @@ export const DesktopLedgerLayout: React.FC<DesktopLedgerLayoutProps> = ({
         )}
         {!isSharedView && (
           <motion.div variants={ledgerItem}>
-            <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} />
+            <MonthlyIntelligencePanel intelligence={reportData.monthlyIntelligence} selectedFlag={selectedFlag} currencySymbol={reportData.currencySymbol} />
           </motion.div>
         )}
         <motion.div variants={ledgerItem}>

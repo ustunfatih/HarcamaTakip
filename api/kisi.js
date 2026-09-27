@@ -8,6 +8,7 @@ import { getUserByFlag, getReportSettings } from '../server/reports/config.js';
 import {
   fetchTransactions,
   fetchBudgets,
+  getBudgetCurrency,
   fetchTransactionById,
   updateTransactionPayee,
   matchesTransactionFlag,
@@ -58,11 +59,12 @@ const sendNotFound = (res) => {
   res.end('Not found');
 };
 
-const resolveBudgetId = async () => {
+const resolveBudget = async () => {
   const reportSettings = getReportSettings();
-  if (reportSettings.budgetId) return reportSettings.budgetId;
   const budgets = await fetchBudgets();
-  return budgets?.[0]?.id || null;
+  return reportSettings.budgetId
+    ? budgets.find((budget) => budget.id === reportSettings.budgetId) || null
+    : budgets?.[0] || null;
 };
 
 const readRawBody = async (req) => {
@@ -100,12 +102,14 @@ const handleGet = async (req, res, token) => {
   const prevRange = statementDay ? previousStatementCycleToDate(statementDay, today) : previousMonthToDate(today);
   const countdown = statementDay ? daysUntilCutoff(statementDay, today) : null;
 
-  const budgetId = await resolveBudgetId();
-  if (!budgetId) {
+  const budget = await resolveBudget();
+  if (!budget) {
     res.statusCode = 500;
     res.end('YNAB budget not found');
     return;
   }
+  const budgetId = budget.id;
+  const currency = getBudgetCurrency(budget);
 
   const supersetStart = range.start < prevRange.start ? range.start : prevRange.start;
   const supersetEnd = range.end > prevRange.end ? range.end : prevRange.end;
@@ -131,6 +135,7 @@ const handleGet = async (req, res, token) => {
     categories: aggregateByCategory(currentTx).slice(0, 4),
     transactions: [...currentTx].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10),
     missingPayeeTransactions: filterMissingPayee(currentTx),
+    currencySymbol: currency.currencySymbol,
   });
 
   res.statusCode = 200;
@@ -167,12 +172,13 @@ const handlePost = async (req, res, token) => {
     return;
   }
 
-  const budgetId = await resolveBudgetId();
-  if (!budgetId) {
+  const budget = await resolveBudget();
+  if (!budget) {
     res.statusCode = 500;
     res.end('YNAB budget not found');
     return;
   }
+  const budgetId = budget.id;
 
   // Never trust the transaction ID alone — verify it actually belongs to this person's flag.
   const transaction = await fetchTransactionById(budgetId, transactionId);

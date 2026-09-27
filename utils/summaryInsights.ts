@@ -95,9 +95,11 @@ const inclusiveDays = (startDate: string, endDate: string) => {
 const getElapsedDays = (startDate: string, endDate: string, now: Date) => {
   const rangeStart = parseDate(startDate);
   const rangeEnd = parseDate(endDate);
-  const effectiveEnd = now < rangeEnd ? now : rangeEnd;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const effectiveEnd = today < rangeEnd ? today : rangeEnd;
+  if (effectiveEnd < rangeStart) return 0;
   const diff = effectiveEnd.getTime() - rangeStart.getTime();
-  return Math.max(1, Math.round(diff / 86_400_000) + 1);
+  return Math.max(0, Math.round(diff / 86_400_000) + 1);
 };
 
 const greetingFor = (now: Date) => {
@@ -116,7 +118,8 @@ const isCurrentMonthPeriod = (startDate: string, endDate: string, now: Date) => 
     start.getMonth() === now.getMonth() &&
     start.getDate() === 1 &&
     end.getMonth() === now.getMonth() &&
-    end.getFullYear() === now.getFullYear()
+    end.getFullYear() === now.getFullYear() &&
+    end.getDate() === now.getDate()
   );
 };
 
@@ -215,11 +218,18 @@ export const buildOzetNarrative = ({
   const periodStart = parseDate(reportData.startDate);
   const periodDays = inclusiveDays(reportData.startDate, reportData.endDate);
   const elapsedDays = getElapsedDays(reportData.startDate, reportData.endDate, now);
-  const daysLeft = Math.max(0, periodDays - elapsedDays);
-  const tempo = reportData.monthlyIntelligence?.spendingTempo;
-  const dailyAverage = tempo?.dailyAverage ?? reportData.totalSpent / Math.max(1, elapsedDays);
-  const projectedTotal = tempo?.projectedTotal ?? dailyAverage * periodDays;
   const currentMonth = isCurrentMonthPeriod(reportData.startDate, reportData.endDate, now);
+  const monthDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const daysLeft = currentMonth ? Math.max(0, monthDays - elapsedDays) : Math.max(0, periodDays - elapsedDays);
+  const tempo = reportData.monthlyIntelligence?.spendingTempo;
+  const dailyAverage = elapsedDays > 0 && typeof tempo?.dailyAverage === 'number' && Number.isFinite(tempo.dailyAverage)
+    ? tempo.dailyAverage
+    : elapsedDays > 0 ? reportData.totalSpent / elapsedDays : 0;
+  const projectedTotal = currentMonth
+    ? dailyAverage * monthDays
+    : typeof tempo?.projectedTotal === 'number' && Number.isFinite(tempo.projectedTotal)
+      ? tempo.projectedTotal
+      : dailyAverage * periodDays;
 
   // Narrative sentence
   const narrative: NarrativeSegment[] = [
@@ -229,18 +239,27 @@ export const buildOzetNarrative = ({
     { text: ' harcadın', tone: 'muted' },
   ];
 
-  const comparison = reportBrief?.fixedMonthlyComparison;
-  if (comparison && comparison.deltaPct !== null && Number.isFinite(comparison.deltaPct) && comparison.previousTotal > 0) {
-    const lower = comparison.deltaAmount <= 0;
-    narrative.push({ text: ' — geçen ayın bugününe göre ', tone: 'muted' });
+  const comparisonDelta = currentMonth
+    ? reportBrief?.fixedMonthlyComparison?.deltaAmount
+    : reportBrief?.selectedRangeSummary?.comparisonAmount;
+  const comparisonPct = currentMonth
+    ? reportBrief?.fixedMonthlyComparison?.deltaPct
+    : reportBrief?.selectedRangeSummary?.comparisonPct;
+  const comparisonAvailable = currentMonth
+    ? Boolean(reportBrief?.fixedMonthlyComparison && comparisonPct !== null && comparisonPct !== undefined && Number.isFinite(comparisonPct) && reportBrief.fixedMonthlyComparison.previousTotal > 0)
+    : Boolean(reportBrief?.selectedRangeSummary && comparisonPct !== null && comparisonPct !== undefined && Number.isFinite(comparisonPct));
+  const moverComparison = currentMonth ? reportBrief?.fixedMonthlyComparison : undefined;
+  if (comparisonAvailable && comparisonDelta !== undefined && comparisonPct !== null && comparisonPct !== undefined) {
+    const lower = comparisonDelta <= 0;
+    narrative.push({ text: currentMonth ? ' — geçen ayın aynı günlerine göre ' : ' — önceki eş uzunluktaki döneme göre ', tone: 'muted' });
     narrative.push({
-      text: `${formatPct(comparison.deltaPct)} daha ${lower ? 'az' : 'fazla'}`,
-      tone: lower ? 'pos' : 'neg',
+      text: `${formatPct(comparisonPct)} daha ${lower ? 'az' : 'fazla'}`,
+      tone: lower ? 'muted' : 'neg',
     });
   }
   narrative.push({ text: '.', tone: 'muted' });
 
-  if (currentMonth && daysLeft > 0) {
+  if (currentMonth && daysLeft > 0 && elapsedDays > 0) {
     narrative.push({ text: ' Bu tempoyla ay sonu ', tone: 'muted' });
     narrative.push({ text: `≈ ${formatMoney(projectedTotal, symbol)}`, tone: 'strong' });
     narrative.push({ text: '.', tone: 'muted' });
@@ -250,26 +269,26 @@ export const buildOzetNarrative = ({
   const chips: OzetChip[] = [
     { id: 'daily', text: `${formatMoney(dailyAverage, symbol)}/gün` },
   ];
-  if (effectiveBudget?.hasData && effectiveBudget.monthlyTotal > 0) {
+  if (currentMonth && effectiveBudget?.hasData && effectiveBudget.monthlyTotal > 0) {
     const usedPct = Math.round((reportData.totalSpent / effectiveBudget.monthlyTotal) * 100);
     chips.push({ id: 'budget', text: `bütçenin %${usedPct}'i` });
   }
   chips.push({
     id: 'days',
-    text: daysLeft > 0 ? `${daysLeft} gün kaldı` : `${elapsedDays}/${periodDays} gün`,
+    text: daysLeft > 0 ? `${daysLeft} gün kaldı` : `${elapsedDays}/${currentMonth ? monthDays : periodDays} gün`,
   });
 
   // Ledger sheet content
   const upcomingTotal = reportData.monthlyIntelligence?.scheduledCommand.next30DaysTotal ?? 0;
   const upcomingCount = reportData.monthlyIntelligence?.scheduledCommand.upcomingCount ?? 0;
-  const risk = reportBrief?.budgetRiskCategories?.[0];
+  const risk = currentMonth ? reportBrief?.budgetRiskCategories?.[0] : undefined;
 
   // Budget pace — spend-so-far against how much of the period has elapsed.
   const budgetTotal = effectiveBudget?.hasData ? effectiveBudget.monthlyTotal : 0;
   let budgetPace: OzetBudgetPace | null = null;
-  if (budgetTotal > 0) {
+  if (currentMonth && elapsedDays > 0 && budgetTotal > 0) {
     const usedPct = (reportData.totalSpent / budgetTotal) * 100;
-    const pacePct = Math.min(100, (elapsedDays / Math.max(1, periodDays)) * 100);
+    const pacePct = Math.min(100, (elapsedDays / monthDays) * 100);
     const isAhead = usedPct > pacePct;
     const remaining = Math.max(0, budgetTotal - reportData.totalSpent);
     const dailyAllowance = remaining / Math.max(1, daysLeft);
@@ -288,7 +307,7 @@ export const buildOzetNarrative = ({
       remainingText: formatMoney(remaining, symbol),
       stateText: isAhead
         ? `Beklenen temponun %${Math.round(usedPct - pacePct)} üzerinde`
-        : 'Tempoya göre dengede',
+        : 'Beklenen temponun altında veya aynı tempoda',
     };
   }
 
@@ -299,8 +318,8 @@ export const buildOzetNarrative = ({
     narrative,
     chips,
     ytd: buildYtd(reportData.ytdContext, symbol),
-    movers: comparison?.topMovers?.length
-      ? selectBriefMovers(comparison, symbol)
+    movers: moverComparison?.topMovers?.length
+      ? selectBriefMovers(moverComparison, symbol)
       : selectMovers(reportData.categories, symbol),
     upcoming: upcomingCount > 0
       ? { countText: `${upcomingCount} ödeme`, totalText: formatMoney(upcomingTotal, symbol) }
@@ -313,7 +332,7 @@ export const buildOzetNarrative = ({
         }
       : null,
     budgetPace,
-    projectedTotalText: currentMonth && daysLeft > 0 ? formatMoney(projectedTotal, symbol) : null,
+    projectedTotalText: currentMonth && daysLeft > 0 && elapsedDays > 0 ? formatMoney(projectedTotal, symbol) : null,
     dailyAverageText: formatMoney(dailyAverage, symbol),
     daysLeft,
   };

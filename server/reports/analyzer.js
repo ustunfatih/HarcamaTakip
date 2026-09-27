@@ -8,12 +8,12 @@ import { aggregateByCategory, fetchTransactions } from './reportData.js';
 /**
  * Format currency in TRY.
  */
-const formatTRY = (amount) => {
+const formatTRY = (amount, symbol = '₺') => {
   const formatted = new Intl.NumberFormat('tr-TR', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(amount);
-  return `₺${formatted}`;
+  return `${symbol}${formatted}`;
 };
 
 /**
@@ -115,12 +115,13 @@ export const buildComparison = async (budgetId, flagFilter, currentRange, compar
 export const generateRuleBasedInsights = (reportData, weekComparison, monthComparison, ytdComparison) => {
   const insights = [];
   const { categories, totalSpent } = reportData;
+  const currencySymbol = reportData.currencySymbol || '₺';
 
   if (categories.length === 0) {
     insights.push({
       type: 'info',
       title: 'Harcama Yok',
-      description: 'Bu hafta herhangi bir harcama kaydedilmedi.',
+      description: 'Seçili dönemde sınıflandırılmış harcama kaydedilmedi.',
     });
     return insights;
   }
@@ -128,12 +129,12 @@ export const generateRuleBasedInsights = (reportData, weekComparison, monthCompa
   // 1. Week-over-week overall change
   if (weekComparison && weekComparison.overallChange !== null) {
     const pct = weekComparison.overallChange;
-    const direction = pct > 0 ? 'arttı' : 'azaldı';
-    const icon = pct > 0 ? '📈' : '📉';
+    const direction = pct > 0 ? 'arttı' : pct < 0 ? 'azaldı' : 'değişmedi';
+    const icon = pct > 0 ? '📈' : pct < 0 ? '📉' : '→';
     insights.push({
-      type: pct > 10 ? 'warning' : pct < -10 ? 'success' : 'info',
+      type: pct > 10 ? 'warning' : 'info',
       title: `Haftalık Değişim: %${Math.abs(pct).toFixed(0)} ${direction}`,
-      description: `Geçen haftaya göre toplam harcama ${formatTRY(weekComparison.previousTotal)} → ${formatTRY(weekComparison.currentTotal)}. ${icon}`,
+      description: `Önceki karşılaştırma dönemine göre toplam harcama ${formatTRY(weekComparison.previousTotal, currencySymbol)} → ${formatTRY(weekComparison.currentTotal, currencySymbol)}. ${icon}`,
     });
   }
 
@@ -146,21 +147,21 @@ export const generateRuleBasedInsights = (reportData, weekComparison, monthCompa
       insights.push({
         type: 'warning',
         title: `${spike.categoryName}: %${spike.changePercent.toFixed(0)} Artış`,
-        description: `${spike.categoryName} kategorisinde harcama ${formatTRY(spike.previousAmount)} → ${formatTRY(spike.currentAmount)} çıktı.`,
+        description: `${spike.categoryName} kategorisinde harcama ${formatTRY(spike.previousAmount, currencySymbol)} → ${formatTRY(spike.currentAmount, currencySymbol)} çıktı.`,
       });
     }
   }
 
-  // 3. Categories with significant decrease (saving opportunities)
+  // 3. Categories with a measured decrease; cause and savings are unknown.
   if (weekComparison) {
     const drops = weekComparison.categoryChanges.filter(
       c => c.changePercent !== null && c.changePercent < -20 && c.previousAmount > 0
     );
     for (const drop of drops.slice(0, 2)) {
       insights.push({
-        type: 'success',
-        title: `${drop.categoryName}: %${Math.abs(drop.changePercent).toFixed(0)} Tasarruf`,
-        description: `${drop.categoryName} kategorisinde harcama ${formatTRY(drop.previousAmount)} → ${formatTRY(drop.currentAmount)} düştü. Harika!`,
+        type: 'info',
+        title: `${drop.categoryName}: %${Math.abs(drop.changePercent).toFixed(0)} düşüş`,
+        description: `${drop.categoryName} kategorisinde harcama ${formatTRY(drop.previousAmount, currencySymbol)} → ${formatTRY(drop.currentAmount, currencySymbol)} düştü. Bu fark tek başına nedenini veya tasarrufu göstermez.`,
       });
     }
   }
@@ -173,11 +174,11 @@ export const generateRuleBasedInsights = (reportData, weekComparison, monthCompa
 
   if (largestTx) {
     const amount = Math.abs(largestTx.amount) / 1000;
-    const pctOfTotal = (amount / totalSpent) * 100;
+    const pctOfTotal = totalSpent > 0 ? (amount / totalSpent) * 100 : 0;
     if (pctOfTotal > 15) {
       insights.push({
         type: 'info',
-        title: `En Büyük Harcama: ${formatTRY(amount)}`,
+        title: `En Büyük Harcama: ${formatTRY(amount, currencySymbol)}`,
         description: `${largestTx.payee_name || 'Bilinmeyen'} — toplam harcamanın %${pctOfTotal.toFixed(0)}'unu oluşturuyor.`,
       });
     }
@@ -186,20 +187,20 @@ export const generateRuleBasedInsights = (reportData, weekComparison, monthCompa
   // 5. Top spending category
   if (categories.length > 0) {
     const top = categories[0];
-    const pct = (top.totalAmount / totalSpent) * 100;
+    const pct = totalSpent > 0 ? (top.totalAmount / totalSpent) * 100 : 0;
     insights.push({
       type: 'info',
       title: `En Çok Harcama: ${top.categoryName}`,
-      description: `${top.categoryName} kategorisi ${formatTRY(top.totalAmount)} ile toplam harcamanın %${pct.toFixed(0)}'unu oluşturuyor.`,
+      description: `${top.categoryName} kategorisi ${formatTRY(top.totalAmount, currencySymbol)} ile toplam harcamanın %${pct.toFixed(0)}'unu oluşturuyor.`,
     });
   }
 
   // 6. YTD comparison
   if (ytdComparison && ytdComparison.overallChange !== null) {
     const pct = ytdComparison.overallChange;
-    const direction = pct > 0 ? 'fazla' : 'az';
+    const direction = pct > 0 ? 'fazla' : pct < 0 ? 'az' : 'aynı';
     insights.push({
-      type: pct > 15 ? 'warning' : pct < -15 ? 'success' : 'info',
+      type: pct > 15 ? 'warning' : 'info',
       title: `Yıllık Karşılaştırma: %${Math.abs(pct).toFixed(0)} ${direction}`,
       description: `Yılbaşından bugüne harcama geçen yılın aynı dönemine göre %${Math.abs(pct).toFixed(0)} ${direction}.`,
     });
@@ -208,7 +209,7 @@ export const generateRuleBasedInsights = (reportData, weekComparison, monthCompa
   // 7. Monthly comparison
   if (monthComparison && monthComparison.overallChange !== null) {
     const pct = monthComparison.overallChange;
-    const direction = pct > 0 ? 'artış' : 'düşüş';
+    const direction = pct > 0 ? 'artış' : pct < 0 ? 'düşüş' : 'değişim yok';
     insights.push({
       type: pct > 20 ? 'warning' : 'info',
       title: `Aylık Trend: %${Math.abs(pct).toFixed(0)} ${direction}`,
@@ -233,12 +234,14 @@ export const generateGeminiSummary = async (reportData, briefOrInsights, options
     const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-lite' });
     const timeoutMs = options.timeoutMs || 12000;
     const isBrief = briefOrInsights && !Array.isArray(briefOrInsights);
+    const currencySymbol = reportData.currencySymbol || '₺';
 
     const prompt = isBrief
-      ? `Sen kişisel finans odaklı, net ve samimi bir Türkçe özet asistanısın. Aşağıdaki rapor brief'ini 3-4 kısa cümleyle özetle. Şunları özellikle belirt: toplam harcama, hangi alanların arttığı, küçük kaçaklar, bütçe riski ve olumlu gelişmeler. Gereksiz süsleme yapma, sade ve anlaşılır konuş.
+      ? `Sen kişisel finans verisini açıklayan, net ve samimi bir Türkçe asistansın. Aşağıdaki rapor brief'ini 3-4 kısa cümleyle özetle. Ölçülen toplamı ve en belirgin değişimi aktar, sonra veriye dayalı bir kontrol adımı öner. Gereksiz süsleme yapma.
+Kurallar: verinin göstermediği neden, alışkanlık, gereksiz harcama veya tasarruf tutarı uydurma. Harcama düşüşünü tasarruf veya iyileşme diye adlandırma. Aylık eşdeğerleri dönem hızının matematiksel uyarlaması olarak açıkla; tahmin/garanti gibi sunma. Bütçe verisi yoksa bütçe hakkında hüküm verme.
 
 Seçili Dönem: ${briefOrInsights.selectedRangeSummary?.dateRangeLabel || `${reportData.startDate} - ${reportData.endDate}`}
-Toplam Harcama: ${briefOrInsights.selectedRangeSummary ? `₺${Math.round(briefOrInsights.selectedRangeSummary.metrics.totalSpent)}` : `₺${Math.round(reportData.totalSpent)}`}
+Toplam Harcama: ${briefOrInsights.selectedRangeSummary ? formatTRY(briefOrInsights.selectedRangeSummary.metrics.totalSpent, currencySymbol) : formatTRY(reportData.totalSpent, currencySymbol)}
 
 Seçili dönem özeti:
 ${briefOrInsights.selectedRangeSummary?.headline || ''}
@@ -254,27 +257,28 @@ ${briefOrInsights.fixedMonthlyComparison?.totalDifferenceText || ''}
 ${briefOrInsights.fixedMonthlyComparison?.explanation || ''}
 
 En büyük artış sürücüleri:
-${(briefOrInsights.growthDrivers?.combined || []).map(item => `- ${item.label}: ${item.kind === 'merchant' ? 'satıcı' : 'kategori'} bazında +₺${Math.round(item.amount || item.differenceAmount || 0)}`).join('\n')}
+${(briefOrInsights.growthDrivers?.combined || []).map(item => `- ${item.label}: ${item.kind === 'merchant' ? 'satıcı' : 'kategori'} bazında +${formatTRY(item.amount || item.differenceAmount || 0, currencySymbol)}`).join('\n')}
 
-Küçük kaçaklar:
-${(briefOrInsights.smallLeaks?.items || []).map(item => `- ${item.label}: aylık etki ₺${Math.round(item.monthlyProjection)}`).join('\n')}
+Sık küçük tutarlı işlem örüntüleri:
+${(briefOrInsights.smallLeaks?.items || []).map(item => `- ${item.label}: ${item.transactionCount} işlem; dönem hızının aylık eşdeğeri ${formatTRY(item.monthlyProjection, currencySymbol)}`).join('\n')}
 
 Bütçe riski:
-${(briefOrInsights.budgetRiskCategories || []).map(item => `- ${item.categoryName}: tahmini ay sonu ₺${Math.round(item.projectedMonthSpend)} / bütçe ₺${Math.round(item.budgetedAmount)}`).join('\n')}
+${(briefOrInsights.budgetRiskCategories || []).map(item => `- ${item.categoryName}: dönem temposuna dayalı kullanım ${formatTRY(item.projectedMonthSpend, currencySymbol)} / bütçe ${formatTRY(item.budgetedAmount, currencySymbol)}`).join('\n')}
 
-Olumlu gelişmeler:
+Diğer gözlenen sinyaller:
 ${(briefOrInsights.positiveHighlights || []).map(item => `- ${item.title}: ${item.description}`).join('\n')}
 
 Kısa, karar vermeyi kolaylaştıran bir özet yaz.`
-      : `Sen bir kişisel finans danışmanısın. Aşağıdaki harcama verisini analiz et ve Türkçe kısa bir özet yaz (3-4 cümle). Samimi ve yapıcı bir ton kullan. Tasarruf fırsatlarından bahset.
+      : `Sen kişisel finans verisini açıklayan bir asistansın. Aşağıdaki harcama verisini analiz et ve Türkçe kısa bir özet yaz (3-4 cümle). Samimi ve yapıcı bir ton kullan.
+Yalnızca verilen ölçümleri aktar; neden, alışkanlık, harcama normali veya tasarruf tutarı uydurma. Öneriyi bir kontrol adımı olarak yaz.
 
 Dönem: ${reportData.startDate} — ${reportData.endDate}
-Toplam Harcama: ₺${reportData.totalSpent.toFixed(0)}
+Toplam Harcama: ${formatTRY(reportData.totalSpent, currencySymbol)}
 
 Kategori Dağılımı:
 ${reportData.categories
       .slice(0, 10)
-      .map(c => `- ${c.categoryName}: ₺${c.totalAmount.toFixed(0)}`)
+      .map(c => `- ${c.categoryName}: ${formatTRY(c.totalAmount, currencySymbol)}`)
       .join('\n')}
 
 Öne Çıkan Bulgular:
@@ -339,13 +343,15 @@ export const generateYearlyPersonBlurb = async (personName, personStats, options
     const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash-lite' });
     const timeoutMs = options.timeoutMs || 8000;
 
-    const prompt = `Sen eğlenceli, Spotify Wrapped tarzı bir Türkçe metin yazarısın. ${personName} için 2-3 kısa, oyunbaz cümle yaz. Abartma, sade ve sıcak bir ton kullan.
+    const currencySymbol = options.currencySymbol || '₺';
+    const prompt = `Sen yıllık harcama raporunu açıklayan bir Türkçe asistansın. ${personName} için 2-3 kısa ve anlaşılır cümle yaz.
+Yalnızca aşağıdaki ölçümleri aktar. Neden, alışkanlık, gereksiz harcama, tasarruf veya kişilik yorumu uydurma. Harcamayı övme ya da eleştirme.
 
-Toplam harcama: ₺${Math.round(personStats.totalSpent)}
-En çok harcanan ay: ${personStats.mostExpensiveMonth?.month || '-'} (₺${Math.round(personStats.mostExpensiveMonth?.amount || 0)})
+Toplam harcama: ${currencySymbol}${Math.round(personStats.totalSpent)}
+En çok harcanan ay: ${personStats.mostExpensiveMonth?.month || '-'} (${currencySymbol}${Math.round(personStats.mostExpensiveMonth?.amount || 0)})
 En sık gidilen yer: ${personStats.topPayees?.[0]?.name || '-'} (${personStats.topPayees?.[0]?.visits || 0} kez)
 Öne çıkan kategori: ${personStats.signatureCategory?.category || '-'}
-En büyük tek harcama: ₺${Math.round(personStats.largestTransaction?.amount || 0)} (${personStats.largestTransaction?.payeeName || '-'})
+En büyük tek harcama: ${currencySymbol}${Math.round(personStats.largestTransaction?.amount || 0)} (${personStats.largestTransaction?.payeeName || '-'})
 
 Sadece 2-3 cümlelik metni yaz, başlık veya liste kullanma.`;
 

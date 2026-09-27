@@ -3,7 +3,15 @@
  * Calls the YNAB API directly (not through the client-side proxy).
  */
 
+import {
+  classifyTransaction,
+  getCategoryComparisonKey,
+  normalizeReportTransactions,
+  payeeIdentityKey,
+} from '../../utils/transactionSemantics.js';
+
 const YNAB_BASE_URL = 'https://api.ynab.com/v1';
+const YNAB_REQUEST_TIMEOUT_MS = 20_000;
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -14,14 +22,27 @@ const getHeaders = () => ({
 
 const fetchYNAB = async (path) => {
   const url = `${YNAB_BASE_URL}${path}`;
-  const response = await fetch(url, { headers: getHeaders() });
-  if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    const error = new Error(`YNAB API error ${response.status}: ${text}`);
-    error.status = response.status;
-    throw error;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), YNAB_REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { headers: getHeaders(), signal: controller.signal });
+    if (!response.ok) {
+      const text = await response.text().catch(() => '');
+      const error = new Error(`YNAB API error ${response.status}: ${text}`);
+      error.status = response.status;
+      throw error;
+    }
+    return await response.json();
+  } catch (cause) {
+    if (cause?.name === 'AbortError') {
+      const error = new Error(`YNAB API request timed out after ${YNAB_REQUEST_TIMEOUT_MS}ms.`);
+      error.status = 504;
+      throw error;
+    }
+    throw cause;
+  } finally {
+    clearTimeout(timeoutId);
   }
-  return response.json();
 };
 
 /**
@@ -69,39 +90,19 @@ export const updateTransactionPayee = async (budgetId, transactionId, payeeName)
  * Filters by flag to isolate per-user data.
  */
 export const fetchTransactions = async (budgetId, startDate, endDate, flagFilter, accountId = null) => {
-  const params = new URLSearchParams({ since_date: startDate });
+  const params = new URLSearchParams({ since_date: startDate, until_date: endDate });
   const data = await fetchYNAB(`/budgets/${budgetId}/transactions?${params}`);
   const transactions = data.data.transactions;
 
   const matchingTransactions = transactions.filter(t => {
     const tDate = t.date;
-    const isNotTransfer = !t.transfer_account_id;
-    const isNotDeleted = !t.deleted;
     const matchesAccount = !accountId || accountId === 'all' || t.account_id === accountId;
     const matchesFlag = matchesTransactionFlag(t, flagFilter);
 
-    return tDate >= startDate && tDate <= endDate && isNotTransfer && isNotDeleted && matchesAccount && matchesFlag;
+    return tDate >= startDate && tDate <= endDate && matchesAccount && matchesFlag;
   });
 
-  // YNAB returns a parent row named "Split" plus child rows. The parent is
-  // bookkeeping only; promote non-deleted children into normal report rows.
-  return matchingTransactions.flatMap((transaction) => {
-    if (transaction.category_name !== 'Split' || !Array.isArray(transaction.subtransactions)) {
-      return [transaction];
-    }
-
-    return transaction.subtransactions
-      .filter((child) => !child.deleted)
-      .map((child) => ({
-        ...transaction,
-        id: child.id,
-        amount: child.amount,
-        category_id: child.category_id,
-        category_name: child.category_name || 'Kategorisiz',
-        payee_name: child.payee_name || transaction.payee_name,
-        memo: child.memo || transaction.memo,
-      }));
-  });
+  return normalizeReportTransactions(matchingTransactions);
 };
 
 /**
@@ -118,6 +119,16 @@ export const fetchBudgetCategories = async (budgetId, month) => {
 export const fetchBudgets = async () => {
   const data = await fetchYNAB('/budgets');
   return data.data.budgets;
+};
+
+/** Resolve the budget's own currency metadata for accurate report labels. */
+export const getBudgetCurrency = (budget) => {
+  const currencyFormat = budget?.currency_format || {};
+  const currencyCode = typeof currencyFormat.iso_code === 'string' ? currencyFormat.iso_code : undefined;
+  const currencySymbol = typeof currencyFormat.currency_symbol === 'string' && currencyFormat.currency_symbol.trim()
+    ? currencyFormat.currency_symbol.trim()
+    : currencyCode || '¤';
+  return { currencySymbol, currencyCode };
 };
 
 /**
@@ -159,13 +170,14 @@ export const aggregateByCategory = (transactions) => {
   const categoryMap = {};
 
   for (const t of transactions) {
-    if (t.amount >= 0 || t.category_name === 'Split' || t.transfer_account_id || t.deleted) continue; // spending rows only
+    if (classifyTransaction(t) !== 'expense') continue; // gross outflow rows only
 
     const catName = t.category_name || 'Kategorisiz';
     const catId = t.category_id || catName;
+    const categoryKey = getCategoryComparisonKey(t.category_id, catName);
 
-    if (!categoryMap[catId]) {
-      categoryMap[catId] = {
+    if (!categoryMap[categoryKey]) {
+      categoryMap[categoryKey] = {
         categoryId: catId,
         categoryName: catName,
         totalAmount: 0,
@@ -173,8 +185,8 @@ export const aggregateByCategory = (transactions) => {
       };
     }
 
-    categoryMap[catId].totalAmount += Math.abs(t.amount) / 1000;
-    categoryMap[catId].transactions.push(t);
+    categoryMap[categoryKey].totalAmount += Math.abs(t.amount) / 1000;
+    categoryMap[categoryKey].transactions.push(t);
   }
 
   return Object.values(categoryMap).sort((a, b) => b.totalAmount - a.totalAmount);
@@ -184,15 +196,18 @@ export const aggregateByCategory = (transactions) => {
  * Aggregate payees within a category (replicates htmlGenerator.ts:59-67).
  */
 export const aggregatePayees = (transactions) => {
-  const stats = {};
+  const stats = new Map();
   for (const t of transactions) {
+    if (classifyTransaction(t) !== 'expense') continue;
     const payee = t.payee_name || 'Bilinmeyen Satıcı';
+    const key = payeeIdentityKey(t);
     const amount = Math.abs(t.amount) / 1000;
-    stats[payee] = (stats[payee] || 0) + amount;
+    const current = stats.get(key) || { name: payee, total: 0 };
+    current.total += amount;
+    stats.set(key, current);
   }
 
-  return Object.entries(stats)
-    .map(([name, total]) => ({ name, total }))
+  return Array.from(stats.values())
     .sort((a, b) => b.total - a.total);
 };
 
@@ -203,10 +218,10 @@ export const aggregateByPayee = (transactions) => {
   const payeeMap = {};
 
   for (const t of transactions) {
-    if (t.amount >= 0 || t.category_name === 'Split' || t.transfer_account_id || t.deleted) continue;
+    if (classifyTransaction(t) !== 'expense') continue;
 
     const payeeName = t.payee_name || 'Bilinmeyen Satıcı';
-    const key = t.payee_id || payeeName;
+    const key = payeeIdentityKey(t);
 
     if (!payeeMap[key]) {
       payeeMap[key] = {
@@ -335,7 +350,7 @@ export const getRangeLengthInclusive = getRangeLength;
 /**
  * Build a complete report data object for a single user.
  */
-export const buildUserReport = async (budgetId, flagFilter, weekStart, weekEnd) => {
+export const buildUserReport = async (budgetId, flagFilter, weekStart, weekEnd, currency = {}) => {
   // Fetch current week transactions
   const transactions = await fetchTransactions(budgetId, weekStart, weekEnd, flagFilter);
 
@@ -351,8 +366,8 @@ export const buildUserReport = async (budgetId, flagFilter, weekStart, weekEnd) 
     endDate: weekEnd,
     categories,
     transactions,
-    currencySymbol: '₺',
-    currencyCode: 'TRY',
+    currencySymbol: currency.currencySymbol || '¤',
+    currencyCode: currency.currencyCode,
   };
 };
 

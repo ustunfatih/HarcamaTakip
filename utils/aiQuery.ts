@@ -1,8 +1,14 @@
 import { ReportData } from '../types';
 
-// Inline formatter so this module stays free of the lz-string transitive dep
+// Inline formatter so this module stays free of the lz-string transitive dep.
 const _fmt = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 });
-const formatAmt = (n: number) => `₺${_fmt.format(n)}`;
+const formatAmt = (n: number, reportData: Pick<ReportData, 'currencyCode' | 'currencySymbol'>) => {
+  const formatted = _fmt.format(n);
+  if (reportData.currencySymbol) return `${reportData.currencySymbol}${formatted}`;
+  if (reportData.currencyCode === 'TRY') return `₺${formatted}`;
+  if (reportData.currencyCode) return `${reportData.currencyCode} ${formatted}`;
+  return formatted;
+};
 
 export interface QAPair {
   soru: string;
@@ -14,14 +20,29 @@ export function buildQueryPrompt(
   personName: string,
   soru: string
 ): string {
-  const { totalSpent, startDate, endDate, categories, historicalMonthlyAverage } = reportData;
+  const {
+    totalSpent,
+    startDate,
+    endDate,
+    categories,
+    historicalMonthlyAverage,
+    totalExpense,
+    totalRefund,
+    unclassifiedInflow,
+    netSpending,
+  } = reportData;
+  const grossExpense = totalExpense ?? totalSpent;
+  const currencyLabel = reportData.currencyCode || reportData.currencySymbol || 'rapor para birimi';
+  const referenceAverage = historicalMonthlyAverage === undefined
+    ? 'hesaplanmadı'
+    : formatAmt(historicalMonthlyAverage, reportData);
 
   const kategoriDokumu = categories
     .slice()
     .sort((a, b) => b.totalAmount - a.totalAmount)
     .map(
       (c) =>
-        `- ${c.categoryName}: ${formatAmt(c.totalAmount)} TL (${c.transactions.length} işlem)`
+        `- ${c.categoryName}: ${formatAmt(c.totalAmount, reportData)} (${c.transactions.length} işlem)`
     )
     .join('\n');
 
@@ -29,15 +50,19 @@ export function buildQueryPrompt(
 
 Kişi: ${personName}
 Dönem: ${startDate} - ${endDate}
-Toplam Harcama: ${formatAmt(totalSpent)} TL
-Önceki ay ortalama: ${formatAmt(historicalMonthlyAverage ?? 0)} TL
+Para birimi: ${currencyLabel}
+Brüt gider: ${formatAmt(grossExpense, reportData)}
+Kategoriye yazılan pozitif hareketler (iade/mahsup olduğu kaynakta doğrulanmıyor): ${(reportData.categorizedInflow ?? totalRefund) === undefined ? 'hesaplanmadı' : formatAmt(reportData.categorizedInflow ?? totalRefund, reportData)}
+Net gider: ${netSpending === undefined ? 'hesaplanmadı' : formatAmt(netSpending, reportData)}
+Anlamı belirlenemeyen pozitif nakit akışı: ${unclassifiedInflow === undefined ? 'hesaplanmadı' : formatAmt(unclassifiedInflow, reportData)}
+Önceki üç aylık dönemin aylık gider ortalaması: ${referenceAverage}
 
 Kategori Dökümü:
 ${kategoriDokumu}
 
 Kullanıcı Sorusu: ${soru}
 
-Kısa, net ve yardımcı bir Türkçe yanıt ver. Maksimum 3-4 cümle.`;
+Verilen sayılar ve kategori dökümü dışına çıkma. Para birimini değiştirme veya tutar uydurma. Net gideri yalnızca açıkça verilmişse kullan; brüt gideri net gider diye sunma. Kategoriye yazılan pozitif hareketleri ve anlamı belirlenemeyen pozitif akışları gider gibi yorumlama; kategorili hareketin iade veya mahsup olduğu kaynakta doğrulanmıyor. Karşılaştırma verisi yoksa eğilim hakkında sonuç çıkarma; belirsizliği açıkça belirt. Kullanıcıya kısa, net ve yardımcı bir Türkçe yanıt ver (maksimum 3-4 cümle).`;
 }
 
 export async function callAI(prompt: string): Promise<string> {

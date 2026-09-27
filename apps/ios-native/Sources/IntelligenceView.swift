@@ -22,20 +22,21 @@ struct IntelligenceView: View {
     private var report: MobileReportBootstrap? { store.report }
 
     // MARK: derived signals (mirror the web math)
-    private var comparisonDelta: Double {
+    private var comparisonCurrent: Double? { report?.comparison?.currentTotalValue }
+    private var comparisonPrevious: Double? { report?.comparison?.previousTotalValue }
+    private var comparisonDelta: Double? {
         if let delta = report?.comparison?.deltaAmount { return delta }
-        let current = report?.comparison?.currentTotalValue ?? 0
-        let previous = report?.comparison?.previousTotalValue ?? 0
+        guard let current = comparisonCurrent, let previous = comparisonPrevious else { return nil }
         return current - previous
     }
-    private var budgetOverrun: Double { report?.budgetRisk?.overrunTotalValue ?? 0 }
-    /// Month-end estimate. Mirrors the web's
-    /// `historicalMonthlyAverage || totalSpent`. Scaling the daily average by a
-    /// fixed 30 would be wrong for any range that is not roughly a month — a
-    /// 9-day range produced a ₺142.830 "month-end" figure against ₺42.850 spent.
-    private var forecast: Double {
-        if let average = report?.historicalMonthlyAverage, average > 0 { return average }
-        return report?.metrics.first?.numericValue ?? 0
+    private var budgetPace: MobileBudgetPace? { report?.budgetPace }
+    private var budgetRisk: MobileBudgetRisk? { report?.budgetRisk }
+    private var historicalMonthlyAverage: Double? {
+        guard let average = report?.historicalMonthlyAverage, average > 0 else { return nil }
+        return average
+    }
+    private var hasHeroStats: Bool {
+        comparisonDelta != nil || budgetPace != nil || budgetRisk != nil || historicalMonthlyAverage != nil
     }
 
     var body: some View {
@@ -108,28 +109,51 @@ struct IntelligenceView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Divider()
-                HStack {
-                    heroStat("KAZANÇ", max(0, -comparisonDelta))
-                    Spacer()
-                    heroStat("AŞIM", budgetOverrun)
-                    Spacer()
-                    heroStat("TAHMİN", forecast)
+                if hasHeroStats {
+                    HStack {
+                        if let comparisonDelta { heroStat("DÖNEM FARKI", abs(comparisonDelta)) }
+                        Spacer(minLength: 8)
+                        if let budgetPace { heroStat("BÜTÇE KULLANIMI", budgetPace.usedPct, percent: true) }
+                        Spacer(minLength: 8)
+                        if let budgetRisk { heroStat("BÜTÇE AŞIMI", budgetRisk.overrunTotalValue) }
+                        Spacer(minLength: 8)
+                        if let historicalMonthlyAverage { heroStat("GEÇMİŞ AY ORT.", historicalMonthlyAverage) }
+                    }
                 }
             }
         }
     }
 
     private var heroSentence: String {
-        let magnitude = Money.format(abs(comparisonDelta))
-        let direction = comparisonDelta <= 0 ? "daha az" : "daha fazla"
-        let budgetNote = budgetOverrun > 0 ? "Bütçe aşımı izlenmeli." : "Bütçe dengesi korunuyor."
-        return "Geçen aya göre \(magnitude) \(direction) harcadın. \(budgetNote)"
+        let comparisonText: String
+        if let current = comparisonCurrent, let previous = comparisonPrevious, current == 0, previous == 0 {
+            comparisonText = "İki karşılaştırma döneminde de gider kaydı yok."
+        } else if let delta = comparisonDelta {
+            let direction = delta > 0 ? "daha fazla" : delta < 0 ? "daha az" : "aynı seviyede"
+            comparisonText = delta == 0
+                ? "Önceki eş döneme göre aynı seviyede harcama var."
+                : "Önceki eş döneme göre \(Money.format(abs(delta))) \(direction) harcama var."
+        } else {
+            comparisonText = "Karşılaştırılabilir dönem verisi bulunmuyor."
+        }
+
+        let budgetText: String
+        if let budgetPace {
+            budgetText = "Bütçenin %\(Int(budgetPace.usedPct.rounded()))'i kullanıldı; dönem süresinin %\(Int(budgetPace.pacePct.rounded()))'i geçti."
+        } else if let budgetRisk {
+            budgetText = "\(budgetRisk.count) bütçe kategorisinde toplam \(Money.format(budgetRisk.overrunTotalValue)) aşım ölçüldü."
+        } else {
+            budgetText = "Bütçe karşılaştırması için veri bulunmuyor."
+        }
+        return "\(comparisonText) \(budgetText)"
     }
 
-    private func heroStat(_ label: String, _ value: Double) -> some View {
+    private func heroStat(_ label: String, _ value: Double, percent: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
-            Text(Money.abbreviated(value)).font(.subheadline.weight(.heavy)).monospacedDigit()
+            Text(percent ? "%\(Int(value.rounded()))" : Money.abbreviated(value))
+                .font(.subheadline.weight(.heavy))
+                .monospacedDigit()
         }
     }
 
@@ -137,23 +161,30 @@ struct IntelligenceView: View {
         VStack(spacing: 10) {
             insightRow(
                 tag: "DÖNEM", icon: "arrow.left.arrow.right",
-                title: comparisonDelta < 0 ? "Geçen aya göre daha dengeli" : "Tasarruf fırsatı oluşuyor",
-                body: "\(Money.format(abs(comparisonDelta))) seviyesinde dönem farkı görünüyor."
+                title: comparisonDelta.map { $0 > 0 ? "Artış ölçüldü" : $0 < 0 ? "Azalış ölçüldü" : "Değişim yok" } ?? "Karşılaştırma verisi yok",
+                body: comparisonDelta.map { delta in
+                    delta == 0
+                        ? "Önceki eş döneme göre toplam harcama aynı seviyede."
+                        : "Önceki eş döneme göre \(Money.format(abs(delta))) \(delta > 0 ? "daha fazla" : "daha az") harcama ölçüldü."
+                } ?? "Bu dönem için karşılaştırılabilir gider verisi bulunmuyor."
             )
             insightRow(
                 tag: "BÜTÇE", icon: "gauge.with.dots.needle.67percent",
-                title: budgetOverrun > 0 ? "Bütçe aşımı var" : "Bütçe dengede",
-                body: budgetOverrun > 0 ? "Aşılan bütçe toplamı \(Money.format(budgetOverrun)) civarında." : "Şimdilik belirgin bir aşım görünmüyor."
+                title: budgetPace?.isAhead == true ? "Harcama temposu bütçe temposunun üzerinde" : budgetPace != nil ? "Harcama temposu bütçe temposunda veya altında" : budgetRisk != nil ? "Bütçe kategorilerinde aşım ölçüldü" : "Bütçe verisi yok",
+                body: budgetPace.map { "Bütçenin %\(Int($0.usedPct.rounded()))'i kullanıldı; dönemin %\(Int($0.pacePct.rounded()))'i geçti." }
+                    ?? budgetRisk.map { "\($0.count) kategoride toplam \(Money.format($0.overrunTotalValue)) aşım ölçüldü." }
+                    ?? "Bütçe durumu için bu raporda kullanılabilir hedef bulunmuyor."
             )
             insightRow(
                 tag: "DESEN", icon: "waveform.path.ecg",
                 title: "Harcama deseni",
-                body: report?.weekdayRhythm?.busiestDayLabel ?? "Haftalık ritim birkaç güne yoğunlaşıyor."
+                body: report?.weekdayRhythm?.busiestDayLabel ?? "Hafta içi günlere göre harcama verisi bulunmuyor."
             )
             insightRow(
-                tag: "TAHMİN", icon: "target",
-                title: "Ay sonu tahmini",
-                body: "\(Money.format(forecast)) seviyesinde kapanış tahmini öne çıkıyor."
+                tag: "GEÇMİŞ", icon: "chart.bar",
+                title: historicalMonthlyAverage != nil ? "Son tam ayların ortalaması" : "Geçmiş ay verisi yok",
+                body: historicalMonthlyAverage.map { "Raporlanan geçmiş tam ayların ortalaması \(Money.format($0)); bu seçili dönemin ay sonu tahmini değildir." }
+                    ?? "Ay sonu tahmini üretmek için karşılaştırılabilir geçmiş tam ay verisi bulunmuyor."
             )
         }
     }

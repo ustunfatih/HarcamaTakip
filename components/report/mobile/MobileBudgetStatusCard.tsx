@@ -5,6 +5,7 @@ import { useCountUp } from './useCountUp';
 
 interface MobileBudgetStatusCardProps {
   pace: OzetBudgetPace;
+  currencySymbol?: string;
 }
 
 /**
@@ -12,7 +13,7 @@ interface MobileBudgetStatusCardProps {
  * elapsed share of the period sits, so the bar reads as ahead/behind rather
  * than just a percentage.
  */
-export const MobileBudgetStatusCard: React.FC<MobileBudgetStatusCardProps> = ({ pace }) => {
+export const MobileBudgetStatusCard: React.FC<MobileBudgetStatusCardProps> = ({ pace, currencySymbol }) => {
   const animatedSpent = useCountUp(pace.spent);
 
   return (
@@ -27,7 +28,7 @@ export const MobileBudgetStatusCard: React.FC<MobileBudgetStatusCardProps> = ({ 
 
       <div className="flex items-baseline justify-between gap-3">
         <span className="font-ledger-mono text-[24px] font-bold" style={{ color: 'var(--ledger-ink-1)' }}>
-          {formatWholeCurrency(animatedSpent)}
+          {formatWholeCurrency(animatedSpent, currencySymbol)}
         </span>
         <span className="font-ledger-mono text-[12px]" style={{ color: 'var(--ledger-ink-3)' }}>
           / {pace.budgetTotalText}

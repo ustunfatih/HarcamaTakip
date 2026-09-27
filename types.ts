@@ -216,6 +216,7 @@ export interface ReportBriefPdfSection {
 export interface ReportBrief {
   generatedAt: string;
   cacheKey: string;
+  currencySymbol: string;
   selectedRangeSummary: ReportBriefSelectedRangeSummary;
   monthlyNarrative?: MonthlyNarrativeReport;
   fixedWeeklyComparison: ReportBriefComparison;
@@ -238,6 +239,8 @@ export interface ReportData {
   categories: CategorySpending[];
   searchIndex?: SearchIndexEntry[];
   sharedMode?: 'full' | 'summary';
+  /** Active transaction flag filter; empty means household-wide. */
+  selectedFlag?: string;
   comparisonData?: ComparisonDataPoint[];
   comparisonConfig?: ComparisonConfig; // Replaces simple comparisonType
   comparisonType?: 'daily' | 'monthly'; // Kept for backward compatibility but deprecated
@@ -247,17 +250,30 @@ export interface ReportData {
   currencyCode?: string;
   totalIncome?: number;
   totalExpense?: number;
+  /** Legacy alias for categorized positive inflows; this does not prove they are refunds. */
+  totalRefund?: number;
+  /** Positive transactions assigned to an ordinary category; the source does not prove they are refunds. */
+  categorizedInflow?: number;
+  /** Positive transactions whose meaning is not explicit in YNAB data. */
+  unclassifiedInflow?: number;
+  /** Gross expenses after excluding transfers and deleted rows, less categorized positive inflows. */
+  netSpending?: number;
   historicalMonthlyAverage?: number;
   cashFlowStats?: {
     income: number;
     expense: number;
     net: number;
-    savingsRate: number;
+    /** Null when positive inflows make an income-based savings rate uncertain. */
+    savingsRate: number | null;
+    categorizedInflow?: number;
+    /** @deprecated Legacy alias for categorizedInflow. */
+    refund?: number;
+    unclassifiedInflow?: number;
   };
   cashFlowForecast?: CashFlowForecast;
   categoryTrends?: Record<string, {
     previousAmount: number;
-    changePercentage: number;
+    changePercentage: number | null;
   }>;
   recurringItems?: Array<{
     payee: string;
@@ -349,7 +365,12 @@ export interface NetWorthSnapshot {
 
 export interface YNABSyncMetadata {
   mode: 'full' | 'incremental' | 'snapshot';
+  /** Time the report was assembled, distinct from the upstream data timestamp. */
   syncedAt: string;
+  /** Most conservative upstream fetch timestamp across the report's YNAB requests. */
+  sourceDataFetchedAt?: string | null;
+  sourceDataAgeMs?: number | null;
+  sourceIsStale?: boolean;
   cacheKey: string;
   serverKnowledge?: number;
   reusedTransactionCache: boolean;
@@ -521,7 +542,7 @@ export interface SpendingTempoInsight {
   totalDays: number;
   dailyAverage: number;
   projectedTotal: number;
-  previousDailyAverage: number;
+  previousDailyAverage: number | null;
   tempoPct: number | null;
   weekendSharePct: number;
   highestDay?: {

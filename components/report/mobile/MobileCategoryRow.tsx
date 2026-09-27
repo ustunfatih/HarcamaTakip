@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { CategorySpending } from '../../../types';
+import { getCurrencySymbol } from '../../../utils';
 import { getCategoryIcon } from './getCategoryIcon';
 import { getStableCategoryColor } from './categoryColors';
 
 const formatWholeCurrency = (value: number) =>
-  `₺${Math.round(value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
+  `${getCurrencySymbol()}${Math.round(value).toLocaleString('tr-TR', { maximumFractionDigits: 0 })}`;
 
 interface MobileCategoryRowProps {
   category: CategorySpending;

@@ -3,6 +3,13 @@
  * Input: { transactionsByFlag: { [flag]: YNABTransaction[] }, users: [{flag,name}], year }.
  * No I/O — safe to unit test with synthetic fixtures.
  */
+import {
+  classifyTransaction,
+  getCategoryComparisonKey,
+  normalizeReportTransactions,
+  payeeIdentityKey,
+} from '../../utils/transactionSemantics.js';
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const toAmount = (milliunits) => Math.abs(milliunits) / 1000;
@@ -12,20 +19,27 @@ const computePayeeTotals = (expenses) => {
   const map = {};
   for (const t of expenses) {
     const name = t.payee_name || 'Bilinmeyen';
-    if (!map[name]) map[name] = { name, totalAmount: 0, visits: 0 };
-    map[name].totalAmount += toAmount(t.amount);
-    map[name].visits += 1;
+    const identity = payeeIdentityKey(t);
+    if (!map[identity]) map[identity] = { name, totalAmount: 0, visits: 0 };
+    map[identity].totalAmount += toAmount(t.amount);
+    map[identity].visits += 1;
   }
   return map;
 };
 
 const computeCategoryTotals = (expenses) => {
-  const map = {};
+  const map = new Map();
   for (const t of expenses) {
     const cat = t.category_name || 'Kategorisiz';
-    map[cat] = (map[cat] || 0) + toAmount(t.amount);
+    const identity = getCategoryComparisonKey(t.category_id, cat);
+    const current = map.get(identity) || { label: cat, amount: 0 };
+    current.amount += toAmount(t.amount);
+    map.set(identity, current);
   }
-  return map;
+  return {
+    totals: Object.fromEntries(Array.from(map, ([identity, value]) => [identity, value.amount])),
+    labels: Object.fromEntries(Array.from(map, ([identity, value]) => [identity, value.label])),
+  };
 };
 
 const computeMonthlyTotals = (expenses) => {
@@ -68,17 +82,20 @@ const computeLargestTransaction = (expenses) => {
 };
 
 const buildPersonStats = (transactions) => {
-  const expenses = transactions.filter((t) => t.amount < 0);
+  const expenses = normalizeReportTransactions(transactions)
+    .filter((t) => classifyTransaction(t) === 'expense');
   const totalSpent = expenses.reduce((sum, t) => sum + toAmount(t.amount), 0);
   const monthlyTotals = computeMonthlyTotals(expenses);
   const monthlyEntries = Object.entries(monthlyTotals).sort((a, b) => b[1] - a[1]);
   const payeeTotals = computePayeeTotals(expenses);
+  const categorySummary = computeCategoryTotals(expenses);
 
   return {
     totalSpent,
     monthlyTotals,
     mostExpensiveMonth: monthlyEntries[0] ? { month: monthlyEntries[0][0], amount: monthlyEntries[0][1] } : null,
-    categoryTotals: computeCategoryTotals(expenses),
+    categoryTotals: categorySummary.totals,
+    categoryLabels: categorySummary.labels,
     payeeTotals,
     topPayees: Object.values(payeeTotals).sort((a, b) => b.totalAmount - a.totalAmount).slice(0, 5),
     largestTransaction: computeLargestTransaction(expenses),
@@ -89,14 +106,16 @@ const buildPersonStats = (transactions) => {
 };
 
 /** The category whose share of this person's spending most exceeds the family-average share. */
-const computeSignatureCategory = (personCategoryTotals, personTotal, familyCategoryTotals, familyTotal) => {
+const computeSignatureCategory = (personCategoryTotals, personCategoryLabels, personTotal, familyCategoryTotals, familyTotal) => {
   if (personTotal <= 0 || familyTotal <= 0) return null;
   let best = null;
   for (const [category, amount] of Object.entries(personCategoryTotals)) {
     const personShare = amount / personTotal;
     const familyShare = (familyCategoryTotals[category] || 0) / familyTotal;
     const delta = personShare - familyShare;
-    if (!best || delta > best.delta) best = { category, delta, personShare, familyShare };
+    if (!best || delta > best.delta) {
+      best = { category: personCategoryLabels[category] || category, delta, personShare, familyShare };
+    }
   }
   return best;
 };
@@ -107,13 +126,13 @@ const computeCommonFavorite = (perPersonStats) => {
   if (statsList.length < 2) return null;
 
   const [first, ...rest] = statsList.map((s) => s.payeeTotals);
-  const shared = Object.keys(first).filter((name) => rest.every((map) => name in map));
+  const shared = Object.keys(first).filter((identity) => rest.every((map) => identity in map));
   if (shared.length === 0) return null;
 
   const ranked = shared
-    .map((name) => ({
-      name,
-      totalAmount: statsList.reduce((sum, s) => sum + (s.payeeTotals[name]?.totalAmount || 0), 0),
+    .map((identity) => ({
+      name: first[identity].name,
+      totalAmount: statsList.reduce((sum, s) => sum + (s.payeeTotals[identity]?.totalAmount || 0), 0),
     }))
     .sort((a, b) => b.totalAmount - a.totalAmount);
 
@@ -131,8 +150,8 @@ export const buildYearlyStats = ({ transactionsByFlag, users, year }) => {
   let familyTotal = 0;
   for (const stats of Object.values(perPerson)) {
     familyTotal += stats.totalSpent;
-    for (const [category, amount] of Object.entries(stats.categoryTotals)) {
-      familyCategoryTotals[category] = (familyCategoryTotals[category] || 0) + amount;
+    for (const [identity, amount] of Object.entries(stats.categoryTotals)) {
+      familyCategoryTotals[identity] = (familyCategoryTotals[identity] || 0) + amount;
     }
     for (const [month, amount] of Object.entries(stats.monthlyTotals)) {
       familyMonthlyTotals[month] = (familyMonthlyTotals[month] || 0) + amount;
@@ -140,8 +159,15 @@ export const buildYearlyStats = ({ transactionsByFlag, users, year }) => {
   }
 
   for (const stats of Object.values(perPerson)) {
-    stats.signatureCategory = computeSignatureCategory(stats.categoryTotals, stats.totalSpent, familyCategoryTotals, familyTotal);
+    stats.signatureCategory = computeSignatureCategory(
+      stats.categoryTotals,
+      stats.categoryLabels,
+      stats.totalSpent,
+      familyCategoryTotals,
+      familyTotal,
+    );
     stats.shareOfFamily = familyTotal > 0 ? stats.totalSpent / familyTotal : 0;
+    delete stats.categoryLabels;
   }
 
   const peakMonthEntry = Object.entries(familyMonthlyTotals).sort((a, b) => b[1] - a[1])[0] || null;

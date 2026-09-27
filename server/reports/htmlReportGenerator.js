@@ -47,11 +47,10 @@ const esc = (str) => String(str ?? '')
   .replace(/"/g, '&quot;');
 
 const nf0 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-const formatTRY = (amount) => `₺${nf0.format(Math.round(amount || 0))}`;
-const formatNumber = (amount) => nf0.format(Math.round(amount || 0));
+const formatTRY = (amount, currencySymbol = '¤') => `${currencySymbol}${nf0.format(Math.round(amount || 0))}`;
 
 // Trend arrows/percent always use one decimal (matches design reference throughout).
-const formatPct1 = (value) => `${value >= 0 ? '▲' : '▼'} ${Math.abs(value).toFixed(1)}%`;
+const formatPct1 = (value) => `${value > 0 ? '▲' : value < 0 ? '▼' : '→'} ${Math.abs(value).toFixed(1)}%`;
 
 const hexToRgba = (hex, alpha) => {
   const clean = hex.replace('#', '');
@@ -100,14 +99,14 @@ const busiestDayLabel = (stats) => {
   return peakIndex >= 0 ? DAY_NAMES_FULL[peakIndex] : '—';
 };
 
-const buildHeroSentence = (brief, totalSpent) => {
+const buildHeroSentence = (brief, totalSpent, currencySymbol) => {
   const drivers = (brief.growthDrivers?.categoryDrivers || []);
-  const amountSpan = `<span style="font-family:${FONT_MONO}; font-weight:700; font-size:27px; letter-spacing:-0.5px;">${formatTRY(totalSpent)}</span>`;
+  const amountSpan = `<span style="font-family:${FONT_MONO}; font-weight:700; font-size:27px; letter-spacing:-0.5px;">${formatTRY(totalSpent, currencySymbol)}</span>`;
   if (drivers.length >= 2) {
-    return `${esc(drivers[0].label)} ve ${esc(drivers[1].label)} haftayı yukarı çekti — toplam ${amountSpan}.`;
+    return `${esc(drivers[0].label)} ve ${esc(drivers[1].label)} kategorilerindeki artışlar öne çıktı — toplam ${amountSpan}.`;
   }
   if (drivers.length === 1) {
-    return `${esc(drivers[0].label)} haftayı yukarı çekti — toplam ${amountSpan}.`;
+    return `${esc(drivers[0].label)} kategorisindeki artış öne çıktı — toplam ${amountSpan}.`;
   }
   const change = brief.selectedComparison?.overallChange;
   if (change !== null && change !== undefined && change < 0) {
@@ -118,14 +117,15 @@ const buildHeroSentence = (brief, totalSpent) => {
 
 const renderTrendPill = (changePercent) => {
   if (changePercent === null || changePercent === undefined) return '';
-  const tone = changePercent >= 0 ? T.neg : T.pos;
+  const tone = changePercent > 0 ? T.neg : changePercent < 0 ? T.accent : T.ink3;
   return `<div style="background:${hexToRgba(tone, 0.13)}; color:${tone}; border-radius:999px; padding:5px 11px; font-family:${FONT_MONO}; font-size:11px; font-weight:700; letter-spacing:0.4px; white-space:nowrap;">${formatPct1(changePercent)}</div>`;
 };
 
 const renderHeroCard = (userName, reportData, brief) => {
+  const currencySymbol = reportData.currencySymbol || '¤';
   const summary = brief.selectedRangeSummary;
   const comparison = brief.selectedComparison;
-  const sentence = buildHeroSentence(brief, summary.metrics.totalSpent);
+  const sentence = buildHeroSentence(brief, summary.metrics.totalSpent, currencySymbol);
   const dayStats = computeDayOfWeekStats(reportData.transactions);
 
   return `
@@ -134,10 +134,10 @@ const renderHeroCard = (userName, reportData, brief) => {
     <div style="font-family:${FONT_SERIF}; font-size:31px; line-height:1.24; color:${T.ink}; margin-top:12px;">${sentence}</div>
     <div style="display:flex; align-items:center; gap:10px; margin-top:18px; flex-wrap:wrap;">
       ${renderTrendPill(comparison.overallChange)}
-      <div style="font-family:${FONT_MONO}; font-size:11px; font-weight:500; color:${T.ink3};">önceki hafta ${formatTRY(comparison.previousTotal)} · ${comparison.differenceAmount >= 0 ? '+' : '−'}${formatTRY(Math.abs(comparison.differenceAmount))}</div>
+      <div style="font-family:${FONT_MONO}; font-size:11px; font-weight:500; color:${T.ink3};">önceki hafta ${formatTRY(comparison.previousTotal, currencySymbol)} · ${comparison.differenceAmount >= 0 ? '+' : '−'}${formatTRY(Math.abs(comparison.differenceAmount), currencySymbol)}</div>
     </div>
     <div style="margin-top:20px; padding-top:16px; border-top:0.5px solid ${T.hairline}; display:flex; gap:26px; flex-wrap:wrap;">
-      <div><div style="font-family:${FONT_UI}; font-size:10px; font-weight:600; letter-spacing:0.5px; text-transform:uppercase; color:${T.ink4};">Günlük ort.</div><div style="font-family:${FONT_MONO}; font-size:15px; font-weight:700; color:${T.ink}; margin-top:4px; font-variant-numeric:tabular-nums;">${formatTRY(summary.metrics.dailyAverage)}</div></div>
+      <div><div style="font-family:${FONT_UI}; font-size:10px; font-weight:600; letter-spacing:0.5px; text-transform:uppercase; color:${T.ink4};">Günlük ort.</div><div style="font-family:${FONT_MONO}; font-size:15px; font-weight:700; color:${T.ink}; margin-top:4px; font-variant-numeric:tabular-nums;">${formatTRY(summary.metrics.dailyAverage, currencySymbol)}</div></div>
       <div><div style="font-family:${FONT_UI}; font-size:10px; font-weight:600; letter-spacing:0.5px; text-transform:uppercase; color:${T.ink4};">İşlem</div><div style="font-family:${FONT_MONO}; font-size:15px; font-weight:700; color:${T.ink}; margin-top:4px; font-variant-numeric:tabular-nums;">${summary.metrics.transactionCount}</div></div>
       <div><div style="font-family:${FONT_UI}; font-size:10px; font-weight:600; letter-spacing:0.5px; text-transform:uppercase; color:${T.ink4};">En yoğun gün</div><div style="font-family:${FONT_UI}; font-size:15px; font-weight:700; color:${T.ink}; margin-top:4px;">${esc(busiestDayLabel(dayStats))}</div></div>
     </div>
@@ -145,7 +145,7 @@ const renderHeroCard = (userName, reportData, brief) => {
   `;
 };
 
-const renderDayBars = (stats) => {
+const renderDayBars = (stats, currencySymbol) => {
   const max = Math.max(...stats, 1);
   let peakIndex = -1;
   stats.forEach((v, i) => { if (peakIndex === -1 || v > stats[peakIndex]) peakIndex = i; });
@@ -158,7 +158,7 @@ const renderDayBars = (stats) => {
       <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
         <div style="width:100%; height:${heightPx}px; border-radius:4px; background:${barColor};"></div>
         <div style="font-family:${FONT_UI}; font-size:10px; font-weight:${isPeak ? 700 : 600}; letter-spacing:0.3px; color:${isPeak ? T.ink : T.ink3};">${DAY_LABELS[i]}</div>
-        <div style="font-family:${FONT_MONO}; font-size:10px; font-weight:${isPeak ? 700 : 500}; color:${isPeak ? T.ink : T.ink4};">${formatNumber(amount)}</div>
+        <div style="font-family:${FONT_MONO}; font-size:10px; font-weight:${isPeak ? 700 : 500}; color:${isPeak ? T.ink : T.ink4};">${formatTRY(amount, currencySymbol)}</div>
       </div>
     `;
   }).join('');
@@ -171,7 +171,7 @@ const renderDayBars = (stats) => {
   `;
 };
 
-const renderCategoryRow = (cat, index, maxAmount, trendMap, riskMap, isLast) => {
+const renderCategoryRow = (cat, index, maxAmount, trendMap, riskMap, isLast, currencySymbol) => {
   const color = MUTED_PALETTE[index % MUTED_PALETTE.length];
   const initials = esc((cat.categoryName || '').slice(0, 2));
   const widthPct = maxAmount > 0 ? Math.max(2, (cat.totalAmount / maxAmount) * 100) : 0;
@@ -179,7 +179,7 @@ const renderCategoryRow = (cat, index, maxAmount, trendMap, riskMap, isLast) => 
   const risk = riskMap.get(cat.categoryId);
   const barColor = risk?.riskLevel === 'high' ? T.neg : color;
   const trendHtml = trend && trend.changePercent !== null
-    ? `<div style="font-family:${FONT_MONO}; font-size:10px; font-weight:700; color:${trend.direction === 'up' ? T.neg : T.pos}; letter-spacing:0.3px; white-space:nowrap;">${formatPct1(trend.changePercent)}</div>`
+    ? `<div style="font-family:${FONT_MONO}; font-size:10px; font-weight:700; color:${trend.direction === 'up' ? T.neg : trend.direction === 'down' ? T.accent : T.ink3}; letter-spacing:0.3px; white-space:nowrap;">${formatPct1(trend.changePercent)}</div>`
     : '';
 
   return `
@@ -188,7 +188,7 @@ const renderCategoryRow = (cat, index, maxAmount, trendMap, riskMap, isLast) => 
       <div style="flex:1; display:flex; flex-direction:column; gap:6px; min-width:0;">
         <div style="display:flex; justify-content:space-between; align-items:baseline; gap:10px;">
           <div style="font-family:${FONT_UI}; font-size:15px; font-weight:700; color:${T.ink};">${esc(cat.categoryName)}</div>
-          <div style="font-family:${FONT_MONO}; font-size:15px; font-weight:700; color:${T.ink}; font-variant-numeric:tabular-nums;">${formatTRY(cat.totalAmount)}</div>
+          <div style="font-family:${FONT_MONO}; font-size:15px; font-weight:700; color:${T.ink}; font-variant-numeric:tabular-nums;">${formatTRY(cat.totalAmount, currencySymbol)}</div>
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
           <div style="flex:1; height:3px; border-radius:2px; background:${T.sunken};"><div style="width:${widthPct.toFixed(1)}%; height:3px; border-radius:2px; background:${barColor};"></div></div>
@@ -200,6 +200,7 @@ const renderCategoryRow = (cat, index, maxAmount, trendMap, riskMap, isLast) => 
 };
 
 const renderCategoriesCard = (reportData, brief) => {
+  const currencySymbol = reportData.currencySymbol || '¤';
   const categories = reportData.categories;
   const top = categories.slice(0, 5);
   const rest = categories.slice(5);
@@ -208,9 +209,9 @@ const renderCategoriesCard = (reportData, brief) => {
   const trendMap = new Map((brief.selectedComparison.categoryChanges || []).map((c) => [c.categoryId, c]));
   const riskMap = new Map((brief.budgetRiskCategories || []).map((r) => [r.categoryId, r]));
 
-  const rows = top.map((cat, i) => renderCategoryRow(cat, i, maxAmount, trendMap, riskMap, i === top.length - 1 && rest.length === 0)).join('');
+  const rows = top.map((cat, i) => renderCategoryRow(cat, i, maxAmount, trendMap, riskMap, i === top.length - 1 && rest.length === 0, currencySymbol)).join('');
   const restRow = rest.length > 0
-    ? `<div style="display:flex; justify-content:space-between; align-items:baseline; padding:14px 0 18px; border-top:0.5px solid ${T.hairline};"><div style="font-family:${FONT_UI}; font-size:13px; font-weight:500; color:${T.ink3};">Diğer ${rest.length} kategori</div><div style="font-family:${FONT_MONO}; font-size:13px; font-weight:500; color:${T.ink3};">${formatTRY(restTotal)}</div></div>`
+    ? `<div style="display:flex; justify-content:space-between; align-items:baseline; padding:14px 0 18px; border-top:0.5px solid ${T.hairline};"><div style="font-family:${FONT_UI}; font-size:13px; font-weight:500; color:${T.ink3};">Diğer ${rest.length} kategori</div><div style="font-family:${FONT_MONO}; font-size:13px; font-weight:500; color:${T.ink3};">${formatTRY(restTotal, currencySymbol)}</div></div>`
     : '';
 
   return `
@@ -225,7 +226,7 @@ const renderCategoriesCard = (reportData, brief) => {
   `;
 };
 
-const renderPayeeRow = (payee, index, isLast) => {
+const renderPayeeRow = (payee, index, isLast, currencySymbol) => {
   const idx = String(index + 1).padStart(2, '0');
   const categoryName = payee.transactions?.[0]?.category_name || 'Kategorisiz';
   return `
@@ -235,17 +236,18 @@ const renderPayeeRow = (payee, index, isLast) => {
         <div style="font-family:${FONT_UI}; font-size:14px; font-weight:700; color:${T.ink};">${esc(payee.payeeName)}</div>
         <div style="font-family:${FONT_MONO}; font-size:10px; font-weight:500; color:${T.ink4}; margin-top:2px; text-transform:uppercase;">${esc(categoryName)} · ${payee.transactionCount} İŞLEM</div>
       </div>
-      <div style="font-family:${FONT_MONO}; font-size:15px; font-weight:700; color:${T.ink}; font-variant-numeric:tabular-nums;">${formatTRY(payee.totalAmount)}</div>
+      <div style="font-family:${FONT_MONO}; font-size:15px; font-weight:700; color:${T.ink}; font-variant-numeric:tabular-nums;">${formatTRY(payee.totalAmount, currencySymbol)}</div>
     </div>
   `;
 };
 
 const renderPayeesCard = (reportData) => {
+  const currencySymbol = reportData.currencySymbol || '¤';
   const eligibleTx = reportData.transactions.filter((t) => !isMissingPayee(t));
   const payees = aggregateByPayee(eligibleTx).slice(0, 5);
   if (payees.length === 0) return '';
 
-  const rows = payees.map((p, i) => renderPayeeRow(p, i, i === payees.length - 1)).join('');
+  const rows = payees.map((p, i) => renderPayeeRow(p, i, i === payees.length - 1, currencySymbol)).join('');
   return `
   <div style="background:${T.surface}; border-radius:20px; padding:22px 22px 10px; box-shadow:${CARD_SHADOW};">
     <div style="font-family:${FONT_UI}; font-size:18px; font-weight:800; letter-spacing:-0.2px; color:${T.ink};">En çok harcanan yerler</div>
@@ -271,21 +273,21 @@ const renderMonthSegmentBar = (daysElapsed, daysInMonth) => {
 
 const budgetFillColor = (ratio) => (ratio > 1 ? T.neg : ratio >= 0.85 ? T.warn : T.accent);
 
-const renderMonthBudgetBlock = (monthlyBudget) => {
+const renderMonthBudgetBlock = (monthlyBudget, currencySymbol) => {
   if (!monthlyBudget) return '';
   const ratio = monthlyBudget.usageRatio;
   const pct = Math.round(ratio * 100);
   const color = budgetFillColor(ratio);
   const fillWidth = Math.min(100, Math.max(2, ratio * 100));
   const explanation = monthlyBudget.remainingAmount >= 0
-    ? `Bütçenin <span style="font-family:${FONT_MONO}; font-weight:700; color:${color};">%${pct}</span>'i kullanıldı — ayın son gününe ${formatTRY(monthlyBudget.remainingAmount)} kaldı.`
-    : `Bütçenin <span style="font-family:${FONT_MONO}; font-weight:700; color:${color};">%${pct}</span>'i kullanıldı — bütçe ${formatTRY(Math.abs(monthlyBudget.remainingAmount))} aşıldı.`;
+    ? `Bütçenin <span style="font-family:${FONT_MONO}; font-weight:700; color:${color};">%${pct}</span>'i kullanıldı — bütçede ${formatTRY(monthlyBudget.remainingAmount, currencySymbol)} kaldı.`
+    : `Bütçenin <span style="font-family:${FONT_MONO}; font-weight:700; color:${color};">%${pct}</span>'i kullanıldı — bütçe ${formatTRY(Math.abs(monthlyBudget.remainingAmount), currencySymbol)} aşıldı.`;
 
   return `
     <div style="margin-top:20px; padding-top:18px; border-top:0.5px solid ${T.hairline};">
       <div style="display:flex; justify-content:space-between; align-items:baseline;">
         <div style="font-family:${FONT_UI}; font-size:13px; font-weight:700; color:${T.ink};">Aylık bütçe</div>
-        <div style="font-family:${FONT_MONO}; font-size:13px; font-weight:700; color:${T.ink}; font-variant-numeric:tabular-nums;">${formatTRY(monthlyBudget.spentAmount)} / ${formatTRY(monthlyBudget.budgetedAmount)}</div>
+        <div style="font-family:${FONT_MONO}; font-size:13px; font-weight:700; color:${T.ink}; font-variant-numeric:tabular-nums;">${formatTRY(monthlyBudget.spentAmount, currencySymbol)} / ${formatTRY(monthlyBudget.budgetedAmount, currencySymbol)}</div>
       </div>
       <div style="height:4px; border-radius:2px; background:${T.bar}; margin-top:10px;"><div style="width:${fillWidth.toFixed(1)}%; height:4px; border-radius:2px; background:${color};"></div></div>
       <div style="font-family:${FONT_UI}; font-size:13px; font-weight:500; color:${T.ink2}; margin-top:10px; line-height:1.45;">${explanation}</div>
@@ -293,14 +295,14 @@ const renderMonthBudgetBlock = (monthlyBudget) => {
   `;
 };
 
-const renderMonthBoxList = (title, items, showSwatch) => {
+const renderMonthBoxList = (title, items, showSwatch, currencySymbol) => {
   const rows = items.map((item) => `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <div style="display:flex; align-items:center; gap:7px; min-width:0;">
         ${showSwatch ? `<span style="width:7px; height:7px; border-radius:2px; background:${item.color}; flex-shrink:0;"></span>` : ''}
         <span style="font-family:${FONT_UI}; font-size:13px; font-weight:600; color:${T.ink};">${esc(item.name)}</span>
       </div>
-      <span style="font-family:${FONT_MONO}; font-size:12px; font-weight:700; color:${T.ink};">${formatNumber(item.amount)}</span>
+      <span style="font-family:${FONT_MONO}; font-size:12px; font-weight:700; color:${T.ink};">${formatTRY(item.amount, currencySymbol)}</span>
     </div>
   `).join('');
 
@@ -313,6 +315,7 @@ const renderMonthBoxList = (title, items, showSwatch) => {
 };
 
 const renderMonthCard = (reportData, brief) => {
+  const currencySymbol = reportData.currencySymbol || '¤';
   const monthly = brief.fixedMonthlyComparison;
   const progress = brief.monthToDate.progress;
   const categoryItems = brief.monthToDate.topCategories.map((c, i) => ({ name: c.categoryName, amount: c.totalAmount, color: MUTED_PALETTE[i % MUTED_PALETTE.length] }));
@@ -323,27 +326,27 @@ const renderMonthCard = (reportData, brief) => {
     <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px;">
       <div>
         <div style="font-family:${FONT_UI}; font-size:12px; font-weight:600; color:${T.ink3};">Bu Ay Harcanan</div>
-        <div style="font-family:${FONT_MONO}; font-size:40px; font-weight:700; color:${T.ink}; letter-spacing:-1px; margin-top:6px; font-variant-numeric:tabular-nums;">${formatTRY(monthly.currentTotal)}</div>
+        <div style="font-family:${FONT_MONO}; font-size:40px; font-weight:700; color:${T.ink}; letter-spacing:-1px; margin-top:6px; font-variant-numeric:tabular-nums;">${formatTRY(monthly.currentTotal, currencySymbol)}</div>
       </div>
       ${renderTrendPill(monthly.overallChange)}
     </div>
     ${renderMonthSegmentBar(progress.daysElapsed, progress.daysInMonth)}
     <div style="display:flex; justify-content:space-between; margin-top:8px; font-family:${FONT_MONO}; font-size:11px; font-weight:500; color:${T.ink3};">
       <div>${progress.daysElapsed}/${progress.daysInMonth} gün</div>
-      <div>${formatTRY(progress.dailyAverage)}/gün</div>
+      <div>${formatTRY(progress.dailyAverage, currencySymbol)}/gün</div>
     </div>
-    ${renderMonthBudgetBlock(brief.monthlyBudget)}
+    ${renderMonthBudgetBlock(brief.monthlyBudget, currencySymbol)}
     ${(categoryItems.length > 0 || payeeItems.length > 0) ? `
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:20px;">
-      ${renderMonthBoxList('Ayın kategorileri', categoryItems, true)}
-      ${renderMonthBoxList('Ayın yerleri', payeeItems, false)}
+      ${renderMonthBoxList('Ayın kategorileri', categoryItems, true, currencySymbol)}
+      ${renderMonthBoxList('Ayın yerleri', payeeItems, false, currencySymbol)}
     </div>
     ` : ''}
   </div>
   `;
 };
 
-const renderYtdCard = (ytd) => {
+const renderYtdCard = (ytd, currencySymbol) => {
   if (!ytd || !ytd.monthly || ytd.monthly.length === 0) return '';
   const maxVal = Math.max(1, ...ytd.monthly.flatMap((m) => [m.currentAmount, m.previousAmount]));
   const cols = ytd.monthly.map((m) => {
@@ -358,8 +361,8 @@ const renderYtdCard = (ytd) => {
   <div style="background:${T.surface}; border-radius:20px; padding:22px; box-shadow:${CARD_SHADOW};">
     <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:14px;">
       <div>
-        <div style="font-family:${FONT_MONO}; font-size:28px; font-weight:700; color:${T.ink}; letter-spacing:-0.7px; font-variant-numeric:tabular-nums;">${formatTRY(ytd.currentTotal)}</div>
-        <div style="font-family:${FONT_MONO}; font-size:11px; font-weight:500; color:${T.ink3}; margin-top:6px;">${currentYear - 1} aynı dönem ${formatTRY(ytd.previousTotal)}</div>
+        <div style="font-family:${FONT_MONO}; font-size:28px; font-weight:700; color:${T.ink}; letter-spacing:-0.7px; font-variant-numeric:tabular-nums;">${formatTRY(ytd.currentTotal, currencySymbol)}</div>
+        <div style="font-family:${FONT_MONO}; font-size:11px; font-weight:500; color:${T.ink3}; margin-top:6px;">${currentYear - 1} aynı dönem ${formatTRY(ytd.previousTotal, currencySymbol)}</div>
       </div>
       ${renderTrendPill(ytd.overallChange)}
     </div>
@@ -374,7 +377,7 @@ const renderYtdCard = (ytd) => {
 };
 
 const INSIGHT_TYPE_META = {
-  success: { label: 'KAZANÇ', color: T.pos, icon: '✓' },
+  success: { label: 'OLUMLU DEĞİŞİM', color: T.pos, icon: '✓' },
   warning: { label: 'DİKKAT', color: T.warn, icon: '!' },
   info: { label: 'DESEN', color: T.accent, icon: '~' },
 };
@@ -416,6 +419,7 @@ const renderFooter = () => `
 
 export const generateReportHTML = ({ reportData, userName, brief }) => {
   const appUrl = process.env.APP_URL || '#';
+  const currencySymbol = reportData.currencySymbol || '¤';
   const headerRight = `Haftalık Özet · ${formatWeekRangeCompact(reportData.startDate, reportData.endDate)}`;
   const monthLabel = `${MONTH_NAMES[parseISODate(reportData.endDate).getMonth()]} ayı`;
 
@@ -445,7 +449,7 @@ export const generateReportHTML = ({ reportData, userName, brief }) => {
       </div>
 
       ${renderHeroCard(userName, reportData, brief)}
-      ${renderDayBars(computeDayOfWeekStats(reportData.transactions))}
+      ${renderDayBars(computeDayOfWeekStats(reportData.transactions), currencySymbol)}
       ${reportData.categories.length > 0 ? renderCategoriesCard(reportData, brief) : ''}
       ${renderPayeesCard(reportData)}
 
@@ -454,7 +458,7 @@ export const generateReportHTML = ({ reportData, userName, brief }) => {
 
       ${brief.ytdComparison ? `
       ${renderSectionDivider('Yılbaşından bu yana')}
-      ${renderYtdCard(brief.ytdComparison)}
+      ${renderYtdCard(brief.ytdComparison, currencySymbol)}
       ` : ''}
 
       ${renderInsightCards(reportData, brief)}

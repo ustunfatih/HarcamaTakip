@@ -7,6 +7,7 @@ import { SpendingVelocityMeter } from './SpendingVelocityMeter';
 import { InsightsDashboard } from './insights/InsightsDashboard';
 import { ForecastChart } from './forecasting/ForecastChart';
 import { BudgetProjection } from './forecasting/BudgetProjection';
+import { calculateForecastViewData } from '../utils/forecasting/spendingForecast';
 import { CashFlowTimeline } from './cashflow/CashFlowTimeline';
 import { NetWorthPanel } from './networth/NetWorthPanel';
 import { BudgetVsActual } from './budgets/BudgetVsActual';
@@ -125,35 +126,26 @@ const AIInsightHero: React.FC<{ reportData: ReportData; personName?: string }> =
     if (parseFloat(topPerc) > 40) {
       insights.push({
         icon: <AlertCircle className="text-orange-500" size={20} />,
-        title: `${topCat.categoryName} Ağırlıklı Harcama`,
-        message: `Bu dönemde harcamalarının %${topPerc}'i ${topCat.categoryName} kategorisinde. Bütçeni gözden geçirmek isteyebilirsin.`,
-        color: 'orange'
+        title: `${topCat.categoryName} Kategori Payı`,
+        message: `Seçili dönem brüt kategori harcamasının %${topPerc}'i ${topCat.categoryName} kategorisinde. Bu dağılım tek başına bütçe uygunluğunu göstermez.`,
+        color: 'blue'
       });
     }
 
     if (weekendRatio > 0.45) {
       insights.push({
         icon: <Flame className="text-red-500" size={20} />,
-        title: 'Hafta Sonu Yoğunluğu',
-        message: `Harcamalarının %${(weekendRatio * 100).toFixed(0)}'ı hafta sonları gerçekleşmiş. Hafta içi daha dengeli harcayabilirsin.`,
-        color: 'red'
-      });
-    }
-
-    if (dailyAvg < 200) {
-      insights.push({
-        icon: <Award className="text-green-500" size={20} />,
-        title: 'Tutumlu Dönem',
-        message: <>Günlük ortalama <span className="font-financial">{formatCurrency(dailyAvg)}</span> ile oldukça kontrollü harcama yaptın. Tebrikler!</>,
-        color: 'green'
+        title: 'Hafta Sonu Harcama Payı',
+        message: `Seçili dönem brüt harcamasının %${(weekendRatio * 100).toFixed(0)}'ı hafta sonlarına denk geldi. Bu oran gün başına harcamayı veya uygunluğu tek başına göstermez.`,
+        color: 'blue'
       });
     }
 
     if (insights.length === 0) {
       insights.push({
         icon: <Sparkles className="text-blue-500" size={20} />,
-        title: 'Dengeli Bütçe',
-        message: <>Bu dönemde <span className="font-financial">{formatCurrency(totalSpent)}</span> harcadın. Kategoriler arası dağılım dengeli görünüyor.</>,
+        title: 'Dönem Özeti',
+        message: <>Seçili dönemde <span className="font-financial">{formatCurrency(totalSpent)}</span> brüt harcama kaydedildi. Belirgin bir dağılım sinyali bu kartın eşiklerine göre oluşmadı.</>,
         color: 'blue'
       });
     }
@@ -282,33 +274,30 @@ const BehavioralBadges: React.FC<{ reportData: ReportData }> = ({ reportData }) 
 
     // Generate badges
     // Original badges
-    if (dailyAvg < 150) result.push({ label: 'TUTUMLU', color: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400', icon: <Award size={12} /> });
-    if (dailyAvg > 500) result.push({ label: 'YÜKSEK HARCAMA', color: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400', icon: <TrendingUp size={12} /> });
-    if (weekendSpend / totalSpent > 0.4) result.push({ label: 'HAFTA SONU SAVAŞÇISI', color: 'bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400', icon: <Flame size={12} /> });
-    if (foodSpend / totalSpent > 0.3) result.push({ label: 'GURME', color: 'bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400', icon: <Utensils size={12} /> });
-    if (smallTxCount / totalTx > 0.5) result.push({ label: 'UFAK TEFEK', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400', icon: <Coins size={12} /> });
-    if (totalTx > 50) result.push({ label: 'AKTİF HARCAYICI', color: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400', icon: <Activity size={12} /> });
+    if (weekendSpend / totalSpent > 0.4) result.push({ label: 'HAFTA SONU PAYI >%40', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <Flame size={12} /> });
+    if (foodSpend / totalSpent > 0.3) result.push({ label: 'YEMEK KATEGORİLERİ >%30', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <Utensils size={12} /> });
+    if (totalTx > 50) result.push({ label: 'SEÇİLİ DÖNEMDE 50+ İŞLEM', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <Activity size={12} /> });
 
     // New badges
-    if (techSpend / totalSpent > 0.15) result.push({ label: 'TEKNOLOJİ MERAKLISI', color: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400', icon: <Smartphone size={12} /> });
-    if (coffeeCount > 10) result.push({ label: 'KAHVE BAĞIMLISI', color: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400', icon: <Coffee size={12} /> });
-    if (onlineSpend / totalSpent > 0.40) result.push({ label: 'ONLINE AŞIĞI', color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400', icon: <ShoppingBag size={12} /> });
-    if (subscriptionMerchants.size > 5) result.push({ label: 'ABONELİK KRALİ', color: 'bg-pink-100 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400', icon: <CreditCard size={12} /> });
-    if (travelSpend / totalSpent > 0.20) result.push({ label: 'SEYAHAT RUHU', color: 'bg-sky-100 text-sky-700 dark:bg-sky-900/30 dark:text-sky-400', icon: <Plane size={12} /> });
-    if (maxTransaction / totalSpent > 0.30) result.push({ label: 'BÜYÜK ATIŞ', color: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400', icon: <Zap size={12} /> });
-    if (grocerySpend / totalSpent > 0.40 && restaurantSpend / totalSpent < 0.15) result.push({ label: 'ŞEF ADAYI', color: 'bg-lime-100 text-lime-700 dark:bg-lime-900/30 dark:text-lime-400', icon: <ChefHat size={12} /> });
-    if (mobileSpend / totalSpent > 0.25) result.push({ label: 'MOBİL BAĞIMLI', color: 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-400', icon: <Car size={12} /> });
+    if (techSpend / totalSpent > 0.15) result.push({ label: 'TEKNOLOJİ KATEGORİLERİ >%15', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <Smartphone size={12} /> });
+    if (coffeeCount > 10) result.push({ label: 'KAHVE SATICISI EŞLEŞMESİ 10+ İŞLEM', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <Coffee size={12} /> });
+    if (onlineSpend / totalSpent > 0.40) result.push({ label: 'ÇEVRİM İÇİ SATICI EŞLEŞMELERİ >%40', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <ShoppingBag size={12} /> });
+    if (subscriptionMerchants.size > 5) result.push({ label: 'ABONELİK ADAYI SATICI 6+', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <CreditCard size={12} /> });
+    if (travelSpend / totalSpent > 0.20) result.push({ label: 'SEYAHAT KATEGORİ/SATICI PAYI >%20', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <Plane size={12} /> });
+    if (maxTransaction / totalSpent > 0.30) result.push({ label: 'EN BÜYÜK İŞLEM >%30', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <Zap size={12} /> });
+    if (grocerySpend / totalSpent > 0.40 && restaurantSpend / totalSpent < 0.15) result.push({ label: 'MARKET PAYI >%40 · RESTORAN <%15', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <ChefHat size={12} /> });
+    if (mobileSpend / totalSpent > 0.25) result.push({ label: 'ULAŞIM/TESLİMAT SATICI EŞLEŞMELERİ >%25', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <Car size={12} /> });
 
     // Budget conscious - only if historical data available
     if (historicalMonthlyAverage && historicalMonthlyAverage > 0) {
-      const currentMonthly = totalSpent / (days / 30);
+      const currentMonthly = totalSpent / (days / 30.4375);
       if (currentMonthly < historicalMonthlyAverage * 0.90) {
-        result.push({ label: 'BÜTÇE DOSTU', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400', icon: <PiggyBank size={12} /> });
+        result.push({ label: 'DAHA DÜŞÜK HARCAMA HIZI', color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300', icon: <PiggyBank size={12} /> });
       }
     }
 
     // Fallback
-    if (result.length === 0) result.push({ label: 'DENGELİ', color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400', icon: <Scale size={12} /> });
+    if (result.length === 0) result.push({ label: 'ÖZEL SİNYAL YOK', color: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-400', icon: <Scale size={12} /> });
 
     return result.slice(0, 5);
   }, [reportData]);
@@ -373,7 +362,7 @@ const InsightHighlights: React.FC<{ reportData: ReportData }> = ({ reportData })
           category: decreased.category,
           change: decreased.change,
           delta: decreased.delta,
-          tone: 'from-emerald-500/10 to-emerald-600/5 border-emerald-200 dark:border-emerald-900/30',
+          tone: 'from-blue-500/10 to-blue-600/5 border-blue-200 dark:border-blue-900/30',
         }
         : null,
     ].filter(Boolean) as Array<{
@@ -398,8 +387,8 @@ const InsightHighlights: React.FC<{ reportData: ReportData }> = ({ reportData })
           </div>
           <div className="text-hig-caption2 text-gray-400 mt-2">
             {item.change > 0
-              ? 'Bu kategorideki artış, bütçe dengesini etkileyebilir.'
-              : 'Bu düşüş, tasarruf ivmesini artırmış olabilir.'}
+              ? 'Bu kategoride harcama artışı ölçüldü; bütçe etkisi tanımlı kategori bütçesine bağlıdır.'
+              : 'Bu düşüş tek başına tasarrufun nedenini veya sürdürülebilirliğini göstermez.'}
           </div>
         </div>
       ))}
@@ -537,6 +526,10 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
   if (!reportData) return null;
   const prefersReducedMotion = useReducedMotion();
   const reportAnalysisSignature = useMemo(() => createReportAnalysisSignature(reportData), [reportData]);
+  const forecastView = useMemo(
+    () => calculateForecastViewData(reportData, reportData.budgetOverview?.totalBudgeted),
+    [reportData],
+  );
 
   const sharedAnalysis = useMemo(() => {
     const anomalies = detectAnomalies(reportData);
@@ -587,8 +580,8 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
           {/* Spending Forecast */}
           <CollapsibleSection title="Harcama Tahmini" subtitle="Dönem sonu projeksiyon" icon={<TrendingUp size={14} />} defaultExpanded={true} storageKey="forecast" unmountWhenCollapsed={true}>
             <div className="space-y-4">
-              <BudgetProjection reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
-              <ForecastChart reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage} />
+              <BudgetProjection reportData={reportData} forecast={forecastView.forecast} />
+              <ForecastChart reportData={reportData} forecast={forecastView.forecast} dailyProjection={forecastView.dailyProjection} />
             </div>
           </CollapsibleSection>
 
@@ -629,7 +622,7 @@ const DeneyselTabComponent: React.FC<DeneyselTabProps> = ({ reportData, personNa
           </CollapsibleSection>
 
           <CollapsibleSection title="Harcama Hızı" icon={<TrendingUp size={14} />} defaultExpanded={false} storageKey="velo" unmountWhenCollapsed={true}>
-            <SpendingVelocityMeter reportData={reportData} monthlyBudget={reportData.historicalMonthlyAverage || 50000} />
+            <SpendingVelocityMeter reportData={reportData} monthlyBudget={reportData.budgetOverview?.totalBudgeted} />
           </CollapsibleSection>
         </div>
       </div>

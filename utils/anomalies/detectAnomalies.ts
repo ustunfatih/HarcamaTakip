@@ -87,7 +87,7 @@ export const detectAnomalies = (reportData: ReportData): Anomaly[] => {
   // 2. Detect Spending Spikes in Categories
   if (categoryTrends) {
     Object.entries(categoryTrends).forEach(([categoryName, trend]) => {
-      if (trend.changePercentage > 100 && trend.previousAmount > 200) {
+      if (trend.changePercentage !== null && trend.changePercentage > 100 && trend.previousAmount > 200) {
         const category = categories.find(c => c.categoryName === categoryName);
         const severity: AnomalySeverity = trend.changePercentage > 200 ? 'high' : 'medium';
 

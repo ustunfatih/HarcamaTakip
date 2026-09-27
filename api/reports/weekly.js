@@ -13,6 +13,7 @@ import {
   fetchTransactions,
   fetchBudgetCategories,
   fetchBudgets,
+  getBudgetCurrency,
   getWeekDateRange,
   getReportRangePlan,
   getComparisonRanges,
@@ -46,7 +47,7 @@ const fetchYtdComparison = async (budgetId, flag, selectedRange) => {
   }
 };
 
-const buildReportData = (transactions, startDate, endDate) => {
+const buildReportData = (transactions, startDate, endDate, currency) => {
   const categories = aggregateByCategory(transactions);
   const totalSpent = categories.reduce((sum, category) => sum + category.totalAmount, 0);
 
@@ -56,8 +57,8 @@ const buildReportData = (transactions, startDate, endDate) => {
     endDate,
     categories,
     transactions,
-    currencySymbol: '₺',
-    currencyCode: 'TRY',
+    currencySymbol: currency.currencySymbol,
+    currencyCode: currency.currencyCode,
   };
 };
 
@@ -82,15 +83,16 @@ export default async function handler(req, res) {
     const users = getEnabledUsers();
     const settings = getReportSettings();
 
-    let budgetId = settings.budgetId;
-    if (!budgetId) {
-      const budgets = await fetchBudgets();
-      if (!budgets?.length) {
-        res.status(500).json({ error: 'No YNAB budgets found. Ensure YNAB_ACCESS_TOKEN is set.' });
-        return;
-      }
-      budgetId = budgets[0].id;
+    const budgets = await fetchBudgets();
+    const selectedBudget = settings.budgetId
+      ? budgets.find((budget) => budget.id === settings.budgetId)
+      : budgets[0];
+    if (!selectedBudget) {
+      res.status(500).json({ error: settings.budgetId ? 'Configured YNAB budget was not found.' : 'No YNAB budgets found. Ensure YNAB_ACCESS_TOKEN is set.' });
+      return;
     }
+    const budgetId = selectedBudget.id;
+    const currency = getBudgetCurrency(selectedBudget);
 
     const selectedRange = getWeekDateRange();
     const rangePlan = getReportRangePlan(selectedRange.weekStart, selectedRange.weekEnd);
@@ -106,7 +108,7 @@ export default async function handler(req, res) {
 
         const allTx = await fetchTransactions(budgetId, rangePlan.superset.start, rangePlan.superset.end, user.flag);
         const currentTx = allTx.filter(t => t.date >= rangePlan.selected.start && t.date <= rangePlan.selected.end);
-        const reportData = buildReportData(currentTx, rangePlan.selected.start, rangePlan.selected.end);
+        const reportData = buildReportData(currentTx, rangePlan.selected.start, rangePlan.selected.end, currency);
 
         const ytdComparison = await fetchYtdComparison(budgetId, user.flag, rangePlan.selected);
 
@@ -168,4 +170,3 @@ export default async function handler(req, res) {
     });
   }
 }
-

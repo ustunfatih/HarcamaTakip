@@ -1,4 +1,4 @@
-import { ReportData } from '../../types';
+import { ReportData, YNABTransaction } from '../../types';
 import { formatCurrency } from '../../utils';
 
 export type RecommendationType =
@@ -8,269 +8,251 @@ export type RecommendationType =
   | 'budget_allocation'
   | 'savings_target';
 
+export interface RecommendationScenario {
+  amount: number;
+  cadence: 'monthly';
+  assumption: string;
+  formula: string;
+}
+
 export interface Recommendation {
   id: string;
   type: RecommendationType;
   title: string;
   description: string;
-  potentialSavings: number;
-  difficulty: 'easy' | 'medium' | 'hard';
-  impact: 'low' | 'medium' | 'high';
+  evidence?: string;
+  scenario?: RecommendationScenario;
   actionSteps: string[];
   category?: string;
 }
 
+const DAYS_PER_MONTH = 30.4375;
+const ILLUSTRATIVE_REDUCTION = 0.1;
+
+const parseCalendarDate = (value: string) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const [, year, month, day] = match;
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (
+    date.getUTCFullYear() !== Number(year) ||
+    date.getUTCMonth() !== Number(month) - 1 ||
+    date.getUTCDate() !== Number(day)
+  ) return null;
+  return date;
+};
+
+const getPeriodDayCounts = (startDate: string, endDate: string) => {
+  const start = parseCalendarDate(startDate);
+  const end = parseCalendarDate(endDate);
+  if (!start || !end || end.getTime() < start.getTime()) return null;
+
+  const result = {
+    total: 0,
+    weekdays: 0,
+    weekends: 0,
+    startTimestamp: start.getTime(),
+    endTimestamp: end.getTime(),
+  };
+  for (let timestamp = start.getTime(); timestamp <= end.getTime(); timestamp += 86_400_000) {
+    const day = new Date(timestamp).getUTCDay();
+    result.total += 1;
+    if (day === 0 || day === 6) result.weekends += 1;
+    else result.weekdays += 1;
+  }
+  return result;
+};
+
+const isEligibleExpense = (transaction: YNABTransaction) =>
+  transaction.amount < 0 && !transaction.transfer_account_id && !transaction.deleted;
+
+const transactionExpense = (transaction: YNABTransaction) => Math.abs(transaction.amount) / 1000;
+
+const getTransactions = (reportData: ReportData) =>
+  reportData.categories.flatMap((category) => category.transactions || []);
+
+const getMonthlyEquivalent = (amount: number, periodDays: number) =>
+  periodDays > 0 ? (amount / periodDays) * DAYS_PER_MONTH : 0;
+
+const makeScenario = (monthlyBaseline: number, basis: string): RecommendationScenario => ({
+  amount: monthlyBaseline * ILLUSTRATIVE_REDUCTION,
+  cadence: 'monthly',
+  assumption: `Örnek varsayım: bu harcama temposunda %${ILLUSTRATIVE_REDUCTION * 100} azalma. Bu bir tahmin veya gerçekleşmiş tasarruf değildir.`,
+  formula: `${formatCurrency(monthlyBaseline)} aylıklaştırılmış baz × %${ILLUSTRATIVE_REDUCTION * 100} (${basis})`,
+});
+
+/**
+ * Generates evidence-led review prompts. Any currency scenario is an explicitly
+ * illustrative monthly calculation, not a forecast or a promised saving.
+ */
 export const generateRecommendations = (reportData: ReportData): Recommendation[] => {
+  if (!reportData?.categories?.length || reportData.totalSpent <= 0) return [];
+
+  const period = getPeriodDayCounts(reportData.startDate, reportData.endDate);
+  if (!period || period.total === 0) return [];
+
   const recommendations: Recommendation[] = [];
+  const positiveCategories = reportData.categories
+    .filter((category) => Number.isFinite(category.totalAmount) && category.totalAmount > 0)
+    .sort((a, b) => b.totalAmount - a.totalAmount);
+  const categoryTotal = positiveCategories.reduce((sum, category) => sum + category.totalAmount, 0);
+  const transactions = getTransactions(reportData).filter(isEligibleExpense);
+  const periodTransactions = transactions.filter((transaction) => {
+    const date = parseCalendarDate(transaction.date);
+    return date && date.getTime() >= period.startTimestamp && date.getTime() <= period.endTimestamp;
+  });
+  const hasTransactionDates = !reportData.sharedMode && transactions.length > 0 && periodTransactions.length === transactions.length;
 
-  if (!reportData || !reportData.categories || reportData.categories.length === 0) {
-    return recommendations;
-  }
+  // Category concentration is based on category totals in the selected range.
+  if (positiveCategories.length > 0 && categoryTotal > 0) {
+    const topCategory = positiveCategories[0];
+    const categoryShare = (topCategory.totalAmount / categoryTotal) * 100;
 
-  const { categories, totalSpent, recurringItems, historicalMonthlyAverage } = reportData;
-
-  // Sort categories by spending
-  const sortedCategories = [...categories].sort((a, b) => b.totalAmount - a.totalAmount);
-
-  // 1. Top Category Reduction Recommendations
-  if (sortedCategories.length > 0) {
-    const topCategory = sortedCategories[0];
-    const topPercentage = (topCategory.totalAmount / totalSpent) * 100;
-
-    if (topPercentage > 30) {
-      const reductionPercentage = Math.min(20, topPercentage - 25);
-      const potentialSavings = topCategory.totalAmount * (reductionPercentage / 100);
-
+    if (categoryShare >= 30) {
+      const monthlyBaseline = getMonthlyEquivalent(topCategory.totalAmount, period.total);
       recommendations.push({
-        id: 'reduce_top_category',
+        id: 'review_top_category',
         type: 'category_reduction',
-        title: `${topCategory.categoryName} Harcamasını Azaltın`,
-        description: `${topCategory.categoryName} kategorisi harcamalarınızın %${topPercentage.toFixed(0)}'ini oluşturuyor. Bu kategoride %${reductionPercentage.toFixed(0)} azaltma yaparak ${formatCurrency(potentialSavings)} tasarruf edebilirsiniz.`,
-        potentialSavings,
-        difficulty: topCategory.categoryName.toLowerCase().includes('market') || topCategory.categoryName.toLowerCase().includes('yemek') ? 'medium' : 'easy',
-        impact: potentialSavings > 1000 ? 'high' : 'medium',
+        title: `${topCategory.categoryName} harcamasını gözden geçirin`,
+        description: `Bu kategori, seçili dönemdeki kategori toplamının %${categoryShare.toFixed(0)}'ini oluşturuyor. Bu tek başına aşırı harcama anlamına gelmez; işlem ve bütçe bağlamını inceleyin.`,
+        evidence: `Seçili dönem: ${formatCurrency(topCategory.totalAmount)} · kategori toplamının %${categoryShare.toFixed(1)}'i`,
+        scenario: period.total >= 14
+          ? makeScenario(monthlyBaseline, `seçili dönem toplamı / ${period.total} gün × 30,4375 gün/ay`)
+          : undefined,
         actionSteps: [
-          `${topCategory.categoryName} kategorisindeki en çok harcadığınız yerleri belirleyin`,
-          'Daha ekonomik alternatifler araştırın',
-          `Aylık ${formatCurrency(topCategory.totalAmount * 0.8)} hedefi koyun`,
-          'İlerlemenizi haftalık takip edin'
+          `${topCategory.categoryName} içindeki işlemleri ve satıcıları gözden geçirin`,
+          'Tek seferlik veya zorunlu harcamaları düzenli harcamalardan ayırın',
+          'Bir değişiklik planlıyorsanız hedef tutarı kendi koşullarınıza göre belirleyin',
         ],
-        category: topCategory.categoryName
+        category: topCategory.categoryName,
       });
     }
   }
 
-  // 2. Subscription Optimization
-  if (recurringItems && recurringItems.length > 5) {
-    const totalRecurring = recurringItems.reduce((sum, item) => sum + item.averageAmount, 0);
-    const potentialSavings = totalRecurring * 0.25; // Assume 25% can be cut
-
+  // Recurring detection does not provide a reliable billing cadence, so avoid
+  // adding inferred charges together or annualizing them.
+  if (reportData.recurringItems && reportData.recurringItems.length > 0) {
     recommendations.push({
-      id: 'optimize_subscriptions',
+      id: 'review_recurring_payments',
       type: 'subscription_optimization',
-      title: 'Abonelikleri Optimize Edin',
-      description: `${recurringItems.length} adet düzenli ödemeniz var (toplam ${formatCurrency(totalRecurring)}). Kullanmadığınız veya alternatifi olan abonelikleri iptal ederek yaklaşık ${formatCurrency(potentialSavings)} tasarruf edebilirsiniz.`,
-      potentialSavings,
-      difficulty: 'easy',
-      impact: potentialSavings > 500 ? 'high' : 'medium',
+      title: 'Düzenli ödeme örüntülerini doğrulayın',
+      description: `${reportData.recurringItems.length} düzenli işlem örüntüsü bulundu. Bunlar doğrulanmış abonelik olmayabilir; ödeme aralığı net olmadığı için toplamı aylık veya yıllık tasarruf tutarına çevirmiyoruz.`,
+      evidence: `${reportData.recurringItems.length} olası düzenli ödeme · dönem bilgisi doğrulanmadı`,
       actionSteps: [
-        'Tüm aboneliklerinizi listeleyin',
-        'Son 3 ayda kullanmadığınız servisleri belirleyin',
-        'Benzer servislerde çakışma olup olmadığını kontrol edin',
-        'Kullanmadığınız abonelikleri iptal edin',
-        `Hedef: Aylık ${formatCurrency(totalRecurring * 0.75)} tasarruf`
-      ]
+        'Her satıcı için son işlem tarihlerini ve aralıklarını kontrol edin',
+        'Gerçekten abonelik olanları ve kullanmaya devam ettiklerinizi işaretleyin',
+        'İptal veya daha uygun plana geçiş kararını işlem bazında verin',
+      ],
     });
   }
 
-  // 3. Small Purchases Add Up
-  let smallTransactionCount = 0;
-  let smallTransactionTotal = 0;
+  // A relative threshold avoids assuming that a nominal amount is “small” for
+  // every currency. The threshold and calculation are disclosed in the card.
+  if (hasTransactionDates && periodTransactions.length >= 3) {
+    const amounts = periodTransactions.map(transactionExpense).sort((a, b) => a - b);
+    const middleIndex = Math.floor(amounts.length / 2);
+    const median = amounts.length % 2 === 0
+      ? (amounts[middleIndex - 1] + amounts[middleIndex]) / 2
+      : amounts[middleIndex];
+    const cutoff = median * 0.25;
+    const smallTransactions = periodTransactions.filter((transaction) => transactionExpense(transaction) <= cutoff);
+    const observedTotal = smallTransactions.reduce((sum, transaction) => sum + transactionExpense(transaction), 0);
 
-  categories.forEach(cat => {
-    cat.transactions?.forEach(tx => {
-      const amt = Math.abs(-tx.amount / 1000);
-      if (amt < 100 && amt > 10) {
-        smallTransactionCount++;
-        smallTransactionTotal += amt;
-      }
-    });
-  });
-
-  if (smallTransactionCount > 30 && smallTransactionTotal > 1000) {
-    const potentialSavings = smallTransactionTotal * 0.30;
-
-    recommendations.push({
-      id: 'reduce_small_purchases',
-      type: 'spending_cap',
-      title: 'Küçük Harcamaları Azaltın',
-      description: `${smallTransactionCount} adet küçük işlem (${formatCurrency(smallTransactionTotal)} toplam) tespit edildi. Bu tür "küçük kaçamaklar" birikip büyük tutarlara ulaşıyor. %30 azaltma ile ${formatCurrency(potentialSavings)} tasarruf edebilirsiniz.`,
-      potentialSavings,
-      difficulty: 'medium',
-      impact: potentialSavings > 300 ? 'medium' : 'low',
-      actionSteps: [
-        'Kahve, atıştırmalık gibi küçük harcamaları takip edin',
-        'Haftada maksimum 3 kez sınırı koyun',
-        'Evden kahve/yemek götürmeyi deneyin',
-        'Aylık "küçük harcama" bütçesi belirleyin'
-      ]
-    });
-  }
-
-  // 4. Weekend Spending Reduction
-  let weekendSpend = 0, weekdaySpend = 0;
-  categories.forEach(cat => {
-    cat.transactions?.forEach(tx => {
-      if (!tx.date) return;
-      const parts = tx.date.split('-').map(Number);
-      if (parts.length === 3) {
-        const d = new Date(parts[0], parts[1] - 1, parts[2]);
-        const day = d.getDay();
-        const amt = Math.abs(-tx.amount / 1000);
-        if (day === 0 || day === 6) weekendSpend += amt;
-        else weekdaySpend += amt;
-      }
-    });
-  });
-
-  if (weekendSpend > weekdaySpend * 0.5) {
-    const potentialSavings = weekendSpend * 0.20;
-
-    recommendations.push({
-      id: 'reduce_weekend_spending',
-      type: 'spending_cap',
-      title: 'Hafta Sonu Harcamalarını Kontrol Altına Alın',
-      description: `Hafta sonları ${formatCurrency(weekendSpend)} harcıyorsunuz. Hafta sonu aktivitelerinde %20 azaltma ile ${formatCurrency(potentialSavings)} tasarruf edebilirsiniz.`,
-      potentialSavings,
-      difficulty: 'medium',
-      impact: potentialSavings > 500 ? 'medium' : 'low',
-      actionSteps: [
-        'Hafta sonu için bütçe belirleyin',
-        'Ücretsiz veya düşük maliyetli aktiviteler planlayın',
-        'Dışarıda yemek yerine ev yemekleri tercih edin',
-        'Hafta sonu alışverişlerini hafta içine kaydırın'
-      ]
-    });
-  }
-
-  // 5. Budget-Based Recommendations (if historical average available)
-  if (historicalMonthlyAverage && historicalMonthlyAverage > 0) {
-    const projectedMonthly = (totalSpent / 30) * 30; // Simplified monthly projection
-
-    if (projectedMonthly > historicalMonthlyAverage * 1.1) {
-      const excess = projectedMonthly - historicalMonthlyAverage;
-      const potentialSavings = excess * 0.5; // Target 50% of excess
-
+    if (period.total >= 14 && smallTransactions.length >= 3 && observedTotal > 0) {
+      const monthlyBaseline = getMonthlyEquivalent(observedTotal, period.total);
       recommendations.push({
-        id: 'return_to_budget',
+        id: 'review_low_value_transactions',
+        type: 'spending_cap',
+        title: 'Düşük tutarlı işlemleri inceleyin',
+        description: `${smallTransactions.length} işlem, bu dönemdeki ortanca harcama tutarının dörtte biri veya altında. Bu etiket yalnızca işlem boyutuna dayanır; gereksiz oldukları anlamına gelmez.`,
+        evidence: `Seçili dönemde toplam ${formatCurrency(observedTotal)} · eşik: ${formatCurrency(cutoff)} / işlem`,
+        scenario: makeScenario(monthlyBaseline, 'bu işlem grubunun seçili dönem toplamı / dönem günü × 30,4375 gün/ay'),
+        actionSteps: [
+          'İşlemleri zorunlu ve isteğe bağlı olarak ayırın',
+          'Tekrarlayan küçük harcamalar içinden değiştirmek istediklerinizi seçin',
+          'İsterseniz seçtiğiniz kalemler için kendi aylık limitinizi belirleyin',
+        ],
+      });
+    }
+  }
+
+  // Compare weekend and weekday daily averages, never raw totals. The explicit
+  // occurrence counts keep partial weeks visible and make sparse periods clear.
+  if (hasTransactionDates && period.weekends >= 2 && period.weekdays >= 5) {
+    let weekendSpend = 0;
+    let weekdaySpend = 0;
+    periodTransactions.forEach((transaction) => {
+      const date = parseCalendarDate(transaction.date);
+      if (!date) return;
+      const amount = transactionExpense(transaction);
+      const day = date.getUTCDay();
+      if (day === 0 || day === 6) weekendSpend += amount;
+      else weekdaySpend += amount;
+    });
+
+    const weekendAverage = weekendSpend / period.weekends;
+    const weekdayAverage = weekdaySpend / period.weekdays;
+    if (period.total >= 14 && weekdayAverage > 0 && weekendAverage > weekdayAverage * 1.25) {
+      const monthlyWeekendBaseline = weekendAverage * (DAYS_PER_MONTH * 2 / 7);
+      recommendations.push({
+        id: 'review_weekend_pace',
+        type: 'spending_cap',
+        title: 'Hafta sonu günlük harcama hızını karşılaştırın',
+        description: `Seçili dönemde hafta sonu günlük ortalaması ${formatCurrency(weekendAverage)}, hafta içi günlük ortalaması ${formatCurrency(weekdayAverage)}. Karşılaştırma işlem tarihli harcamalara dayanır ve tek başına bir sorun göstermez.`,
+        evidence: `${period.weekends} hafta sonu günü · ${period.weekdays} hafta içi günü · günlük ortalamalar`,
+        scenario: makeScenario(monthlyWeekendBaseline, 'hafta sonu günlük ortalaması × ayda ortalama 2/7 gün × 30,4375 gün/ay'),
+        actionSteps: [
+          'Hafta sonu harcamalarını zorunlu ve isteğe bağlı olarak ayırın',
+          'Değiştirmek istediğiniz kalemleri seçin; tüm hafta sonu harcamalarını aynı kabul etmeyin',
+          'Bir limit belirleyecekseniz kendi planınıza göre ayarlayın',
+        ],
+      });
+    }
+  }
+
+  // Normalize the selected range to a common monthly basis before comparing it
+  // with the historical monthly average. This is a pace comparison, not a forecast.
+  if (period.total >= 14 && reportData.historicalMonthlyAverage && reportData.historicalMonthlyAverage > 0) {
+    const monthlyPace = getMonthlyEquivalent(reportData.totalSpent, period.total);
+    const difference = monthlyPace - reportData.historicalMonthlyAverage;
+    const relativeDifference = difference / reportData.historicalMonthlyAverage;
+
+    if (Math.abs(relativeDifference) >= 0.1) {
+      recommendations.push({
+        id: 'compare_historical_monthly_pace',
         type: 'budget_allocation',
-        title: 'Bütçe Ortalamanıza Dönün',
-        description: `Bu ay ortalamanızdan ${formatCurrency(excess)} fazla harcama yapıyorsunuz. Normal bütçenize dönerek ${formatCurrency(potentialSavings)} tasarruf edebilirsiniz.`,
-        potentialSavings,
-        difficulty: 'medium',
-        impact: 'high',
+        title: difference > 0 ? 'Aylık harcama hızını geçmiş ortalamayla karşılaştırın' : 'Daha düşük harcama hızının nedenini inceleyin',
+        description: `Seçili dönemin günlük harcama hızı 30,4375 güne uyarlanarak ${formatCurrency(monthlyPace)} / ay karşılığı verdi. Raporlanan tarihsel aylık ortalama ${formatCurrency(reportData.historicalMonthlyAverage)}. Bu yalnızca dönem hızı karşılaştırmasıdır; ay sonu tahmini değildir.`,
+        evidence: `Aylıklaştırılmış dönem hızı ile tarihsel ortalama arasındaki fark: ${formatCurrency(Math.abs(difference))} (${Math.abs(relativeDifference * 100).toFixed(0)}%)`,
         actionSteps: [
-          'Bütçe aşımına neden olan kategorileri belirleyin',
-          `Aylık hedef: ${formatCurrency(historicalMonthlyAverage)}`,
-          'Gereksiz harcamaları 2 hafta durdurun',
-          'Haftalık bütçe kontrolü yapın'
-        ]
-      });
-    } else if (projectedMonthly < historicalMonthlyAverage * 0.9) {
-      const savings = historicalMonthlyAverage - projectedMonthly;
-
-      recommendations.push({
-        id: 'maintain_savings',
-        type: 'savings_target',
-        title: 'Harika Gidiyorsunuz! Tasarrufu Sürdürün',
-        description: `Bu ay ortalamanızdan ${formatCurrency(savings)} az harcıyorsunuz. Bu momentum'u koruyun ve yılda ${formatCurrency(savings * 12)} tasarruf edin.`,
-        potentialSavings: savings * 12,
-        difficulty: 'easy',
-        impact: 'high',
-        actionSteps: [
-          'Başarılı olduğunuz stratejileri belirleyin',
-          'Bu alışkanlıkları sürdürmeye devam edin',
-          'Tasarrufları ayrı hesapta değerlendirin',
-          'Kendinize küçük ödüller verin'
-        ]
+          'Seçili tarih aralığını ve tarihsel karşılaştırmanın kapsadığı ayları kontrol edin',
+          'Büyük veya tek seferlik işlemleri günlük harcama hızından ayrı değerlendirin',
+          'Bir değişiklik gerekiyorsa bütçeyi kendi gelir ve yükümlülüklerinize göre düzenleyin',
+        ],
       });
     }
   }
 
-  // 6. Top 3 Categories Optimization
-  if (sortedCategories.length >= 3) {
-    const topThree = sortedCategories.slice(0, 3);
-    const topThreeTotal = topThree.reduce((sum, cat) => sum + cat.totalAmount, 0);
-    const potentialSavings = topThreeTotal * 0.15;
-
-    if (potentialSavings > 500 && !recommendations.find(r => r.id === 'reduce_top_category')) {
-      recommendations.push({
-        id: 'optimize_top_three',
-        type: 'category_reduction',
-        title: 'En Çok Harcanan 3 Kategoriyi Optimize Edin',
-        description: `${topThree.map(c => c.categoryName).join(', ')} kategorilerinde toplam ${formatCurrency(topThreeTotal)} harcıyorsunuz. Her birinde %15 azaltma ile ${formatCurrency(potentialSavings)} tasarruf mümkün.`,
-        potentialSavings,
-        difficulty: 'medium',
-        impact: 'high',
-        actionSteps: [
-          'Her kategori için aylık limit belirleyin',
-          'Daha ucuz alternatifleri araştırın',
-          'Toplu alışverişlerle indirim kazanın',
-          'İlerlemeyi haftalık takip edin'
-        ]
-      });
-    }
+  // Avoid adding overlapping “top three” reduction estimates. A review prompt
+  // without an invented currency outcome is more actionable and less misleading.
+  if (positiveCategories.length >= 3 && !recommendations.some((item) => item.id === 'review_top_category')) {
+    const topThree = positiveCategories.slice(0, 3);
+    const topThreeAmount = topThree.reduce((sum, category) => sum + category.totalAmount, 0);
+    recommendations.push({
+      id: 'review_largest_categories',
+      type: 'category_reduction',
+      title: 'En yüksek üç kategoriyi birlikte inceleyin',
+      description: `Bu kategoriler seçili dönemde toplam ${formatCurrency(topThreeAmount)} harcama içeriyor. Kategoriler arasında ortak bir bütçe planı kurmadan önce dönem ve zorunlu gider etkisini gözden geçirin.`,
+      evidence: topThree.map((category) => `${category.categoryName}: ${formatCurrency(category.totalAmount)}`).join(' · '),
+      actionSteps: [
+        'Her kategorinin seçili dönem tutarını ve varsa bütçesini karşılaştırın',
+        'Tek seferlik ve düzenli giderleri ayırın',
+        'Bir limit belirlemeden önce zorunlu giderleri koruyun',
+      ],
+    });
   }
 
-  // Sort by potential savings (highest first)
-  recommendations.sort((a, b) => b.potentialSavings - a.potentialSavings);
-
-  // Return top 5 recommendations
+  // Keep generation order as rule priority. Illustrative amounts are not used to
+  // imply that one recommendation is more valuable or more likely than another.
   return recommendations.slice(0, 5);
-};
-
-// Helper to get difficulty color
-export const getDifficultyColor = (difficulty: 'easy' | 'medium' | 'hard') => {
-  const colors = {
-    easy: {
-      bg: 'bg-green-50 dark:bg-green-900/20',
-      text: 'text-green-600 dark:text-green-400',
-      label: 'Kolay'
-    },
-    medium: {
-      bg: 'bg-orange-50 dark:bg-orange-900/20',
-      text: 'text-orange-600 dark:text-orange-400',
-      label: 'Orta'
-    },
-    hard: {
-      bg: 'bg-red-50 dark:bg-red-900/20',
-      text: 'text-red-600 dark:text-red-400',
-      label: 'Zor'
-    }
-  };
-
-  return colors[difficulty];
-};
-
-// Helper to get impact color
-export const getImpactColor = (impact: 'low' | 'medium' | 'high') => {
-  const colors = {
-    low: {
-      bg: 'bg-gray-50 dark:bg-gray-800/50',
-      text: 'text-gray-600 dark:text-gray-400',
-      label: 'Düşük'
-    },
-    medium: {
-      bg: 'bg-blue-50 dark:bg-blue-900/20',
-      text: 'text-blue-600 dark:text-blue-400',
-      label: 'Orta'
-    },
-    high: {
-      bg: 'bg-emerald-50 dark:bg-emerald-900/20',
-      text: 'text-emerald-600 dark:text-emerald-400',
-      label: 'Yüksek'
-    }
-  };
-
-  return colors[impact];
 };

@@ -3,13 +3,13 @@ import SwiftUI
 // MARK: - Search results
 
 struct SearchResultsView: View {
-    @Environment(AppStore.self) private var store
     @Environment(\.themeContext) private var theme
     let query: String
+    let searchIndex: ReportSearchIndex
     let onCategoryTap: (String) -> Void
 
-    private var categories: [ReportCategoryBreakdown] { store.searchCategories(query) }
-    private var transactions: [MobileTransaction] { store.searchTransactions(query) }
+    private var categories: [ReportCategoryBreakdown] { searchIndex.searchCategories(query) }
+    private var transactions: [MobileTransaction] { searchIndex.searchTransactions(query) }
 
     var body: some View {
         GlassSurface {
@@ -119,7 +119,6 @@ struct WeeklyRecap: Equatable {
 }
 
 struct WeeklyRecapCard: View {
-    @Environment(AppStore.self) private var store
     @Environment(\.themeContext) private var theme
     let recap: WeeklyRecap
 

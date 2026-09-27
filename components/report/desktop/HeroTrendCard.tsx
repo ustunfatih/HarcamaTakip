@@ -12,7 +12,7 @@ const METRIC_TITLES: Record<LedgerKpiId, string> = {
     total: 'Kümülatif Harcama',
     budget: 'Bütçe Kullanımı',
     avg: 'Günlük Ortalama',
-    forecast: 'Dönem Sonu Tahmini',
+    forecast: 'Projeksiyon',
 };
 
 interface HeroTrendCardProps {
@@ -21,6 +21,9 @@ interface HeroTrendCardProps {
     metric: LedgerKpiId;
     budgetTotal: number | null;
     totalDays: number;
+    startDate: string;
+    endDate: string;
+    currencySymbol?: string;
     accent: string;
     dateOptions: ReadonlyArray<{ id: string; label: string }>;
     selectedDatePreset: string;
@@ -30,11 +33,11 @@ interface HeroTrendCardProps {
 const ACCENT = 'var(--theme-accent, #176B5B)';
 const HATCH_ID = 'hero-hover-hatch';
 
-const formatMoney = (value: number) =>
-    `₺${Math.round(value).toLocaleString('tr-TR')}`;
+const formatMoney = (value: number, symbol = '₺') =>
+    `${symbol}${Math.round(value).toLocaleString('tr-TR')}`;
 
-const formatValue = (metric: LedgerKpiId, value: number) =>
-    metric === 'budget' ? `%${Math.round(value)}` : formatMoney(value);
+const formatValue = (metric: LedgerKpiId, value: number, symbol: string) =>
+    metric === 'budget' ? `%${Math.round(value)}` : formatMoney(value, symbol);
 
 // Recharts hands the custom cursor the hovered points and plot geometry; we
 // render the reference design's diagonal-hatched day band instead of a line.
@@ -49,7 +52,7 @@ const HatchCursor: React.FC<any> = ({ points, height, bandWidth }) => {
     );
 };
 
-const PillTooltip: React.FC<any> = ({ active, payload, label, metric }) => {
+const PillTooltip: React.FC<any> = ({ active, payload, label, metric, currencySymbol }) => {
     if (!active || !payload?.length) return null;
     const current = payload.find((p: any) => p.dataKey === 'current')?.value;
     if (current === null || current === undefined) return null;
@@ -68,26 +71,36 @@ const PillTooltip: React.FC<any> = ({ active, payload, label, metric }) => {
             }}
         >
             <span style={{ opacity: 0.65, marginRight: 6, fontFamily: 'var(--font-body)', fontWeight: 500 }}>{label}</span>
-            {formatValue(metric, current)}
+            {formatValue(metric, current, currencySymbol)}
         </div>
     );
 };
 
 export const HeroTrendCard: React.FC<HeroTrendCardProps> = ({
-    data, config, metric, budgetTotal, totalDays, accent,
+    data, config, metric, budgetTotal, totalDays, startDate, endDate, currencySymbol = '₺', accent,
     dateOptions, selectedDatePreset, onSelectDate,
 }) => {
     const prefersReducedMotion = useReducedMotion();
     const [hoverLabel, setHoverLabel] = useState<string | null>(null);
     const chartType = config?.type || 'daily';
     const previousLabel = config?.previousLabel || (chartType === 'daily' ? 'Geçen Ay' : 'Geçen Yıl');
+    const now = new Date();
+    const currentMonthDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const currentMonthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+    const currentMonthEnd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(currentMonthDays).padStart(2, '0')}`;
 
     // Trim future days like MonthComparisonChart, then project the selected
     // metric onto the same timeline so recharts tweens between metrics in place.
     const chartData = useMemo(() => {
-        const today = new Date().getDate();
-        const isCurrentMonth = chartType === 'daily' && (config?.currentLabel || 'Bu Ay') === 'Bu Ay';
-        const horizon = chartType === 'daily' ? totalDays : 12;
+        const today = now.getDate();
+        const isCurrentMonth = chartType === 'daily'
+            && startDate === currentMonthStart
+            && endDate >= todayKey
+            && endDate <= currentMonthEnd;
+        const horizon = chartType === 'daily'
+            ? (isCurrentMonth && metric === 'forecast' ? currentMonthDays : totalDays)
+            : 12;
         return data.map((d, idx) => {
             const dayCount = chartType === 'daily' ? d.index : idx + 1;
             const rawCurrent = isCurrentMonth && d.index > today ? null : d.current;
@@ -100,7 +113,7 @@ export const HeroTrendCard: React.FC<HeroTrendCardProps> = ({
             };
             return { ...d, current: project(rawCurrent), previous: project(d.previous) as number };
         });
-    }, [data, chartType, config?.currentLabel, metric, budgetTotal, totalDays]);
+    }, [data, chartType, metric, budgetTotal, totalDays, currentMonthDays, now, startDate, endDate, currentMonthStart, currentMonthEnd, todayKey]);
 
     const { headerValue, deltaPct } = useMemo(() => {
         const lastCurrent = [...chartData].reverse().find(d => d.current !== null);
@@ -140,7 +153,7 @@ export const HeroTrendCard: React.FC<HeroTrendCardProps> = ({
                             </span>
                             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 6 }}>
                                 <span style={{ fontFamily: 'var(--font-financial)', fontVariantNumeric: 'tabular-nums', fontSize: 30, fontWeight: 500, color: 'var(--ledger-ink-1)', letterSpacing: -0.5, lineHeight: 1 }}>
-                                    {formatValue(metric, headerValue)}
+                                    {formatValue(metric, headerValue, currencySymbol)}
                                 </span>
                                 {deltaPct !== null && (
                                     <span
@@ -227,12 +240,12 @@ export const HeroTrendCard: React.FC<HeroTrendCardProps> = ({
                                 tick={{ fontFamily: 'var(--font-financial)', fontSize: 10, fill: 'var(--ledger-ink-3)' } as any}
                                 tickFormatter={(v: number) => {
                                     if (metric === 'budget') return `%${Math.round(v)}`;
-                                    if (v >= 10000) return `₺${Math.round(v / 1000)}k`;
-                                    return `₺${(v / 1000).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}k`;
+                                    if (v >= 10000) return `${currencySymbol}${Math.round(v / 1000)}k`;
+                                    return `${currencySymbol}${(v / 1000).toLocaleString('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 1 })}k`;
                                 }}
                             />
                             <Tooltip
-                                content={<PillTooltip metric={metric} />}
+                                content={<PillTooltip metric={metric} currencySymbol={currencySymbol} />}
                                 cursor={<HatchCursor bandWidth={Math.max(12, 560 / Math.max(1, chartData.length))} />}
                                 isAnimationActive={false}
                             />

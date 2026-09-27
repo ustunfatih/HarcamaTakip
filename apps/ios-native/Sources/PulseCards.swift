@@ -4,7 +4,7 @@ import SwiftUI
 /// from `monthlyIntelligence`. Mirrors `MobilePulseCards.tsx`.
 ///
 /// The selection rules live on `MobileMonthlyIntelligence` rather than here, so
-/// they are unit-tested: biggest riser and biggest saver by magnitude, the
+/// they are unit-tested: biggest riser and spending decline by magnitude, the
 /// anomaly ranked by severity rather than array order, and a merchant only
 /// counts as a "small leak" at four or more transactions.
 struct PulseCards: View {
@@ -52,7 +52,7 @@ struct PulseCards: View {
         if let leak = intelligence.topSmallLeak {
             result.append(Card(
                 id: "leak-\(leak.id)",
-                tag: "KÜÇÜK KAÇAK",
+                tag: "SIK İŞLEM",
                 color: theme.accent,
                 title: "\(leak.merchantName): \(leak.transactionCount) işlemde \(Money.format(leak.totalAmount))",
                 body: leak.explanation,
@@ -60,15 +60,15 @@ struct PulseCards: View {
             ))
         }
 
-        if let saver = intelligence.topSaver {
+        if let decline = intelligence.largestSpendingDecline {
             result.append(Card(
-                id: "win-\(saver.id)",
-                tag: "KAZANÇ",
-                color: theme.pos,
-                title: saver.deltaPct.map { "\(saver.label) kaleminde %\(Int(abs($0).rounded())) tasarruf" }
-                    ?? "\(saver.label) kaleminde tasarruf",
-                body: saver.explanation,
-                stats: [("FARK", Money.format(abs(saver.deltaAmount)))]
+                id: "decline-\(decline.id)",
+                tag: "DÜŞÜŞ",
+                color: theme.ink2,
+                title: decline.deltaPct.map { "\(decline.label) harcaması geçen döneme göre %\(Int(abs($0).rounded())) azaldı" }
+                    ?? "\(decline.label) harcaması önceki karşılaştırma dönemine göre azaldı",
+                body: decline.explanation,
+                stats: [("FARK", Money.format(abs(decline.deltaAmount)))]
             ))
         }
 
@@ -187,7 +187,7 @@ struct MonthlyIntelligencePanel: View {
                         .foregroundStyle(theme.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
-                        miniStat("AY SONU", Money.format(tempo.projectedTotal))
+                        miniStat("DÖNEM SONU", Money.format(tempo.projectedTotal))
                         miniStat("HAFTA SONU", "%\(Int(tempo.weekendSharePct.rounded()))")
                         miniStat("GÜN", "\(tempo.elapsedDays)/\(tempo.totalDays)")
                     }

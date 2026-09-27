@@ -69,7 +69,32 @@ struct ReportFilterBar: View {
     private var flags: [MobileFlagOption] { store.flags }
 
     private var dateLabel: String {
-        DatePreset(rawValue: store.selectedDatePreset)?.label ?? "Bu ay"
+        let label = DatePreset(rawValue: store.selectedDatePreset)?.label ?? "Bu ay"
+        guard store.selectedDatePreset == DatePreset.custom.rawValue,
+              let rangeStart = store.report?.rangeStart,
+              let rangeEnd = store.report?.rangeEnd else {
+            return label
+        }
+        return "\(label) · \(formatDateRange(rangeStart, rangeEnd))"
+    }
+
+    private func formatDateRange(_ start: String, _ end: String) -> String {
+        func parse(_ key: String) -> Date? {
+            let parts = key.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { return nil }
+            var components = DateComponents()
+            components.year = parts[0]
+            components.month = parts[1]
+            components.day = parts[2]
+            return Calendar.current.date(from: components)
+        }
+        guard let startDate = parse(start), let endDate = parse(end) else { return "\(start) – \(end)" }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "tr_TR")
+        formatter.calendar = Calendar.current
+        formatter.timeZone = Calendar.current.timeZone
+        formatter.dateFormat = "d MMM yyyy"
+        return "\(formatter.string(from: startDate)) – \(formatter.string(from: endDate))"
     }
 
     private func apply(_ preset: DatePreset) async {

@@ -17,6 +17,7 @@ import {
   fetchTransactions,
   fetchBudgetCategories,
   fetchBudgets,
+  getBudgetCurrency,
   getWeekDateRange,
   getReportRangePlan,
   getComparisonRanges,
@@ -108,15 +109,16 @@ export default async function handler(req, res) {
   const selectedRange = getSelectedRange(url);
 
   try {
-    let budgetId = settings.budgetId;
-    if (!budgetId) {
-      const budgets = await fetchBudgets();
-      if (!budgets?.length) {
-        res.status(500).json({ error: 'No YNAB budgets found. Ensure YNAB_ACCESS_TOKEN is set.' });
-        return;
-      }
-      budgetId = budgets[0].id;
+    const budgets = await fetchBudgets();
+    const selectedBudget = settings.budgetId
+      ? budgets.find((budget) => budget.id === settings.budgetId)
+      : budgets[0];
+    if (!selectedBudget) {
+      res.status(500).json({ error: settings.budgetId ? 'Configured YNAB budget was not found.' : 'No YNAB budgets found. Ensure YNAB_ACCESS_TOKEN is set.' });
+      return;
     }
+    const budgetId = selectedBudget.id;
+    const currency = getBudgetCurrency(selectedBudget);
 
     const rangePlan = getReportRangePlan(selectedRange.start, selectedRange.end);
     const allTx = await fetchTransactions(budgetId, rangePlan.superset.start, rangePlan.superset.end, user.flag);
@@ -129,8 +131,8 @@ export default async function handler(req, res) {
       endDate: rangePlan.selected.end,
       categories,
       transactions: currentTx,
-      currencySymbol: '₺',
-      currencyCode: 'TRY',
+      currencySymbol: currency.currencySymbol,
+      currencyCode: currency.currencyCode,
     };
 
     const monthKey = rangePlan.selected.end.slice(0, 7);

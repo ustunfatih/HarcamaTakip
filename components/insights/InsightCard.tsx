@@ -9,7 +9,7 @@ import {
   Repeat,
   AlertTriangle,
   CheckCircle,
-  PiggyBank
+  PieChart
 } from 'lucide-react';
 import { Insight, getInsightColorClasses } from '../../utils/insights/generateInsights';
 import { GlassEffect } from '../ui/GlassEffect';
@@ -30,7 +30,7 @@ const iconComponents: Record<string, any> = {
   Repeat,
   AlertTriangle,
   CheckCircle,
-  PiggyBank
+  PieChart
 };
 
 const currencyTokenPattern = /([₺$€£]\s?-?\d[\d.,]*)/g;

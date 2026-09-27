@@ -1,30 +1,34 @@
 import React, { useMemo } from 'react';
-import { TrendingUp, TrendingDown, Target, Zap, CheckCircle, AlertCircle } from 'lucide-react';
+import { TrendingUp, TrendingDown, Target, CheckCircle, AlertCircle } from 'lucide-react';
 import { ReportData } from '../types';
 import { formatCurrency } from '../utils';
 
 export const SpendingAlerts: React.FC<{ reportData: ReportData }> = ({ reportData }) => {
   const alerts = useMemo(() => {
     const list: any[] = [];
-    const { totalSpent, categories, comparisonData, startDate, endDate, potentialDuplicates } = reportData;
-    const start = new Date(startDate); const end = new Date(endDate);
-    const totalDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-    const daysPassed = Math.max(1, Math.ceil((new Date().getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-    const avg = totalSpent / Math.min(daysPassed, totalDays);
+    const { categories, comparisonData, potentialDuplicates } = reportData;
 
     if (comparisonData?.length) {
       const last = comparisonData[comparisonData.length - 1];
-      const lastCurrent = last.current ?? 0;
-      const change = last.previous > 0 ? ((lastCurrent - last.previous) / last.previous) * 100 : 0;
-      if (change > 20) list.push({ type: 'danger', title: 'Artış', msg: `%${change.toFixed(0)} artış`, icon: TrendingUp, val: `+${formatCurrency(lastCurrent - last.previous)}` });
-      else if (change < -10) list.push({ type: 'success', title: 'Tasarruf', msg: `%${Math.abs(change).toFixed(0)} tasarruf`, icon: TrendingDown, val: formatCurrency(last.previous - lastCurrent) });
+      if (last.current !== null) {
+        const delta = last.current - last.previous;
+        if (last.previous > 0) {
+          const change = (delta / last.previous) * 100;
+          if (change > 20) list.push({ type: 'danger', title: 'Harcama artışı', msg: `%${change.toFixed(0)} artış`, icon: TrendingUp, val: `+${formatCurrency(delta)}` });
+          else if (change < -10) list.push({ type: 'info', title: 'Harcama azalışı', msg: `%${Math.abs(change).toFixed(0)} azalış; tek başına tasarrufun nedenini göstermez`, icon: TrendingDown, val: formatCurrency(Math.abs(delta)) });
+        } else if (last.current > 0) {
+          list.push({ type: 'info', title: 'Yeni karşılaştırma dönemi', msg: 'Önceki dönemde harcama olmadığı için yüzde değişim hesaplanamıyor.', icon: TrendingUp, val: formatCurrency(last.current) });
+        }
+      }
     }
-    if (categories.length && (categories[0].totalAmount / totalSpent) > 0.4) {
-      list.push({ type: 'warning', title: 'Yoğunluk', msg: `"${categories[0].categoryName}" %${((categories[0].totalAmount / totalSpent) * 100).toFixed(0)}`, icon: Target, val: formatCurrency(categories[0].totalAmount) });
+    const positiveCategories = categories.filter((category) => category.totalAmount > 0).sort((a, b) => b.totalAmount - a.totalAmount);
+    const categoryTotal = positiveCategories.reduce((sum, category) => sum + category.totalAmount, 0);
+    if (positiveCategories.length && categoryTotal > 0 && (positiveCategories[0].totalAmount / categoryTotal) > 0.4) {
+      const topCategory = positiveCategories[0];
+      list.push({ type: 'warning', title: 'Kategori yoğunluğu', msg: `"${topCategory.categoryName}" kategori giderlerinin %${((topCategory.totalAmount / categoryTotal) * 100).toFixed(0)}'ini oluşturuyor. Bu oran tek başına aşırı harcama anlamına gelmez.`, icon: Target, val: formatCurrency(topCategory.totalAmount) });
     }
-    if (avg * 30 > 50000) list.push({ type: 'info', title: 'Hız', msg: 'Tahmini ay sonu:', msgValue: formatCurrency(avg * 30), icon: Zap });
     if (potentialDuplicates?.length) list.push({ type: 'danger', title: 'Mükerrer?', msg: `${potentialDuplicates.length} şüpheli işlem`, icon: AlertCircle, val: formatCurrency(potentialDuplicates.reduce((s, i) => s + i.amount, 0)) });
-    if (!list.length) list.push({ type: 'success', title: 'Normal', msg: 'Harcamalar dengeli.', icon: CheckCircle });
+    if (!list.length) list.push({ type: 'info', title: 'Belirgin uyarı yok', msg: 'Mevcut kuralların eşiklerini aşan bir durum bulunmadı.', icon: CheckCircle });
     return list;
   }, [reportData]);
 

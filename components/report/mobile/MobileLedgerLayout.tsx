@@ -62,10 +62,13 @@ const formatMobileDateRange = (startDate: string, endDate: string) => {
   const startMonth = start.toLocaleDateString('tr-TR', { month: 'short' });
   const endMonth = end.toLocaleDateString('tr-TR', { month: 'short' });
   const sameYear = start.getFullYear() === end.getFullYear();
-  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
-    return `${start.getDate()}–${end.getDate()} ${endMonth}`;
+  if (sameYear && start.getMonth() === end.getMonth()) {
+    return `${start.getDate()}–${end.getDate()} ${endMonth} ${end.getFullYear()}`;
   }
-  return `${start.getDate()} ${startMonth} – ${end.getDate()} ${endMonth}${sameYear ? '' : ` ${end.getFullYear()}`}`;
+  if (sameYear) {
+    return `${start.getDate()} ${startMonth} – ${end.getDate()} ${endMonth} ${end.getFullYear()}`;
+  }
+  return `${start.getDate()} ${startMonth} ${start.getFullYear()} – ${end.getDate()} ${endMonth} ${end.getFullYear()}`;
 };
 
 export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
@@ -208,7 +211,7 @@ export const MobileLedgerLayout: React.FC<MobileLedgerLayoutProps> = ({
 
   const tabBody = useMemo(() => {
     if (activeTab === 'analiz') {
-      return <MobileAnalizTab reportData={reportData} reportBrief={reportBrief} FLAGS={FLAGS} />;
+      return <MobileAnalizTab reportData={reportData} reportBrief={reportBrief} FLAGS={FLAGS} selectedFlag={selectedFlag} />;
     }
     if (activeTab === 'plan') {
       return <MobileGelecekTab reportData={reportData} />;

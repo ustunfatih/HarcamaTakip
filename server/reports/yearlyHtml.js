@@ -8,7 +8,7 @@ const esc = (str) => String(str ?? '')
   .replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;');
 
-const formatTRY = (amount) => `₺${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(amount || 0)}`;
+const formatMoney = (amount, currencySymbol) => `${currencySymbol}${new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(amount || 0)}`;
 
 const MONTH_NAMES_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const formatMonth = (monthKey) => {
@@ -50,29 +50,29 @@ const CSS = `
   .footer { text-align: center; padding: 40px 24px; font-size: 12px; color: #6E6E76; }
 `;
 
-const renderHero = (stats) => `
+const renderHero = (stats, currencySymbol) => `
   <section class="scroll-section" style="text-align:center; padding-top: 72px;">
     <p class="eyebrow">${esc(stats.year)} Aile Raporu</p>
-    <p class="display display-lg">${esc(formatTRY(stats.family.totalSpent))}</p>
+    <p class="display display-lg">${esc(formatMoney(stats.family.totalSpent, currencySymbol))}</p>
     <p class="sub">Ailece bir yılda harcanan toplam tutar</p>
   </section>
 `;
 
-const renderPeakMonth = (stats) => `
+const renderPeakMonth = (stats, currencySymbol) => `
   <section class="scroll-section" style="text-align:center;">
     <p class="eyebrow">Yılın En Pahalı Ayı</p>
     <p class="display">${esc(formatMonth(stats.family.peakMonth?.month))}</p>
-    <p class="sub">${esc(formatTRY(stats.family.peakMonth?.amount))} · ailece bir arada</p>
+    <p class="sub">${esc(formatMoney(stats.family.peakMonth?.amount, currencySymbol))} · ailece bir arada</p>
   </section>
 `;
 
-const renderCommonFavorite = (stats) => {
+const renderCommonFavorite = (stats, currencySymbol) => {
   if (!stats.family.commonFavorite) return '';
   return `
     <section class="scroll-section" style="text-align:center;">
       <p class="eyebrow">Ortak Favori</p>
       <p class="display">${esc(stats.family.commonFavorite.name)}</p>
-      <p class="sub">Herkesin uğradığı yer · birlikte ${esc(formatTRY(stats.family.commonFavorite.totalAmount))}</p>
+      <p class="sub">Herkesin uğradığı yer · birlikte ${esc(formatMoney(stats.family.commonFavorite.totalAmount, currencySymbol))}</p>
     </section>
   `;
 };
@@ -94,17 +94,17 @@ const renderShares = (stats, users) => `
   </section>
 `;
 
-const renderPersonSection = (name, person, blurb) => `
+const renderPersonSection = (name, person, blurb, currencySymbol) => `
   <section class="scroll-section">
     <p class="eyebrow">${esc(name)} İçin Yılın Özeti</p>
-    <p class="display">${esc(formatTRY(person?.totalSpent))}</p>
+    <p class="display">${esc(formatMoney(person?.totalSpent, currencySymbol))}</p>
     <p class="sub">toplam harcama</p>
     ${blurb ? `<div class="blurb">${esc(blurb)}</div>` : ''}
     <div class="person-card" style="margin-top:20px; padding-top:0; border-top:none;">
-      <div class="stat-row"><span class="stat-label">En pahalı ay</span><span class="stat-value">${esc(formatMonth(person?.mostExpensiveMonth?.month))} · ${esc(formatTRY(person?.mostExpensiveMonth?.amount))}</span></div>
+      <div class="stat-row"><span class="stat-label">En pahalı ay</span><span class="stat-value">${esc(formatMonth(person?.mostExpensiveMonth?.month))} · ${esc(formatMoney(person?.mostExpensiveMonth?.amount, currencySymbol))}</span></div>
       <div class="stat-row"><span class="stat-label">En sık gidilen yer</span><span class="stat-value">${esc(person?.topPayees?.[0]?.name || '—')} (${person?.topPayees?.[0]?.visits || 0}x)</span></div>
       <div class="stat-row"><span class="stat-label">Öne çıkan kategori</span><span class="stat-value">${esc(person?.signatureCategory?.category || '—')}</span></div>
-      <div class="stat-row"><span class="stat-label">En büyük tek harcama</span><span class="stat-value">${esc(formatTRY(person?.largestTransaction?.amount))} · ${esc(person?.largestTransaction?.payeeName || '—')}</span></div>
+      <div class="stat-row"><span class="stat-label">En büyük tek harcama</span><span class="stat-value">${esc(formatMoney(person?.largestTransaction?.amount, currencySymbol))} · ${esc(person?.largestTransaction?.payeeName || '—')}</span></div>
       <div class="stat-row"><span class="stat-label">En yoğun gün</span><span class="stat-value">${esc(formatShortDate(person?.busiestDay?.date))} (${person?.busiestDay?.count || 0} işlem)</span></div>
       <div class="stat-row"><span class="stat-label">Farklı satıcı sayısı</span><span class="stat-value">${person?.distinctPayeeCount ?? 0}</span></div>
       <div class="stat-row"><span class="stat-label">En uzun harcamasız süre</span><span class="stat-value">${person?.longestNoSpendStreak ?? 0} gün</span></div>
@@ -112,7 +112,7 @@ const renderPersonSection = (name, person, blurb) => `
   </section>
 `;
 
-export const generateYearlyReportHTML = ({ stats, users, aiBlurbs = {} }) => `<!DOCTYPE html>
+export const generateYearlyReportHTML = ({ stats, users, aiBlurbs = {}, currencySymbol = '₺' }) => `<!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
@@ -123,11 +123,11 @@ export const generateYearlyReportHTML = ({ stats, users, aiBlurbs = {} }) => `<!
 </head>
 <body>
   <div class="container">
-    ${renderHero(stats)}
-    ${renderPeakMonth(stats)}
+    ${renderHero(stats, currencySymbol)}
+    ${renderPeakMonth(stats, currencySymbol)}
     ${renderShares(stats, users)}
-    ${renderCommonFavorite(stats)}
-    ${users.map((u) => renderPersonSection(u.name, stats.perPerson[u.flag], aiBlurbs[u.flag])).join('')}
+    ${renderCommonFavorite(stats, currencySymbol)}
+    ${users.map((u) => renderPersonSection(u.name, stats.perPerson[u.flag], aiBlurbs[u.flag], currencySymbol)).join('')}
     <p class="footer">HarcamaTakip · ${esc(stats.year)} Aile Raporu</p>
   </div>
 </body>
