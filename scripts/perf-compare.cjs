@@ -21,6 +21,8 @@ const thresholds = {
   maxChunkRegressionKb: parseThreshold('PERF_MAX_CHUNK_REGRESSION_KB', 25),
   maxChunkRegressionPct: parseThreshold('PERF_MAX_CHUNK_REGRESSION_PCT', 10),
   maxTotalJsRegressionKb: parseThreshold('PERF_MAX_TOTAL_JS_REGRESSION_KB', 40),
+  maxChartJsRegressionKb: parseThreshold('PERF_MAX_CHART_JS_REGRESSION_KB', 25),
+  maxChartJsRegressionPct: parseThreshold('PERF_MAX_CHART_JS_REGRESSION_PCT', 10),
   maxTotalCssRegressionKb: parseThreshold('PERF_MAX_TOTAL_CSS_REGRESSION_KB', 20),
   maxTotalFontRegressionKb: parseThreshold('PERF_MAX_TOTAL_FONT_REGRESSION_KB', 10),
   maxTotalDistRegressionKb: parseThreshold('PERF_MAX_TOTAL_DIST_REGRESSION_KB', 60),
@@ -89,6 +91,13 @@ const getChunkSizeMap = (report) => {
   return map;
 };
 
+const getChartBytes = (report) => {
+  if (Number.isFinite(report?.totals?.totalChartBytes)) return report.totals.totalChartBytes;
+  return (report?.chunks?.js || [])
+    .filter((chunk) => /^charts(?:-|\.)/.test(chunk.name))
+    .reduce((sum, chunk) => sum + chunk.sizeBytes, 0);
+};
+
 console.log('Performance Baseline Comparison');
 console.log('===============================');
 console.log(`Previous: ${path.relative(process.cwd(), previousPath)}`);
@@ -99,6 +108,13 @@ checkMetric(
   current.totals.totalJsBytes,
   previous.totals.totalJsBytes,
   thresholds.maxTotalJsRegressionKb
+);
+checkMetric(
+  'Chart JS',
+  getChartBytes(current),
+  getChartBytes(previous),
+  thresholds.maxChartJsRegressionKb,
+  thresholds.maxChartJsRegressionPct
 );
 checkMetric(
   'Total CSS',

@@ -375,7 +375,9 @@ const KpiRow: React.FC<{
       value: reportData.totalSpent,
       hint: `${cutoffCountdown !== null
         ? `${formatDateRange(reportData.startDate, reportData.endDate)} · Ekstre kesimine ${cutoffCountdown} gün`
-        : formatDateRange(reportData.startDate, reportData.endDate)} · Net ${formatCurrency(reportData.netSpending ?? (reportData.totalSpent - (reportData.totalRefund || 0)), reportData.currencySymbol)}`,
+        : formatDateRange(reportData.startDate, reportData.endDate)} · ${reportData.netSpending !== undefined
+          ? `Net ${formatCurrency(reportData.netSpending, reportData.currencySymbol)}`
+          : 'Net harcama doğrulanmadı'}`,
       big: true, dec: true, bar: false, pillPct: overallDeltaPct, selectable: hasTrendSeries,
     },
     { id: 'budget', label: 'Bütçe Kullanımı', value: budgetPct, suffix: budgetPct !== null ? '%' : null, hint: budgetHint, bar: budgetPct !== null, dec: false, big: false, selectable: hasTrendSeries && budgetTotal > 0 },

@@ -6,6 +6,7 @@ const distFontsDir = path.join(process.cwd(), 'dist', 'fonts');
 const distIndexPath = path.join(process.cwd(), 'dist', 'index.html');
 const maxInitialJsKb = Number.parseInt(process.env.MAX_INITIAL_JS_KB || '650', 10);
 const maxInitialChunkKb = Number.parseInt(process.env.MAX_INITIAL_CHUNK_KB || '260', 10);
+const maxChartJsKb = Number.parseInt(process.env.MAX_CHART_JS_KB || '450', 10);
 const maxTotalJsKb = Number.parseInt(process.env.MAX_TOTAL_JS_KB || '3500', 10);
 const maxTotalCssKb = Number.parseInt(process.env.MAX_TOTAL_CSS_KB || '220', 10);
 // Raised from 300 KB for the eight-theme font pairings. This is on-disk total,
@@ -35,6 +36,8 @@ if (jsFiles.length === 0) {
 
 const largest = jsFiles[0];
 const totalJsBytes = jsFiles.reduce((sum, file) => sum + file.size, 0);
+const chartFiles = jsFiles.filter((file) => /^charts(?:-|\.)/.test(file.name));
+const totalChartBytes = chartFiles.reduce((sum, file) => sum + file.size, 0);
 const jsSizeByName = new Map(jsFiles.map((file) => [file.name, file.size]));
 const initialAssetNames = fs.existsSync(distIndexPath)
   ? [...fs.readFileSync(distIndexPath, 'utf8').matchAll(/(?:src|href)="\/assets\/([^"]+\.js)"/g)]
@@ -57,6 +60,7 @@ const fontBytes = fs.existsSync(distFontsDir)
 const largestKb = Math.round(largest.size / 1024);
 const initialJsKb = Math.round(initialJsBytes / 1024);
 const largestInitialJsKb = Math.round(largestInitialJsBytes / 1024);
+const totalChartJsKb = Math.round(totalChartBytes / 1024);
 const totalJsKb = Math.round(totalJsBytes / 1024);
 const totalCssKb = Math.round(totalCssBytes / 1024);
 const totalFontKb = Math.round(fontBytes / 1024);
@@ -66,18 +70,20 @@ console.log('===================');
 console.log(`Largest JS chunk: ${largest.name} (${largestKb} KB)`);
 console.log(`Initial JS payload: ${initialJsKb} KB across ${initialAssetNames.length} startup chunks`);
 console.log(`Largest initial JS chunk: ${largestInitialJsKb} KB`);
+console.log(`Chart JS total: ${totalChartJsKb} KB across ${chartFiles.length} chunks`);
 console.log(`Total JS payload: ${totalJsKb} KB`);
 console.log(`Total CSS payload: ${totalCssKb} KB`);
 console.log(`Total font payload: ${totalFontKb} KB`);
-console.log(`Budget: initial JS <= ${maxInitialJsKb} KB, largest initial JS <= ${maxInitialChunkKb} KB, total JS <= ${maxTotalJsKb} KB, total CSS <= ${maxTotalCssKb} KB, total fonts <= ${maxTotalFontKb} KB`);
+console.log(`Budget: initial JS <= ${maxInitialJsKb} KB, largest initial JS <= ${maxInitialChunkKb} KB, chart JS <= ${maxChartJsKb} KB, total JS <= ${maxTotalJsKb} KB, total CSS <= ${maxTotalCssKb} KB, total fonts <= ${maxTotalFontKb} KB`);
 
 const initialFailed = initialJsKb > maxInitialJsKb;
 const initialChunkFailed = largestInitialJsKb > maxInitialChunkKb;
+const chartFailed = totalChartJsKb > maxChartJsKb;
 const totalFailed = totalJsKb > maxTotalJsKb;
 const cssFailed = totalCssKb > maxTotalCssKb;
 const fontFailed = totalFontKb > maxTotalFontKb;
 
-if (initialFailed || initialChunkFailed || totalFailed || cssFailed || fontFailed) {
+if (initialFailed || initialChunkFailed || chartFailed || totalFailed || cssFailed || fontFailed) {
   console.error('Bundle budget check failed.');
   process.exit(1);
 }

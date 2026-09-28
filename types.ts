@@ -256,8 +256,20 @@ export interface ReportData {
   categorizedInflow?: number;
   /** Positive transactions whose meaning is not explicit in YNAB data. */
   unclassifiedInflow?: number;
-  /** Gross expenses after excluding transfers and deleted rows, less categorized positive inflows. */
+  /** Gross expenses when no unverified positive inflows could change refund-adjusted net spend. */
   netSpending?: number;
+  /** Internal consistency diagnostics for the selected report range. */
+  dataQuality?: ReportDataQuality;
+  /** Backtest of pace projections against fully observed recent months. */
+  forecastCalibration?: {
+    status: 'ready' | 'insufficient_history' | 'unavailable';
+    completedMonthCount: number;
+    /** Eligible forecast windows with a non-zero actual denominator. */
+    sampleCount: number;
+    medianAbsolutePercentageError: number | null;
+    medianAbsoluteError: number | null;
+    horizonsDays: number[];
+  };
   historicalMonthlyAverage?: number;
   cashFlowStats?: {
     income: number;
@@ -293,6 +305,18 @@ export interface ReportData {
   monthlyIntelligence?: MonthlyIntelligence;
   ytdContext?: YtdComparisonContext;
   syncMetadata?: YNABSyncMetadata;
+}
+
+export interface ReportDataQuality {
+  /** Internal reconciliation between expense rows and the displayed categories. */
+  categoryExpenseDifference: number;
+  duplicateTransactionIds: number;
+  uncategorizedExpenseCount: number;
+  undatedExpenseCount: number;
+  categorizedInflowCount: number;
+  unclassifiedInflowCount: number;
+  /** True when internal amount reconciliation and ID checks pass. */
+  internallyConsistent: boolean;
 }
 
 /**

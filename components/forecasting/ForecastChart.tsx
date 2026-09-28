@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { Profiler, useMemo } from 'react';
 import {
   LineChart,
   Line,
@@ -17,6 +17,7 @@ import { GlassEffect } from '../ui/GlassEffect';
 import { LazyRender } from '../ui';
 import { TrendingUp, Calendar } from 'lucide-react';
 import { useReducedMotion } from '../../hooks/useAccessibility';
+import { logChartRender } from '../../utils/chartPerformance';
 
 interface ForecastChartProps {
   reportData: ReportData;
@@ -79,7 +80,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, foreca
         {data.projected !== null && (
           <div className="flex items-center gap-2 mb-1">
             <div className="w-3 h-3 rounded-full bg-teal-500 border-2 border-white dark:border-gray-900" />
-            <span className="text-xs text-gray-600 dark:text-gray-400">Tahmini:</span>
+            <span className="text-xs text-gray-600 dark:text-gray-400">Tempo uzatımı:</span>
             <span className="text-xs font-bold text-gray-900 dark:text-white font-financial">
               {formatCurrency(data.projected, currencySymbol)}
             </span>
@@ -138,6 +139,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, foreca
       {/* Chart */}
       <div className="h-64 -mx-2">
         <LazyRender minHeight={256} fillParent>
+          <Profiler id="forecast-daily" onRender={logChartRender}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="currentColor" opacity={0.1} />
@@ -209,15 +211,22 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, foreca
                   strokeWidth={2}
                   strokeDasharray="5 5"
                   dot={false}
-                  name="Tahmini"
+                  name="Tempo uzatımı"
                   isAnimationActive={!prefersReducedMotion}
                   animationDuration={600}
                 />
               ) : null}
             </LineChart>
           </ResponsiveContainer>
+          </Profiler>
         </LazyRender>
       </div>
+
+      {forecast.daysRemaining > 0 && (
+        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          Noktalı çizgi, gözlenen günlük ortalamanın kalan günlere uzatılmasıdır. Geçmiş hata özeti mevcut olsa bile bu dönem için garanti vermez.
+        </p>
+      )}
 
       {/* Legend */}
       <div className="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-black/5 dark:border-white/10">
@@ -228,7 +237,7 @@ export const ForecastChart: React.FC<ForecastChartProps> = ({ reportData, foreca
         {forecast.daysRemaining > 0 ? (
           <div className="flex items-center gap-2">
             <div className="w-6 h-0.5 bg-teal-500 border-t-2 border-dashed" />
-            <span className="text-hig-caption2 font-bold text-gray-600 dark:text-gray-400">Tahmini</span>
+            <span className="text-hig-caption2 font-bold text-gray-600 dark:text-gray-400">Tempo uzatımı</span>
           </div>
         ) : null}
         {forecast.budgetComparison && (

@@ -46,6 +46,7 @@ import { LOCAL_SNAPSHOT_STORAGE_KEY, parseLocalSnapshot, serializeLocalSnapshot 
 import { buildFuturePaymentMonths } from '../utils/futurePayments';
 import { buildMonthlyIntelligence } from '../utils/monthlyIntelligence';
 import { buildSearchIndexAsync } from '../utils/searchIndexWorker';
+import type { ForecastCalibration } from '../utils/forecasting/spendingForecast';
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const SAFE_TO_SPEND_DAYS = 30;
@@ -271,6 +272,105 @@ const sumSpendingByMonth = (transactions: YNABTransaction[]): number[] => {
     months[monthIndex] += Math.abs(transaction.amount) / 1000;
   });
   return months;
+};
+
+const median = (values: number[]): number | null => {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? (sorted[middle - 1] + sorted[middle]) / 2
+    : sorted[middle];
+};
+
+/**
+ * Replays a simple linear-pace forecast against fully observed prior months.
+ * Only months wholly inside the fetched history window qualify. Percentage
+ * error is limited to non-zero actuals because a zero actual has no valid
+ * percentage denominator.
+ */
+const buildForecastCalibration = (
+  transactions: YNABTransaction[],
+  historyStart: string,
+  historyEnd: string,
+): ForecastCalibration => {
+  if (transactions.length === 0) {
+    return {
+      status: 'unavailable',
+      completedMonthCount: 0,
+      sampleCount: 0,
+      medianAbsolutePercentageError: null,
+      medianAbsoluteError: null,
+      horizonsDays: [],
+    };
+  }
+
+  const [startYear, startMonth] = historyStart.split('-').map(Number);
+  const [endYear, endMonth] = historyEnd.split('-').map(Number);
+  const completedMonths: Array<{ year: number; month: number; days: number }> = [];
+  let year = startYear;
+  let month = startMonth;
+  while (year < endYear || (year === endYear && month <= endMonth)) {
+    const monthStart = `${year}-${String(month).padStart(2, '0')}-01`;
+    const days = new Date(year, month, 0).getDate();
+    const monthEnd = `${year}-${String(month).padStart(2, '0')}-${String(days).padStart(2, '0')}`;
+    if (monthStart >= historyStart && monthEnd <= historyEnd) {
+      completedMonths.push({ year, month, days });
+    }
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+
+  const absoluteErrors: number[] = [];
+  const percentageErrors: number[] = [];
+  const eligibleMonthKeys = new Set<string>();
+  const eligibleHorizons = new Set<number>();
+  const horizons = [7, 14, 21];
+
+  completedMonths.forEach(({ year: monthYear, month: monthNumber, days }) => {
+    const prefix = `${monthYear}-${String(monthNumber).padStart(2, '0')}-`;
+    const dailySpend = new Map<number, number>();
+    let actualTotal = 0;
+    transactions.forEach((transaction) => {
+      if (!isSpendTransaction(transaction) || !transaction.date?.startsWith(prefix)) return;
+      const day = Number(transaction.date.slice(8, 10));
+      if (!Number.isInteger(day) || day < 1 || day > days) return;
+      const amount = Math.abs(transaction.amount) / 1000;
+      dailySpend.set(day, (dailySpend.get(day) || 0) + amount);
+      actualTotal += amount;
+    });
+    if (actualTotal <= 0) return;
+
+    let elapsedSpend = 0;
+    let elapsedThroughDay = 0;
+    horizons.forEach((cutoffDay) => {
+      if (cutoffDay >= days) return;
+      for (let day = elapsedThroughDay + 1; day <= cutoffDay; day += 1) {
+        elapsedSpend += dailySpend.get(day) || 0;
+      }
+      elapsedThroughDay = cutoffDay;
+      const projection = (elapsedSpend / cutoffDay) * days;
+      const absoluteError = Math.abs(projection - actualTotal);
+      absoluteErrors.push(absoluteError);
+      percentageErrors.push((absoluteError / actualTotal) * 100);
+      eligibleMonthKeys.add(`${monthYear}-${String(monthNumber).padStart(2, '0')}`);
+      eligibleHorizons.add(cutoffDay);
+    });
+  });
+
+  const sampleCount = percentageErrors.length;
+  const ready = eligibleMonthKeys.size >= 3 && sampleCount >= 6;
+  return {
+    status: ready ? 'ready' : 'insufficient_history',
+    completedMonthCount: eligibleMonthKeys.size,
+    sampleCount,
+    medianAbsolutePercentageError: median(percentageErrors),
+    medianAbsoluteError: median(absoluteErrors),
+    horizonsDays: Array.from(eligibleHorizons).sort((left, right) => left - right),
+  };
 };
 
 const buildTopCategoryDriver = (
@@ -756,6 +856,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         service.recordSourceDataFetchedAt(reusableTransactionCache.sourceDataFetchedAt);
       }
 
+      const transactionFetchStartedAt = isPerfEnabled() ? performance.now() : null;
       const requiredRequests = await Promise.allSettled([
         canUseLocalSnapshot && localSnapshot
           ? Promise.resolve(localSnapshot.rawTransactions)
@@ -783,6 +884,14 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         canUseLocalSnapshot ||
         hadReusableTransactionCache
       );
+      if (transactionFetchStartedAt !== null) {
+        logPerf('report:transactions-fetch', {
+          ms: Math.round(performance.now() - transactionFetchStartedAt),
+          rows: rawSupersetTransactions.length,
+          reused: reusedTransactionCache,
+        });
+      }
+      const transactionNormalizeStartedAt = isPerfEnabled() ? performance.now() : null;
       const processedSupersetTransactions = applyMerchantRules(rawSupersetTransactions, merchantRules);
       const normalizedSupersetTransactions = normalizeReportTransactions(processedSupersetTransactions);
       const rawTransactions = filterTransactionsByDateRange(rawSupersetTransactions, useStart, useEnd);
@@ -800,6 +909,23 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       const transactions = normalizeReportTransactions(applyMerchantRules(rawTransactions, merchantRules));
       const prevTransactionsTrend = normalizeReportTransactions(applyMerchantRules(prevTransactionsRaw, merchantRules));
       const histTx = normalizeReportTransactions(applyMerchantRules(historyRaw, merchantRules));
+      if (transactionNormalizeStartedAt !== null) {
+        logPerf('report:transactions-normalize', {
+          ms: Math.round(performance.now() - transactionNormalizeStartedAt),
+          rawRows: rawSupersetTransactions.length,
+          normalizedRows: normalizedSupersetTransactions.length,
+          selectedRows: transactions.length,
+        });
+      }
+      const forecastCalibrationStartedAt = isPerfEnabled() ? performance.now() : null;
+      const forecastCalibration = buildForecastCalibration(histTx, historyStartStr, historyEndStr);
+      if (forecastCalibrationStartedAt !== null) {
+        logPerf('forecast:backtest', {
+          ms: Math.round(performance.now() - forecastCalibrationStartedAt),
+          months: forecastCalibration.completedMonthCount,
+          windows: forecastCalibration.sampleCount,
+        });
+      }
       if (!isActiveRequest()) return;
       const categoryGroupNameById = await budgetCategoriesPromise
         .then((categories) => new Map(categories.map((category) => [category.id, category.category_group_name])))
@@ -914,7 +1040,18 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       const categoryMap: Record<string, CategorySpending> = {};
       let totalRefund = 0;
       let unclassifiedInflow = 0;
+      let categorizedInflowCount = 0;
+      let unclassifiedInflowCount = 0;
+      let uncategorizedExpenseCount = 0;
+      let undatedExpenseCount = 0;
+      const seenTransactionIds = new Set<string>();
+      let duplicateTransactionIds = 0;
+      const spendingAggregationStartedAt = isPerfEnabled() ? performance.now() : null;
       transactions.forEach((t) => {
+        if (t.id) {
+          if (seenTransactionIds.has(t.id)) duplicateTransactionIds += 1;
+          else seenTransactionIds.add(t.id);
+        }
         const classification = classifyTransaction(t, classificationOptions);
         const amount = Math.abs(t.amount) / 1000;
         if (classification === 'income') {
@@ -923,16 +1060,20 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         }
         if (classification === 'unclassified_inflow') {
           unclassifiedInflow += amount;
+          unclassifiedInflowCount += 1;
           return;
         }
         if (classification === 'categorized_inflow') {
           totalRefund += amount;
+          categorizedInflowCount += 1;
           return;
         }
         if (classification !== 'expense') return;
 
         totalExpense += amount;
         const categoryName = t.category_name || 'Kategorisiz';
+        if (!t.category_id || !t.category_name || categoryName === 'Kategorisiz') uncategorizedExpenseCount += 1;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date || '')) undatedExpenseCount += 1;
         const categoryKey = getCategoryComparisonKey(t.category_id, categoryName);
         if (!categoryMap[categoryKey]) {
           categoryMap[categoryKey] = {
@@ -947,6 +1088,13 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         categoryMap[categoryKey].transactions.push(t);
         trackDayOfWeek(t.date, amount);
       });
+      if (spendingAggregationStartedAt !== null) {
+        logPerf('report:spending-aggregation', {
+          ms: Math.round(performance.now() - spendingAggregationStartedAt),
+          rows: transactions.length,
+          categoryCount: Object.keys(categoryMap).length,
+        });
+      }
 
       const prevMap = new Map<string, { amount: number; categoryName: string }>();
       prevTransactionsTrend.forEach((t) => {
@@ -1145,7 +1293,21 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         totalRefund,
         categorizedInflow: totalRefund,
         unclassifiedInflow,
-        netSpending: totalExpense - totalRefund,
+        netSpending: totalRefund === 0 && unclassifiedInflow === 0 ? totalExpense : undefined,
+        forecastCalibration,
+        dataQuality: (() => {
+          const categoryExpenseTotal = Object.values(categoryMap).reduce((sum, category) => sum + category.totalAmount, 0);
+          const categoryExpenseDifference = totalExpense - categoryExpenseTotal;
+          return {
+            categoryExpenseDifference,
+            duplicateTransactionIds,
+            uncategorizedExpenseCount,
+            undatedExpenseCount,
+            categorizedInflowCount,
+            unclassifiedInflowCount,
+            internallyConsistent: Math.abs(categoryExpenseDifference) <= 0.001 && duplicateTransactionIds === 0,
+          };
+        })(),
         historicalMonthlyAverage,
         categoryTrends: trends,
         recurringItems,
@@ -1261,9 +1423,9 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         logPerf('report:generate', {
           ms: Math.round(performance.now() - perfStart),
           transactions: transactions.length,
-        categories: Object.keys(categoryMap).length,
-        scheduled: upcomingScheduled?.length || 0,
-      });
+          categories: Object.keys(categoryMap).length,
+          scheduled: upcomingScheduled?.length || 0,
+        });
       }
       if (isActiveRequest()) {
         setStep(3);

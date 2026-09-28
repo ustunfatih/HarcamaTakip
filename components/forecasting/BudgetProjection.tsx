@@ -1,6 +1,6 @@
 import React from 'react';
 import { ReportData } from '../../types';
-import { ForecastData } from '../../utils/forecasting/spendingForecast';
+import { ForecastData, hasUsableForecastCalibration } from '../../utils/forecasting/spendingForecast';
 import { formatCurrency } from '../../utils';
 import { GlassEffect } from '../ui/GlassEffect';
 import {
@@ -11,7 +11,6 @@ import {
   CheckCircle,
   Info,
   Target,
-  Calendar,
   Activity
 } from 'lucide-react';
 
@@ -45,24 +44,6 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
   };
 
   const currencySymbol = reportData.currencySymbol || '₺';
-
-  const confidenceConfig = {
-    low: {
-      label: 'Sınırlı',
-      color: 'text-gray-500',
-      description: forecast.hasCompleteDailyData ? '9 veya daha az gözlenen gün' : 'Günlük işlem tarihleri bulunmuyor'
-    },
-    medium: {
-      label: 'Orta',
-      color: 'text-blue-500',
-      description: '10–19 gözlenen gün'
-    },
-    high: {
-      label: 'Geniş',
-      color: 'text-green-500',
-      description: '20 veya daha fazla gözlenen gün'
-    }
-  };
 
   const budgetStatusConfig = {
     under: {
@@ -98,7 +79,12 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
   const trendInfo = trendConfig[forecast.trend];
   const TrendIcon = trendInfo.icon;
 
-  const confidenceInfo = confidenceConfig[forecast.confidence];
+  const calibrationReady = hasUsableForecastCalibration(forecast.calibration);
+  const detailDescription = {
+    complete: 'Günlük işlem tarihleri mevcut',
+    incomplete: 'Bazı işlem tarihlerinde ayrıntı eksik',
+    summary_only: 'Yalnızca dönem toplamı mevcut',
+  }[forecast.dataCoverage.dailyTransactionDetail];
 
   if (!forecast.hasObservedDays) {
     return (
@@ -120,7 +106,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
         <div className="flex items-start justify-between mb-4">
           <div>
             <h3 className="text-sm font-bold text-gray-500 dark:text-gray-400 mb-1">
-              {forecast.daysRemaining > 0 ? 'Dönem Sonu Tahmini' : 'İşlenen Dönem Toplamı'}
+              {forecast.daysRemaining > 0 ? 'Dönem Sonu Tempo Tahmini' : 'İşlenen Dönem Toplamı'}
             </h3>
             <div className="text-xl sm:text-3xl font-black text-gray-900 dark:text-white font-financial">
               {formatCurrency(forecast.projectedTotal, currencySymbol)}
@@ -162,21 +148,62 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
           </div>
         </div>
 
-        {/* Confidence Indicator */}
-        <div className="flex items-center justify-between mt-4 pt-4 border-t border-black/5 dark:border-white/10">
-          <div className="flex items-center gap-2">
-            <Activity className={`w-4 h-4 ${confidenceInfo.color}`} />
-            <span className="text-xs font-bold text-gray-600 dark:text-gray-400">
-              Veri Kapsamı:
-            </span>
-            <span className={`text-xs font-black ${confidenceInfo.color}`}>
-              {confidenceInfo.label}
+        {/* Calendar coverage describes the report window; it is not a reliability score. */}
+        <div className="mt-4 border-t border-black/5 pt-4 dark:border-white/10">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <Activity className="h-4 w-4 shrink-0 text-gray-500" aria-hidden="true" />
+              <span className="text-xs font-bold text-gray-600 dark:text-gray-400">Veri kapsamı</span>
+            </div>
+            <span className="shrink-0 text-xs font-bold tabular-nums text-gray-700 dark:text-gray-300">
+              {forecast.dataCoverage.elapsedDays} / {forecast.dataCoverage.periodDays} gün
             </span>
           </div>
-          <span className="text-hig-caption2 text-gray-400">
-            {confidenceInfo.description}
-          </span>
+          <p className="mt-1 pl-6 text-xs text-gray-500 dark:text-gray-400">
+            {detailDescription}; bu oran tahmin doğruluğunu ölçmez.
+          </p>
         </div>
+
+        {/* Historical reliability is shown only when a rolling backtest is available. */}
+        {forecast.daysRemaining > 0 && (
+          <div className="mt-3 rounded-xl bg-gray-50 p-3 dark:bg-gray-800/50">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Son 3 tamamlanan ayın geçmiş hata özeti</span>
+              {calibrationReady ? (
+                <span className="shrink-0 text-sm font-black tabular-nums text-gray-900 dark:text-white">
+                  %{forecast.calibration.medianAbsolutePercentageError!.toFixed(1)} medyan mutlak yüzde hata
+                </span>
+              ) : (
+                <span className="shrink-0 text-xs font-bold text-amber-700 dark:text-amber-300">
+                  Kalibre edilmemiş tempo tahmini
+                </span>
+              )}
+            </div>
+            {calibrationReady ? (
+              <>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  {forecast.calibration.completedMonthCount} tamamlanan ayda {forecast.calibration.sampleCount} geriye dönük tahmin penceresi
+                  {forecast.calibration.horizonsDays.length > 0
+                    ? ` · ${forecast.calibration.horizonsDays.map((day) => `${day}. gün kesiti`).join(', ')}`
+                    : ''}
+                </p>
+                {Number.isFinite(forecast.calibration.medianAbsoluteError) && forecast.calibration.medianAbsoluteError !== null && (
+                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    Medyan tutar farkı: {formatCurrency(forecast.calibration.medianAbsoluteError, currencySymbol)}. Kesitler aynı ay içindeki verileri paylaşır; bu küçük örnek güven aralığı değildir ve bu ayın sonucunu garanti etmez.
+                  </p>
+                )}
+              </>
+            ) : forecast.calibration.status === 'insufficient_history' ? (
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Şu ana kadar {forecast.calibration.completedMonthCount} tamamlanan ay ve {forecast.calibration.sampleCount} tahmin penceresi var. Hata oranı yalnızca en az 3 ay ve 6 pencere olduğunda gösterilir.
+              </p>
+            ) : (
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                Bu raporda önceki aylar için günlük işlem geçmişi bulunmadığından tahmin hatası ölçülemiyor. Görüntülenen tutar, gözlenen günlük ortalamanın dönem sonuna uzatılmasıdır.
+              </p>
+            )}
+          </div>
+        )}
       </GlassEffect>
 
       {/* Budget Comparison Card */}
@@ -207,7 +234,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
               </span>
             </div>
             <div className="flex items-center justify-between">
-                <span className="text-sm font-bold text-gray-600 dark:text-gray-400">{forecast.daysRemaining > 0 ? 'Tahmini' : 'Gerçekleşen'}</span>
+                <span className="text-sm font-bold text-gray-600 dark:text-gray-400">{forecast.daysRemaining > 0 ? 'Tempo tahmini' : 'Gerçekleşen'}</span>
               <span className="text-sm font-black text-gray-900 dark:text-white font-financial">
                 {formatCurrency(forecast.budgetComparison.projected, currencySymbol)}
               </span>
@@ -249,7 +276,7 @@ export const BudgetProjection: React.FC<BudgetProjectionProps> = ({ reportData, 
       {forecast.categoryForecasts.length > 0 && (
         <GlassEffect className="p-5 border border-black/5 dark:border-white/10">
           <h3 className="text-sm font-black text-gray-900 dark:text-white uppercase tracking-tight mb-4">
-            {forecast.daysRemaining > 0 ? 'Kategori Tahminleri' : 'Kategori Toplamları'}
+            {forecast.daysRemaining > 0 ? 'Kategori Tempo Tahminleri' : 'Kategori Toplamları'}
           </h3>
           <div className="space-y-2">
             {forecast.categoryForecasts.map(cat => (

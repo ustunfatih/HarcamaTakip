@@ -10,45 +10,26 @@ const TR_MONTHS = [
   'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
 ];
 
-const formatDate = (date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
-const advance = (date, frequency) => {
-  const next = new Date(date);
-  switch (frequency) {
-    case 'daily': next.setDate(next.getDate() + 1); break;
-    case 'weekly': next.setDate(next.getDate() + 7); break;
-    case 'everyOtherWeek': next.setDate(next.getDate() + 14); break;
-    case 'twiceAMonth': next.setDate(next.getDate() + 15); break;
-    case 'every4Weeks': next.setDate(next.getDate() + 28); break;
-    case 'monthly': next.setMonth(next.getMonth() + 1); break;
-    case 'everyOtherMonth': next.setMonth(next.getMonth() + 2); break;
-    case 'every3Months': next.setMonth(next.getMonth() + 3); break;
-    case 'every4Months': next.setMonth(next.getMonth() + 4); break;
-    case 'twiceAYear': next.setMonth(next.getMonth() + 6); break;
-    case 'yearly': next.setFullYear(next.getFullYear() + 1); break;
-    case 'everyOtherYear': next.setFullYear(next.getFullYear() + 2); break;
-    default: next.setMonth(next.getMonth() + 1);
-  }
-  return next;
-};
+import { addCalendarDays, advanceScheduledDate, localDateKey, parseCalendarDateKey } from '../../utils/scheduledDate.js';
 
 const occurrences = (dateNext, frequency, today, endDate) => {
   const result = [];
-  let current = new Date(dateNext);
-  if (Number.isNaN(current.getTime())) return result;
+  const dateParts = parseCalendarDateKey(dateNext);
+  const todayKey = localDateKey(today);
+  const endDateKey = localDateKey(endDate);
+  if (!dateParts || !todayKey || !endDateKey) return result;
+
+  let current = dateNext;
 
   if (frequency === 'never') {
-    if (current >= today && current <= endDate) result.push(formatDate(current));
+    if (current >= todayKey && current <= endDateKey) result.push(current);
     return result;
   }
-  while (current <= endDate && result.length < 100) {
-    if (current >= today) result.push(formatDate(current));
-    current = advance(current, frequency);
+  while (current <= endDateKey && result.length < 100) {
+    if (current >= todayKey) result.push(current);
+    const next = advanceScheduledDate(current, frequency, dateParts.day);
+    if (!next || next <= current) break;
+    current = next;
   }
   return result;
 };
@@ -122,11 +103,11 @@ export const buildUpcomingPayments = (scheduled, today, monthsAhead = 12) => {
     return { month: key, label, totalValue: bucket.totalValue, items: bucket.items };
   });
 
-  const in30 = new Date(today);
-  in30.setDate(in30.getDate() + 30);
-  const todayStr = formatDate(today);
-  const in30Str = formatDate(in30);
-  const next30 = expanded.filter((row) => row.date >= todayStr && row.date <= in30Str);
+  const todayStr = localDateKey(today);
+  const in30Str = todayStr ? addCalendarDays(todayStr, 30) : null;
+  const next30 = todayStr && in30Str
+    ? expanded.filter((row) => row.date >= todayStr && row.date <= in30Str)
+    : [];
 
   return {
     next30DaysTotalValue: next30.reduce((sum, row) => sum + row.amountValue, 0),
