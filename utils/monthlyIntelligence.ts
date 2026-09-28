@@ -670,11 +670,17 @@ export const buildMonthlyIntelligence = ({
   const householdComparison = buildHouseholdComparison(normalizedSelectedTransactions);
   const categoryExplanations = buildCategoryExplanations(reportData, normalizedPreviousTransactions, symbol);
   const narrative = buildNarrative(reportData, spendingDrivers, merchantBehavior, spendingTempo, fixedCostDrift, symbol);
-  const in30Days = new Date(now);
-  in30Days.setDate(now.getDate() + 30);
+  const startDay = calendarDay(now);
+  const in30Days = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30);
+  const endDay = calendarDay(in30Days);
   const upcoming30 = scheduledTransactions.filter((transaction) => {
-    const date = parseDate(transaction.date);
-    return transaction.amount < 0 && date >= now && date <= in30Days;
+    const dateDay = calendarDay(transaction.date);
+    return transaction.amount < 0
+      && startDay !== null
+      && endDay !== null
+      && dateDay !== null
+      && dateDay >= startDay
+      && dateDay <= endDay;
   });
   const next30DaysTotal = upcoming30.reduce((sum, transaction) => sum + Math.abs(transaction.amount) / 1000, 0);
   const heaviestMonth = [...futurePaymentsByMonth].sort((left, right) => right.total - left.total)[0];

@@ -1,5 +1,6 @@
 
 import { YNABBudgetSummary, YNABAccount, YNABTransaction, YNABScheduledTransaction, ExpandedScheduledTransaction, YNABBudgetCategory } from '../types';
+import { advanceScheduledDate, localDateKey, parseCalendarDateKey } from '../utils/scheduledDate.js';
 
 const BASE_URL = '/api/ynab';
 
@@ -554,82 +555,31 @@ export class YNABService {
 
   private getOccurrences(dateNext: string, frequency: string, endDate: Date): string[] {
     const occurrences: string[] = [];
-    let currentDate = new Date(dateNext);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const dateParts = parseCalendarDateKey(dateNext);
+    const today = localDateKey(new Date());
+    const endDateKey = localDateKey(endDate);
+    if (!dateParts || !today || !endDateKey) return occurrences;
+
+    let currentDate = dateNext;
 
     // For non-recurring, just add the single date if it's in the future
     if (frequency === 'never') {
-      if (currentDate >= today && currentDate <= endDate) {
-        occurrences.push(this.formatDate(currentDate));
+      if (currentDate >= today && currentDate <= endDateKey) {
+        occurrences.push(currentDate);
       }
       return occurrences;
     }
 
     // For recurring, calculate all occurrences up to endDate
-    while (currentDate <= endDate && occurrences.length < 100) { // Safety limit
+    while (currentDate <= endDateKey && occurrences.length < 100) { // Safety limit
       if (currentDate >= today) {
-        occurrences.push(this.formatDate(currentDate));
+        occurrences.push(currentDate);
       }
-      currentDate = this.getNextOccurrence(currentDate, frequency);
+      const nextDate = advanceScheduledDate(currentDate, frequency, dateParts.day);
+      if (!nextDate || nextDate <= currentDate) break;
+      currentDate = nextDate;
     }
 
     return occurrences;
-  }
-
-  private getNextOccurrence(date: Date, frequency: string): Date {
-    const next = new Date(date);
-
-    switch (frequency) {
-      case 'daily':
-        next.setDate(next.getDate() + 1);
-        break;
-      case 'weekly':
-        next.setDate(next.getDate() + 7);
-        break;
-      case 'everyOtherWeek':
-        next.setDate(next.getDate() + 14);
-        break;
-      case 'twiceAMonth':
-        // Approximate: add 15 days
-        next.setDate(next.getDate() + 15);
-        break;
-      case 'every4Weeks':
-        next.setDate(next.getDate() + 28);
-        break;
-      case 'monthly':
-        next.setMonth(next.getMonth() + 1);
-        break;
-      case 'everyOtherMonth':
-        next.setMonth(next.getMonth() + 2);
-        break;
-      case 'every3Months':
-        next.setMonth(next.getMonth() + 3);
-        break;
-      case 'every4Months':
-        next.setMonth(next.getMonth() + 4);
-        break;
-      case 'twiceAYear':
-        next.setMonth(next.getMonth() + 6);
-        break;
-      case 'yearly':
-        next.setFullYear(next.getFullYear() + 1);
-        break;
-      case 'everyOtherYear':
-        next.setFullYear(next.getFullYear() + 2);
-        break;
-      default:
-        // Unknown frequency, add a month as default
-        next.setMonth(next.getMonth() + 1);
-    }
-
-    return next;
-  }
-
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
   }
 }

@@ -37,6 +37,7 @@ const fontFiles = listFiles(distFontsDir).sort((a, b) => b.sizeBytes - a.sizeByt
 
 const jsChunks = assetChunks.filter((chunk) => chunk.name.endsWith('.js'));
 const cssChunks = assetChunks.filter((chunk) => chunk.name.endsWith('.css'));
+const chartChunks = jsChunks.filter((chunk) => /^charts(?:-|\.)/.test(chunk.name));
 
 const sumBytes = (items) => items.reduce((total, item) => total + item.sizeBytes, 0);
 
@@ -44,16 +45,18 @@ const totals = {
   assetCount: assetChunks.length,
   fontCount: fontFiles.length,
   jsChunkCount: jsChunks.length,
+  chartChunkCount: chartChunks.length,
   cssChunkCount: cssChunks.length,
   totalAssetBytes: sumBytes(assetChunks),
   totalJsBytes: sumBytes(jsChunks),
+  totalChartBytes: sumBytes(chartChunks),
   totalCssBytes: sumBytes(cssChunks),
   totalFontBytes: sumBytes(fontFiles),
 };
 totals.totalDistBytes = totals.totalAssetBytes + totals.totalFontBytes;
 
 const report = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   generatedAt: new Date().toISOString(),
   source: {
     distDir: path.relative(process.cwd(), distDir),
@@ -67,6 +70,7 @@ const report = {
   chunks: {
     assets: assetChunks,
     js: jsChunks,
+    charts: chartChunks,
     css: cssChunks,
     fonts: fontFiles,
   },
@@ -80,6 +84,7 @@ console.log('Performance baseline captured.');
 console.log(`Report: ${path.relative(process.cwd(), reportPath)}`);
 console.log(`Assets: ${totals.assetCount} files, ${(totals.totalAssetBytes / 1024).toFixed(2)} KB`);
 console.log(`JS total: ${(totals.totalJsBytes / 1024).toFixed(2)} KB`);
+console.log(`Chart JS total: ${(totals.totalChartBytes / 1024).toFixed(2)} KB across ${totals.chartChunkCount} chunks`);
 console.log(`CSS total: ${(totals.totalCssBytes / 1024).toFixed(2)} KB`);
 console.log(`Fonts total: ${(totals.totalFontBytes / 1024).toFixed(2)} KB`);
 console.log(`Dist total (assets + fonts): ${(totals.totalDistBytes / 1024).toFixed(2)} KB`);

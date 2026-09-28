@@ -35,6 +35,8 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
   onOpenMissingPayee,
 }) => {
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [showCategoryBudgetDetails, setShowCategoryBudgetDetails] = useState(false);
+  const [showDonutChart, setShowDonutChart] = useState(false);
   const [exploreMode, setExploreMode] = useState<'categories' | 'transactions'>('categories');
   const [detailCategoryId, setDetailCategoryId] = useState<string | null>(null);
   const effectiveBudget = useEffectiveBudget(selectedFlag);
@@ -72,6 +74,9 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
       new Date(value).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
     return `${format(reportData.startDate)} – ${format(reportData.endDate)}`;
   }, [reportData.startDate, reportData.endDate]);
+  const categorizedPositiveMovements = reportData.categorizedInflow ?? reportData.totalRefund ?? 0;
+  const unclassifiedPositiveMovements = reportData.unclassifiedInflow ?? 0;
+  const hasPositiveMovements = categorizedPositiveMovements > 0 || unclassifiedPositiveMovements > 0;
 
   return (
     <div className="ledger-rise pb-24">
@@ -107,7 +112,7 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
       </div>
 
       <div className="px-4 pb-2">
-        <div className="grid grid-cols-2 gap-1 rounded-2xl p-1" style={{ background: 'var(--ledger-sunken)' }} role="tablist" aria-label="Harcamaları görüntüleme biçimi">
+        <div className="grid grid-cols-2 gap-1 rounded-2xl p-1" style={{ background: 'var(--ledger-sunken)' }} role="group" aria-label="Harcamaları görüntüleme biçimi">
           {([
             ['categories', 'Kategoriler'],
             ['transactions', 'İşlemler'],
@@ -117,8 +122,7 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
               <button
                 key={mode}
                 type="button"
-                role="tab"
-                aria-selected={isActive}
+                aria-pressed={isActive}
                 onClick={() => setExploreMode(mode)}
                 className="min-h-11 rounded-xl px-3 text-[13px] font-extrabold"
                 style={{ background: isActive ? 'var(--ledger-surface)' : 'transparent', color: isActive ? 'var(--ledger-ink-1)' : 'var(--ledger-ink-3)', boxShadow: isActive ? '0 1px 4px rgba(0,0,0,0.08)' : 'none' }}
@@ -143,14 +147,33 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
           </div>
 
           <div className="px-4 pb-2">
-            <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} currencySymbol={reportData.currencySymbol} maxSlices={reportData.categories.length} legendCount={reportData.categories.length} />
+            <button
+              type="button"
+              onClick={() => setShowDonutChart((value) => !value)}
+              className="flex min-h-11 w-full items-center justify-between rounded-2xl px-4 text-left text-[13px] font-bold"
+              aria-expanded={showDonutChart}
+              aria-controls="optional-category-donut"
+              style={{ background: 'var(--ledger-surface)', color: 'var(--ledger-ink-2)', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}
+            >
+              <span>Dağılım grafiğini göster</span>
+              {showDonutChart ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </button>
+            {showDonutChart ? (
+              <div id="optional-category-donut" className="pt-2">
+                <MobileDonutChartCard categories={reportData.categories} total={reportData.totalSpent} currencySymbol={reportData.currencySymbol} maxSlices={5} legendCount={5} />
+              </div>
+            ) : null}
           </div>
 
-          <p className="px-4 pb-2 text-[11px] leading-4" style={{ color: 'var(--ledger-ink-3)' }}>
-            Kategori dağılımı brüt giderleri gösterir. Kategoriye yazılan pozitif hareketler: {formatCurrency(reportData.categorizedInflow ?? reportData.totalRefund ?? 0, reportData.currencySymbol)} · bunlar düşüldükten sonraki net harcama: {formatCurrency(reportData.netSpending ?? (reportData.totalSpent - (reportData.categorizedInflow ?? reportData.totalRefund ?? 0)), reportData.currencySymbol)}. Kaynak, pozitif hareketlerin iade veya mahsup olduğunu doğrulamıyor.
-            {(reportData.unclassifiedInflow || 0) > 0
-              ? ` ${formatCurrency(reportData.unclassifiedInflow || 0, reportData.currencySymbol)} pozitif hareket sınıflandırılamadı.`
-              : ''}
+          <p className="px-4 pb-2 text-[12px] leading-5" style={{ color: 'var(--ledger-ink-2)' }}>
+            Kategori dağılımı brüt giderleri gösterir.
+            {hasPositiveMovements ? (
+              <> Pozitif hareketler: {formatCurrency(categorizedPositiveMovements + unclassifiedPositiveMovements, reportData.currencySymbol)}. Kaynak bunların iade veya mahsup olduğunu doğrulamadığı için net harcama hesaplanmadı.</>
+            ) : typeof reportData.netSpending === 'number' && Number.isFinite(reportData.netSpending) ? (
+              <> Net harcama: {formatCurrency(reportData.netSpending, reportData.currencySymbol)}.</>
+            ) : (
+              <> Net harcama rapor verisinde mevcut değil.</>
+            )}
           </p>
 
           <p className="ledger-readable px-4 pb-2 text-[14px] font-medium leading-6" style={{ color: 'var(--ledger-ink-2)' }}>
@@ -183,40 +206,58 @@ export const MobileOzetTab: React.FC<MobileOzetTabProps> = ({
         </div>
           </div>
 
-          <section id="categories-section" className="space-y-2 px-4">
-            {visibleCategories.map((category) => (
-              <MobileCategoryRow
-                key={category.categoryId}
-                category={category}
-                userCategoryTarget={proratedCategoryTargets[category.categoryId]}
-                onOpenDetail={isSummaryShare ? undefined : setDetailCategoryId}
-              />
-            ))}
-          </section>
-
-          {reportData.categories.length > REDESIGN_CATEGORY_PREVIEW_COUNT ? (
-            <div className="px-4 pt-3">
+          {reportData.categories.length > 0 ? (
+            <div className="px-4 pt-2">
               <button
                 type="button"
-                onClick={() => setShowAllCategories((current) => !current)}
-                className="w-full min-h-11 rounded-2xl px-4 py-3 text-left"
-                aria-expanded={showAllCategories}
-                aria-controls="categories-section"
+                onClick={() => setShowCategoryBudgetDetails((current) => !current)}
+                className="flex min-h-11 w-full items-center justify-between rounded-2xl px-4 text-left text-[13px] font-bold"
+                aria-expanded={showCategoryBudgetDetails}
+                aria-controls="category-budget-details"
                 style={{
                   background: 'var(--ledger-surface)',
                   color: 'var(--ledger-ink-2)',
-                  fontFamily: 'var(--font-body)',
-                  fontSize: 12,
-                  fontWeight: 700,
                   boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
                 }}
               >
-                <span className="inline-flex items-center gap-2">
-                  {showAllCategories ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                  {showAllCategories ? 'Daha az kategori göster' : `Tüm kategorileri gör (${reportData.categories.length})`}
-                </span>
+                <span>Bütçe ve satıcı ayrıntıları</span>
+                {showCategoryBudgetDetails ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </button>
             </div>
+          ) : null}
+          {showCategoryBudgetDetails ? (
+            <section id="category-budget-details" className="space-y-2 px-4 pt-2" aria-label="Kategori bütçe ve satıcı ayrıntıları">
+              {visibleCategories.map((category) => (
+                <MobileCategoryRow
+                  key={category.categoryId}
+                  category={category}
+                  userCategoryTarget={proratedCategoryTargets[category.categoryId]}
+                  onOpenDetail={isSummaryShare ? undefined : setDetailCategoryId}
+                />
+              ))}
+              {reportData.categories.length > REDESIGN_CATEGORY_PREVIEW_COUNT ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAllCategories((current) => !current)}
+                  className="w-full min-h-11 rounded-2xl px-4 py-3 text-left"
+                  aria-expanded={showAllCategories}
+                  aria-controls="category-budget-details"
+                  style={{
+                    background: 'var(--ledger-surface)',
+                    color: 'var(--ledger-ink-2)',
+                    fontFamily: 'var(--font-body)',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+                  }}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {showAllCategories ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                    {showAllCategories ? 'Daha az kategori göster' : `Tüm kategorileri gör (${reportData.categories.length})`}
+                  </span>
+                </button>
+              ) : null}
+            </section>
           ) : null}
         </>
       ) : (

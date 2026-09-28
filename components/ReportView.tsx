@@ -7,6 +7,7 @@ import { ReportTabId } from './report/mobile/types';
 import { FontPairingId, ThemeMode } from '../utils/themes';
 import CommandPalette from './CommandPalette';
 import NotificationCenterSheet from './NotificationCenterSheet';
+import { DataQualityStrip } from './report/DataQualityStrip';
 
 interface ReportViewProps {
   reportData: ReportData | null;
@@ -181,12 +182,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
     () => Math.min(99, (reportData?.potentialDuplicates?.length ?? 0) + (reportData?.recurringItems?.length ?? 0)),
     [reportData?.potentialDuplicates?.length, reportData?.recurringItems?.length]
   );
-  const syncMetadata = reportData?.syncMetadata;
-  const sourceFetchedAtLabel = syncMetadata?.sourceDataFetchedAt
-    ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(syncMetadata.sourceDataFetchedAt))
-    : null;
-
-
   if (isLoading && !reportData) {
     return <LoadingState />;
   }
@@ -219,15 +214,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
         </div>
       ) : null}
 
-      {syncMetadata ? (
-        <div className="content-wrap pt-2" role="status" aria-live="polite">
-          <p className="px-1 text-xs" style={{ color: syncMetadata.sourceIsStale ? 'var(--ledger-warn)' : 'var(--ledger-ink-3)' }}>
-            {sourceFetchedAtLabel
-              ? `YNAB verisi ${sourceFetchedAtLabel} itibarıyla${syncMetadata.sourceIsStale ? ' (önbellekteki son bilinen veri)' : ''}.`
-              : 'YNAB kaynak verisinin güncellenme zamanı bilinmiyor.'}
-          </p>
-        </div>
-      ) : null}
+      <DataQualityStrip reportData={reportData} />
 
       <>
         {!isDesktopLayout ? <div className="xl:hidden">

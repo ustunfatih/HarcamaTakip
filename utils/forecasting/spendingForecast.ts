@@ -103,7 +103,8 @@ export interface ForecastData {
   daysElapsed: number;
   daysRemaining: number;
   totalDays: number;
-  confidence: 'low' | 'medium' | 'high';
+  dataCoverage: ForecastDataCoverage;
+  calibration: ForecastCalibration;
   trend: 'increasing' | 'decreasing' | 'stable';
   categoryForecasts: CategoryForecast[];
   budgetComparison?: {
@@ -114,6 +115,36 @@ export interface ForecastData {
     status: 'under' | 'on_track' | 'over' | 'danger';
   };
 }
+
+export interface ForecastDataCoverage {
+  elapsedDays: number;
+  periodDays: number;
+  dailyTransactionDetail: 'complete' | 'incomplete' | 'summary_only';
+}
+
+/**
+ * Backtest summary supplied by the report data layer. A ready estimate is
+ * displayed only after multiple completed months and enough rolling windows
+ * have been evaluated; an elapsed-day count alone never implies reliability.
+ */
+export interface ForecastCalibration {
+  status: 'ready' | 'insufficient_history' | 'unavailable';
+  completedMonthCount: number;
+  sampleCount: number;
+  medianAbsolutePercentageError: number | null;
+  medianAbsoluteError: number | null;
+  horizonsDays: number[];
+}
+
+const MIN_CALIBRATION_MONTHS = 3;
+const MIN_CALIBRATION_SAMPLES = 6;
+
+export const hasUsableForecastCalibration = (calibration: ForecastCalibration): boolean =>
+  calibration.status === 'ready' &&
+  calibration.completedMonthCount >= MIN_CALIBRATION_MONTHS &&
+  calibration.sampleCount >= MIN_CALIBRATION_SAMPLES &&
+  Number.isFinite(calibration.medianAbsolutePercentageError) &&
+  (calibration.medianAbsolutePercentageError ?? -1) >= 0;
 
 export interface DailyProjection {
   actual: { day: number; amount: number }[];
@@ -205,11 +236,6 @@ export const calculateForecastViewData = (
   const dailyAverage = hasObservedDays ? observedSpending / daysElapsed : 0;
   const projectedTotal = hasObservedDays ? dailyAverage * totalDays : 0;
 
-  // Determine confidence level based on data available
-  let confidence: 'low' | 'medium' | 'high' = 'low';
-  if (hasCompleteDailyData && daysElapsed >= 20) confidence = 'high';
-  else if (hasCompleteDailyData && daysElapsed >= 10) confidence = 'medium';
-
   const trend = calculateTrendFromDailyMap(dailyMap, daysElapsed, hasCompleteDailyData);
 
   // Calculate category forecasts
@@ -247,6 +273,31 @@ export const calculateForecastViewData = (
     };
   }
 
+  const reportWithCalibration = reportData as ReportData & { forecastCalibration?: ForecastCalibration };
+  const suppliedCalibration = reportWithCalibration.forecastCalibration;
+  const calibration: ForecastCalibration = suppliedCalibration
+    ? {
+        ...suppliedCalibration,
+        completedMonthCount: Number.isFinite(suppliedCalibration.completedMonthCount)
+          ? Math.max(0, Math.floor(suppliedCalibration.completedMonthCount))
+          : 0,
+        sampleCount: Number.isFinite(suppliedCalibration.sampleCount)
+          ? Math.max(0, Math.floor(suppliedCalibration.sampleCount))
+          : 0,
+        horizonsDays: Array.isArray(suppliedCalibration.horizonsDays)
+          ? suppliedCalibration.horizonsDays.filter((day) => Number.isFinite(day) && day > 0)
+          : [],
+      }
+    : {
+        status: 'unavailable',
+        completedMonthCount: 0,
+        sampleCount: 0,
+        medianAbsolutePercentageError: null,
+        medianAbsoluteError: null,
+        horizonsDays: [],
+      };
+
+  const hasTransactionDetails = categories.some((category) => (category.transactions?.length || 0) > 0);
   const forecast: ForecastData = {
     currentSpending: hasObservedDays ? observedSpending : 0,
     projectedTotal,
@@ -257,7 +308,16 @@ export const calculateForecastViewData = (
     daysElapsed,
     daysRemaining,
     totalDays,
-    confidence,
+    dataCoverage: {
+      elapsedDays: daysElapsed,
+      periodDays: totalDays,
+      dailyTransactionDetail: hasCompleteDailyData
+        ? 'complete'
+        : hasTransactionDetails
+          ? 'incomplete'
+          : 'summary_only',
+    },
+    calibration,
     trend,
     categoryForecasts: categoryForecasts.sort((a, b) => b.projectedTotal - a.projectedTotal).slice(0, 5),
     budgetComparison,

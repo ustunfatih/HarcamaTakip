@@ -46,6 +46,8 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
     [reportBrief, reportData, effectiveBudget]
   );
   const symbol = reportData.currencySymbol || '₺';
+  const categorizedInflow = reportData.categorizedInflow ?? reportData.totalRefund ?? 0;
+  const unclassifiedInflow = reportData.unclassifiedInflow ?? 0;
   const periodLabel = formatPeriodLabel(reportData.startDate, reportData.endDate);
   const monthlyComparison = reportBrief?.fixedMonthlyComparison;
   const selectedRangeComparison = reportBrief?.selectedRangeSummary;
@@ -110,10 +112,9 @@ export const MobileSummaryInsightsTab: React.FC<MobileSummaryInsightsTabProps> =
             {formatSummaryMoney(reportData.totalSpent, symbol)}
           </div>
           <div className="mt-2 text-[11px] leading-4" style={{ color: 'var(--ledger-ink-3)' }}>
-            Kategoriye yazılan pozitif hareketler {formatSummaryMoney(reportData.categorizedInflow ?? reportData.totalRefund ?? 0, symbol)} düşüldüğünde net harcama {formatSummaryMoney(reportData.netSpending ?? (reportData.totalSpent - (reportData.categorizedInflow ?? reportData.totalRefund ?? 0)), symbol)}. Bu hareketlerin iade veya mahsup olduğu kaynakta doğrulanmıyor.
-            {(reportData.unclassifiedInflow || 0) > 0
-              ? ` ${formatSummaryMoney(reportData.unclassifiedInflow || 0, symbol)} pozitif hareket gelir/iade olarak sınıflandırılamadı.`
-              : ''}
+            {typeof reportData.netSpending === 'number' && Number.isFinite(reportData.netSpending)
+              ? `Doğrulanmış pozitif düzeltme olmadığı için net harcama brüt harcamaya eşit: ${formatSummaryMoney(reportData.netSpending, symbol)}.`
+              : `Kategoriye yazılan ${formatSummaryMoney(categorizedInflow, symbol)} ve sınıflandırılamayan ${formatSummaryMoney(unclassifiedInflow, symbol)} pozitif hareketlerin iade veya mahsup olduğu kaynakta doğrulanmadı; net harcama hesaplanmıyor.`}
           </div>
           <div className="mt-4 flex items-start justify-between gap-3 border-t pt-3" style={{ borderColor: 'var(--ledger-hairline)' }}>
             <div className="min-w-0">

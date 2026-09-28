@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ReportBrief, ReportData } from '../../../types';
 import { MonthlyIntelligencePanel } from '../../MonthlyIntelligencePanel';
 import { ReportFlagOption } from './types';
@@ -23,6 +23,7 @@ interface MobileAnalizTabProps {
 }
 
 export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, reportBrief, FLAGS, selectedFlag = '' }) => {
+  const [comparisonPeriod, setComparisonPeriod] = useState<'week' | 'month' | 'year'>('month');
   const latestComparison = reportData.comparisonData?.[reportData.comparisonData.length - 1];
   const comparisonDelta = latestComparison && latestComparison.current !== null
     ? latestComparison.current - latestComparison.previous
@@ -60,10 +61,41 @@ export const MobileAnalizTab: React.FC<MobileAnalizTabProps> = ({ reportData, re
         </p>
       </section>
 
-      <div className="space-y-2">
-        <MobileChangeComparisonCard title="Bu hafta" comparison={reportBrief?.fixedWeeklyComparison} />
-        <MobileChangeComparisonCard title="Bu ay" comparison={reportBrief?.fixedMonthlyComparison} />
-        <MobileYtdChangeCard ytd={reportData.ytdContext} />
+      <div className="mb-3.5">
+        <div className="mb-2 grid grid-cols-3 gap-1 rounded-2xl p-1" style={{ background: 'var(--ledger-sunken)' }} role="group" aria-label="Karşılaştırma dönemini seç">
+          {([
+            ['week', 'Hafta'],
+            ['month', 'Ay'],
+            ['year', 'Yıl'],
+          ] as const).map(([period, label]) => {
+            const active = comparisonPeriod === period;
+            return (
+              <button
+                key={period}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setComparisonPeriod(period)}
+                className="min-h-11 rounded-xl px-2 text-[13px] font-extrabold"
+                style={{
+                  background: active ? 'var(--ledger-surface)' : 'transparent',
+                  color: active ? 'var(--ledger-ink-1)' : 'var(--ledger-ink-3)',
+                  boxShadow: active ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+        <div>
+          {comparisonPeriod === 'week' ? (
+            <MobileChangeComparisonCard title="Bu hafta" comparison={reportBrief?.fixedWeeklyComparison} />
+          ) : comparisonPeriod === 'month' ? (
+            <MobileChangeComparisonCard title="Bu ay" comparison={reportBrief?.fixedMonthlyComparison} />
+          ) : (
+            <MobileYtdChangeCard ytd={reportData.ytdContext} />
+          )}
+        </div>
       </div>
 
       <div className="mb-3.5 mt-4">

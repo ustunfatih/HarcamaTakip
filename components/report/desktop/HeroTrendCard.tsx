@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { Profiler, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { ComparisonConfig, ComparisonDataPoint } from '../../../types';
 import { useReducedMotion } from '../../../hooks/useAccessibility';
 import { LazyRender } from '../../ui';
 import { LEDGER_SPRING } from './ledgerMotion';
+import { logChartRender } from '../../../utils/chartPerformance';
 
 export type LedgerKpiId = 'total' | 'budget' | 'avg' | 'forecast';
 
@@ -52,26 +53,44 @@ const HatchCursor: React.FC<any> = ({ points, height, bandWidth }) => {
     );
 };
 
-const PillTooltip: React.FC<any> = ({ active, payload, label, metric, currencySymbol }) => {
+const PillTooltip: React.FC<any> = ({ active, payload, label, metric, currencySymbol, previousLabel }) => {
     if (!active || !payload?.length) return null;
     const current = payload.find((p: any) => p.dataKey === 'current')?.value;
-    if (current === null || current === undefined) return null;
+    const previous = payload.find((p: any) => p.dataKey === 'previous')?.value;
+    if (current === undefined && previous === undefined) return null;
     return (
         <div
             style={{
-                background: 'var(--ledger-ink-1, #141414)',
-                color: 'var(--ledger-ink-inverse, #F8F7F3)',
-                borderRadius: 999,
-                padding: '6px 12px',
-                fontFamily: 'var(--font-financial)',
+                background: 'var(--ledger-surface, #fff)',
+                color: 'var(--ledger-ink-1, #141414)',
+                border: '1px solid var(--ledger-hairline)',
+                borderRadius: 12,
+                padding: '10px 12px',
+                fontFamily: 'var(--font-body)',
                 fontSize: 12,
                 fontWeight: 600,
                 whiteSpace: 'nowrap',
-                boxShadow: '0 4px 14px rgba(17,17,17,0.25)',
+                boxShadow: '0 4px 14px rgba(17,17,17,0.12)',
+                minWidth: 168,
             }}
         >
-            <span style={{ opacity: 0.65, marginRight: 6, fontFamily: 'var(--font-body)', fontWeight: 500 }}>{label}</span>
-            {formatValue(metric, current, currencySymbol)}
+            <div style={{ marginBottom: 7, color: 'var(--ledger-ink-3)', fontSize: 11, fontWeight: 700 }}>{label}</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: 14, rowGap: 6, alignItems: 'center' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: 'var(--ledger-ink-2)' }}>
+                    <span aria-hidden="true" style={{ height: 8, width: 8, borderRadius: 999, background: ACCENT }} />
+                    Bu dönem
+                </span>
+                <strong style={{ fontFamily: 'var(--font-financial)', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
+                    {typeof current === 'number' && Number.isFinite(current) ? formatValue(metric, current, currencySymbol) : 'Veri yok'}
+                </strong>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: 'var(--ledger-ink-2)' }}>
+                    <span aria-hidden="true" style={{ height: 2, width: 10, borderTop: '2px dashed var(--ledger-ink-3)' }} />
+                    {previousLabel}
+                </span>
+                <strong style={{ fontFamily: 'var(--font-financial)', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
+                    {typeof previous === 'number' && Number.isFinite(previous) ? formatValue(metric, previous, currencySymbol) : 'Veri yok'}
+                </strong>
+            </div>
         </div>
     );
 };
@@ -199,6 +218,7 @@ export const HeroTrendCard: React.FC<HeroTrendCardProps> = ({
 
             <div style={{ height: 240, marginTop: 10 }}>
                 <LazyRender minHeight={240} fillParent>
+                    <Profiler id="desktop-hero-trend" onRender={logChartRender}>
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart
                             data={chartData}
@@ -245,7 +265,7 @@ export const HeroTrendCard: React.FC<HeroTrendCardProps> = ({
                                 }}
                             />
                             <Tooltip
-                                content={<PillTooltip metric={metric} currencySymbol={currencySymbol} />}
+                                content={<PillTooltip metric={metric} currencySymbol={currencySymbol} previousLabel={previousLabel} />}
                                 cursor={<HatchCursor bandWidth={Math.max(12, 560 / Math.max(1, chartData.length))} />}
                                 isAnimationActive={false}
                             />
@@ -265,6 +285,7 @@ export const HeroTrendCard: React.FC<HeroTrendCardProps> = ({
                             />
                         </AreaChart>
                     </ResponsiveContainer>
+                    </Profiler>
                 </LazyRender>
             </div>
         </div>
