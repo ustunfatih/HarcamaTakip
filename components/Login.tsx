@@ -34,7 +34,7 @@ export const Login: React.FC<{ onLoginSuccess: () => void; initialError?: string
         <div className="mb-7 flex h-12 w-12 items-center justify-center rounded-2xl text-white" style={{ background: 'var(--theme-accent)' }}>
           <LockKeyhole size={20} />
         </div>
-        <p className="text-[10px] font-black uppercase tracking-[0.22em]" style={{ color: 'var(--theme-accent)' }}>HarcamaTakip</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.22em]" style={{ color: 'var(--theme-accent)' }}>HarcamaTakip 2</p>
         <h1 className="mt-2 text-3xl font-black" style={{ color: 'var(--theme-text-primary)' }}>Hoş geldiniz</h1>
         <p className="mt-2 text-sm" style={{ color: 'var(--theme-text-secondary)' }}>Devam etmek için erişim kodunuzu girin.</p>
         <label className="mt-6 block text-xs font-bold" htmlFor="access-code">Erişim kodu</label>

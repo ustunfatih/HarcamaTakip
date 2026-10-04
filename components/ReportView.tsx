@@ -1,15 +1,13 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { SkeletonCategoryList, SkeletonChart, SkeletonPieChart, SkeletonQuickStats } from './Skeleton';
-import { MobileLedgerLayout } from './report/mobile/MobileLedgerLayout';
+import React, { useEffect, useState } from 'react';
+import { WebReportLayout } from './report/v2/WebReportLayout';
+import { StartupScreen } from './ui/StartupScreen';
 import { LedgerMobileCustomDateSheet } from './report/mobile/LedgerMobileCustomDateSheet';
 import { ReportBrief, ReportData } from '../types';
 import { ReportTabId } from './report/mobile/types';
 import { FontPairingId, ThemeMode } from '../utils/themes';
-import CommandPalette from './CommandPalette';
-import NotificationCenterSheet from './NotificationCenterSheet';
 import { DataQualityStrip } from './report/DataQualityStrip';
 
-interface ReportViewProps {
+export interface ReportViewProps {
   reportData: ReportData | null;
   reportBrief: ReportBrief | null;
   isLoading: boolean;
@@ -47,30 +45,7 @@ interface ReportViewProps {
   FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
 }
 
-const ReportBriefSheet = lazy(() => import('./ReportBriefSheet').then((module) => ({ default: module.ReportBriefSheet })));
-const BudgetSettingsSheet = lazy(() => import('./budgets/BudgetSettingsSheet').then((module) => ({ default: module.BudgetSettingsSheet })));
-const DesktopLedgerLayout = lazy(() => import('./report/desktop/DesktopLedgerLayout').then((module) => ({ default: module.DesktopLedgerLayout })));
-
-const LoadingState = () => (
-  <div className="min-h-screen flex flex-col items-center pb-32">
-    <div className="sticky top-0 z-30 w-full h-20 bg-white/80 dark:bg-black/80 backdrop-blur-xl" />
-    <div className="w-full max-w-xl px-4 space-y-4 mt-6 animate-fade-in">
-      <div className="flex flex-col items-center py-6 gap-3">
-        <div className="h-3 w-24 rounded-full bg-gray-200 dark:bg-zinc-700 animate-pulse" />
-        <div className="h-14 w-56 rounded-xl bg-gray-200 dark:bg-zinc-700 animate-pulse" />
-        <div className="flex gap-8 mt-2">
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="w-12 h-12 rounded-full bg-gray-200 dark:bg-zinc-700 animate-pulse" />
-          ))}
-        </div>
-      </div>
-      <SkeletonQuickStats />
-      <SkeletonChart />
-      <SkeletonPieChart />
-      <SkeletonCategoryList count={5} />
-    </div>
-  </div>
-);
+const LoadingState = () => <StartupScreen />;
 
 export const ReportView: React.FC<ReportViewProps> = ({
   reportData,
@@ -116,14 +91,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
   // Combined flag for consumers that just need "skip/shorten animation for
   // any reason" and don't need to distinguish why.
   const isLiteMode = prefersReducedMotion || isLowPower;
-  const [isDesktopLayout, setIsDesktopLayout] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches
-  );
-  const [isReportBriefOpen, setIsReportBriefOpen] = useState(false);
-  const [isBudgetSettingsOpen, setIsBudgetSettingsOpen] = useState(false);
-  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
-  const [isAlertsOpen, setIsAlertsOpen] = useState(false);
-
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -149,39 +116,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
     document.documentElement.dataset.reducedMotion = prefersReducedMotion ? 'true' : 'false';
   }, [isLowPower, prefersReducedMotion]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setIsCommandPaletteOpen(true);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const media = window.matchMedia('(min-width: 1280px)');
-    const update = () => setIsDesktopLayout(media.matches);
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-
-  const handleSearchResultClick = useCallback((categoryId: string) => {
-    const categoryElement = document.getElementById(`category-${categoryId}`);
-    if (!categoryElement) return;
-    categoryElement.scrollIntoView({ behavior: isLiteMode ? 'auto' : 'smooth', block: 'center' });
-    if (categoryElement instanceof HTMLElement && categoryElement.tabIndex >= 0) {
-      categoryElement.focus({ preventScroll: true });
-    }
-  }, [isLiteMode]);
-
-  const alertCount = useMemo(
-    () => Math.min(99, (reportData?.potentialDuplicates?.length ?? 0) + (reportData?.recurringItems?.length ?? 0)),
-    [reportData?.potentialDuplicates?.length, reportData?.recurringItems?.length]
-  );
   if (isLoading && !reportData) {
     return <LoadingState />;
   }
@@ -216,108 +150,28 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
       <DataQualityStrip reportData={reportData} />
 
-      <>
-        {!isDesktopLayout ? <div className="xl:hidden">
-          <MobileLedgerLayout
-            reportData={reportData}
-            reportBrief={reportBrief}
-            isSharedView={isSharedView}
-            setStep={setStep}
-            selectedFlag={selectedFlag}
-            handleFlagChange={handleFlagChange}
-            activeTab={activeTab}
-            setActiveTab={setActiveTab}
-            selectedDatePreset={selectedDatePreset}
-            handleDatePreset={handleDatePreset}
-            toggleTheme={toggleTheme}
-            theme={theme}
-            themeMode={themeMode}
-            setThemeMode={setThemeMode}
-            fontPairingId={fontPairingId}
-            setFontPairingId={setFontPairingId}
-            FLAGS={FLAGS}
-            selectedBudget={selectedBudget}
-            isLiteMode={isLiteMode}
-            onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
-            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-            onOpenAlerts={() => setIsAlertsOpen(true)}
-            alertCount={alertCount}
-            onRefresh={handleRefresh}
-            isRefreshing={isRefreshing}
-          />
-        </div> : null}
-
-        {isDesktopLayout ? (
-          <Suspense fallback={null}>
-            <DesktopLedgerLayout
-              reportData={reportData}
-              reportBrief={reportBrief}
-              selectedFlag={selectedFlag}
-              handleFlagChange={handleFlagChange}
-              activeTab={activeTab}
-              setActiveTab={setActiveTab}
-              selectedDatePreset={selectedDatePreset}
-              handleDatePreset={handleDatePreset}
-              toggleTheme={toggleTheme}
-              theme={theme}
-              themeMode={themeMode}
-              setThemeMode={setThemeMode}
-              fontPairingId={fontPairingId}
-              setFontPairingId={setFontPairingId}
-              FLAGS={FLAGS}
-              selectedBudget={selectedBudget}
-              isSharedView={isSharedView}
-              onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
-              onOpenReportBrief={() => setIsReportBriefOpen(true)}
-              onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
-              onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
-              onOpenAlerts={() => setIsAlertsOpen(true)}
-              alertCount={alertCount}
-              onRefresh={handleRefresh}
-              isRefreshing={isRefreshing}
-            />
-          </Suspense>
-        ) : null}
-      </>
-
-      {isReportBriefOpen ? (
-        <Suspense fallback={null}>
-          <ReportBriefSheet
-            brief={reportBrief}
-            isOpen={isReportBriefOpen}
-            onClose={() => setIsReportBriefOpen(false)}
-          />
-        </Suspense>
-      ) : null}
-
-      {isBudgetSettingsOpen ? (
-        <Suspense fallback={null}>
-          <BudgetSettingsSheet
-            isOpen={isBudgetSettingsOpen}
-            onClose={() => setIsBudgetSettingsOpen(false)}
-            reportData={reportData}
-          />
-        </Suspense>
-      ) : null}
-
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onClose={() => setIsCommandPaletteOpen(false)}
+      <WebReportLayout
         reportData={reportData}
+        isSharedView={isSharedView}
+        setStep={setStep}
+        selectedFlag={selectedFlag}
+        handleFlagChange={handleFlagChange}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        onOpenAlerts={() => setIsAlertsOpen(true)}
-        onOpenBudgetSettings={() => setIsBudgetSettingsOpen(true)}
-        onOpenReportBrief={() => setIsReportBriefOpen(true)}
-        onRefresh={handleRefresh}
+        selectedDatePreset={selectedDatePreset}
+        handleDatePreset={handleDatePreset}
+        toggleTheme={toggleTheme}
+        theme={theme}
+        themeMode={themeMode}
+        setThemeMode={setThemeMode}
+        fontPairingId={fontPairingId}
+        setFontPairingId={setFontPairingId}
+        FLAGS={FLAGS}
+        selectedBudget={selectedBudget}
+        selectedAccount={selectedAccount}
+        handleRefresh={handleRefresh}
         isRefreshing={isRefreshing}
-        onTransactionClick={(categoryId) => handleSearchResultClick(categoryId)}
-      />
-
-      <NotificationCenterSheet
-        isOpen={isAlertsOpen}
-        onClose={() => setIsAlertsOpen(false)}
-        reportData={reportData}
+        isBackgroundRefreshing={isBackgroundRefreshing}
       />
     </div>
   );

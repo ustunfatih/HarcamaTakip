@@ -1,8 +1,8 @@
 {
   "name": "harcama-takip-v2",
   "private": true,
-  "version": "2.0.0-alpha.1",
-  "description": "Expense Tracking App v2 - iOS 26 Design System with Liquid Glass",
+  "version": "2.0.0",
+  "description": "HarcamaTakip 2 - Web expense tracking",
   "type": "module",
   "sideEffects": [
     "*.css"
@@ -44,10 +44,11 @@
     "uisfx": "^0.4.0"
   },
   "overrides": {
-    "next": "16.3.3",
+    "next": "16.3.6",
     "postcss": "$postcss",
     "sharp": "0.35.4",
-    "uuid": ">=14.0.0"
+    "uuid": ">=14.0.0",
+    "undici": "6.28.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.2",
