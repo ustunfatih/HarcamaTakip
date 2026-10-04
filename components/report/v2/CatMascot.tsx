@@ -1,15 +1,20 @@
 import React from 'react';
+import type { GameMood } from './gamePhrases';
 
 /** A small, original mascot. The expression follows the round, never the amount spent. */
-export const CatMascot: React.FC<{ mood?: 'curious' | 'happy' | 'thinking' }> =
+export const CatMascot: React.FC<{ mood?: 'curious' | GameMood }> =
   ({ mood = 'curious' }) => (
     <svg
       className={`ht2-cat ht2-cat-${mood}`}
       viewBox='0 0 240 200'
       role='img'
-      aria-label={mood === 'happy'
-        ? 'Sevinen tahmin kedisi'
-        : 'Meraklı tahmin kedisi'}
+      aria-label={{
+        curious: 'Meraklı tahmin kedisi',
+        laughing: 'Kahkahalar atan tahmin kedisi',
+        happy: 'Mutlu tahmin kedisi',
+        sad: 'Üzgün tahmin kedisi',
+        angry: 'Şaşkınlıkla kızan tahmin kedisi',
+      }[mood]}
     >
       <ellipse
         cx='120'
@@ -47,15 +52,43 @@ export const CatMascot: React.FC<{ mood?: 'curious' | 'happy' | 'thinking' }> =
       />
       <ellipse cx='87' cy='112' rx='12' ry='7' fill='#dc8e87' opacity='.55' />
       <ellipse cx='155' cy='112' rx='12' ry='7' fill='#dc8e87' opacity='.55' />
-      {mood === 'happy'
+      {mood === 'laughing'
         ? (
           <path
-            d='M83 95 Q91 85 99 95 M141 95 Q149 85 157 95'
+            d='M82 96 Q91 82 100 96 M140 96 Q149 82 158 96'
             fill='none'
             stroke='#493e39'
             strokeWidth='5'
             strokeLinecap='round'
           />
+        )
+        : mood === 'sad'
+        ? (
+          <g>
+            <path
+              d='M82 89 Q91 96 100 91 M140 91 Q149 96 158 89'
+              fill='none'
+              stroke='#493e39'
+              strokeWidth='4'
+              strokeLinecap='round'
+            />
+            <ellipse cx='92' cy='98' rx='5' ry='7' fill='#493e39' />
+            <ellipse cx='150' cy='98' rx='5' ry='7' fill='#493e39' />
+          </g>
+        )
+        : mood === 'angry'
+        ? (
+          <g>
+            <path
+              d='M82 91 L100 98 M140 98 L158 91'
+              fill='none'
+              stroke='#493e39'
+              strokeWidth='5'
+              strokeLinecap='round'
+            />
+            <ellipse cx='92' cy='101' rx='5' ry='6' fill='#493e39' />
+            <ellipse cx='150' cy='101' rx='5' ry='6' fill='#493e39' />
+          </g>
         )
         : (
           <g fill='#493e39'>
@@ -66,13 +99,25 @@ export const CatMascot: React.FC<{ mood?: 'curious' | 'happy' | 'thinking' }> =
       <path d='M116 107 Q121 103 126 107 L121 112Z' fill='#704937' />
       <path
         d={mood === 'happy'
-          ? 'M110 118 Q121 133 133 118Z'
+          ? 'M110 119 Q121 130 133 119'
+          : mood === 'laughing'
+          ? 'M109 117 Q121 140 134 117 Q133 136 121 135 Q110 134 109 117Z'
+          : mood === 'sad'
+          ? 'M110 126 Q121 114 133 126'
+          : mood === 'angry'
+          ? 'M110 127 Q121 117 133 127'
           : 'M110 119 Q116 124 121 115 Q126 124 133 119'}
-        fill={mood === 'happy' ? '#704937' : 'none'}
+        fill={mood === 'laughing' ? '#704937' : 'none'}
         stroke='#704937'
         strokeWidth='2.5'
         strokeLinecap='round'
       />
+      {mood === 'laughing'
+        ? <path d='M116 127 Q121 132 127 127 Q125 135 121 135 Q117 134 116 127Z' fill='#e8888c' />
+        : null}
+      {mood === 'sad'
+        ? <path d='M153 108 Q146 119 153 122 Q160 119 153 108Z' fill='#83c9e6' />
+        : null}
       <path
         d='M75 112 L45 105 M75 120 L44 122 M165 112 L195 105 M165 120 L196 122'
         stroke='#704937'

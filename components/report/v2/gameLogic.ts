@@ -1,3 +1,5 @@
+import type { GameMood, GamePhraseKey } from './gamePhrases';
+
 /** Accept Turkish grouping and either comma or ungrouped decimal input. */
 export const parseGuessAmount = (input: string): number | null => {
   const value = input.trim().replace(/\s/g, '');
@@ -29,19 +31,29 @@ export const scoreGuess = (guess: number, actual: number) => {
     : errorPercent !== null && errorPercent <= 30
     ? 1
     : 0;
-  const title = difference === 0
-    ? 'Tam isabet!'
+  const zeroMiss = actual === 0 && guess !== 0;
+  const mood: GameMood = zeroMiss
+    ? 'sad'
     : stars === 3
-    ? 'Pati kadar fark!'
+    ? 'laughing'
     : stars === 2
-    ? 'Çok yaklaştın!'
+    ? 'happy'
     : stars === 1
-    ? 'İyi bir başlangıç!'
-    : 'Kedi bile şaşırdı!';
-  const message = stars >= 2
-    ? 'Harcama hafızan oldukça güçlü. Yeni bir tur atalım mı?'
-    : 'Bu tur bir keşifti. Başka bir ayla hafızanı yokla!';
-  return { difference, errorPercent, accuracy, stars, title, message };
+    ? 'sad'
+    : 'angry';
+  const phraseKey: GamePhraseKey = zeroMiss ? 'zero' : mood;
+  const title = zeroMiss
+    ? 'Bu ay sıfırmış!'
+    : difference === 0
+    ? 'Nokta atışı!'
+    : mood === 'laughing'
+    ? 'Vay, çok iyi bildin!'
+    : mood === 'happy'
+    ? 'Çok yaklaşmışsın!'
+    : mood === 'sad'
+    ? 'Biraz şaşmışız.'
+    : 'Bu tahmin fena şaştı!';
+  return { difference, errorPercent, accuracy, stars, title, mood, phraseKey };
 };
 
 export const monthRange = (month: string, today = new Date()) => {

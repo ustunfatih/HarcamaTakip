@@ -336,6 +336,30 @@
 .ht2-settings .ht2-muted {
   margin-bottom: 18px;
 }
+.ht2-phrase-settings .ht2-phrase-field {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+.ht2-phrase-settings textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 76px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 12px;
+  padding: 11px 12px;
+  background: var(--ledger-bg);
+  color: var(--ledger-ink-1);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.ht2-phrase-settings .ht2-muted {
+  margin: 4px 0 14px;
+}
 .ht2-font-details {
   margin-top: 20px;
   border-top: 1px solid var(--ledger-hairline);
@@ -485,7 +509,8 @@
   transform-origin: center;
   animation: ht2-sparkle 3s ease-in-out infinite;
 }
-.ht2-cat-happy {
+.ht2-cat-happy,
+.ht2-cat-laughing {
   animation: ht2-celebrate .7s ease 2;
 }
 .ht2-game-scene h1 {

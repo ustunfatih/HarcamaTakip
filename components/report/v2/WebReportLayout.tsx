@@ -18,6 +18,7 @@ import { ThemeGrid, ThemeModeToggle } from '../mobile/ThemeGrid';
 import { FontPairingGrid } from '../mobile/FontPairingGrid';
 import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
 import Loader from '../../ui/Loader';
+import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
 import './web-v2.css';
 
 const SpendingSummary = lazy(() =>
@@ -261,6 +262,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                   <h2>Ses</h2>
                   <SoundPreferenceToggle />
                 </div>
+                <GuessingGamePhraseSettings />
                 <p className='ht2-version'>HarcamaTakip 2 · Web 2.0.0</p>
               </section>
             )
