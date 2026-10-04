@@ -49,6 +49,14 @@
       "destination": "/api/kisi?token=:token"
     },
     {
+      "source": "/duyurular",
+      "destination": "/duyurular.html"
+    },
+    {
+      "source": "/duyurular/",
+      "destination": "/duyurular.html"
+    },
+    {
       "source": "/((?!api/|.*\\..*).*)",
       "destination": "/index.html"
     }
