@@ -274,7 +274,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                             className="w-full h-[58px] rounded-[20px] font-black text-[15px] text-white flex items-center justify-center transition-all active:scale-[0.97] uppercase tracking-wide"
                             style={ctaStyle}
                         >
-                            {isLoading ? <Loader size={22} /> : 'Analizi Başlat'}
+                            {isLoading ? <Loader size={22} /> : 'Harcamaları Göster'}
                         </button>
                         <p className="label-caps text-center mt-4 opacity-40" style={{ color: 'var(--ledger-ink-3)' }}>
                             YNAB bulut senkronu aktif

@@ -1,7 +1,7 @@
 {
-    "name": "Harcama Takip - YNAB Bütçe Raporu",
-    "short_name": "Harcama Takip",
-    "description": "YNAB verilerinizle kişisel harcama takibi ve bütçe yönetimi. Gelişmiş grafikler, yapay zeka destekli öneriler ve aile bütçe planlaması.",
+    "name": "HarcamaTakip 2",
+    "short_name": "HarcamaTakip 2",
+    "description": "YNAB verilerinizle kişisel harcama takibi ve bütçe yönetimi. Harcama özeti, tahmin oyunu ve taksit takvimi.",
     "start_url": "/",
     "display": "standalone",
     "orientation": "portrait-primary",

@@ -1,3 +1,4 @@
+import { StartupScreen } from './components/ui/StartupScreen';
 import React, { lazy, Suspense, useCallback, useEffect, useDeferredValue, useRef, useState } from 'react';
 import { inject } from '@vercel/analytics';
 import { persistStartupFatalDiagnostic } from './utils';
@@ -369,7 +370,7 @@ const App: React.FC = () => {
   );
 
   if (isAuthLoading) {
-    return <div className="min-h-screen flex items-center justify-center"><Loader size={48} /></div>;
+    return <StartupScreen message="Oturumun kontrol ediliyor…" />;
   }
   if (!isAuthenticated) {
     return <Login initialError={authError} onLoginSuccess={() => { void checkAuth(); }} />;
@@ -377,77 +378,7 @@ const App: React.FC = () => {
 
   return (
     isBootstrapping ? (
-      <div className="min-h-screen flex items-center justify-center">
-        <div
-          className="fintech-card"
-          style={{
-            borderRadius: 28,
-            padding: '40px 52px',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 18,
-            minWidth: 290,
-            animation: 'bootCardIn 0.65s cubic-bezier(0.34,1.56,0.64,1) both',
-          }}
-          role="status"
-          aria-label="Uygulama yükleniyor"
-        >
-          {/* App icon */}
-          <div
-            aria-hidden="true"
-            style={{
-              width: 68, height: 68, borderRadius: 20,
-              background: 'var(--theme-accent, #4A9EBA)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              boxShadow: '0 6px 24px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.4)',
-              animation: 'iconPop 0.5s 0.15s cubic-bezier(0.34,1.56,0.64,1) both',
-            }}
-          >
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="2" y="7" width="20" height="14" rx="4"/>
-              <rect x="14" y="11" width="4" height="4" rx="1.5" fill="white" stroke="none"/>
-              <path d="M6 7V5.5A2.5 2.5 0 018.5 3h7A2.5 2.5 0 0118 5.5V7"/>
-            </svg>
-          </div>
-
-          {/* Wordmark */}
-          <div
-            style={{
-              fontSize: 26, fontWeight: 800, letterSpacing: '-0.04em',
-              color: 'var(--theme-text-primary, #0F172A)',
-              animation: 'bootFadeUp 0.4s 0.22s ease both',
-            }}
-          >
-            Harcama<span style={{ color: 'var(--theme-accent, #4A9EBA)' }}>Takip</span>
-          </div>
-
-          {/* Divider */}
-          <div
-            aria-hidden="true"
-            style={{
-              width: '100%', height: 1,
-              background: 'rgba(128,128,128,0.18)',
-              animation: 'bootFadeUp 0.4s 0.3s ease both',
-            }}
-          />
-
-          {/* Spinner */}
-          <div style={{ animation: 'bootFadeUp 0.4s 0.36s ease both' }}>
-            <Loader size={44} />
-          </div>
-
-          {/* Caption */}
-          <p style={{
-            fontSize: '10.5px', fontWeight: 600, letterSpacing: '0.13em',
-            textTransform: 'uppercase',
-            color: 'var(--theme-text-secondary, #64748B)',
-            animation: 'bootFadeUp 0.4s 0.5s ease both, pulseText 2.4s 1s ease-in-out infinite',
-          }}>
-            Bütçeniz yükleniyor…
-          </p>
-        </div>
-      </div>
+      <StartupScreen />
     ) : <div className="min-h-screen font-sans overflow-x-hidden">
       {/* Offline Status Banner */}
       <OfflineBanner
