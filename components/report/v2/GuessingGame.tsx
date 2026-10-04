@@ -10,6 +10,7 @@ import Loader from '../../ui/Loader';
 import { CatMascot } from './CatMascot';
 import { monthRange, parseGuessAmount, scoreGuess } from './gameLogic';
 import { summarizeGameSpending } from './gameSpending';
+import { chooseGamePhrase } from './gamePhrases';
 
 interface GuessingGameProps {
   budgetId: string;
@@ -35,6 +36,7 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
   const [categoryId, setCategoryId] = useState('');
   const [guess, setGuess] = useState('');
   const [attempt, setAttempt] = useState<number | null>(null);
+  const [resultMessage, setResultMessage] = useState('');
   const [retry, setRetry] = useState(0);
   const [error, setError] = useState('');
   const [validation, setValidation] = useState('');
@@ -57,6 +59,7 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
 
   useEffect(() => {
     setAttempt(null);
+    setResultMessage('');
     setGuess('');
     setData(null);
     setLoadedMonth(null);
@@ -102,6 +105,7 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
     : null;
   const clearRound = () => {
     setAttempt(null);
+    setResultMessage('');
     setGuess('');
     setValidation('');
   };
@@ -109,14 +113,15 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
     event.preventDefault();
     const parsed = parseGuessAmount(guess);
     if (parsed === null) {
-      setValidation('Sıfır veya daha büyük, geçerli bir tutar yaz.');
+      setValidation('Sıfır ya da daha büyük bir tutar yaz bakalım.');
       return;
     }
     if (actual === undefined) {
-      setValidation('Önce bir kategori seç.');
+      setValidation('Önce bir kategori seçelim.');
       return;
     }
     setValidation('');
+    setResultMessage(chooseGamePhrase(scoreGuess(parsed, actual).phraseKey));
     setAttempt(parsed);
   };
 
@@ -124,23 +129,21 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
     <section className='ht2-game' aria-label='Harcama tahmin oyunu'>
       <div className='ht2-game-scene'>
         <span className='ht2-game-badge'>
-          <Star size={14} aria-hidden='true' /> HARCAMA HAFIZASI
+          <Star size={14} aria-hidden='true' /> TAHMİN PATİLERİ
         </span>
-        <CatMascot
-          mood={result ? result.stars >= 2 ? 'happy' : 'thinking' : 'curious'}
-        />
-        <h1>{result ? result.title : 'Bakalım, hatırlıyor musun?'}</h1>
+        <CatMascot mood={result?.mood || 'curious'} />
+        <h1>{result ? result.title : 'Bakalım, aklında kalmış mı?'}</h1>
         <p>
           {result
-            ? result.message
-            : 'Bir ay seç, içinden bir rakam tut. Harcamalarına ne kadar yakınsın?'}
+            ? resultMessage
+            : 'Bir ay seç, tahminini yap. Bakalım bu ay cüzdan nasılmış!'}
         </p>
       </div>
       {!flag
         ? (
           <div className='ht2-game-card'>
-            <h2>Bu tur senin!</h2>
-            <p>Aile toplamı yerine kendi profilini seç, oyuna başlayalım.</p>
+            <h2>Bu tur kimin?</h2>
+            <p>Önce kendi profilini seçelim, sonra başlayalım.</p>
             <button className='ht2-play' onClick={onSelectPerson}>
               Profilimi seç <ArrowRight size={18} />
             </button>
@@ -172,29 +175,35 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
             </p>
             <div className='ht2-result-score'>
               <Trophy size={24} aria-hidden='true' />{' '}
-              %{Math.round(result.accuracy)} yakınlık
+              {result.errorPercent === null
+                ? 'Bu ay harcama yokmuş!'
+                : `Tahminin %${Math.round(result.accuracy)} yakın!`}
             </div>
             <div className='ht2-result-pair'>
               <div>
-                <span>Tahminin</span>
+                <span>Senin tahminin</span>
                 <strong>{formatCurrency(attempt!, currencySymbol)}</strong>
               </div>
               <div>
-                <span>Gerçek harcama</span>
+                <span>Gerçekte harcanan</span>
                 <strong>{formatCurrency(actual, currencySymbol)}</strong>
               </div>
             </div>
             <p>
               {result.difference === 0
                 ? 'Kuruşu kuruşuna bildin.'
-                : `${
+                : result.difference > 0
+                ? `Biraz yüksekten uçmuşsun; gerçekte ${
                   formatCurrency(Math.abs(result.difference), currencySymbol)
-                } ${result.difference > 0 ? 'fazla' : 'az'} tahmin ettin.`}
+                } daha az harcanmış.`
+                : `Gerçekte tahmininden ${
+                  formatCurrency(Math.abs(result.difference), currencySymbol)
+                } daha fazla gitmiş!`}
             </p>
             <p className='ht2-muted'>
               {result.errorPercent === null
-                ? 'Harcama sıfır olduğu için yüzde hata hesaplanmaz.'
-                : `Hata payı: %${
+                ? 'Sıfır harcamada yüzde hesabı olmaz; kedi de buna biraz şaşırdı.'
+                : `Gerçek tutardan %${
                   result.errorPercent.toLocaleString('tr-TR', {
                     maximumFractionDigits: 1,
                   })
@@ -208,7 +217,7 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
               )
               : null}
             <button className='ht2-play' onClick={clearRound}>
-              <RotateCcw size={18} /> Yeni tur
+              <RotateCcw size={18} /> Bir tur daha
             </button>
           </div>
         )
@@ -221,7 +230,7 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
                 <p>{personLabel} için oynuyorsun</p>
               </div>
             </div>
-            <label htmlFor='guess-month'>Hangi ay?</label>
+            <label htmlFor='guess-month'>Hangi ayı hatırlayalım?</label>
             <input
               id='guess-month'
               type='month'
@@ -243,12 +252,12 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
               : range.partial
               ? (
                 <p className='ht2-muted'>
-                  Devam eden ay: bugüne kadar olan harcamaları tahmin edeceksin.
+                  Bu ay daha bitmedi; bugüne kadar gideni tahmin et.
                 </p>
               )
               : null}
             <fieldset>
-              <legend>Neyi tahmin edeceksin?</legend>
+              <legend>Ne kadar gitmiş dersin?</legend>
               <div className='ht2-choice'>
                 <button
                   type='button'
@@ -258,7 +267,7 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
                     clearRound();
                   }}
                 >
-                  Toplam harcama
+                  Bu ay toplam ne gitmiş?
                 </button>
                 <button
                   type='button'
@@ -275,7 +284,7 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
             {scope === 'category'
               ? (
                 <>
-                  <label htmlFor='guess-category'>Kategori</label>
+                  <label htmlFor='guess-category'>Hangi kategori?</label>
                   <select
                     id='guess-category'
                     value={categoryId}
@@ -292,6 +301,14 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
                       </option>
                     ))}
                   </select>
+                  {data?.categories.length === 0
+                    ? (
+                      <p className='ht2-muted'>
+                        Bu ay kategoriler bomboşmuş. Toplam harcamada sıfırı
+                        deneyelim mi?
+                      </p>
+                    )
+                    : null}
                 </>
               )
               : null}
@@ -318,8 +335,8 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
               : data?.total === 0
               ? (
                 <p className='ht2-muted'>
-                  Bu ay için kayıtlı harcama bulunamadı. Başka bir ay
-                  seçebilirsin.
+                  Bu ay hiç harcama olmamış. İstersen toplam için sıfırı tahmin
+                  et; bakalım!
                 </p>
               )
               : null}
@@ -346,7 +363,7 @@ export const GuessingGame: React.FC<GuessingGameProps> = (
               disabled={!data || loadedMonth !== month || !range ||
                 (scope === 'category' && !selectedCategory)}
             >
-              Tahminimi aç <ArrowRight size={19} />
+              Cevabı gör <ArrowRight size={19} />
             </button>
             <p className='ht2-game-hint'>
               3 yıldız: en fazla %5 hata · 2 yıldız: %15 · 1 yıldız: %30
