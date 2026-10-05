@@ -21,6 +21,7 @@ export const SpendingSummary: React.FC<
   { reportData: ReportData; hideDetails: boolean }
 > = ({ reportData, hideDetails }) => {
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [showOtherCategories, setShowOtherCategories] = useState(false);
   const category = reportData.categories.find((item) =>
     item.categoryId === categoryId
   );
@@ -38,17 +39,22 @@ export const SpendingSummary: React.FC<
     0,
   );
   const chartTotal = Math.max(categoryTotal, reportData.totalSpent, 0);
-  let offset = 0;
-  const segments = categories.map((item) => {
-    const start = offset;
-    offset += chartTotal > 0 ? item.totalAmount / chartTotal * 100 : 0;
-    return `${(item.color ||
-      getStableCategoryColor(
-        item.categoryId,
-        item.categoryName,
-      ))} ${start}% ${offset}%`;
-  });
-  if (offset < 100) segments.push(`var(--ledger-hairline) ${offset}% 100%`);
+  const otherCategories = categories.slice(5);
+  const donutCategories = categories.slice(0, 5).map((item) => ({
+    id: item.categoryId,
+    name: item.categoryName,
+    amount: item.totalAmount,
+    color: item.color || getStableCategoryColor(item.categoryId, item.categoryName),
+    isOther: false,
+  }));
+  const otherAmount = otherCategories.reduce((sum, item) => sum + item.totalAmount, 0)
+    + Math.max(0, chartTotal - categoryTotal);
+  if (otherAmount > 0) {
+    donutCategories.push({
+      id: 'other', name: 'Diğer', amount: otherAmount,
+      color: 'var(--ledger-ink-3)', isOther: true,
+    });
+  }
   const currentLabel = reportData.comparisonConfig?.currentLabel ||
     'Seçili dönem';
   const previousLabel = reportData.comparisonConfig?.previousLabel ||
@@ -61,8 +67,34 @@ export const SpendingSummary: React.FC<
         key={category.categoryId}
         category={category}
         currencySymbol={symbol}
+        backLabel={showOtherCategories ? 'Diğer kategoriler' : 'Özet'}
         onBack={() => setCategoryId(null)}
       />
+    );
+  }
+
+  if (showOtherCategories && !hideDetails) {
+    return (
+      <section className='ht2-card'>
+        <button className='ht2-button' style={{ marginBottom: 14 }} onClick={() => setShowOtherCategories(false)}>
+          <ArrowLeft size={18} aria-hidden='true' /> Kategorilere dön
+        </button>
+        <h2>Diğer kategoriler</h2>
+        <p className='ht2-muted'>
+          {otherCategories.length} kategori · {formatCurrency(otherCategories.reduce((sum, item) => sum + item.totalAmount, 0), symbol)}
+        </p>
+        {otherCategories.map((item) => (
+          <button key={item.categoryId} className='ht2-category-row' onClick={() => {
+            setCategoryId(item.categoryId);
+            window.scrollTo({ top: 0, behavior: 'instant' });
+          }}>
+            <span className='ht2-category-dot' style={{ background: item.color || getStableCategoryColor(item.categoryId, item.categoryName) }} />
+            <span className='ht2-category-name'>{item.categoryName}</span>
+            <strong>{formatCurrency(item.totalAmount, symbol)}</strong>
+            <ChevronRight size={17} aria-hidden='true' />
+          </button>
+        ))}
+      </section>
     );
   }
 
@@ -112,6 +144,7 @@ export const SpendingSummary: React.FC<
                     tick={{ fill: 'var(--ledger-ink-3)', fontSize: 12 }}
                   />
                   <YAxis
+                    domain={[0, 'auto']}
                     width={48}
                     tickCount={4}
                     axisLine={false}
@@ -177,24 +210,18 @@ export const SpendingSummary: React.FC<
           <h2>Kategoriler</h2>
           <span className='ht2-muted'>{categories.length} kategori</span>
         </div>
-        <div
-          className='ht2-donut'
-          style={{
-            background: chartTotal > 0
-              ? `conic-gradient(${segments.join(',')})`
-              : 'var(--ledger-hairline)',
+        <CategoryDonut
+          segments={donutCategories}
+          total={chartTotal}
+          categoryCount={categories.length}
+          hideDetails={hideDetails}
+          canOpenOther={otherCategories.length > 0}
+          onSelect={(id, isOther) => {
+            if (isOther) setShowOtherCategories(true);
+            else setCategoryId(id);
+            window.scrollTo({ top: 0, behavior: 'instant' });
           }}
-          role='img'
-          aria-label={`Kategori dağılımı, toplam ${
-            formatCurrency(chartTotal, symbol)
-          }. Tutarlar aşağıda listelenmiştir.`}
-        >
-          <div>
-            <span>DAĞILIM</span>
-            <strong>{categories.length}</strong>
-            <span>kategori</span>
-          </div>
-        </div>
+        />
         {categories.length === 0
           ? <p className='ht2-empty'>Bu dönemde kategori harcaması yok.</p>
           : null}
@@ -258,9 +285,94 @@ export const SpendingSummary: React.FC<
   );
 };
 
+type DonutSegment = {
+  id: string;
+  name: string;
+  amount: number;
+  color: string;
+  isOther: boolean;
+};
+
+const CategoryDonut: React.FC<{
+  segments: DonutSegment[];
+  total: number;
+  categoryCount: number;
+  hideDetails: boolean;
+  canOpenOther: boolean;
+  onSelect: (id: string, isOther: boolean) => void;
+}> = ({ segments, total, categoryCount, hideDetails, canOpenOther, onSelect }) => {
+  const point = (angle: number, radius: number) => {
+    const radians = angle * Math.PI / 180;
+    return { x: 150 + Math.sin(radians) * radius, y: 140 - Math.cos(radians) * radius };
+  };
+  let angle = 0;
+  const slices = segments.map((segment) => {
+    const share = total > 0 ? segment.amount / total * 100 : 0;
+    const start = angle;
+    angle += share * 3.6;
+    const end = start + Math.min(angle - start, 359.999);
+    const outerStart = point(start, 88);
+    const outerEnd = point(end, 88);
+    const innerStart = point(start, 43);
+    const innerEnd = point(end, 43);
+    const large = end - start > 180 ? 1 : 0;
+    const anchor = point((start + angle) / 2, 90);
+    const label = point((start + angle) / 2, 108);
+    return {
+      ...segment, share, anchor, labelY: label.y, right: label.x >= 150,
+      path: `M ${outerStart.x} ${outerStart.y} A 88 88 0 ${large} 1 ${outerEnd.x} ${outerEnd.y} L ${innerEnd.x} ${innerEnd.y} A 43 43 0 ${large} 0 ${innerStart.x} ${innerStart.y} Z`,
+    };
+  });
+  // Keep the six callouts readable even when several slices are very small.
+  for (const right of [false, true]) {
+    const side = slices.filter((slice) => slice.right === right).sort((a, b) => a.labelY - b.labelY);
+    let previousY = -10;
+    for (const slice of side) {
+      slice.labelY = Math.max(24, slice.labelY, previousY + 34);
+      previousY = slice.labelY;
+    }
+    const overflow = Math.max(0, previousY - 250);
+    for (const slice of side) slice.labelY -= overflow;
+  }
+
+  return (
+    <svg className='ht2-donut' viewBox='0 0 300 280' role={hideDetails ? 'img' : 'group'} aria-label='Kategori dağılımı: en büyük beş kategori ve diğerleri'>
+      {!slices.length ? <circle cx='150' cy='140' r='65.5' fill='none' stroke='var(--ledger-hairline)' strokeWidth='45' /> : null}
+      {slices.map((slice) => {
+        const interactive = !hideDetails && (!slice.isOther || canOpenOther);
+        const name = slice.name.replace(/^[^\p{L}\p{N}]+/u, '').trim() || slice.name;
+        const characters = Array.from(name);
+        const label = characters.length > 8 ? `${characters.slice(0, 7).join('')}…` : name;
+        const percent = slice.share > 0 && slice.share < .1
+          ? '<0,1%'
+          : `${slice.share.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`;
+        const activate = () => { if (interactive) onSelect(slice.id, slice.isOther); };
+        return (
+          <g key={slice.id} className='ht2-donut-segment' role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={`${slice.name} ${percent}${interactive ? ', detayları aç' : ''}`} onClick={activate} onKeyDown={(event) => {
+            if (interactive && (event.key === 'Enter' || event.key === ' ')) {
+              event.preventDefault();
+              activate();
+            }
+          }}>
+            <title>{slice.name} {percent}</title>
+            <path d={slice.path} fill={slice.color} stroke='var(--ledger-surface)' strokeWidth='1.5' />
+            <path d={`M ${slice.anchor.x} ${slice.anchor.y} L ${slice.right ? 242 : 58} ${slice.labelY} L ${slice.right ? 244 : 56} ${slice.labelY}`} fill='none' stroke={slice.color} strokeWidth='1.2' />
+            <text x={slice.right ? 246 : 54} y={slice.labelY - 3} textAnchor={slice.right ? 'start' : 'end'} className='ht2-donut-label'>
+              {label}
+              <tspan x={slice.right ? 246 : 54} dy='14' className='ht2-donut-percent'>{percent}</tspan>
+            </text>
+          </g>
+        );
+      })}
+      <text x='150' y='139' textAnchor='middle' className='ht2-donut-count'>{categoryCount}</text>
+      <text x='150' y='156' textAnchor='middle' className='ht2-donut-center-label'>kategori</text>
+    </svg>
+  );
+};
+
 const CategoryDetails: React.FC<
-  { category: CategorySpending; currencySymbol: string; onBack: () => void }
-> = ({ category, currencySymbol, onBack }) => {
+  { category: CategorySpending; currencySymbol: string; onBack: () => void; backLabel?: string }
+> = ({ category, currencySymbol, onBack, backLabel = 'Özet' }) => {
   const [payee, setPayee] = useState<string | null>(null);
   const expenses = useMemo(
     () =>
@@ -296,7 +408,7 @@ const CategoryDetails: React.FC<
   return (
     <section className='ht2-category-detail'>
       <button className='ht2-button' onClick={onBack}>
-        <ArrowLeft size={17} /> Özet
+        <ArrowLeft size={17} /> {backLabel}
       </button>
       <div className='ht2-total'>
         <p className='ht2-eyebrow'>KATEGORİ DETAYI</p>
