@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { ReportData } from '../../../types';
+import { FuturePaymentMonth, ReportData } from '../../../types';
 import { formatCurrency } from '../../../utils';
+import { buildFuturePaymentMonths } from '../../../utils/futurePayments';
 import { FutureMonthsCard } from '../shared/GelecekCards';
 import Loader from '../../ui/Loader';
 
@@ -13,31 +14,18 @@ const dateKey = (year: number, month: number, day: number) =>
 export const Installments: React.FC<{ reportData: ReportData }> = (
   { reportData },
 ) => {
-  const isLoading = reportData.upcomingScheduled === undefined;
-  const [period, setPeriod] = useState('next30');
+  const isLoading = reportData.futurePaymentsByMonth === undefined;
+  const [monthsAhead, setMonthsAhead] = useState<6 | 12>(6);
   const today = new Date();
   const todayKey = dateKey(
     today.getFullYear(),
     today.getMonth(),
     today.getDate(),
   );
-  const horizon = new Date(today);
-  horizon.setDate(horizon.getDate() + 30);
-  const periodStart = period === 'next30' ? todayKey : `${period}-01`;
-  const periodEnd = period === 'next30'
-    ? dateKey(horizon.getFullYear(), horizon.getMonth(), horizon.getDate())
-    : dateKey(
-      Number(period.slice(0, 4)),
-      Number(period.slice(5, 7)) - 1,
-      new Date(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0)
-        .getDate(),
-    );
-  const periodLabel = period === 'next30'
-    ? 'Önümüzdeki 30 gün'
-    : new Date(`${period}-01T12:00:00`).toLocaleDateString('tr-TR', {
-      month: 'long',
-      year: 'numeric',
-    });
+  const horizon = new Date(today.getFullYear(), today.getMonth() + monthsAhead, 0);
+  const periodStart = todayKey;
+  const periodEnd = dateKey(horizon.getFullYear(), horizon.getMonth(), horizon.getDate());
+  const periodLabel = `Önümüzdeki ${monthsAhead} ay`;
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [calendarMonth, setCalendarMonth] = useState(() =>
     new Date(new Date().getFullYear(), new Date().getMonth(), 1)
@@ -45,13 +33,30 @@ export const Installments: React.FC<{ reportData: ReportData }> = (
   const symbol = reportData.currencySymbol || '₺';
   const payments = useMemo(
     () =>
-      (reportData.upcomingScheduled || [])
+      (reportData.futurePaymentsByMonth || [])
+        .flatMap((item) => item.categories.flatMap((category) => category.transactions))
         .filter((item) =>
           item.amount < 0 && item.date >= periodStart &&
           item.date >= todayKey && item.date <= periodEnd
         )
         .sort((a, b) => a.date.localeCompare(b.date)),
-    [reportData.upcomingScheduled, periodStart, periodEnd, todayKey],
+    [reportData.futurePaymentsByMonth, periodStart, periodEnd, todayKey],
+  );
+  const months = useMemo<FuturePaymentMonth[]>(
+    () => {
+      const monthlyPayments = buildFuturePaymentMonths(payments);
+      return Array.from({ length: monthsAhead }, (_, index) => {
+        const date = new Date(today.getFullYear(), today.getMonth() + index, 1);
+        const key = dateKey(date.getFullYear(), date.getMonth(), 1).slice(0, 7);
+        return monthlyPayments.find((item) => item.month === key) || {
+          month: key,
+          label: date.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }).toLocaleUpperCase('tr-TR'),
+          total: 0,
+          categories: [],
+        };
+      });
+    },
+    [payments, monthsAhead, todayKey],
   );
   const daysWithPayments = useMemo(
     () => new Set(payments.map((item) => item.date)),
@@ -67,13 +72,6 @@ export const Installments: React.FC<{ reportData: ReportData }> = (
     (sum, item) => sum + Math.abs(item.amount) / 1000,
     0,
   );
-  const availableMonths = [
-    ...new Set(
-      (reportData.upcomingScheduled || [])
-        .filter((item) => item.amount < 0 && item.date >= todayKey)
-        .map((item) => item.date.slice(0, 7)),
-    ),
-  ].sort();
   const year = calendarMonth.getFullYear();
   const month = calendarMonth.getMonth();
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
@@ -81,13 +79,11 @@ export const Installments: React.FC<{ reportData: ReportData }> = (
   const firstMonth = new Date(`${periodStart.slice(0, 7)}-01T00:00:00`)
     .getTime();
   const lastMonth = new Date(`${periodEnd.slice(0, 7)}-01T00:00:00`).getTime();
-  const choosePeriod = (value: string) => {
-    setPeriod(value);
+  const choosePeriod = (value: 6 | 12) => {
+    setMonthsAhead(value);
     setSelectedDay(null);
     setCalendarMonth(
-      value === 'next30'
-        ? new Date(today.getFullYear(), today.getMonth(), 1)
-        : new Date(`${value}-01T00:00:00`),
+      new Date(today.getFullYear(), today.getMonth(), 1),
     );
   };
   const changeMonth = (delta: number) => {
@@ -102,18 +98,11 @@ export const Installments: React.FC<{ reportData: ReportData }> = (
         <select
           id='installment-period'
           className='ht2-button'
-          value={period}
-          onChange={(event) => choosePeriod(event.target.value)}
+          value={monthsAhead}
+          onChange={(event) => choosePeriod(Number(event.target.value) === 12 ? 12 : 6)}
         >
-          <option value='next30'>Önümüzdeki 30 gün</option>
-          {availableMonths.map((month) => (
-            <option key={month} value={month}>
-              {new Date(`${month}-01T12:00:00`).toLocaleDateString('tr-TR', {
-                month: 'long',
-                year: 'numeric',
-              })}
-            </option>
-          ))}
+          <option value='6'>6 ay</option>
+          <option value='12'>12 ay</option>
         </select>
       </div>
       <div className='ht2-total'>
@@ -126,10 +115,12 @@ export const Installments: React.FC<{ reportData: ReportData }> = (
         </p>
       </div>
       <FutureMonthsCard
-        months={reportData.futurePaymentsByMonth || []}
+        key={monthsAhead}
+        months={isLoading ? [] : months}
         barHeight={110}
+        scrollable
       />
-      {reportData.futurePaymentsByMonth?.length
+      {!isLoading
         ? (
           <div className='ht2-card'>
             <h2>Aylara göre ödemeler</h2>
@@ -141,7 +132,7 @@ export const Installments: React.FC<{ reportData: ReportData }> = (
                 </tr>
               </thead>
               <tbody>
-                {reportData.futurePaymentsByMonth.map((item) => (
+                {months.map((item) => (
                   <tr key={item.month}>
                     <td>{item.label}</td>
                     <td>{formatCurrency(item.total, symbol)}</td>

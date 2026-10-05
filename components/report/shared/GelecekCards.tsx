@@ -40,9 +40,10 @@ export const UpcomingFortnightCard: React.FC<{ model: UpcomingPaymentsModel }> =
 );
 
 /** "Gelecek N ay" — selectable monthly forecast bars. */
-export const FutureMonthsCard: React.FC<{ months: FuturePaymentMonth[]; barHeight?: number }> = ({
+export const FutureMonthsCard: React.FC<{ months: FuturePaymentMonth[]; barHeight?: number; scrollable?: boolean }> = ({
   months,
   barHeight = 72,
+  scrollable = false,
 }) => {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   if (!months.length) return null;
@@ -60,7 +61,16 @@ export const FutureMonthsCard: React.FC<{ months: FuturePaymentMonth[]; barHeigh
         </div>
       </div>
 
-      <div className="mt-3 flex items-end gap-1.5" style={{ height: barHeight + 44 }}>
+      <div
+        className={scrollable ? 'ht2-future-chart-scroll' : undefined}
+        role={scrollable ? 'region' : undefined}
+        aria-label={scrollable ? `Gelecek ${months.length} ayın taksit grafiği` : undefined}
+        tabIndex={scrollable ? 0 : undefined}
+      >
+      <div className="mt-3 flex items-end gap-1.5" style={{
+        height: barHeight + 44,
+        minWidth: scrollable ? months.length * 48 + (months.length - 1) * 6 : undefined,
+      }}>
         {months.map((m, index) => {
           const isSelected = selected?.month === m.month;
           const [name, year] = m.label.split(' ');
@@ -72,7 +82,7 @@ export const FutureMonthsCard: React.FC<{ months: FuturePaymentMonth[]; barHeigh
               aria-pressed={isSelected}
               aria-label={`${m.label}: ${formatWholeCurrency(m.total)}`}
               className="flex flex-1 flex-col items-center"
-              style={{ minWidth: 0 }}
+              style={{ minWidth: 0, flex: scrollable ? '1 0 48px' : undefined }}
             >
               <div
                 className="font-ledger-mono text-[9px] font-bold leading-none"
@@ -80,6 +90,8 @@ export const FutureMonthsCard: React.FC<{ months: FuturePaymentMonth[]; barHeigh
                   color: isSelected ? 'var(--theme-accent)' : 'var(--ledger-ink-3)',
                   opacity: isSelected ? 1 : 0.85,
                   marginBottom: 4,
+                  fontSize: scrollable ? 11 : undefined,
+                  whiteSpace: scrollable ? 'nowrap' : undefined,
                 }}
               >
                 {formatCompactCurrency(m.total)}
@@ -90,7 +102,7 @@ export const FutureMonthsCard: React.FC<{ months: FuturePaymentMonth[]; barHeigh
                   style={{
                     width: '100%',
                     maxWidth: 22,
-                    height: `${Math.max((m.total / max) * 100, 6)}%`,
+                    height: `${m.total > 0 ? Math.max((m.total / max) * 100, 6) : 0}%`,
                     borderRadius: 6,
                     background: isSelected
                       ? 'var(--theme-accent)'
@@ -102,13 +114,13 @@ export const FutureMonthsCard: React.FC<{ months: FuturePaymentMonth[]; barHeigh
               </div>
               <div
                 className="mt-2 text-[9px] font-bold uppercase leading-none"
-                style={{ color: isSelected ? 'var(--ledger-ink-1)' : 'var(--ledger-ink-3)', letterSpacing: 0.3 }}
+                style={{ color: isSelected ? 'var(--ledger-ink-1)' : 'var(--ledger-ink-3)', letterSpacing: 0.3, fontSize: scrollable ? 11 : undefined }}
               >
                 {name?.slice(0, 3)}
               </div>
               <div
                 className="mt-0.5 text-[8px] font-semibold leading-none"
-                style={{ color: 'var(--ledger-ink-3)', opacity: 0.7 }}
+                style={{ color: 'var(--ledger-ink-3)', opacity: 0.7, fontSize: scrollable ? 10 : undefined }}
               >
                 {year?.slice(-2)}
               </div>
@@ -116,6 +128,11 @@ export const FutureMonthsCard: React.FC<{ months: FuturePaymentMonth[]; barHeigh
           );
         })}
       </div>
+      </div>
+
+      {scrollable && months.length > 6 ? (
+        <p className="ht2-future-chart-hint">Diğer aylar için yana kaydır →</p>
+      ) : null}
 
       {selected ? (
         <div

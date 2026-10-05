@@ -571,7 +571,7 @@ export class YNABService {
     }
 
     // For recurring, calculate all occurrences up to endDate
-    while (currentDate <= endDateKey && occurrences.length < 100) { // Safety limit
+    while (currentDate <= endDateKey && occurrences.length < 400) { // Covers 12 months of daily payments with a safety limit
       if (currentDate >= today) {
         occurrences.push(currentDate);
       }

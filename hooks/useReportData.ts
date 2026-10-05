@@ -905,7 +905,9 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         previousComparisonRange.start,
         previousComparisonRange.end,
       );
-      const historyRaw = filterTransactionsByDateRange(rawSupersetTransactions, historyStartStr, historyEndStr);
+      const historyRaw = canUseLocalSnapshot && localSnapshot
+        ? localSnapshot.historyTransactions
+        : filterTransactionsByDateRange(rawSupersetTransactions, historyStartStr, historyEndStr);
       const transactions = normalizeReportTransactions(applyMerchantRules(rawTransactions, merchantRules));
       const prevTransactionsTrend = normalizeReportTransactions(applyMerchantRules(prevTransactionsRaw, merchantRules));
       const histTx = normalizeReportTransactions(applyMerchantRules(historyRaw, merchantRules));
@@ -934,6 +936,16 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
 
       let comparisonData: ComparisonDataPoint[] = [];
       if (comparisonType === 'daily') {
+        // The chart compares against the whole previous month, even while the
+        // selected month is still in progress. Equal-period analyses keep using
+        // prevTransactionsTrend above.
+        const previousMonthEnd = new Date(`${useStart}T12:00:00`);
+        previousMonthEnd.setDate(0);
+        const chartPreviousTransactions = filterTransactionsByDateRange(
+          histTx,
+          previousComparisonRange.start,
+          toLocalDateString(previousMonthEnd),
+        );
         const daily: Record<number, number> = {};
         const prevD: Record<number, number> = {};
         transactions.forEach((t) => {
@@ -941,7 +953,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
           const day = Number(t.date.slice(8, 10));
           daily[day] = (daily[day] || 0) + (Math.abs(t.amount) / 1000);
         });
-        prevTransactionsTrend.forEach((t) => {
+        chartPreviousTransactions.forEach((t) => {
           if (!isSpendTransaction(t)) return;
           const day = Number(t.date.slice(8, 10));
           prevD[day] = (prevD[day] || 0) + (Math.abs(t.amount) / 1000);
@@ -1197,7 +1209,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       if (scheduledResult.status === 'fulfilled') {
         const scheduled = scheduledResult.value;
         scheduledRaw = scheduled;
-        const futureMonthsAhead = 6;
+        const futureMonthsAhead = 12;
         const monthsAhead = Math.max(futureMonthsAhead, Math.ceil(SAFE_TO_SPEND_DAYS / 30) + 1);
         const expanded = service.expandScheduledTransactions(scheduled, monthsAhead);
         expandedScheduledForIntelligence = expanded;
