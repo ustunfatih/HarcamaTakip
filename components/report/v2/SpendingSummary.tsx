@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import {
   CartesianGrid,
@@ -22,6 +22,32 @@ export const SpendingSummary: React.FC<
 > = ({ reportData, hideDetails }) => {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [showOtherCategories, setShowOtherCategories] = useState(false);
+  const scrollPositions = useRef({ summary: 0, other: 0 });
+  const pendingScrollRestore = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (pendingScrollRestore.current !== null) {
+      window.scrollTo({ top: pendingScrollRestore.current, behavior: 'instant' });
+      pendingScrollRestore.current = null;
+    }
+  }, [categoryId, showOtherCategories]);
+  const openCategory = (id: string) => {
+    scrollPositions.current[showOtherCategories ? 'other' : 'summary'] = window.scrollY;
+    setCategoryId(id);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  const closeCategory = () => {
+    pendingScrollRestore.current = scrollPositions.current[showOtherCategories ? 'other' : 'summary'];
+    setCategoryId(null);
+  };
+  const openOtherCategories = () => {
+    scrollPositions.current.summary = window.scrollY;
+    setShowOtherCategories(true);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+  const closeOtherCategories = () => {
+    pendingScrollRestore.current = scrollPositions.current.summary;
+    setShowOtherCategories(false);
+  };
   const category = reportData.categories.find((item) =>
     item.categoryId === categoryId
   );
@@ -87,7 +113,7 @@ export const SpendingSummary: React.FC<
         category={category}
         currencySymbol={symbol}
         backLabel={showOtherCategories ? 'Diğer kategoriler' : 'Özet'}
-        onBack={() => setCategoryId(null)}
+        onBack={closeCategory}
       />
     );
   }
@@ -95,7 +121,7 @@ export const SpendingSummary: React.FC<
   if (showOtherCategories && !hideDetails) {
     return (
       <section className='ht2-card'>
-        <button className='ht2-button' style={{ marginBottom: 14 }} onClick={() => setShowOtherCategories(false)}>
+        <button className='ht2-button' style={{ marginBottom: 14 }} onClick={closeOtherCategories}>
           <ArrowLeft size={18} aria-hidden='true' /> Kategorilere dön
         </button>
         <h2>Diğer kategoriler</h2>
@@ -103,10 +129,7 @@ export const SpendingSummary: React.FC<
           {otherCategories.length} kategori · {formatCurrency(otherCategories.reduce((sum, item) => sum + item.totalAmount, 0), symbol)}
         </p>
         {otherCategories.map((item) => (
-          <button key={item.categoryId} className='ht2-category-row' onClick={() => {
-            setCategoryId(item.categoryId);
-            window.scrollTo({ top: 0, behavior: 'instant' });
-          }}>
+          <button key={item.categoryId} className='ht2-category-row' onClick={() => openCategory(item.categoryId)}>
             <span className='ht2-category-dot' style={{ background: item.color || getStableCategoryColor(item.categoryId, item.categoryName) }} />
             <span className='ht2-category-name'>{item.categoryName}</span>
             <strong>{formatCurrency(item.totalAmount, symbol)}</strong>
@@ -246,9 +269,8 @@ export const SpendingSummary: React.FC<
           hideDetails={hideDetails}
           canOpenOther={otherCategories.length > 0}
           onSelect={(id, isOther) => {
-            if (isOther) setShowOtherCategories(true);
-            else setCategoryId(id);
-            window.scrollTo({ top: 0, behavior: 'instant' });
+            if (isOther) openOtherCategories();
+            else openCategory(id);
           }}
         />
         {categories.length === 0
@@ -288,10 +310,7 @@ export const SpendingSummary: React.FC<
                 key={item.categoryId}
                 type='button'
                 className='ht2-category-row'
-                onClick={() => {
-                  setCategoryId(item.categoryId);
-                  window.scrollTo({ top: 0, behavior: 'instant' });
-                }}
+                onClick={() => openCategory(item.categoryId)}
                 aria-label={`${item.categoryName}, ${
                   formatCurrency(item.totalAmount, symbol)
                 }. Satıcı detaylarını aç`}
