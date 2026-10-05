@@ -161,6 +161,55 @@
   margin-left: -12px;
   margin-right: -8px;
 }
+.ht2-trend-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ht2-trend-heading {
+  min-width: 0;
+  flex: 1;
+}
+.ht2-spending-difference {
+  --difference-color: var(--ledger-ink-3);
+  flex-shrink: 0;
+  max-width: 48%;
+  padding: 9px 11px;
+  border-radius: 12px;
+  color: var(--difference-color);
+  background: color-mix(in srgb, var(--difference-color) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--difference-color) 12%, transparent);
+  text-align: right;
+}
+.ht2-spending-difference.more {
+  --difference-color: #aa392e;
+}
+.ht2-spending-difference.less {
+  --difference-color: #26704d;
+}
+[data-theme='dark'] .ht2-spending-difference.more {
+  --difference-color: #f39a8d;
+}
+[data-theme='dark'] .ht2-spending-difference.less {
+  --difference-color: #8bceaa;
+}
+.ht2-spending-difference strong,
+.ht2-spending-difference span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.ht2-spending-difference strong {
+  font-family: var(--font-financial);
+  font-size: 16px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.ht2-spending-difference span {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+}
 .ht2-chart-legend {
   display: flex;
   flex-wrap: wrap;

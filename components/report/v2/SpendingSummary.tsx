@@ -59,6 +59,25 @@ export const SpendingSummary: React.FC<
     'Seçili dönem';
   const previousLabel = reportData.comparisonConfig?.previousLabel ||
     'Önceki dönem';
+  const comparisonPoints = reportData.comparisonData?.filter((point) =>
+    point.current !== null && Number.isFinite(point.current) && Number.isFinite(point.previous)
+  ) || [];
+  const comparisonPoint = comparisonPoints[comparisonPoints.length - 1];
+  const difference = comparisonPoint
+    ? Math.round((comparisonPoint.current! - comparisonPoint.previous) * 100) / 100
+    : null;
+  const differenceDirection = difference === null || difference === 0
+    ? 'same' : difference > 0 ? 'more' : 'less';
+  const differenceAmount = difference === null ? ''
+    : symbol === '₺'
+    ? `${Math.abs(difference).toLocaleString('tr-TR', { maximumFractionDigits: 0 })} TL`
+    : formatCurrency(Math.abs(difference), symbol);
+  const differenceText = difference === null ? ''
+    : difference === 0 ? '%0 aynı'
+    : comparisonPoint!.previous > 0
+    ? `%${(Math.abs(difference) * 100 / comparisonPoint!.previous).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} daha ${difference > 0 ? 'fazla' : 'az'}`
+    : 'yeni harcama';
+  const comparisonHint = `${previousLabel}, aynı ${reportData.comparisonConfig?.type === 'monthly' ? 'tarih' : 'gün'} aralığına göre`;
   const chartId = useId();
 
   if (category && !hideDetails) {
@@ -112,16 +131,26 @@ export const SpendingSummary: React.FC<
         </p>
       </section>
       <section className='ht2-card ht2-trend' aria-labelledby={chartId}>
-        <h2 id={chartId}>Harcamanın seyri</h2>
-        <div className='ht2-chart-legend'>
-          <span>
-            <b />
-            {currentLabel}
-          </span>
-          <span>
-            <b className='previous' />
-            {previousLabel}
-          </span>
+        <div className='ht2-trend-header'>
+          <div className='ht2-trend-heading'>
+            <h2 id={chartId}>Harcamanın seyri</h2>
+            <div className='ht2-chart-legend'>
+              <span>
+                <b />
+                {currentLabel}
+              </span>
+              <span>
+                <b className='previous' />
+                {previousLabel}
+              </span>
+            </div>
+          </div>
+          {difference !== null ? (
+            <div className={`ht2-spending-difference ${differenceDirection}`} title={comparisonHint} aria-label={`${comparisonHint}: ${differenceAmount}, ${differenceText}`}>
+              <strong>{differenceAmount}</strong>
+              <span>{differenceText}</span>
+            </div>
+          ) : null}
         </div>
         {reportData.comparisonData?.length
           ? (
