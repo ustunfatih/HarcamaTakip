@@ -197,7 +197,7 @@ export const SpendingSummary: React.FC<
                   />
                   <YAxis
                     domain={[0, 'auto']}
-                    width={48}
+                    width={symbol === 'QAR' ? 64 : 48}
                     tickCount={4}
                     axisLine={false}
                     tickLine={false}

@@ -564,6 +564,10 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         localStorage.removeItem(LOCAL_SNAPSHOT_STORAGE_KEY);
         return false;
       }
+      if (restored.currencyCode?.toUpperCase() === 'QAR') {
+        restored.currencySymbol = CURRENCY_SYMBOLS.QAR;
+        setCurrency(CURRENCY_SYMBOLS.QAR, 'QAR');
+      }
       setReportData(restored);
       setStep(3);
       setIsSharedView(false);

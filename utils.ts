@@ -80,7 +80,7 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: '$',
   EUR: '€',
   GBP: '£',
-  QAR: 'ر.ق',  // Qatari Riyal
+  QAR: 'QAR',  // Qatari Riyal
   AED: 'د.إ',  // UAE Dirham
   SAR: 'ر.س',  // Saudi Riyal
   JPY: '¥',
@@ -108,6 +108,7 @@ const VALID_CURRENCY_SYMBOLS: Record<string, string> = {
   'EUR': '€',
   'GBP': '£',
   'TRY': '₺',
+  'QAR': 'QAR',
   'JPY': '¥',
   'CNY': '¥',
   'KRW': '₩',
@@ -324,7 +325,7 @@ export const decompressData = (compressed: string): ReportData | null => {
       endDate,
       categories,
       dayOfWeekStats,
-      currencySymbol,
+      currencySymbol: currencyCode?.toUpperCase() === 'QAR' ? CURRENCY_SYMBOLS.QAR : currencySymbol,
       currencyCode,
       sharedMode: shareMode || 'full'
     };
