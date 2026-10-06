@@ -101,7 +101,7 @@ describe('buildMonthlyIntelligence', () => {
       ],
     });
 
-    expect(intelligence.narrative.title).toBe('Aylık Anlatı Raporu');
+    expect(intelligence.narrative.title).toBe('Dönem Anlatı Raporu');
     expect(intelligence.spendingDrivers.length > 0).toBeTruthy();
     expect(intelligence.merchantBehavior[0].merchantName).toBe('Restoran A');
     expect(intelligence.fixedCostDrift.length > 0).toBeTruthy();

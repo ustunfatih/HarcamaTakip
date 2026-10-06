@@ -525,6 +525,11 @@
 .ht2-schedule {
   margin-top: 24px;
 }
+.ht2-spending-list {
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
 .ht2-schedule .ht2-section-heading {
   margin-bottom: 14px;
 }

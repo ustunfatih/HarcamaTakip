@@ -12,6 +12,7 @@ import {
 import { CategorySpending, ReportData } from '../../../types';
 import { formatCurrency } from '../../../utils';
 import { getStableCategoryColor } from '../mobile/categoryColors';
+import { SpendingCalendar } from './SpendingCalendar';
 import {
   isExpenseTransaction,
   payeeIdentityKey,
@@ -22,6 +23,7 @@ export const SpendingSummary: React.FC<
 > = ({ reportData, hideDetails }) => {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [showOtherCategories, setShowOtherCategories] = useState(false);
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const scrollPositions = useRef({ summary: 0, other: 0 });
   const pendingScrollRestore = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -276,7 +278,7 @@ export const SpendingSummary: React.FC<
         {categories.length === 0
           ? <p className='ht2-empty'>Bu dönemde kategori harcaması yok.</p>
           : null}
-        {categories.map((item) => {
+        {(showAllCategories ? categories : categories.slice(0, 5)).map((item) => {
           const content = (
             <>
               <span
@@ -319,6 +321,16 @@ export const SpendingSummary: React.FC<
               </button>
             );
         })}
+        {categories.length > 5 ? (
+          <button
+            type='button'
+            className='ht2-text-button'
+            aria-expanded={showAllCategories}
+            onClick={() => setShowAllCategories(!showAllCategories)}
+          >
+            {showAllCategories ? 'Daha az göster' : 'Daha fazla göster'}
+          </button>
+        ) : null}
         {Math.abs(categoryTotal - reportData.totalSpent) > .01
           ? (
             <p className='ht2-muted'>
@@ -329,6 +341,9 @@ export const SpendingSummary: React.FC<
           )
           : null}
       </section>
+      {!hideDetails && !reportData.sharedMode ? (
+        <SpendingCalendar reportData={reportData} />
+      ) : null}
     </div>
   );
 };

@@ -96,7 +96,7 @@ describe('reportBrief helpers', () => {
     expect(normalized[1].payee_name).toBe('Kasap');
   });
 
-  it('builds a report brief with growth drivers, small leaks, and budget risk categories', () => {
+  it('builds drivers and budget risks while omitting small-leak patterns for a short period', () => {
     const selectedTransactions = [
       makeTransaction({ id: 't1', date: '2026-04-01', amount: -900000, payee_name: 'Restoran', category_name: 'Yemek' }),
       makeTransaction({ id: 't2', date: '2026-04-02', amount: -250000, payee_name: 'Kahveci', category_name: 'Yemek' }),
@@ -173,7 +173,7 @@ describe('reportBrief helpers', () => {
     expect(brief.fixedWeeklyComparison.currentRange.startDate).toBe('2026-04-03');
     expect(brief.fixedMonthlyComparison.previousRange.endDate).toBe('2026-03-09');
     expect(brief.growthDrivers.some((driver) => driver.label === 'Yemek')).toBeTruthy();
-    expect(brief.smallLeaks.some((leak) => leak.merchantName === 'Kahveci')).toBeTruthy();
+    expect(brief.smallLeaks.length).toBe(0);
     expect(brief.budgetRiskCategories.some((risk) => risk.categoryName === 'Yemek' && risk.riskLevel !== 'safe')).toBeTruthy();
     expect(brief.pdfSections[0].title).toBe('Yönetici Özeti');
   });
