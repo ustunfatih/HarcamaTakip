@@ -10,7 +10,7 @@ describe('YNABService', () => {
       json: async () => ({ data: { budgets: [] } }),
     });
 
-    globalThis.fetch = fetchMock as typeof fetch;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const service = new YNABService();
     const budgets = await service.getBudgets();
@@ -41,7 +41,7 @@ describe('YNABService', () => {
       };
     });
 
-    globalThis.fetch = fetchMock as typeof fetch;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const service = new YNABService();
     await service.getBudgets({
@@ -63,7 +63,7 @@ describe('YNABService', () => {
       headers: new Headers(),
       json: async () => ({}),
     });
-    globalThis.fetch = fetchMock as typeof fetch;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const service = new YNABService();
     let thrown: unknown;
@@ -85,7 +85,7 @@ describe('YNABService', () => {
         reject(error);
       });
     }));
-    globalThis.fetch = fetchMock as typeof fetch;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const service = new YNABService();
     const controller = new AbortController();
@@ -113,7 +113,7 @@ describe('YNABService', () => {
         reject(error);
       });
     }));
-    globalThis.fetch = fetchMock as typeof fetch;
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
 
     const service = new YNABService();
     let thrown: unknown;

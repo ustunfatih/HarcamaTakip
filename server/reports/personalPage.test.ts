@@ -11,6 +11,7 @@ const baseArgs = {
   token: 'abc-123',
   periodLabel: '27 Haziran – 26 Temmuz ekstre dönemi',
   totalSpent: 5000,
+  currencySymbol: '₺',
   previousTotal: 4000,
   countdown: 6,
   categories: [{ categoryName: 'Market', totalAmount: 2000 }],

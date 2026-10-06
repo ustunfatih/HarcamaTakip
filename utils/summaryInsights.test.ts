@@ -67,7 +67,7 @@ describe('buildOzetNarrative', () => {
   const baseReport = {
     totalSpent: 48250,
     startDate: '2026-07-01',
-    endDate: '2026-07-31',
+    endDate: '2026-07-10',
     categories: [makeCategory('a', 'Market', 10000, 7000, 42)],
     currencySymbol: '₺',
   } as unknown as ReportData;

@@ -3,7 +3,8 @@
  */
 const fs = require('fs');
 const path = require('path');
-const ts = require('typescript');
+// TypeScript 7 has no compiler API; use Microsoft's supported compatibility package.
+const ts = require('@typescript/typescript6');
 let runAllTests;
 
 process.env.NODE_PATH = [process.env.NODE_PATH, path.join(process.cwd(), 'scripts')]
@@ -129,6 +130,7 @@ function compileTests(outDir) {
     '.codex',
   ]);
   const testFiles = [];
+  const sharedJsFiles = [];
 
   const walk = (dirPath) => {
     const entries = fs.readdirSync(dirPath, { withFileTypes: true });
@@ -143,6 +145,9 @@ function compileTests(outDir) {
       }
       if (entry.isFile() && entry.name.endsWith('.test.ts')) {
         testFiles.push(entryPath);
+      } else if (entry.isFile() && entry.name.endsWith('.js') && fs.existsSync(entryPath.replace(/\.js$/, '.d.ts'))) {
+        // Explicitly include implementations whose declaration files otherwise hide them from emit.
+        sharedJsFiles.push(entryPath);
       }
     });
   };
@@ -160,7 +165,7 @@ function compileTests(outDir) {
       .map((file) => path.join(process.cwd(), 'types', file))
     : [];
 
-  const program = ts.createProgram([...testFiles, ...localTypeFiles], {
+  const program = ts.createProgram([...testFiles, ...sharedJsFiles, ...localTypeFiles], {
     module: ts.ModuleKind.CommonJS,
     target: ts.ScriptTarget.ES2020,
     esModuleInterop: true,
@@ -168,6 +173,7 @@ function compileTests(outDir) {
     rootDir: process.cwd(),
     moduleResolution: ts.ModuleResolutionKind.NodeJs,
     ignoreDeprecations: '6.0',
+    allowJs: true,
     resolveJsonModule: true,
     allowSyntheticDefaultImports: true,
     typeRoots: [path.join(process.cwd(), 'types'), path.join(process.cwd(), 'node_modules/@types')],
