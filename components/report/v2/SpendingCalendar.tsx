@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ReportData } from '../../../types';
 import { formatCurrency, formatDateRange } from '../../../utils';
 import { isExpenseTransaction } from '../../../utils/transactionSemantics.js';
+import { getCalendarHeatRange, getCalendarHeatStyle } from './calendarHeatmap';
 
 const dateKey = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -35,6 +36,11 @@ export const SpendingCalendar: React.FC<{ reportData: ReportData }> = ({ reportD
   const total = expenses.reduce((sum, item) => sum + Math.abs(item.amount) / 1000, 0);
   const year = calendarMonth.getFullYear();
   const month = calendarMonth.getMonth();
+  const heatRange = getCalendarHeatRange(
+    Array.from(spendingByDay.entries())
+      .filter(([key]) => key.startsWith(dateKey(year, month, 1).slice(0, 7)))
+      .map(([, spending]) => spending.total),
+  );
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
   const dayCount = new Date(year, month + 1, 0).getDate();
   const firstMonth = new Date(`${reportData.startDate.slice(0, 7)}-01T12:00:00`).getTime();
@@ -73,6 +79,7 @@ export const SpendingCalendar: React.FC<{ reportData: ReportData }> = ({ reportD
             const spending = spendingByDay.get(key);
             return (
               <button type='button' key={key} disabled={!spending}
+                style={getCalendarHeatStyle(spending?.total || 0, heatRange)}
                 aria-pressed={selected === key}
                 aria-label={`${day} ${calendarMonth.toLocaleDateString('tr-TR', { month: 'long' })}, ${spending?.count || 0} harcama${spending ? `, ${formatCurrency(spending.total, symbol)}` : ''}`}
                 onClick={() => setSelectedDay(selected === key ? null : key)}>
