@@ -5,6 +5,7 @@ import { formatCurrency } from '../../../utils';
 import { buildFuturePaymentMonths } from '../../../utils/futurePayments';
 import { FutureMonthsCard } from '../shared/GelecekCards';
 import Loader from '../../ui/Loader';
+import { getCalendarHeatRange, getCalendarHeatStyle } from './calendarHeatmap';
 
 const dateKey = (year: number, month: number, day: number) =>
   `${year}-${String(month + 1).padStart(2, '0')}-${
@@ -58,11 +59,20 @@ export const Installments: React.FC<{ reportData: ReportData }> = (
     },
     [payments, monthsAhead, todayKey],
   );
-  const daysWithPayments = useMemo(
-    () => new Set(payments.map((item) => item.date)),
+  const paymentsByDay = useMemo(
+    () => {
+      const days = new Map<string, { count: number; total: number }>();
+      payments.forEach((item) => {
+        const day = days.get(item.date) || { count: 0, total: 0 };
+        day.count += 1;
+        day.total += Math.abs(item.amount) / 1000;
+        days.set(item.date, day);
+      });
+      return days;
+    },
     [payments],
   );
-  const selected = selectedDay && daysWithPayments.has(selectedDay)
+  const selected = selectedDay && paymentsByDay.has(selectedDay)
     ? selectedDay
     : null;
   const visible = selected
@@ -74,6 +84,11 @@ export const Installments: React.FC<{ reportData: ReportData }> = (
   );
   const year = calendarMonth.getFullYear();
   const month = calendarMonth.getMonth();
+  const heatRange = getCalendarHeatRange(
+    Array.from(paymentsByDay.entries())
+      .filter(([key]) => key.startsWith(dateKey(year, month, 1).slice(0, 7)))
+      .map(([, payment]) => payment.total),
+  );
   const offset = (new Date(year, month, 1).getDay() + 6) % 7;
   const dayCount = new Date(year, month + 1, 0).getDate();
   const firstMonth = new Date(`${periodStart.slice(0, 7)}-01T00:00:00`)
@@ -205,20 +220,20 @@ export const Installments: React.FC<{ reportData: ReportData }> = (
                   {Array.from({ length: dayCount }, (_, index) => {
                     const day = index + 1;
                     const key = dateKey(year, month, day);
-                    const available = daysWithPayments.has(key);
-                    const count = payments.filter((item) =>
-                      item.date === key
-                    ).length;
+                    const payment = paymentsByDay.get(key);
+                    const available = !!payment;
+                    const count = payment?.count || 0;
                     return (
                       <button
                         key={key}
                         disabled={!available}
+                        style={getCalendarHeatStyle(payment?.total || 0, heatRange)}
                         aria-pressed={selected === key}
                         aria-label={`${day} ${
                           calendarMonth.toLocaleDateString('tr-TR', {
                             month: 'long',
                           })
-                        }, ${count} ödeme`}
+                        }, ${count} ödeme${payment ? `, ${formatCurrency(payment.total, symbol)}` : ''}`}
                         onClick={() =>
                           setSelectedDay(selected === key ? null : key)}
                       >
