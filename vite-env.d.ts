@@ -2,7 +2,6 @@
 
 interface ImportMetaEnv {
   readonly VITE_YNAB_TOKEN?: string;
-  readonly VITE_GEMINI_API_KEY?: string;
   readonly DEV: boolean;
   readonly PROD: boolean;
   readonly MODE: string;

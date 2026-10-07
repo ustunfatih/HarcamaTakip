@@ -9,21 +9,43 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { CategorySpending, ReportData } from '../../../types';
+import { CategorySpending, EffectiveBudget, ReportData } from '../../../types';
 import { formatCurrency } from '../../../utils';
 import { getStableCategoryColor } from '../mobile/categoryColors';
 import { SpendingCalendar } from './SpendingCalendar';
+import { TotalHero } from './TotalHero';
+import { BudgetPaceCard } from './BudgetPaceCard';
+import { PersonSplit } from './PersonSplit';
+import { TopMerchants } from './TopMerchants';
+import type { ReportFlagOption } from '../mobile/types';
+import { buildOzetNarrative, isCurrentMonthPeriod } from '../../../utils/summaryInsights';
+import { pickComparisonPoint } from '../../../utils/comparison';
+import { loadInflowTags, saveInflowTags, sumRefunds, type InflowTag, type InflowTags } from '../../../utils/inflowTags';
 import {
   isExpenseTransaction,
   payeeIdentityKey,
 } from '../../../utils/transactionSemantics.js';
 
-export const SpendingSummary: React.FC<
-  { reportData: ReportData; hideDetails: boolean }
-> = ({ reportData, hideDetails }) => {
+export const SpendingSummary: React.FC<{
+  reportData: ReportData;
+  hideDetails: boolean;
+  selectedFlag: string;
+  flags: ReportFlagOption[];
+  effectiveBudget: EffectiveBudget;
+}> = ({ reportData, hideDetails, selectedFlag, flags, effectiveBudget }) => {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [showOtherCategories, setShowOtherCategories] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
+  const [inflowTags, setInflowTags] = useState<InflowTags>(loadInflowTags);
+  const tagInflow = (id: string, tag: InflowTag | null) => {
+    setInflowTags((current) => {
+      const next = { ...current };
+      if (tag) next[id] = tag;
+      else delete next[id];
+      saveInflowTags(next);
+      return next;
+    });
+  };
   const scrollPositions = useRef({ summary: 0, other: 0 });
   const pendingScrollRestore = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -87,10 +109,12 @@ export const SpendingSummary: React.FC<
     'Seçili dönem';
   const previousLabel = reportData.comparisonConfig?.previousLabel ||
     'Önceki dönem';
-  const comparisonPoints = reportData.comparisonData?.filter((point) =>
-    point.current !== null && Number.isFinite(point.current) && Number.isFinite(point.previous)
-  ) || [];
-  const comparisonPoint = comparisonPoints[comparisonPoints.length - 1];
+  const comparableLimit = reportData.comparisonConfig?.comparableThroughIndex;
+  const comparisonPoint = pickComparisonPoint(reportData.comparisonData, comparableLimit);
+  const latestPoint = pickComparisonPoint(reportData.comparisonData);
+  const isLimited = Boolean(
+    comparableLimit && latestPoint && comparisonPoint && latestPoint.index > comparisonPoint.index,
+  );
   const difference = comparisonPoint
     ? Math.round((comparisonPoint.current! - comparisonPoint.previous) * 100) / 100
     : null;
@@ -105,8 +129,24 @@ export const SpendingSummary: React.FC<
     : comparisonPoint!.previous > 0
     ? `%${(Math.abs(difference) * 100 / comparisonPoint!.previous).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} daha ${difference > 0 ? 'fazla' : 'az'}`
     : 'yeni harcama';
-  const comparisonHint = `${previousLabel}, aynı ${reportData.comparisonConfig?.type === 'monthly' ? 'tarih' : 'gün'} aralığına göre`;
+  const comparisonHint = isLimited
+    ? `${previousLabel} yalnızca ${comparableLimit} gün sürdü; ilk ${comparableLimit} günle karşılaştırıldı`
+    : `${previousLabel}, aynı ${reportData.comparisonConfig?.type === 'monthly' ? 'tarih' : 'gün'} aralığına göre`;
   const chartId = useId();
+  const showLocal = !hideDetails && !reportData.sharedMode;
+  const ozet = useMemo(
+    () => showLocal ? buildOzetNarrative({ reportData, reportBrief: null, effectiveBudget }) : null,
+    [showLocal, reportData, effectiveBudget],
+  );
+  const isCurrentMonth = isCurrentMonthPeriod(reportData.startDate, reportData.endDate, new Date());
+  const budgetPace = ozet?.budgetPace ?? null;
+  const projectedTotal = ozet?.projectedTotal ?? null;
+  const projectedOverBudget = Boolean(
+    budgetPace && projectedTotal !== null && projectedTotal > budgetPace.budgetTotal,
+  );
+  const daysLeft = ozet && isCurrentMonth ? ozet.daysLeft : null;
+  const refunds = showLocal ? sumRefunds(reportData.inflows, inflowTags) : 0;
+  const uncategorizedCount = reportData.dataQuality?.uncategorizedExpenseCount || 0;
 
   if (category && !hideDetails) {
     return (
@@ -144,17 +184,26 @@ export const SpendingSummary: React.FC<
 
   return (
     <div className='ht2-summary'>
-      <section className='ht2-total' aria-label='Toplam harcama'>
-        <p className='ht2-eyebrow'>TOPLAM HARCAMA</p>
-        <h1>{formatCurrency(reportData.totalSpent, symbol)}</h1>
-        <p className='ht2-muted'>
-          {new Date(`${reportData.startDate}T12:00:00`).toLocaleDateString(
-            'tr-TR',
-          )} – {new Date(`${reportData.endDate}T12:00:00`).toLocaleDateString(
-            'tr-TR',
-          )}
-        </p>
-      </section>
+      <TotalHero
+        reportData={reportData}
+        symbol={symbol}
+        refunds={refunds}
+        budgetPace={budgetPace}
+        projectedOverBudget={projectedOverBudget}
+        daysLeft={daysLeft}
+        inflowTags={inflowTags}
+        onTagInflow={tagInflow}
+        showDetails={showLocal}
+      />
+      {ozet && isCurrentMonth && projectedTotal !== null ? (
+        <BudgetPaceCard
+          symbol={symbol}
+          projectedTotal={projectedTotal}
+          dailyAverage={ozet.dailyAverage}
+          budgetPace={budgetPace}
+          projectedOverBudget={projectedOverBudget}
+        />
+      ) : null}
       <section className='ht2-card ht2-trend' aria-labelledby={chartId}>
         <div className='ht2-trend-header'>
           <div className='ht2-trend-heading'>
@@ -213,22 +262,16 @@ export const SpendingSummary: React.FC<
                       }`}
                   />
                   <Tooltip
-                    contentStyle={{
-                      background: 'var(--ledger-surface)',
-                      border: '1px solid var(--ledger-hairline)',
-                      borderRadius: 12,
-                      color: 'var(--ledger-ink-1)',
-                    }}
-                    formatter={(
-                      value,
-                      name,
-                    ) => [formatCurrency(Number(value), symbol), name]}
-                    labelFormatter={(label) =>
-                      `${
-                        reportData.comparisonConfig?.type === 'monthly'
-                          ? ''
-                          : 'Gün '
-                      }${label}`}
+                    content={
+                      <ComparisonTooltip
+                        symbol={symbol}
+                        currentLabel={currentLabel}
+                        previousLabel={previousLabel}
+                        monthName={reportData.comparisonConfig?.type === 'monthly'
+                          ? null
+                          : new Date(`${reportData.startDate}T12:00:00`).toLocaleDateString('tr-TR', { month: 'long' })}
+                      />
+                    }
                   />
                   <Line
                     dataKey='previous'
@@ -275,6 +318,11 @@ export const SpendingSummary: React.FC<
             else openCategory(id);
           }}
         />
+        {otherCategories.length > 0 ? (
+          <p className='ht2-muted'>
+            Grafikteki “Diğer”, listede 6. sıradan itibaren {otherCategories.length} kategorinin toplamıdır; dokununca tek tek görürsün.
+          </p>
+        ) : null}
         {categories.length === 0
           ? <p className='ht2-empty'>Bu dönemde kategori harcaması yok.</p>
           : null}
@@ -331,6 +379,11 @@ export const SpendingSummary: React.FC<
             {showAllCategories ? 'Daha az göster' : 'Daha fazla göster'}
           </button>
         ) : null}
+        {uncategorizedCount > 0 ? (
+          <p className='ht2-muted'>
+            {uncategorizedCount} harcamanın kategorisi yok; “Kategorisiz” altında toplama dahil edildi.
+          </p>
+        ) : null}
         {Math.abs(categoryTotal - reportData.totalSpent) > .01
           ? (
             <p className='ht2-muted'>
@@ -341,8 +394,45 @@ export const SpendingSummary: React.FC<
           )
           : null}
       </section>
-      {!hideDetails && !reportData.sharedMode ? (
-        <SpendingCalendar reportData={reportData} />
+      {showLocal && selectedFlag === '' && reportData.spendByPerson ? (
+        <PersonSplit spendByPerson={reportData.spendByPerson} flags={flags} symbol={symbol} />
+      ) : null}
+      {showLocal ? <SpendingCalendar reportData={reportData} /> : null}
+      {showLocal ? <TopMerchants categories={reportData.categories} symbol={symbol} /> : null}
+    </div>
+  );
+};
+
+type TooltipProps = {
+  active?: boolean;
+  payload?: Array<{ dataKey?: string | number; value?: unknown }>;
+  label?: string | number;
+  symbol: string;
+  currentLabel: string;
+  previousLabel: string;
+  monthName: string | null;
+};
+
+const ComparisonTooltip: React.FC<TooltipProps> = ({
+  active, payload, label, symbol, currentLabel, previousLabel, monthName,
+}) => {
+  if (!active || !payload?.length) return null;
+  const read = (key: string) => {
+    const value = payload.find((item) => item.dataKey === key)?.value;
+    return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  };
+  const current = read('current');
+  const previous = read('previous');
+  const delta = current !== null && previous !== null ? Math.round((current - previous) * 100) / 100 : null;
+  return (
+    <div className='ht2-tooltip'>
+      <strong>{monthName ? `${label} ${monthName}` : label}</strong>
+      {current !== null ? <p><span>{currentLabel}</span> {formatCurrency(current, symbol)}</p> : null}
+      {previous !== null ? <p><span>{previousLabel}</span> {formatCurrency(previous, symbol)}</p> : null}
+      {delta !== null && delta !== 0 ? (
+        <p className={delta > 0 ? 'more' : 'less'}>
+          {formatCurrency(Math.abs(delta), symbol)} {delta > 0 ? 'daha fazla' : 'daha az'}
+        </p>
       ) : null}
     </div>
   );
@@ -411,13 +501,13 @@ const CategoryDonut: React.FC<{
           : `${slice.share.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`;
         const activate = () => { if (interactive) onSelect(slice.id, slice.isOther); };
         return (
-          <g key={slice.id} className='ht2-donut-segment' role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={`${slice.name} ${percent}${interactive ? ', detayları aç' : ''}`} onClick={activate} onKeyDown={(event) => {
+          <g key={slice.id} className='ht2-donut-segment' role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={`${slice.isOther ? 'Diğer kategoriler grubu' : slice.name} ${percent}${interactive ? ', detayları aç' : ''}`} onClick={activate} onKeyDown={(event) => {
             if (interactive && (event.key === 'Enter' || event.key === ' ')) {
               event.preventDefault();
               activate();
             }
           }}>
-            <title>{slice.name} {percent}</title>
+            <title>{slice.isOther ? 'Diğer kategoriler grubu' : slice.name} {percent}</title>
             <path d={slice.path} fill={slice.color} stroke='var(--ledger-surface)' strokeWidth='1.5' />
             <path d={`M ${slice.anchor.x} ${slice.anchor.y} L ${slice.right ? 242 : 58} ${slice.labelY} L ${slice.right ? 244 : 56} ${slice.labelY}`} fill='none' stroke={slice.color} strokeWidth='1.2' />
             <text x={slice.right ? 246 : 54} y={slice.labelY - 3} textAnchor={slice.right ? 'start' : 'end'} className='ht2-donut-label'>

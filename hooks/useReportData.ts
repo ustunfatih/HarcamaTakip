@@ -12,6 +12,7 @@ import {
   NetWorthSnapshot,
   ReportBrief,
   ReportData,
+  InflowItem,
   YNABAccount,
   YNABBudgetCategory,
   YNABBudgetSummary,
@@ -45,6 +46,8 @@ import { getCapDay } from '../components/report/mobile/kumulatifUtils';
 import { LOCAL_SNAPSHOT_STORAGE_KEY, parseLocalSnapshot, serializeLocalSnapshot } from '../utils/localSnapshot';
 import { buildFuturePaymentMonths } from '../utils/futurePayments';
 import { buildMonthlyIntelligence } from '../utils/monthlyIntelligence';
+import { parseLocalDate } from '../utils/dates';
+import { personKeyOf } from '../utils/people';
 import { buildSearchIndexAsync } from '../utils/searchIndexWorker';
 import type { ForecastCalibration } from '../utils/forecasting/spendingForecast';
 
@@ -423,7 +426,7 @@ const buildCashFlowForecast = (
   let upcomingOutflows = 0;
 
   scheduled.forEach((t) => {
-    const date = new Date(t.date);
+    const date = parseLocalDate(t.date);
     if (Number.isNaN(date.getTime())) return;
     if (date < today || date > horizonDate) return;
     const amount = t.amount / 1000;
@@ -779,8 +782,8 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         ? Promise.resolve(localSnapshot.budgetCategories || [])
         : service.getBudgetCategories(useBudget, budgetMonth, { signal: abortController.signal, noCache: shouldBypassApiCache });
 
-      const historyStart = addMonthsClamped(new Date(useStart), -3);
-      const historyEnd = new Date(useStart);
+      const historyStart = addMonthsClamped(parseLocalDate(useStart), -3);
+      const historyEnd = parseLocalDate(useStart);
       historyEnd.setDate(historyEnd.getDate() - 1);
       const historyStartStr = toLocalDateString(historyStart);
       const historyEndStr = toLocalDateString(historyEnd);
@@ -797,7 +800,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
 
       if (usePreset === 'thisMonth' || usePreset === 'prevMonth') {
         const isPrev = usePreset === 'prevMonth';
-        const currStart = new Date(useStart);
+        const currStart = parseLocalDate(useStart);
         const prevStart = new Date(currStart.getFullYear(), currStart.getMonth() - 1, 1);
         const previousMonthDays = new Date(currStart.getFullYear(), currStart.getMonth(), 0).getDate();
         const prevEnd = isPrev
@@ -813,9 +816,9 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         };
         prevRange = { start: toLocalDateString(prevStart), end: toLocalDateString(prevEnd) };
       } else if (usePreset === 'thisYear') {
-        const curr = new Date(useStart);
+        const curr = parseLocalDate(useStart);
         const pS = new Date(curr.getFullYear() - 1, 0, 1);
-        const pE = addYearsClamped(new Date(useEnd), -1);
+        const pE = addYearsClamped(parseLocalDate(useEnd), -1);
         comparisonType = 'monthly';
         comparisonConfig = {
           type: 'monthly',
@@ -963,6 +966,13 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
           prevD[day] = (prevD[day] || 0) + (Math.abs(t.amount) / 1000);
         });
         const capDay = getCapDay(useStart, useEnd);
+        if (comparisonConfig) {
+          // A shorter previous month cannot be compared beyond its own last day.
+          comparisonConfig = {
+            ...comparisonConfig,
+            comparableThroughIndex: Math.min(capDay, previousMonthEnd.getDate()),
+          };
+        }
         let rC = 0;
         let rP = 0;
         for (let i = 1; i <= 31; i++) {
@@ -1060,6 +1070,8 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       let unclassifiedInflowCount = 0;
       let uncategorizedExpenseCount = 0;
       let undatedExpenseCount = 0;
+      const inflows: InflowItem[] = [];
+      const spendByPerson: Record<string, number> = {};
       const seenTransactionIds = new Set<string>();
       let duplicateTransactionIds = 0;
       const spendingAggregationStartedAt = isPerfEnabled() ? performance.now() : null;
@@ -1074,6 +1086,16 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
           totalIncome += amount;
           return;
         }
+        if (classification === 'unclassified_inflow' || classification === 'categorized_inflow') {
+          inflows.push({
+            id: t.id,
+            date: t.date,
+            payee: t.payee_name || 'Bilinmeyen',
+            category: t.category_name || '',
+            amount,
+            kind: classification === 'categorized_inflow' ? 'categorized' : 'unclassified',
+          });
+        }
         if (classification === 'unclassified_inflow') {
           unclassifiedInflow += amount;
           unclassifiedInflowCount += 1;
@@ -1087,6 +1109,8 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         if (classification !== 'expense') return;
 
         totalExpense += amount;
+        const personKey = personKeyOf(t);
+        spendByPerson[personKey] = (spendByPerson[personKey] || 0) + amount;
         const categoryName = t.category_name || 'Kategorisiz';
         if (!t.category_id || !t.category_name || categoryName === 'Kategorisiz') uncategorizedExpenseCount += 1;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date || '')) undatedExpenseCount += 1;
@@ -1224,11 +1248,11 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         horizon.setDate(horizon.getDate() + SAFE_TO_SPEND_DAYS);
         upcomingScheduled = expanded
           .filter((tx) => {
-            const date = new Date(tx.date);
+            const date = parseLocalDate(tx.date);
             if (Number.isNaN(date.getTime())) return false;
             return date >= todayLocal && date <= horizon;
           })
-          .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+          .sort((a, b) => parseLocalDate(a.date).getTime() - parseLocalDate(b.date).getTime())
           .slice(0, 20);
         const startingBalance = accountSnapshots.reduce((sum, account) => sum + account.balance, 0);
         cashFlowForecast = buildCashFlowForecast(startingBalance, expanded, SAFE_TO_SPEND_DAYS);
@@ -1309,6 +1333,8 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         totalRefund,
         categorizedInflow: totalRefund,
         unclassifiedInflow,
+        inflows: inflows.length > 0 ? inflows : undefined,
+        spendByPerson: useFlag ? undefined : spendByPerson,
         netSpending: totalRefund === 0 && unclassifiedInflow === 0 ? totalExpense : undefined,
         forecastCalibration,
         dataQuality: (() => {

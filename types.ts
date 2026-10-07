@@ -106,6 +106,12 @@ export interface ComparisonConfig {
   subtitle: string;
   currentLabel: string;
   previousLabel: string;
+  /**
+   * Last chart index (day of month) that both periods fully cover. Set when the
+   * previous month is shorter than the selected period so the headline
+   * difference compares equal-length spans.
+   */
+  comparableThroughIndex?: number;
 }
 
 export interface ReportBriefRange {
@@ -256,6 +262,10 @@ export interface ReportData {
   categorizedInflow?: number;
   /** Positive transactions whose meaning is not explicit in YNAB data. */
   unclassifiedInflow?: number;
+  /** Positive transactions excluded from spending, so the UI can ask what they are. */
+  inflows?: InflowItem[];
+  /** Expense totals by person key (see utils/people.ts); only set for the household-wide view. */
+  spendByPerson?: Record<string, number>;
   /** Gross expenses when no unverified positive inflows could change refund-adjusted net spend. */
   netSpending?: number;
   /** Internal consistency diagnostics for the selected report range. */
@@ -305,6 +315,15 @@ export interface ReportData {
   monthlyIntelligence?: MonthlyIntelligence;
   ytdContext?: YtdComparisonContext;
   syncMetadata?: YNABSyncMetadata;
+}
+
+export interface InflowItem {
+  id: string;
+  date: string;
+  payee: string;
+  category: string;
+  amount: number;
+  kind: 'categorized' | 'unclassified';
 }
 
 export interface ReportDataQuality {

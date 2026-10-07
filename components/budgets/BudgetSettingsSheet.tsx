@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useModalOpen } from '../../hooks/useModalOpen';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
-import { AnimatePresence, motion } from 'framer-motion';
+import { usePresence } from '../../hooks/usePresence';
 import { Plus, Trash2, X } from 'lucide-react';
 import { ReportData, UserBudget } from '../../types';
 import { useUserBudgets } from '../../hooks/useUserBudgets';
@@ -570,6 +570,7 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDivElement | null>(null);
   useModalOpen(isOpen);
+  const { mounted, visible } = usePresence(isOpen, 260);
   useFocusTrap(dialogRef, isOpen);
   const { budgets, setBudget } = useUserBudgets();
   const statementDays = useStatementDays();
@@ -631,34 +632,29 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
 
   const activeDraft = drafts[activeUserId];
 
+  if (!mounted) return null;
+
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
+        <div
           className="fixed inset-0 z-[200] flex items-end xl:items-center justify-center"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
         >
           {/* Backdrop */}
-          <motion.div
-            className="absolute inset-0"
+          <div
+            className="ht2-sheet-scrim absolute inset-0"
+            data-open={visible}
             style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
             onClick={handleClose}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
           />
 
           {/* Sheet / Modal */}
-          <motion.div
+          <div
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-label="Bütçe ayarları"
             tabIndex={-1}
-            className="relative w-full xl:max-w-[640px] xl:mx-4"
+            data-open={visible}
+            className="ht2-sheet-panel relative w-full xl:max-w-[640px] xl:mx-4"
             style={{
               background: 'var(--ledger-surface)',
               borderRadius: '24px 24px 0 0',
@@ -672,11 +668,6 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
               overflow: 'hidden',
               outline: 'none',
             }}
-            // On desktop override to rounded modal
-            initial={{ y: 60, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 60, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 280, damping: 26 }}
           >
             {/* Drag handle (mobile only) */}
             <div className="xl:hidden">
@@ -845,9 +836,7 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
                 </button>
               </div>
             )}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </div>
+        </div>
   );
 };

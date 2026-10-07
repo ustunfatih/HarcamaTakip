@@ -1,3 +1,5 @@
+import { parseLocalDate } from '../dates';
+
 /**
  * Scale a monthly target to the selected date range.
  *
@@ -12,8 +14,8 @@ export function prorateMonthlyTarget(
   endDate: string,
 ): number {
   if (monthlyTarget <= 0) return 0;
-  const start = new Date(startDate);
-  const end = new Date(endDate);
+  const start = parseLocalDate(startDate);
+  const end = parseLocalDate(endDate);
   // +1 because both bounds are inclusive (e.g. Apr 1 → Apr 30 = 30 days, not 29)
   const daysInPeriod = Math.max(
     1,

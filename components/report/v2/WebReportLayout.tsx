@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CalendarDays,
@@ -10,6 +10,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { ReportData } from '../../../types';
+import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import type { ReportViewProps } from '../../ReportView';
 import { ReportTabId } from '../mobile/types';
 import { MobilePersonSheet } from '../mobile/MobilePersonSheet';
@@ -18,6 +19,7 @@ import { ThemeGrid, ThemeModeToggle } from '../mobile/ThemeGrid';
 import { FontPairingGrid } from '../mobile/FontPairingGrid';
 import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
 import Loader from '../../ui/Loader';
+import { DataStatusDot } from '../DataQualityStrip';
 import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
 import './web-v2.css';
 
@@ -94,10 +96,12 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
   selectedAccount,
   isSharedView,
 }) => {
+  const effectiveBudget = useEffectiveBudget(selectedFlag);
   const [personOpen, setPersonOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [refreshVersion, setRefreshVersion] = useState(0);
+  const mainRef = useRef<HTMLElement | null>(null);
   const currentTab = isSharedView || !tabs.some((tab) => tab.id === activeTab)
     ? 'ana'
     : activeTab;
@@ -118,6 +122,8 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
   const changeTab = (tab: ReportTabId) => {
     setActiveTab(tab);
     window.scrollTo({ top: 0, behavior: 'instant' });
+    // Move keyboard/screen-reader focus to the new page so the change is announced.
+    mainRef.current?.focus({ preventScroll: true });
   };
   const pending = Boolean(isRefreshing || isBackgroundRefreshing);
 
@@ -145,20 +151,27 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
             <strong>{personLabel}</strong>
             {!isSharedView ? <ChevronDown size={16} /> : null}
           </button>
-          <button
-            className='ht2-icon-button'
-            onClick={() => {
-              handleRefresh();
-              setRefreshVersion((value) => value + 1);
-            }}
-            disabled={pending || isSharedView}
-            aria-label='Verileri yenile'
-          >
-            <RefreshCw size={20} className={pending ? 'animate-spin' : ''} />
-          </button>
+          <div className='ht2-header-actions'>
+            <DataStatusDot reportData={reportData} />
+            <button
+              className='ht2-icon-button'
+              onClick={() => {
+                handleRefresh();
+                setRefreshVersion((value) => value + 1);
+              }}
+              disabled={pending || isSharedView}
+              aria-label='Verileri yenile'
+            >
+              <RefreshCw size={20} className={pending ? 'animate-spin' : ''} />
+            </button>
+          </div>
         </div>
+        <div className='ht2-progress' data-active={pending} aria-hidden='true' />
       </header>
       <main
+        ref={mainRef}
+        tabIndex={-1}
+        aria-busy={pending}
         className={`ht2-content ht2-content-${currentTab}`}
         id={`ht2-panel-${currentTab}`}
         aria-labelledby={isSharedView ? undefined : `ht2-tab-${currentTab}`}
@@ -181,12 +194,12 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
             </div>
           )
           : null}
-        {pending
-          ? <p className='ht2-sync' role='status'>Veriler güncelleniyor…</p>
-          : null}
+        <p className='ht2-sr-only' role='status' aria-live='polite'>
+          {pending ? 'Veriler güncelleniyor' : ''}
+        </p>
         <Suspense
           fallback={
-            <div className='ht2-empty'>
+            <div className='ht2-empty' role='status' aria-live='polite'>
               <Loader size={42} />
               <p>Hazırlanıyor…</p>
             </div>
@@ -197,6 +210,9 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
               <SpendingSummary
                 key={`${selectedFlag}-${reportData.startDate}-${reportData.endDate}`}
                 reportData={reportData}
+                selectedFlag={selectedFlag}
+                flags={FLAGS}
+                effectiveBudget={effectiveBudget}
                 hideDetails={isSharedView &&
                   reportData.sharedMode === 'summary'}
               />
