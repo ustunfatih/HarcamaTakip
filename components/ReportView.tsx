@@ -5,7 +5,6 @@ import { LedgerMobileCustomDateSheet } from './report/mobile/LedgerMobileCustomD
 import { ReportBrief, ReportData } from '../types';
 import { ReportTabId } from './report/mobile/types';
 import { FontPairingId, ThemeMode } from '../utils/themes';
-import { DataQualityStrip } from './report/DataQualityStrip';
 
 export interface ReportViewProps {
   reportData: ReportData | null;
@@ -88,9 +87,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
   // at all) — that silently killed animation for most mobile users.
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [isLowPower, setIsLowPower] = useState(false);
-  // Combined flag for consumers that just need "skip/shorten animation for
-  // any reason" and don't need to distinguish why.
-  const isLiteMode = prefersReducedMotion || isLowPower;
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -131,7 +127,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
     <div className="relative min-h-screen bg-transparent transition-colors duration-700 overflow-x-hidden">
       <LedgerMobileCustomDateSheet
         isOpen={showCustomDateInput}
-        isLiteMode={isLiteMode}
         startDate={startDate}
         endDate={endDate}
         setStartDate={setStartDate}
@@ -147,8 +142,6 @@ export const ReportView: React.FC<ReportViewProps> = ({
           </div>
         </div>
       ) : null}
-
-      <DataQualityStrip reportData={reportData} />
 
       <WebReportLayout
         reportData={reportData}

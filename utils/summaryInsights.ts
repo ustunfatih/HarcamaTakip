@@ -63,7 +63,9 @@ export interface OzetNarrativeModel {
   /** Null when no budget has been set for the active person/period. */
   budgetPace: OzetBudgetPace | null;
   projectedTotalText: string | null;
+  projectedTotal: number | null;
   dailyAverageText: string;
+  dailyAverage: number;
   daysLeft: number;
 }
 
@@ -110,7 +112,7 @@ const greetingFor = (now: Date) => {
   return 'İyi akşamlar';
 };
 
-const isCurrentMonthPeriod = (startDate: string, endDate: string, now: Date) => {
+export const isCurrentMonthPeriod = (startDate: string, endDate: string, now: Date) => {
   const start = parseDate(startDate);
   const end = parseDate(endDate);
   return (
@@ -333,7 +335,9 @@ export const buildOzetNarrative = ({
       : null,
     budgetPace,
     projectedTotalText: currentMonth && daysLeft > 0 && elapsedDays > 0 ? formatMoney(projectedTotal, symbol) : null,
+    projectedTotal: currentMonth && daysLeft > 0 && elapsedDays > 0 ? projectedTotal : null,
     dailyAverageText: formatMoney(dailyAverage, symbol),
+    dailyAverage,
     daysLeft,
   };
 };

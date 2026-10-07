@@ -36,6 +36,9 @@ export const SpendingCalendar: React.FC<{ reportData: ReportData }> = ({ reportD
   const total = expenses.reduce((sum, item) => sum + Math.abs(item.amount) / 1000, 0);
   const year = calendarMonth.getFullYear();
   const month = calendarMonth.getMonth();
+  const today = new Date();
+  const todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+  const missingTotal = Math.round((reportData.totalSpent - total) * 100) / 100;
   const heatRange = getCalendarHeatRange(
     Array.from(spendingByDay.entries())
       .filter(([key]) => key.startsWith(dateKey(year, month, 1).slice(0, 7)))
@@ -81,6 +84,8 @@ export const SpendingCalendar: React.FC<{ reportData: ReportData }> = ({ reportD
               <button type='button' key={key} disabled={!spending}
                 style={getCalendarHeatStyle(spending?.total || 0, heatRange)}
                 aria-pressed={selected === key}
+                data-today={key === todayKey ? 'true' : undefined}
+                aria-current={key === todayKey ? 'date' : undefined}
                 aria-label={`${day} ${calendarMonth.toLocaleDateString('tr-TR', { month: 'long' })}, ${spending?.count || 0} harcama${spending ? `, ${formatCurrency(spending.total, symbol)}` : ''}`}
                 onClick={() => setSelectedDay(selected === key ? null : key)}>
                 <span>{day}</span>
@@ -90,6 +95,20 @@ export const SpendingCalendar: React.FC<{ reportData: ReportData }> = ({ reportD
           })}
         </div>
       </div>
+      <div className='ht2-calendar-legend' aria-hidden='true'>
+        <span>Az</span>
+        {[0, .5, 1].map((level) => (
+          <i key={level} style={getCalendarHeatStyle(level + .001, { min: 0, max: 1.001 })} />
+        ))}
+        <span>Çok harcama</span>
+        <span className='ht2-calendar-today-key'><b /> Bugün</span>
+      </div>
+      {missingTotal > 0.5 ? (
+        <p className='ht2-muted'>
+          Takvim {formatCurrency(total, symbol)} gösteriyor; rapor toplamı {formatCurrency(reportData.totalSpent, symbol)}.
+          Fark ({formatCurrency(missingTotal, symbol)}) tarihi eksik harcamalardan oluşuyor, takvimde yer almıyor.
+        </p>
+      ) : null}
       <div className='ht2-schedule' aria-live='polite'>
         <div className='ht2-section-heading'>
           <h3>{selected

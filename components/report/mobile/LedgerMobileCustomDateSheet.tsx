@@ -1,10 +1,9 @@
 import React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { usePresence } from '../../../hooks/usePresence';
 import { Check, X } from 'lucide-react';
 
 interface LedgerMobileCustomDateSheetProps {
   isOpen: boolean;
-  isLiteMode: boolean;
   startDate: string;
   endDate: string;
   setStartDate: (date: string) => void;
@@ -15,37 +14,29 @@ interface LedgerMobileCustomDateSheetProps {
 
 export const LedgerMobileCustomDateSheet: React.FC<LedgerMobileCustomDateSheetProps> = ({
   isOpen,
-  isLiteMode,
   startDate,
   endDate,
   setStartDate,
   setEndDate,
   handleDatePreset,
   onGenerateReport,
-}) => (
-  <AnimatePresence>
-    {isOpen && (
-      <motion.div
-        className="fixed inset-0 z-[100] flex items-end justify-center"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-      >
-        <motion.div
-          className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+}) => {
+  const { mounted, visible } = usePresence(isOpen, 260);
+  if (!mounted) return null;
+  return (
+      <div className="fixed inset-0 z-[100] flex items-end justify-center">
+        <div
+          className="ht2-sheet-scrim absolute inset-0 bg-black/40 backdrop-blur-sm"
+          data-open={visible}
           onClick={() => handleDatePreset('custom')}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: isLiteMode ? 0 : 0.2 }}
         />
 
-        <motion.div
-          className="relative w-full max-w-[min(28rem,calc(100vw-2rem))] bg-white dark:bg-zinc-900 rounded-t-[32px] p-6 pb-10 shadow-2xl"
-          initial={{ y: 30, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 40, opacity: 0 }}
-          transition={isLiteMode ? { duration: 0 } : { type: 'spring', stiffness: 260, damping: 24 }}
+        <div
+          className="ht2-sheet-panel relative w-full max-w-[min(28rem,calc(100vw-2rem))] bg-white dark:bg-zinc-900 rounded-t-[32px] p-6 pb-10 shadow-2xl"
+          data-open={visible}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Özel tarih aralığı"
         >
           <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-6" />
 
@@ -96,8 +87,7 @@ export const LedgerMobileCustomDateSheet: React.FC<LedgerMobileCustomDateSheetPr
             <Check size={18} />
             Uygula
           </button>
-        </motion.div>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
+        </div>
+      </div>
+  );
+};

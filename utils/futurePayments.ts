@@ -1,4 +1,5 @@
 import { ExpandedScheduledTransaction, FuturePaymentMonth, FutureCategoryBreakdown } from '../types';
+import { parseLocalDate } from './dates';
 
 const TR_MONTHS = [
   'OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN',
@@ -27,7 +28,7 @@ export function buildFuturePaymentMonths(
 
   for (const t of expanded) {
     if (t.amount >= 0) continue;
-    const d = new Date(t.date);
+    const d = parseLocalDate(t.date);
     if (Number.isNaN(d.getTime())) continue;
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     if (!months[key]) months[key] = { txs: [], total: 0 };
