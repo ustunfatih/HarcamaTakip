@@ -181,7 +181,6 @@ export const SpendingSummary: React.FC<{
         budgetPace={budgetPace}
         projectedOverBudget={projectedOverBudget}
         daysLeft={daysLeft}
-        showDetails={showLocal}
       />
       {ozet && isCurrentMonth && projectedTotal !== null ? (
         <BudgetPaceCard

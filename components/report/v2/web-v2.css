@@ -973,7 +973,7 @@ body[data-modal-open='true'] .ht2-navigation {
   margin: 8px 0 0;
 }
 
-/* Total hero: net amount, budget bar, inflow review */
+/* Total hero: net amount, budget bar */
 .ht2-net {
   margin: 0 0 10px;
   font-size: 14px;
@@ -1022,33 +1022,6 @@ body[data-modal-open='true'] .ht2-navigation {
   color: var(--ledger-ink-2);
   font-variant-numeric: tabular-nums;
 }
-.ht2-inflow {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  border: 1px solid var(--ledger-hairline);
-  background: var(--ledger-surface);
-  font-size: 13px;
-}
-.ht2-inflow summary {
-  cursor: pointer;
-  min-height: 24px;
-  font-weight: 650;
-  color: var(--ledger-ink-2);
-}
-.ht2-inflow-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px 12px;
-  align-items: center;
-  padding: 10px 0;
-  border-top: 1px solid var(--ledger-hairline);
-}
-.ht2-inflow-row small {
-  display: block;
-  color: var(--ledger-ink-3);
-}
-
 /* Month-end pace card */
 .ht2-pace {
   padding: 16px 20px;
