@@ -379,7 +379,7 @@ const App: React.FC = () => {
   return (
     isBootstrapping ? (
       <StartupScreen />
-    ) : <div className="min-h-screen font-sans overflow-x-hidden">
+    ) : <div className="min-h-screen font-sans overflow-x-clip">
       {/* Offline Status Banner */}
       <OfflineBanner
         lastCachedAt={lastCachedAt}
