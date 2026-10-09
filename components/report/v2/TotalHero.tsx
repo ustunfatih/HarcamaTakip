@@ -3,9 +3,8 @@ import type { ReportData } from '../../../types';
 import { formatCurrency } from '../../../utils';
 import type { OzetBudgetPace } from '../../../utils/summaryInsights';
 import { InflowReview } from './InflowReview';
-import type { InflowTag, InflowTags } from '../../../utils/inflowTags';
 
-/** Headline total, budget bar with days left, and the refund/income question. */
+/** Headline total, budget bar with days left, and the refund/income breakdown. */
 export const TotalHero: React.FC<{
   reportData: ReportData;
   symbol: string;
@@ -13,12 +12,9 @@ export const TotalHero: React.FC<{
   budgetPace: OzetBudgetPace | null;
   projectedOverBudget: boolean;
   daysLeft: number | null;
-  inflowTags: InflowTags;
-  onTagInflow: (id: string, tag: InflowTag | null) => void;
   showDetails: boolean;
 }> = ({
-  reportData, symbol, refunds, budgetPace, projectedOverBudget, daysLeft,
-  inflowTags, onTagInflow, showDetails,
+  reportData, symbol, refunds, budgetPace, projectedOverBudget, daysLeft, showDetails,
 }) => {
   const usedPct = budgetPace ? Math.round(budgetPace.usedPct) : 0;
   const level = !budgetPace ? 'ok' : usedPct >= 100 ? 'over' : projectedOverBudget ? 'watch' : 'ok';
@@ -59,7 +55,7 @@ export const TotalHero: React.FC<{
         <p className='ht2-muted'>{dayLabel}</p>
       ) : null}
       {showDetails && reportData.inflows?.length ? (
-        <InflowReview inflows={reportData.inflows} tags={inflowTags} symbol={symbol} onTag={onTagInflow} />
+        <InflowReview inflows={reportData.inflows} symbol={symbol} />
       ) : null}
     </section>
   );

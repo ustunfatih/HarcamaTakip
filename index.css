@@ -750,6 +750,8 @@ body {
   -webkit-tap-highlight-color: transparent;
   min-height: 100vh;
   overflow-x: hidden;
+  /* clip (unlike hidden) does not make body a scroll container, so sticky headers keep working. */
+  overflow-x: clip;
   overscroll-behavior-y: auto;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -776,6 +778,7 @@ html {
 
 #root {
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body::before {

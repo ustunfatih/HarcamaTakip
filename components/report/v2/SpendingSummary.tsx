@@ -20,7 +20,7 @@ import { TopMerchants } from './TopMerchants';
 import type { ReportFlagOption } from '../mobile/types';
 import { buildOzetNarrative, isCurrentMonthPeriod } from '../../../utils/summaryInsights';
 import { pickComparisonPoint } from '../../../utils/comparison';
-import { loadInflowTags, saveInflowTags, sumRefunds, type InflowTag, type InflowTags } from '../../../utils/inflowTags';
+import { sumRefunds } from '../../../utils/inflowTags';
 import {
   isExpenseTransaction,
   payeeIdentityKey,
@@ -36,16 +36,6 @@ export const SpendingSummary: React.FC<{
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [showOtherCategories, setShowOtherCategories] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
-  const [inflowTags, setInflowTags] = useState<InflowTags>(loadInflowTags);
-  const tagInflow = (id: string, tag: InflowTag | null) => {
-    setInflowTags((current) => {
-      const next = { ...current };
-      if (tag) next[id] = tag;
-      else delete next[id];
-      saveInflowTags(next);
-      return next;
-    });
-  };
   const scrollPositions = useRef({ summary: 0, other: 0 });
   const pendingScrollRestore = useRef<number | null>(null);
   useLayoutEffect(() => {
@@ -145,7 +135,7 @@ export const SpendingSummary: React.FC<{
     budgetPace && projectedTotal !== null && projectedTotal > budgetPace.budgetTotal,
   );
   const daysLeft = ozet && isCurrentMonth ? ozet.daysLeft : null;
-  const refunds = showLocal ? sumRefunds(reportData.inflows, inflowTags) : 0;
+  const refunds = showLocal ? sumRefunds(reportData.inflows) : 0;
   const uncategorizedCount = reportData.dataQuality?.uncategorizedExpenseCount || 0;
 
   if (category && !hideDetails) {
@@ -191,8 +181,6 @@ export const SpendingSummary: React.FC<{
         budgetPace={budgetPace}
         projectedOverBudget={projectedOverBudget}
         daysLeft={daysLeft}
-        inflowTags={inflowTags}
-        onTagInflow={tagInflow}
         showDetails={showLocal}
       />
       {ozet && isCurrentMonth && projectedTotal !== null ? (

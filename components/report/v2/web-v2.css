@@ -115,9 +115,9 @@
 }
 .ht2-total h1 {
   font-family: var(--font-title);
-  font-size: clamp(32px,8vw,52px);
-  line-height: 1.15;
-  font-weight: 750;
+  font-size: clamp(42px,11vw,68px);
+  line-height: 1.1;
+  font-weight: 800;
   letter-spacing: -1.7px;
   margin: 0 0 10px;
   overflow-wrap: anywhere;
@@ -415,17 +415,6 @@
 }
 .ht2-phrase-settings .ht2-muted {
   margin: 4px 0 14px;
-}
-.ht2-font-details {
-  margin-top: 20px;
-  border-top: 1px solid var(--ledger-hairline);
-  padding-top: 16px;
-}
-.ht2-font-details summary {
-  cursor: pointer;
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 600;
 }
 .ht2-version {
   text-align: center;
@@ -990,6 +979,11 @@ body[data-modal-open='true'] .ht2-navigation {
   font-size: 14px;
   color: var(--ledger-ink-2);
 }
+.ht2-net strong {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
 .ht2-budget {
   --budget-color: var(--theme-accent);
   margin-top: 14px;
@@ -1040,9 +1034,6 @@ body[data-modal-open='true'] .ht2-navigation {
   cursor: pointer;
   min-height: 24px;
   font-weight: 650;
-  color: var(--ledger-warn);
-}
-.ht2-inflow summary[data-done='true'] {
   color: var(--ledger-ink-2);
 }
 .ht2-inflow-row {
@@ -1056,25 +1047,6 @@ body[data-modal-open='true'] .ht2-navigation {
 .ht2-inflow-row small {
   display: block;
   color: var(--ledger-ink-3);
-}
-.ht2-inflow-tags {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 8px;
-}
-.ht2-inflow-tags button {
-  flex: 1;
-  min-height: 44px;
-  border-radius: 12px;
-  border: 1px solid var(--ledger-hairline);
-  background: var(--ledger-bg);
-  color: var(--ledger-ink-1);
-  font-weight: 650;
-}
-.ht2-inflow-tags button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--theme-accent) 14%, transparent);
-  border-color: var(--theme-accent);
-  color: var(--theme-accent);
 }
 
 /* Month-end pace card */
@@ -1126,6 +1098,9 @@ body[data-modal-open='true'] .ht2-navigation {
 .ht2-tooltip p.less { color: var(--ledger-pos); }
 
 /* Calendar legend and today marker */
+.ht2-app {
+  --ht2-today-ring: #e5252a;
+}
 .ht2-calendar-legend {
   display: flex;
   align-items: center;
@@ -1152,13 +1127,10 @@ body[data-modal-open='true'] .ht2-navigation {
   width: 12px;
   height: 12px;
   border-radius: 4px;
-  box-shadow: inset 0 0 0 2px var(--theme-accent);
+  box-shadow: inset 0 0 0 2px var(--ht2-today-ring);
 }
 .ht2-calendar-days button[data-today='true'] {
-  box-shadow: inset 0 0 0 2px var(--theme-accent);
-}
-.ht2-calendar-days button[data-today='true'][aria-pressed=true] {
-  box-shadow: inset 0 0 0 2px #221f1b;
+  box-shadow: inset 0 0 0 2px var(--ht2-today-ring);
 }
 
 /* Person split and top merchants */

@@ -266,13 +266,13 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                     mode={themeMode}
                     onPick={toggleTheme}
                   />
-                  <details className='ht2-font-details'>
-                    <summary>Yazı karakteri</summary>
-                    <FontPairingGrid
-                      activeFontPairingId={fontPairingId}
-                      onPick={setFontPairingId}
-                    />
-                  </details>
+                </div>
+                <div className='ht2-card'>
+                  <h2>Yazı karakteri</h2>
+                  <FontPairingGrid
+                    activeFontPairingId={fontPairingId}
+                    onPick={setFontPairingId}
+                  />
                 </div>
                 <div className='ht2-card'>
                   <h2>Ses</h2>
