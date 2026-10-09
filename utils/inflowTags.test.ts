@@ -1,5 +1,5 @@
 import { describe, it, expect } from '../scripts/vitest-lite.cjs';
-import { sumRefunds, untaggedInflows } from './inflowTags';
+import { inflowTagOf, sumRefunds } from './inflowTags';
 import { personKeyOf } from './people';
 
 const inflows = [
@@ -9,13 +9,15 @@ const inflows = [
 ];
 
 describe('inflow tags', () => {
-  it('only refunds reduce net spending', () => {
-    expect(sumRefunds(inflows, { a: 'refund', b: 'income', c: 'refund' })).toBe(125.1);
-    expect(sumRefunds(undefined, {})).toBe(0);
+  it('treats Inflow categories as income and everything else as refunds', () => {
+    expect(inflowTagOf({ ...inflows[0], category: 'Inflow: Ready to Assign' })).toBe('income');
+    expect(inflowTagOf(inflows[0])).toBe('refund');
+    expect(inflowTagOf(inflows[1])).toBe('refund');
   });
 
-  it('lists inflows that still need a decision', () => {
-    expect(untaggedInflows(inflows, { a: 'refund' }).map((item) => item.id)).toEqual(['b', 'c']);
+  it('only refunds reduce net spending', () => {
+    expect(sumRefunds([...inflows, { ...inflows[0], id: 'd', category: 'Inflow', amount: 40 }])).toBe(175.3);
+    expect(sumRefunds(undefined)).toBe(0);
   });
 });
 

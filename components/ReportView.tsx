@@ -124,7 +124,7 @@ export const ReportView: React.FC<ReportViewProps> = ({
 
 
   return (
-    <div className="relative min-h-screen bg-transparent transition-colors duration-700 overflow-x-hidden">
+    <div className="relative min-h-screen bg-transparent transition-colors duration-700 overflow-x-clip">
       <LedgerMobileCustomDateSheet
         isOpen={showCustomDateInput}
         startDate={startDate}
