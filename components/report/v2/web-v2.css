@@ -115,7 +115,7 @@
 }
 .ht2-total h1 {
   font-family: var(--font-title);
-  font-size: clamp(42px,11vw,68px);
+  font-size: clamp(63px,16.5vw,102px);
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -1.7px;
