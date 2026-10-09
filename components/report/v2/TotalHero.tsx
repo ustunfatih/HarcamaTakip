@@ -2,9 +2,8 @@ import React from 'react';
 import type { ReportData } from '../../../types';
 import { formatCurrency } from '../../../utils';
 import type { OzetBudgetPace } from '../../../utils/summaryInsights';
-import { InflowReview } from './InflowReview';
 
-/** Headline total, budget bar with days left, and the refund/income breakdown. */
+/** Headline total and budget bar with days left. */
 export const TotalHero: React.FC<{
   reportData: ReportData;
   symbol: string;
@@ -12,9 +11,8 @@ export const TotalHero: React.FC<{
   budgetPace: OzetBudgetPace | null;
   projectedOverBudget: boolean;
   daysLeft: number | null;
-  showDetails: boolean;
 }> = ({
-  reportData, symbol, refunds, budgetPace, projectedOverBudget, daysLeft, showDetails,
+  reportData, symbol, refunds, budgetPace, projectedOverBudget, daysLeft,
 }) => {
   const usedPct = budgetPace ? Math.round(budgetPace.usedPct) : 0;
   const level = !budgetPace ? 'ok' : usedPct >= 100 ? 'over' : projectedOverBudget ? 'watch' : 'ok';
@@ -53,9 +51,6 @@ export const TotalHero: React.FC<{
         </div>
       ) : dayLabel ? (
         <p className='ht2-muted'>{dayLabel}</p>
-      ) : null}
-      {showDetails && reportData.inflows?.length ? (
-        <InflowReview inflows={reportData.inflows} symbol={symbol} />
       ) : null}
     </section>
   );
