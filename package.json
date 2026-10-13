@@ -29,9 +29,9 @@
     "@google/generative-ai": "^0.24.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.8.1",
-    "dotenv": "^18.0.5",
+    "dotenv": "^18.0.7",
     "geist": "^1.7.2",
-    "lucide-react": "^1.52.0",
+    "lucide-react": "^1.54.0",
     "lz-string": "^1.5.0",
     "pdfmake": "^0.3.11",
     "pino": "^10.4.0",
@@ -39,7 +39,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "recharts": "^3.10.1",
-    "resend": "^6.32.0",
+    "resend": "^6.32.1",
     "uisfx": "^0.4.0"
   },
   "overrides": {
