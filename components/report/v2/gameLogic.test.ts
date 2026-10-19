@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { throws } from 'node:assert/strict';
 import { monthRange, parseGuessAmount, scoreGuess } from './gameLogic';
 
-describe('HarcamaTakip 2 guessing game', () => {
+describe('HarcamaTakip 3 guessing game', () => {
   it('parses Turkish amounts without turning thousands into decimals', () => {
     expect(parseGuessAmount('45.000')).toBe(45000);
     expect(parseGuessAmount('45.000,50')).toBe(45000.5);

@@ -23,7 +23,7 @@ export const TopMerchants: React.FC<{ categories: CategorySpending[]; symbol: st
   if (merchants.length === 0) return null;
 
   return (
-    <section className='ht2-card'>
+    <section className='ht2-card ht2-merchants'>
       <h2>En çok harcama yaptığın yerler</h2>
       {merchants.map((merchant, index) => (
         <div className='ht2-merchant-row' key={merchant.id}>

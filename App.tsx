@@ -2,7 +2,7 @@ import { StartupScreen } from './components/ui/StartupScreen';
 import React, { lazy, Suspense, useCallback, useEffect, useDeferredValue, useRef, useState } from 'react';
 import { inject } from '@vercel/analytics';
 import { persistStartupFatalDiagnostic } from './utils';
-import { applyTheme, resolveFontPairing, resolveTheme, THEMES, type FontPairingId, type ThemeMode } from './utils/themes';
+import { applyTheme, PALETTE_STORAGE_KEY, resolvePalette, resolveStyle, STYLE_STORAGE_KEY, type PaletteId, type StyleId } from './utils/themes';
 import { OfflineBanner } from './components/OfflineBanner';
 import { RetryableError } from './components/RetryableError';
 import { useServiceWorker } from './hooks/useServiceWorker';
@@ -208,46 +208,21 @@ const App: React.FC = () => {
   const startupStartedAtRef = useRef(Date.now());
   const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
   const [isUpdatePromptDismissed, setIsUpdatePromptDismissed] = useState(false);
-  // Theme (palette family) and mode (light/dark) are chosen independently;
-  // resolveTheme also migrates any pre-redesign id still in localStorage.
-  const [{ themeId, themeMode }, setThemeState] = useState<{ themeId: string; themeMode: ThemeMode }>(() => {
-    if (typeof window === 'undefined') return { themeId: 'kagit', themeMode: 'light' };
-    let savedTheme: string | null = null;
-    let savedMode: string | null = null;
+  // Style (fonts and shapes) and palette (colors) are chosen independently.
+  const readStored = (key: string): string | null => {
     try {
-      savedTheme = localStorage.getItem('theme');
-      savedMode = localStorage.getItem('themeMode');
+      return localStorage.getItem(key);
     } catch (e) {
       console.warn('Unable to access localStorage for theme preference');
+      return null;
     }
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const resolved = resolveTheme(savedTheme, savedMode, prefersDark);
-    return { themeId: resolved.themeId, themeMode: resolved.mode };
-  });
-  const [fontPairingId, setFontPairingState] = useState<FontPairingId>(() => {
-    if (typeof window === 'undefined') return 'geist-signal';
-    try {
-      return resolveFontPairing(localStorage.getItem('fontPairing'));
-    } catch (e) {
-      console.warn('Unable to access localStorage for font pairing preference');
-      return 'geist-signal';
-    }
-  });
-
-  const setTheme = useCallback((nextThemeId: string) => {
-    setThemeState((current) => ({
-      themeId: nextThemeId,
-      themeMode: current.themeMode === 'amoled' && !THEMES[nextThemeId]?.amoled ? 'dark' : current.themeMode,
-    }));
-  }, []);
-
-  const setThemeMode = useCallback((nextMode: ThemeMode) => {
-    setThemeState((current) => ({ ...current, themeMode: nextMode }));
-  }, []);
-
-  const setFontPairingId = useCallback((nextFontPairingId: FontPairingId) => {
-    setFontPairingState(resolveFontPairing(nextFontPairingId));
-  }, []);
+  };
+  const [styleId, setStyleId] = useState<StyleId>(() => (
+    typeof window === 'undefined' ? resolveStyle(null) : resolveStyle(readStored(STYLE_STORAGE_KEY))
+  ));
+  const [paletteId, setPaletteId] = useState<PaletteId>(() => (
+    typeof window === 'undefined' ? resolvePalette(null) : resolvePalette(readStored(PALETTE_STORAGE_KEY))
+  ));
 
   useEffect(() => {
     let prev = window.scrollY > 20;
@@ -284,7 +259,7 @@ const App: React.FC = () => {
     let timer: number | null = null;
 
     // Apply all theme CSS variables + dark/light class
-    applyTheme(themeId, themeMode, fontPairingId);
+    applyTheme(styleId, paletteId);
 
     if (hasMountedThemeRef.current) {
       root.classList.add('theme-transition');
@@ -292,9 +267,8 @@ const App: React.FC = () => {
     }
     hasMountedThemeRef.current = true;
     try {
-      localStorage.setItem('theme', themeId);
-      localStorage.setItem('themeMode', themeMode);
-      localStorage.setItem('fontPairing', fontPairingId);
+      localStorage.setItem(STYLE_STORAGE_KEY, styleId);
+      localStorage.setItem(PALETTE_STORAGE_KEY, paletteId);
     } catch (e) {
       console.warn('Unable to save theme preference to localStorage');
     }
@@ -304,7 +278,7 @@ const App: React.FC = () => {
         root.classList.remove('theme-transition');
       }
     };
-  }, [themeId, themeMode, fontPairingId]);
+  }, [styleId, paletteId]);
 
   useEffect(() => {
     const onError = (event: ErrorEvent) => {
@@ -497,12 +471,10 @@ const App: React.FC = () => {
             setStartDate={setStartDate}
             setEndDate={setEndDate}
             onGenerateReport={() => generateReport()}
-            toggleTheme={setTheme}
-            theme={themeId}
-            themeMode={themeMode}
-            setThemeMode={setThemeMode}
-            fontPairingId={fontPairingId}
-            setFontPairingId={setFontPairingId}
+            styleId={styleId}
+            setStyleId={setStyleId}
+            paletteId={paletteId}
+            setPaletteId={setPaletteId}
             selectedBudget={selectedBudget}
             selectedAccount={selectedAccount}
             FLAGS={FLAGS}

@@ -20,6 +20,20 @@ export const TotalHero: React.FC<{
 
   return (
     <section className='ht2-total' aria-label='Toplam harcama'>
+      {budgetPace ? (
+        // Shown only by styles that draw the budget as a ring (styles-v3.css).
+        <div
+          className='ht3-ring'
+          style={{
+            '--ht3-used': `${Math.min(100, budgetPace.usedPct)}%`,
+            '--ht3-pace': `${budgetPace.pacePct * 3.6}deg`,
+          } as React.CSSProperties}
+          aria-hidden='true'
+        >
+          <b>%{usedPct}</b>
+          <span>bütçe</span>
+        </div>
+      ) : null}
       <p className='ht2-eyebrow'>TOPLAM HARCAMA</p>
       <h1>{formatCurrency(reportData.totalSpent, symbol)}</h1>
       <p className='ht2-muted'>

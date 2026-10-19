@@ -1,0 +1,698 @@
+/*
+ * HarcamaTakip 3 styles. utils/themes.ts sets `data-style` on <html> and the
+ * palette tokens (--ledger-*, --theme-*); this file gives each style its shape.
+ * The markup is shared: a few optional elements (.ht3-*) are hidden here by
+ * default and switched on only by the styles that use them.
+ */
+
+.ht3-ring,
+.ht3-story,
+.ht3-stack,
+.ht3-share,
+.ht3-period-chips {
+  display: none;
+}
+.ht2-category-row {
+  flex-wrap: wrap;
+}
+.ht3-share {
+  flex-basis: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--ledger-sunken);
+  overflow: hidden;
+}
+.ht3-share i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--theme-accent);
+}
+.ht3-stack {
+  height: 30px;
+  margin: 14px 0 6px;
+  gap: 2px;
+}
+.ht3-stack i {
+  display: block;
+  min-width: 3px;
+}
+.ht2-navigation button::before {
+  content: none;
+}
+
+/* ---------- Ayarlar: theme and color picker ---------- */
+.ht3-style-list {
+  display: grid;
+}
+.ht3-style-option {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 0;
+  text-align: left;
+  color: var(--ledger-ink-1);
+  border-top: 1px solid var(--ledger-hairline);
+}
+.ht3-style-option:first-child {
+  border-top: 0;
+}
+.ht3-style-text {
+  min-width: 0;
+}
+.ht3-style-name {
+  display: block;
+  font-size: 19px;
+  line-height: 1.15;
+}
+.ht3-style-name-defter { font-family: 'IBM Plex Sans', sans-serif; font-weight: 700; }
+.ht3-style-name-pano { font-family: 'Archivo', sans-serif; font-weight: 900; font-stretch: 125%; letter-spacing: -0.03em; }
+.ht3-style-name-yumusak { font-family: 'Sora', sans-serif; font-weight: 600; }
+.ht3-style-name-terminal { font-family: 'Space Mono', monospace; font-weight: 700; }
+.ht3-style-name-dergi { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -0.03em; }
+.ht3-style-name-bento { font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: 17px; }
+.ht3-style-name-kokpit { font-family: 'Schibsted Grotesk', sans-serif; font-weight: 800; }
+.ht3-style-fonts {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ledger-ink-2);
+}
+.ht3-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--ledger-hairline);
+}
+.ht3-style-option[aria-pressed='true'] .ht3-radio,
+.ht3-swatch[aria-pressed='true'] .ht3-radio {
+  border: 7px solid var(--theme-accent);
+}
+.ht3-swatches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.ht3-swatch {
+  display: grid;
+  gap: 7px;
+  padding: 9px;
+  border-radius: 12px;
+  border: 1px solid var(--ledger-hairline);
+  background: var(--ledger-bg);
+  color: var(--ledger-ink-1);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.ht3-swatch[aria-pressed='true'] {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 1px;
+}
+.ht3-swatch-chips {
+  display: flex;
+  height: 24px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ht3-swatch-chips i {
+  flex: 1;
+}
+
+/* Previews: each one draws its style in the active palette. */
+.ht3-th {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 92px;
+  height: 64px;
+  padding: 7px 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--ledger-hairline);
+  background: var(--ledger-bg);
+  color: var(--ledger-ink-1);
+}
+.ht3-th small {
+  font-size: 8px;
+  line-height: 1;
+  color: var(--ledger-ink-3);
+}
+.ht3-th i {
+  display: block;
+  font-style: normal;
+}
+.ht3-th-defter { font-family: 'IBM Plex Mono', monospace; border-radius: 2px; border-top: 2px solid var(--ledger-ink-1); }
+.ht3-th-defter b { font-weight: 500; font-size: 17px; letter-spacing: -0.05em; line-height: 1; }
+.ht3-th-defter i { height: 3px; background: var(--theme-accent); }
+.ht3-th-defter i + i { background: var(--ledger-sunken); }
+.ht3-th-pano { border: 2px solid var(--ledger-ink-1); border-radius: 0; gap: 6px; }
+.ht3-th-pano b { font-family: 'Archivo', sans-serif; font-weight: 900; font-stretch: 125%; font-size: 22px; letter-spacing: -0.06em; line-height: .9; }
+.ht3-th-pano > span { display: flex; height: 11px; border: 1.5px solid var(--ledger-ink-1); }
+.ht3-th-pano > span i:nth-child(1) { background: var(--ledger-ink-1); }
+.ht3-th-pano > span i:nth-child(2) { background: var(--theme-accent-2); }
+.ht3-th-pano > span i:nth-child(3) { background: var(--ledger-surface); }
+.ht3-th-yumusak { border-radius: 18px; border-color: transparent; background: var(--ledger-surface); grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 7px; }
+.ht3-th-ring { width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(var(--theme-accent) 0 74%, var(--ledger-sunken) 0); -webkit-mask: radial-gradient(circle, transparent 10px, #000 11px); mask: radial-gradient(circle, transparent 10px, #000 11px); }
+.ht3-th-yumusak b { font-family: 'Sora', sans-serif; font-weight: 300; font-size: 12.5px; letter-spacing: -0.04em; }
+.ht3-th-terminal { font-family: 'Space Mono', monospace; border-radius: 6px; gap: 2px; }
+.ht3-th-terminal small { color: var(--theme-accent); }
+.ht3-th-terminal b { font-size: 14px; letter-spacing: -0.06em; line-height: 1.2; }
+.ht3-th-terminal > span { font-size: 9px; letter-spacing: -1px; line-height: 1; white-space: nowrap; color: var(--theme-accent); }
+.ht3-th-terminal > span span { color: var(--ledger-sunken); }
+.ht3-th-dergi { border-radius: 4px; gap: 6px; }
+.ht3-th-dergi b { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 13px; line-height: 1.02; letter-spacing: -0.035em; }
+.ht3-th-dergi i { border-top: 2px solid var(--ledger-ink-1); }
+.ht3-th-bento { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; padding: 4px; border-radius: 12px; }
+.ht3-th-bento i { border-radius: 7px; background: var(--ledger-surface); }
+.ht3-th-bento .ht3-th-accent { grid-row: span 2; display: grid; place-items: center; background: var(--theme-accent); color: var(--theme-on-accent); font: 800 10px/1 'Unbounded', sans-serif; }
+.ht3-th-kokpit { grid-template-columns: 14px minmax(0, 1fr); gap: 0; padding: 0; border-radius: 8px; }
+.ht3-th-side { display: grid; align-content: start; gap: 3px; padding: 6px 3px; background: var(--ledger-surface); border-right: 1px solid var(--ledger-hairline); }
+.ht3-th-side i { height: 3px; border-radius: 2px; background: var(--ledger-hairline); }
+.ht3-th-side i:first-child { background: var(--theme-accent); }
+.ht3-th-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 5px; }
+.ht3-th-kpis b { display: grid; place-items: center; border: 1px solid var(--ledger-hairline); border-radius: 4px; background: var(--ledger-surface); font: 700 7.5px/1 'JetBrains Mono', monospace; }
+
+/* Floating tab bars (Pano, Yumuşak, Bento) share their placement. */
+:root[data-style='pano'] .ht2-navigation,
+:root[data-style='yumusak'] .ht2-navigation,
+:root[data-style='bento'] .ht2-navigation {
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  width: calc(100% - 28px);
+  max-width: 520px;
+  padding: 5px;
+  gap: 3px;
+  border: 0;
+  border-radius: 999px;
+}
+:root[data-style='pano'] .ht2-navigation button,
+:root[data-style='yumusak'] .ht2-navigation button,
+:root[data-style='bento'] .ht2-navigation button {
+  min-height: 50px;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+/* ================= Defter: ledger rules, mono amounts ================= */
+:root[data-style='defter'] .ht2-icon-button {
+  background: transparent;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 6px;
+}
+:root[data-style='defter'] .ht2-avatar { border-radius: 6px; }
+:root[data-style='defter'] .ht2-button { border-radius: 4px; }
+:root[data-style='defter'] .ht2-total h1 {
+  font-family: var(--font-financial);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+  font-size: clamp(52px, 15vw, 92px);
+}
+:root[data-style='defter'] .ht2-card {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ledger-ink-1);
+  border-radius: 0;
+  padding: 16px 0 4px;
+  margin-bottom: 24px;
+}
+:root[data-style='defter'] .ht2-card h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ledger-ink-2);
+}
+:root[data-style='defter'] .ht2-pace { padding: 16px 0 4px; }
+:root[data-style='defter'] .ht2-category-row { border-top-style: dashed; }
+:root[data-style='defter'] .ht3-donut-note,
+:root[data-style='defter'] .ht2-donut { display: none; }
+:root[data-style='defter'] .ht3-share { display: block; height: 4px; border-radius: 0; }
+:root[data-style='defter'] .ht3-share i,
+:root[data-style='defter'] .ht2-budget-track,
+:root[data-style='defter'] .ht2-budget-fill,
+:root[data-style='defter'] .ht2-person-bar,
+:root[data-style='defter'] .ht2-person-bar span { border-radius: 0; }
+:root[data-style='defter'] .ht2-calendar-days button { border-radius: 2px; }
+:root[data-style='defter'] .ht2-navigation {
+  background: var(--ledger-bg);
+  border-top: 1px solid var(--ledger-ink-1);
+  padding-top: 0;
+}
+:root[data-style='defter'] .ht2-navigation button {
+  border-top: 2px solid transparent;
+  padding-top: 8px;
+}
+:root[data-style='defter'] .ht2-navigation button[aria-current=page] {
+  border-top-color: var(--theme-accent);
+}
+:root[data-style='defter'] .ht2-navigation button[aria-current=page] > span { background: none; }
+
+/* ================= Pano: poster type, heavy rules ================= */
+:root[data-style='pano'] .ht2-total h1 {
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: clamp(48px, 15vw, 150px);
+  line-height: .9;
+  letter-spacing: -0.06em;
+}
+:root[data-style='pano'] .ht2-card h2,
+:root[data-style='pano'] .ht2-page-heading h1,
+:root[data-style='pano'] .ht2-game-scene h1 {
+  font-weight: 900;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+}
+:root[data-style='pano'] .ht2-period-row { font-weight: 900; font-stretch: 125%; }
+:root[data-style='pano'] .ht2-icon-button {
+  background: transparent;
+  border: 2px solid var(--ledger-ink-1);
+  border-radius: 50%;
+  color: var(--ledger-ink-1);
+}
+:root[data-style='pano'] .ht2-button {
+  background: var(--ledger-ink-1);
+  color: var(--ledger-bg);
+  border: 0;
+  border-radius: 999px;
+}
+:root[data-style='pano'] .ht2-card {
+  background: transparent;
+  border: 2px solid var(--ledger-ink-1);
+  border-radius: 0;
+}
+:root[data-style='pano'] .ht2-pace {
+  background: var(--ledger-ink-1);
+  color: var(--ledger-bg);
+}
+:root[data-style='pano'] .ht2-pace-stats small { color: color-mix(in oklab, var(--ledger-bg) 72%, transparent); }
+:root[data-style='pano'] .ht2-pace-state {
+  display: inline-block;
+  padding: 2px 8px;
+  background: var(--theme-accent-2);
+  color: var(--ledger-ink-1);
+}
+:root[data-style='pano'] .ht2-pace-stats strong { font-weight: 800; font-stretch: 112%; }
+:root[data-style='pano'] .ht3-donut-note,
+:root[data-style='pano'] .ht2-donut { display: none; }
+:root[data-style='pano'] .ht3-stack {
+  display: flex;
+  height: 40px;
+  gap: 0;
+  border: 2px solid var(--ledger-ink-1);
+}
+:root[data-style='pano'] .ht3-stack i { border-right: 2px solid var(--ledger-ink-1); }
+:root[data-style='pano'] .ht3-stack i:last-child { border-right: 0; }
+:root[data-style='pano'] .ht2-category-row { border-top: 1.5px solid var(--ledger-ink-1); }
+:root[data-style='pano'] .ht2-category-dot { border-radius: 0; border: 2px solid var(--ledger-ink-1); width: 13px; height: 13px; }
+:root[data-style='pano'] .ht2-category-row strong { font-weight: 800; font-stretch: 112%; }
+:root[data-style='pano'] .ht2-budget-track,
+:root[data-style='pano'] .ht2-person-bar {
+  border-radius: 0;
+  background: transparent;
+  border: 1.5px solid var(--ledger-ink-1);
+}
+:root[data-style='pano'] .ht2-budget-fill,
+:root[data-style='pano'] .ht2-person-bar span { border-radius: 0; background: var(--ledger-ink-1); }
+:root[data-style='pano'] .ht2-calendar-days button { border-radius: 0; }
+:root[data-style='pano'] .ht2-navigation { background: var(--ledger-ink-1); }
+:root[data-style='pano'] .ht2-navigation button {
+  flex-direction: row;
+  gap: 6px;
+  color: var(--ledger-bg);
+  font-size: 0;
+}
+:root[data-style='pano'] .ht2-navigation button > span { width: auto; height: auto; background: none !important; }
+:root[data-style='pano'] .ht2-navigation button[aria-current=page] {
+  background: var(--ledger-bg);
+  color: var(--ledger-ink-1);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* ================= Yumuşak: rounded, budget ring, floating dock ================= */
+:root[data-style='yumusak'] .ht2-card { border: 0; border-radius: 26px; }
+:root[data-style='yumusak'] .ht2-button,
+:root[data-style='yumusak'] .ht2-icon-button { border-radius: 999px; }
+:root[data-style='yumusak'] .ht2-total {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  column-gap: 18px;
+  align-items: center;
+  margin: 18px 0 16px;
+  padding: 20px;
+  border-radius: 26px;
+  background: var(--ledger-surface);
+}
+:root[data-style='yumusak'] .ht2-total > * { grid-column: 2; }
+:root[data-style='yumusak'] .ht2-total > .ht3-ring {
+  grid-column: 1;
+  grid-row: 1 / span 5;
+}
+:root[data-style='yumusak'] .ht2-total h1 {
+  font-weight: 300;
+  font-size: clamp(30px, 8.5vw, 48px);
+  letter-spacing: -0.04em;
+  margin: 0 0 4px;
+}
+:root[data-style='yumusak'] .ht2-eyebrow { margin-bottom: 4px; letter-spacing: .04em; }
+:root[data-style='yumusak'] .ht2-budget-track { display: none; }
+:root[data-style='yumusak'] .ht2-budget { margin-top: 4px; }
+:root[data-style='yumusak'] .ht2-budget-meta { flex-direction: column; gap: 2px; margin-top: 0; }
+:root[data-style='yumusak'] .ht3-ring {
+  position: relative;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: conic-gradient(var(--theme-accent) 0 var(--ht3-used), var(--ledger-sunken) 0 100%);
+}
+:root[data-style='yumusak'] .ht3-ring::before {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  border-radius: 50%;
+  background: var(--ledger-surface);
+}
+:root[data-style='yumusak'] .ht3-ring::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 17px;
+  border-radius: 2px;
+  background: var(--ledger-ink-1);
+  transform-origin: 2px 64px;
+  transform: rotate(var(--ht3-pace));
+}
+:root[data-style='yumusak'] .ht3-ring b,
+:root[data-style='yumusak'] .ht3-ring span { position: relative; }
+:root[data-style='yumusak'] .ht3-ring b { font-family: var(--font-title); font-size: 28px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+:root[data-style='yumusak'] .ht3-ring span { font-size: 11px; color: var(--ledger-ink-3); }
+:root[data-style='yumusak'] .ht2-category-row,
+:root[data-style='yumusak'] .ht2-merchant-row {
+  border-top: 0;
+  margin-bottom: 6px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--ledger-bg);
+}
+:root[data-style='yumusak'] .ht2-merchant-row + .ht2-merchant-row { border-top: 0; }
+:root[data-style='yumusak'] .ht2-navigation { background: var(--ledger-ink-1); }
+:root[data-style='yumusak'] .ht2-navigation button {
+  color: var(--ledger-bg);
+  opacity: .72;
+  font-size: 10.5px;
+  gap: 2px;
+}
+:root[data-style='yumusak'] .ht2-navigation button > span { height: 24px; background: none !important; }
+:root[data-style='yumusak'] .ht2-navigation button[aria-current=page] {
+  opacity: 1;
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+/* ================= Terminal: mono, comments, block bars, number keys ================= */
+:root[data-style='terminal'] .ht2-icon-button {
+  background: transparent;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 8px;
+}
+:root[data-style='terminal'] .ht2-avatar { border-radius: 6px; }
+:root[data-style='terminal'] .ht2-profile { font-family: var(--font-financial); font-size: 13px; }
+:root[data-style='terminal'] .ht2-button {
+  border-radius: 6px;
+  font-family: var(--font-financial);
+  font-size: 12px !important;
+}
+:root[data-style='terminal'] .ht2-period-row > span,
+:root[data-style='terminal'] .ht2-page-heading h1 { font-family: var(--font-title); }
+:root[data-style='terminal'] .ht2-period-row > span::before,
+:root[data-style='terminal'] .ht2-page-heading h1::before {
+  content: '~/';
+  color: var(--theme-accent);
+}
+:root[data-style='terminal'] .ht2-eyebrow {
+  font-family: var(--font-financial);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: lowercase;
+}
+:root[data-style='terminal'] .ht2-eyebrow::before,
+:root[data-style='terminal'] .ht2-card h2::before {
+  content: '// ';
+  color: var(--theme-accent);
+}
+:root[data-style='terminal'] .ht2-total h1 {
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  font-size: clamp(44px, 13vw, 80px);
+}
+:root[data-style='terminal'] .ht2-card {
+  background: transparent;
+  border-radius: 10px;
+}
+:root[data-style='terminal'] .ht2-card h2 {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ledger-ink-2);
+}
+:root[data-style='terminal'] .ht2-category-row,
+:root[data-style='terminal'] .ht2-merchant-row + .ht2-merchant-row { border-top-style: dashed; }
+:root[data-style='terminal'] .ht3-donut-note,
+:root[data-style='terminal'] .ht2-donut { display: none; }
+:root[data-style='terminal'] .ht3-share {
+  display: block;
+  height: 10px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--ledger-sunken) 0 7px, transparent 7px 9px);
+}
+:root[data-style='terminal'] .ht3-share i {
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--theme-accent) 0 7px, transparent 7px 9px);
+}
+:root[data-style='terminal'] .ht2-budget-track,
+:root[data-style='terminal'] .ht2-budget-fill,
+:root[data-style='terminal'] .ht2-person-bar,
+:root[data-style='terminal'] .ht2-person-bar span { border-radius: 0; }
+:root[data-style='terminal'] .ht2-calendar-days button { border-radius: 3px; font-family: var(--font-financial); font-size: 11px; }
+:root[data-style='terminal'] .ht2-navigation { background: var(--ledger-bg); }
+:root[data-style='terminal'] .ht2-navigation button {
+  font-family: var(--font-financial);
+  font-weight: 400;
+  font-size: 10.5px;
+  gap: 4px;
+  justify-content: center;
+}
+:root[data-style='terminal'] .ht2-navigation button > span { display: none; }
+:root[data-style='terminal'] .ht2-navigation button::before {
+  content: attr(data-key);
+  font-size: 11px;
+  padding: 1px 8px;
+  border: 1px solid var(--ledger-hairline);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+:root[data-style='terminal'] .ht2-navigation button[aria-current=page] { color: var(--ledger-ink-1); }
+:root[data-style='terminal'] .ht2-navigation button[aria-current=page]::before {
+  background: var(--theme-accent);
+  border-color: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+/* ================= Dergi: opening sentence, heavy rules, ranked list ================= */
+:root[data-style='dergi'] .ht3-story {
+  display: block;
+  margin: 20px 0 0;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: clamp(28px, 8vw, 42px);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+:root[data-style='dergi'] .ht2-total {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 2px solid var(--ledger-ink-1);
+}
+:root[data-style='dergi'] .ht2-total h1 {
+  font-size: clamp(40px, 11vw, 68px);
+  letter-spacing: -0.045em;
+}
+:root[data-style='dergi'] .ht2-button {
+  background: transparent;
+  border: 1.5px solid var(--ledger-ink-1);
+  border-radius: 999px;
+}
+:root[data-style='dergi'] .ht2-card {
+  background: transparent;
+  border: 0;
+  border-top: 2px solid var(--ledger-ink-1);
+  border-radius: 0;
+  padding: 14px 0 6px;
+  margin-bottom: 26px;
+}
+:root[data-style='dergi'] .ht2-card h2 { font-size: 23px; letter-spacing: -0.025em; }
+:root[data-style='dergi'] .ht2-pace {
+  border-top: 0;
+  border-radius: 20px;
+  padding: 16px;
+  background: var(--ledger-surface);
+}
+:root[data-style='dergi'] .ht3-donut-note,
+:root[data-style='dergi'] .ht2-donut,
+:root[data-style='dergi'] .ht2-card .ht2-category-dot { display: none; }
+:root[data-style='dergi'] .ht2-card { counter-reset: ht3-rank; }
+:root[data-style='dergi'] .ht2-category-row { counter-increment: ht3-rank; }
+:root[data-style='dergi'] .ht2-category-row::before {
+  content: counter(ht3-rank);
+  width: 24px;
+  font-family: var(--font-title);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ledger-ink-3);
+}
+:root[data-style='dergi'] .ht2-category-name {
+  font-family: var(--font-title);
+  font-size: 17px;
+}
+:root[data-style='dergi'] .ht2-navigation {
+  background: var(--ledger-bg);
+  border-top: 2px solid var(--ledger-ink-1);
+  gap: 4px;
+}
+:root[data-style='dergi'] .ht2-navigation button > span { display: none; }
+:root[data-style='dergi'] .ht2-navigation button {
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--ledger-ink-1);
+  min-height: 44px;
+}
+:root[data-style='dergi'] .ht2-navigation button[aria-current=page] {
+  background: var(--ledger-ink-1);
+  color: var(--ledger-bg);
+}
+
+/* ================= Bento: tiles, accent total, inset tab bar ================= */
+:root[data-style='bento'] .ht2-card {
+  border: 0;
+  border-radius: 22px;
+}
+:root[data-style='bento'] .ht2-card h2 {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ledger-ink-2);
+}
+:root[data-style='bento'] .ht2-button,
+:root[data-style='bento'] .ht2-icon-button { border-radius: 14px; }
+:root[data-style='bento'] .ht2-total {
+  margin: 16px 0;
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+:root[data-style='bento'] .ht2-total .ht2-eyebrow,
+:root[data-style='bento'] .ht2-total .ht2-muted,
+:root[data-style='bento'] .ht2-total .ht2-budget-meta,
+:root[data-style='bento'] .ht2-total .ht2-net {
+  color: color-mix(in oklab, var(--theme-on-accent) 74%, transparent);
+}
+:root[data-style='bento'] .ht2-total h1 {
+  font-weight: 800;
+  font-size: clamp(36px, 10.5vw, 64px);
+  letter-spacing: -0.06em;
+}
+:root[data-style='bento'] .ht2-total .ht2-budget-track { background: color-mix(in oklab, var(--theme-on-accent) 26%, transparent); }
+:root[data-style='bento'] .ht2-total .ht2-budget-fill { background: var(--theme-on-accent); }
+:root[data-style='bento'] .ht2-total .ht2-budget-pace { background: var(--theme-on-accent); }
+:root[data-style='bento'] .ht2-pace {
+  padding: 0;
+  background: transparent;
+}
+:root[data-style='bento'] .ht2-pace-state { padding: 0 4px; }
+:root[data-style='bento'] .ht2-pace-stats { gap: 10px; }
+:root[data-style='bento'] .ht2-pace-stats > div {
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--ledger-surface);
+}
+:root[data-style='bento'] .ht2-pace-stats strong { font-size: 17px; letter-spacing: -0.03em; }
+:root[data-style='bento'] .ht2-navigation {
+  border-radius: 20px;
+  border: 1px solid var(--ledger-hairline);
+  background: var(--ledger-surface);
+}
+:root[data-style='bento'] .ht2-navigation button { border-radius: 15px; gap: 2px; }
+:root[data-style='bento'] .ht2-navigation button > span { background: none !important; height: 24px; }
+:root[data-style='bento'] .ht2-navigation button[aria-current=page] {
+  background: var(--ledger-sunken);
+  color: var(--ledger-ink-1);
+}
+
+/* ================= Kokpit: period chips, KPI blocks, bordered cards ================= */
+:root[data-style='kokpit'] .ht2-header { background: var(--ledger-surface); }
+:root[data-style='kokpit'] .ht2-icon-button { background: var(--ledger-bg); border-radius: 10px; }
+:root[data-style='kokpit'] .ht2-avatar { border-radius: 8px; }
+:root[data-style='kokpit'] .ht3-period-chips {
+  display: flex;
+  gap: 6px;
+  max-width: 840px;
+  margin: 0 auto;
+  padding: 0 18px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+:root[data-style='kokpit'] .ht3-period-chips::-webkit-scrollbar { display: none; }
+:root[data-style='kokpit'] .ht3-period-chips button {
+  flex: none;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ledger-hairline);
+  background: var(--ledger-bg);
+  color: var(--ledger-ink-1);
+  font-size: 13px;
+}
+:root[data-style='kokpit'] .ht3-period-chips button[aria-pressed='true'] {
+  background: var(--ledger-ink-1);
+  border-color: var(--ledger-ink-1);
+  color: var(--ledger-bg);
+}
+:root[data-style='kokpit'] .ht2-content-ana > .ht2-period-row .ht2-button { display: none; }
+:root[data-style='kokpit'] .ht2-button { border-radius: 8px; }
+:root[data-style='kokpit'] .ht2-total {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 12px;
+  background: var(--ledger-surface);
+}
+:root[data-style='kokpit'] .ht2-total h1 {
+  font-family: var(--font-financial);
+  font-weight: 700;
+  font-size: clamp(32px, 9vw, 52px);
+  letter-spacing: -0.04em;
+}
+:root[data-style='kokpit'] .ht2-card { border-radius: 12px; }
+:root[data-style='kokpit'] .ht2-card h2 { font-size: 15px; }
+:root[data-style='kokpit'] .ht2-pace-stats { gap: 0; }
+:root[data-style='kokpit'] .ht2-pace-stats > div + div {
+  padding-left: 14px;
+  border-left: 1px solid var(--ledger-hairline);
+}
+:root[data-style='kokpit'] .ht3-donut-note,
+:root[data-style='kokpit'] .ht2-donut { display: none; }
+:root[data-style='kokpit'] .ht3-share { display: block; height: 6px; border-radius: 3px; }
+:root[data-style='kokpit'] .ht2-calendar-days button { border-radius: 6px; }
+:root[data-style='kokpit'] .ht2-navigation button[aria-current=page] > span {
+  background: color-mix(in srgb, var(--theme-accent) 16%, transparent);
+  border-radius: 10px;
+}

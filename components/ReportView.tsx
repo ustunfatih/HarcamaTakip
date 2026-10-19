@@ -4,7 +4,7 @@ import { StartupScreen } from './ui/StartupScreen';
 import { LedgerMobileCustomDateSheet } from './report/mobile/LedgerMobileCustomDateSheet';
 import { ReportBrief, ReportData } from '../types';
 import { ReportTabId } from './report/mobile/types';
-import { FontPairingId, ThemeMode } from '../utils/themes';
+import type { PaletteId, StyleId } from '../utils/themes';
 
 export interface ReportViewProps {
   reportData: ReportData | null;
@@ -26,19 +26,17 @@ export interface ReportViewProps {
   activeTab: ReportTabId;
   setActiveTab: (tab: ReportTabId) => void;
   selectedDatePreset: string;
-  handleDatePreset: (preset: any) => void;
+  handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
   showCustomDateInput: boolean;
   startDate: string;
   endDate: string;
   setStartDate: (date: string) => void;
   setEndDate: (date: string) => void;
   onGenerateReport: () => void;
-  toggleTheme: (themeId: string) => void;
-  theme: string;
-  themeMode: ThemeMode;
-  setThemeMode: (mode: ThemeMode) => void;
-  fontPairingId: FontPairingId;
-  setFontPairingId: (fontPairingId: FontPairingId) => void;
+  styleId: StyleId;
+  setStyleId: (styleId: StyleId) => void;
+  paletteId: PaletteId;
+  setPaletteId: (paletteId: PaletteId) => void;
   selectedBudget: string;
   selectedAccount: string;
   FLAGS: Array<{ value: string; label: string; color: string; icon: string }>;
@@ -69,12 +67,10 @@ export const ReportView: React.FC<ReportViewProps> = ({
   onGenerateReport,
   handleRefresh,
   isRefreshing,
-  toggleTheme,
-  themeMode,
-  setThemeMode,
-  theme,
-  fontPairingId,
-  setFontPairingId,
+  styleId,
+  setStyleId,
+  paletteId,
+  setPaletteId,
   FLAGS,
   selectedBudget,
   selectedAccount,
@@ -153,12 +149,10 @@ export const ReportView: React.FC<ReportViewProps> = ({
         setActiveTab={setActiveTab}
         selectedDatePreset={selectedDatePreset}
         handleDatePreset={handleDatePreset}
-        toggleTheme={toggleTheme}
-        theme={theme}
-        themeMode={themeMode}
-        setThemeMode={setThemeMode}
-        fontPairingId={fontPairingId}
-        setFontPairingId={setFontPairingId}
+        styleId={styleId}
+        setStyleId={setStyleId}
+        paletteId={paletteId}
+        setPaletteId={setPaletteId}
         FLAGS={FLAGS}
         selectedBudget={selectedBudget}
         selectedAccount={selectedAccount}

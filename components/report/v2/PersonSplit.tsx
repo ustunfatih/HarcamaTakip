@@ -28,7 +28,7 @@ export const PersonSplit: React.FC<{
   if (rows.length < 2 || total <= 0) return null;
 
   return (
-    <section className='ht2-card'>
+    <section className='ht2-card ht2-person-split'>
       <h2>Kim ne kadar harcadı?</h2>
       {rows.map((row) => {
         const share = Math.round(row.amount / total * 100);
