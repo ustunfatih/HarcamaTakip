@@ -4,7 +4,7 @@ import Loader from './Loader';
 export const StartupScreen: React.FC<{ message?: string }> = (
   { message = 'Harcamaların hazırlanıyor…' },
 ) => (
-  <main className='ht2-startup' aria-label='HarcamaTakip 2 açılıyor'>
+  <main className='ht2-startup' aria-label='HarcamaTakip 3 açılıyor'>
     <div className='ht2-startup-content'>
       <div className='ht2-startup-logo'>
         <Loader size={84} />

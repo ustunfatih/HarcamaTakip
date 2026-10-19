@@ -174,6 +174,12 @@ export const SpendingSummary: React.FC<{
 
   return (
     <div className='ht2-summary'>
+      {difference !== null && difference !== 0 ? (
+        // Opening sentence; shown only by the Dergi style (styles-v3.css).
+        <p className='ht3-story'>
+          {previousLabel} ile aynı günlere göre {differenceAmount} daha {difference > 0 ? 'fazla' : 'az'} harcandı.
+        </p>
+      ) : null}
       <TotalHero
         reportData={reportData}
         symbol={symbol}
@@ -294,6 +300,12 @@ export const SpendingSummary: React.FC<{
           <h2>Kategoriler</h2>
           <span className='ht2-muted'>{categories.length} kategori</span>
         </div>
+        {/* Single stacked bar; shown only by styles that replace the donut with it. */}
+        <div className='ht3-stack' aria-hidden='true'>
+          {donutCategories.map((slice) => (
+            <i key={slice.id} style={{ flex: slice.amount, background: slice.color }} />
+          ))}
+        </div>
         <CategoryDonut
           segments={donutCategories}
           total={chartTotal}
@@ -306,7 +318,7 @@ export const SpendingSummary: React.FC<{
           }}
         />
         {otherCategories.length > 0 ? (
-          <p className='ht2-muted'>
+          <p className='ht2-muted ht3-donut-note'>
             Grafikteki “Diğer”, listede 6. sıradan itibaren {otherCategories.length} kategorinin toplamıdır; dokununca tek tek görürsün.
           </p>
         ) : null}
@@ -334,6 +346,9 @@ export const SpendingSummary: React.FC<{
               {!hideDetails
                 ? <ChevronRight size={17} aria-hidden='true' />
                 : null}
+              <span className='ht3-share' aria-hidden='true'>
+                <i style={{ width: `${categories[0] ? item.totalAmount / categories[0].totalAmount * 100 : 0}%` }} />
+              </span>
             </>
           );
           return hideDetails

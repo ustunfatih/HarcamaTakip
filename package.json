@@ -1,8 +1,8 @@
 {
   "name": "harcama-takip-v2",
   "private": true,
-  "version": "2.0.0",
-  "description": "HarcamaTakip 2 - Web expense tracking",
+  "version": "3.0.0",
+  "description": "HarcamaTakip 3 - Web expense tracking",
   "type": "module",
   "sideEffects": [
     "*.css"

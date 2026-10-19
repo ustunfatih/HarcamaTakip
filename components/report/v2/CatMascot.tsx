@@ -142,7 +142,7 @@ export const CatMascot: React.FC<{ mood?: 'curious' | GameMood }> =
         stroke='#d99e65'
         strokeWidth='2'
       />
-      <g className='ht2-cat-sparkles' fill='#f8ce68'>
+      <g className='ht2-cat-sparkles' fill='var(--theme-accent-2)'>
         <path d='M27 64 L31 74 L41 78 L31 82 L27 93 L23 82 L13 78 L23 74Z' />
         <path d='M208 35 L211 42 L218 45 L211 48 L208 55 L205 48 L198 45 L205 42Z' />
       </g>

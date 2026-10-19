@@ -15,13 +15,16 @@ import type { ReportViewProps } from '../../ReportView';
 import { ReportTabId } from '../mobile/types';
 import { MobilePersonSheet } from '../mobile/MobilePersonSheet';
 import { MobileDateRangeSheet } from '../mobile/MobileDateRangeSheet';
-import { ThemeGrid, ThemeModeToggle } from '../mobile/ThemeGrid';
-import { FontPairingGrid } from '../mobile/FontPairingGrid';
+import { DATE_OPTIONS } from '../mobile/constants';
+import { useStatementDays } from '../../../hooks/useStatementDays';
+import { statementWindow } from '../../../utils/statementWindow';
+import { ThemePicker } from './ThemePicker';
 import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
 import Loader from '../../ui/Loader';
 import { DataStatusDot } from '../DataQualityStrip';
 import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
 import './web-v2.css';
+import './styles-v3.css';
 
 const SpendingSummary = lazy(() =>
   import('./SpendingSummary').then((module) => ({
@@ -61,12 +64,10 @@ type WebReportLayoutProps =
     | 'isBackgroundRefreshing'
     | 'selectedDatePreset'
     | 'handleDatePreset'
-    | 'theme'
-    | 'themeMode'
-    | 'setThemeMode'
-    | 'toggleTheme'
-    | 'fontPairingId'
-    | 'setFontPairingId'
+    | 'styleId'
+    | 'setStyleId'
+    | 'paletteId'
+    | 'setPaletteId'
     | 'selectedBudget'
     | 'selectedAccount'
     | 'isSharedView'
@@ -86,12 +87,10 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
   isBackgroundRefreshing,
   selectedDatePreset,
   handleDatePreset,
-  theme,
-  themeMode,
-  setThemeMode,
-  toggleTheme,
-  fontPairingId,
-  setFontPairingId,
+  styleId,
+  setStyleId,
+  paletteId,
+  setPaletteId,
   selectedBudget,
   selectedAccount,
   isSharedView,
@@ -126,6 +125,14 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
     mainRef.current?.focus({ preventScroll: true });
   };
   const pending = Boolean(isRefreshing || isBackgroundRefreshing);
+  const statementDays = useStatementDays();
+  const statementDay = selectedFlag ? statementDays[selectedFlag] : undefined;
+  const periodChips = DATE_OPTIONS.filter((option) => option.id !== 'ekstre' || statementDay !== undefined);
+  const pickPeriod = (id: string) => {
+    if (id === 'custom') setDateOpen(true);
+    else if (id === 'ekstre' && statementDay !== undefined) handleDatePreset('ekstre', statementWindow(statementDay));
+    else handleDatePreset(id);
+  };
 
   return (
     <div className='ht2-app mobile-ledger-root'>
@@ -166,6 +173,22 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
             </button>
           </div>
         </div>
+        {currentTab === 'ana' && !isSharedView
+          ? (
+            <div className='ht3-period-chips' role='group' aria-label='Dönem'>
+              {periodChips.map((option) => (
+                <button
+                  key={option.id}
+                  type='button'
+                  aria-pressed={option.id === selectedDatePreset}
+                  onClick={() => pickPeriod(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )
+          : null}
         <div className='ht2-progress' data-active={pending} aria-hidden='true' />
       </header>
       <main
@@ -253,33 +276,18 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                     <Wallet size={18} /> Bütçe ayarlarını düzenle
                   </button>
                 </div>
-                <div className='ht2-card'>
-                  <h2>Görünüm</h2>
-                  <ThemeModeToggle
-                    themeId={theme}
-                    mode={themeMode}
-                    onChange={setThemeMode}
-                  />
-                  <h3>Renk teması</h3>
-                  <ThemeGrid
-                    activeThemeId={theme}
-                    mode={themeMode}
-                    onPick={toggleTheme}
-                  />
-                </div>
-                <div className='ht2-card'>
-                  <h2>Yazı karakteri</h2>
-                  <FontPairingGrid
-                    activeFontPairingId={fontPairingId}
-                    onPick={setFontPairingId}
-                  />
-                </div>
+                <ThemePicker
+                  styleId={styleId}
+                  paletteId={paletteId}
+                  onStyleChange={setStyleId}
+                  onPaletteChange={setPaletteId}
+                />
                 <div className='ht2-card'>
                   <h2>Ses</h2>
                   <SoundPreferenceToggle />
                 </div>
                 <GuessingGamePhraseSettings />
-                <p className='ht2-version'>HarcamaTakip 2 · Web 2.0.0</p>
+                <p className='ht2-version'>HarcamaTakip 3 · Web 3.0.0</p>
               </section>
             )
             : null}
@@ -298,6 +306,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                   key={tab.id}
                   id={`ht2-tab-${tab.id}`}
                   aria-current={currentTab === tab.id ? 'page' : undefined}
+                  data-key={tabs.indexOf(tab) + 1}
                   onClick={() => changeTab(tab.id)}
                 >
                   <span>
