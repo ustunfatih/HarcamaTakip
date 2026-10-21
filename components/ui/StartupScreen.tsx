@@ -8,10 +8,10 @@ export const StartupScreen: React.FC<{ message?: string }> = (
     <div className='ht2-startup-content'>
       <div className='ht2-startup-logo'>
         <Loader size={84} />
-        <b aria-hidden='true'>2</b>
+        <b aria-hidden='true'>3</b>
       </div>
       <h1>
-        Harcama<span>Takip 2</span>
+        Harcama<span>Takip 3</span>
       </h1>
       <p>
         Harcamaların bir bakışta.<br />Biraz merak, biraz tahmin.
