@@ -47,7 +47,7 @@ const esc = (str) => String(str ?? '')
   .replace(/"/g, '&quot;');
 
 const nf0 = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
-const formatTRY = (amount, currencySymbol = '¤') => `${currencySymbol}${nf0.format(Math.round(amount || 0))}`;
+const formatTRY = (amount, currencySymbol = '₺') => `${currencySymbol}${nf0.format(Math.round(amount || 0))}`;
 
 // Trend arrows/percent always use one decimal (matches design reference throughout).
 const formatPct1 = (value) => `${value > 0 ? '▲' : value < 0 ? '▼' : '→'} ${Math.abs(value).toFixed(1)}%`;
@@ -122,7 +122,7 @@ const renderTrendPill = (changePercent) => {
 };
 
 const renderHeroCard = (userName, reportData, brief) => {
-  const currencySymbol = reportData.currencySymbol || '¤';
+  const currencySymbol = reportData.currencySymbol || '₺';
   const summary = brief.selectedRangeSummary;
   const comparison = brief.selectedComparison;
   const sentence = buildHeroSentence(brief, summary.metrics.totalSpent, currencySymbol);
@@ -200,7 +200,7 @@ const renderCategoryRow = (cat, index, maxAmount, trendMap, riskMap, isLast, cur
 };
 
 const renderCategoriesCard = (reportData, brief) => {
-  const currencySymbol = reportData.currencySymbol || '¤';
+  const currencySymbol = reportData.currencySymbol || '₺';
   const categories = reportData.categories;
   const top = categories.slice(0, 5);
   const rest = categories.slice(5);
@@ -242,7 +242,7 @@ const renderPayeeRow = (payee, index, isLast, currencySymbol) => {
 };
 
 const renderPayeesCard = (reportData) => {
-  const currencySymbol = reportData.currencySymbol || '¤';
+  const currencySymbol = reportData.currencySymbol || '₺';
   const eligibleTx = reportData.transactions.filter((t) => !isMissingPayee(t));
   const payees = aggregateByPayee(eligibleTx).slice(0, 5);
   if (payees.length === 0) return '';
@@ -315,7 +315,7 @@ const renderMonthBoxList = (title, items, showSwatch, currencySymbol) => {
 };
 
 const renderMonthCard = (reportData, brief) => {
-  const currencySymbol = reportData.currencySymbol || '¤';
+  const currencySymbol = reportData.currencySymbol || '₺';
   const monthly = brief.fixedMonthlyComparison;
   const progress = brief.monthToDate.progress;
   const categoryItems = brief.monthToDate.topCategories.map((c, i) => ({ name: c.categoryName, amount: c.totalAmount, color: MUTED_PALETTE[i % MUTED_PALETTE.length] }));
@@ -419,7 +419,7 @@ const renderFooter = () => `
 
 export const generateReportHTML = ({ reportData, userName, brief }) => {
   const appUrl = process.env.APP_URL || '#';
-  const currencySymbol = reportData.currencySymbol || '¤';
+  const currencySymbol = reportData.currencySymbol || '₺';
   const headerRight = `Haftalık Özet · ${formatWeekRangeCompact(reportData.startDate, reportData.endDate)}`;
   const monthLabel = `${MONTH_NAMES[parseISODate(reportData.endDate).getMonth()]} ayı`;
 
