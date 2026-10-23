@@ -9,7 +9,7 @@ const esc = (str) => String(str ?? '')
   .replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;');
 
-const formatMoney = (amount, currencySymbol = '¤') => {
+const formatMoney = (amount, currencySymbol = '₺') => {
   const value = new Intl.NumberFormat('tr-TR', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
@@ -117,7 +117,7 @@ export const generatePersonalPageHTML = ({
   categories,
   transactions,
   missingPayeeTransactions,
-  currencySymbol = '¤',
+  currencySymbol = '₺',
 }) => `<!DOCTYPE html>
 <html lang="tr">
 <head>

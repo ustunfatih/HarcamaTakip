@@ -111,8 +111,6 @@ export const SpendingSummary: React.FC<{
   const differenceDirection = difference === null || difference === 0
     ? 'same' : difference > 0 ? 'more' : 'less';
   const differenceAmount = difference === null ? ''
-    : symbol === '₺'
-    ? `${Math.abs(difference).toLocaleString('tr-TR', { maximumFractionDigits: 0 })} TL`
     : formatCurrency(Math.abs(difference), symbol);
   const differenceText = difference === null ? ''
     : difference === 0 ? '%0 aynı'

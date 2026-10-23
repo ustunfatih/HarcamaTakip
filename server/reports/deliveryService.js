@@ -107,7 +107,7 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
  */
 export const deliverReport = async (user, htmlString, reportData, brief = null) => {
   const weekRange = brief?.selectedRangeSummary?.dateRangeLabel || `${reportData.startDate} — ${reportData.endDate}`;
-  const currencySymbol = reportData.currencySymbol || '¤';
+  const currencySymbol = reportData.currencySymbol || '₺';
 
   const formatMoney = (amount) => {
     const formatted = new Intl.NumberFormat('tr-TR', {

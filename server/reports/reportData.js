@@ -125,7 +125,10 @@ export const fetchBudgets = async () => {
 export const getBudgetCurrency = (budget) => {
   const currencyFormat = budget?.currency_format || {};
   const currencyCode = typeof currencyFormat.iso_code === 'string' ? currencyFormat.iso_code : undefined;
-  const currencySymbol = typeof currencyFormat.currency_symbol === 'string' && currencyFormat.currency_symbol.trim()
+  // Turkish Lira is always shown as ₺, whatever symbol (e.g. "TL") the YNAB budget carries.
+  const currencySymbol = currencyCode === 'TRY'
+    ? '₺'
+    : typeof currencyFormat.currency_symbol === 'string' && currencyFormat.currency_symbol.trim()
     ? currencyFormat.currency_symbol.trim()
     : currencyCode || '¤';
   return { currencySymbol, currencyCode };
@@ -366,7 +369,7 @@ export const buildUserReport = async (budgetId, flagFilter, weekStart, weekEnd, 
     endDate: weekEnd,
     categories,
     transactions,
-    currencySymbol: currency.currencySymbol || '¤',
+    currencySymbol: currency.currencySymbol || '₺',
     currencyCode: currency.currencyCode,
   };
 };
