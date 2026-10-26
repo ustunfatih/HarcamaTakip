@@ -47,7 +47,8 @@
     "postcss": "$postcss",
     "sharp": "0.35.5",
     "uuid": "14.0.2",
-    "undici": "6.29.0"
+    "undici": "6.29.1",
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
