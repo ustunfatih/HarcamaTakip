@@ -6,6 +6,7 @@ import { isExpenseTransaction } from '../../utils/transactionSemantics.js';
 import { personKeyOf, type PersonKey } from '../../utils/people';
 import { easyCards } from './EasyLab';
 import { moreCards } from './MoreLab';
+import { ideaCards } from './IdeaLab';
 import './chart-lab.css';
 
 /*
@@ -16,6 +17,8 @@ import './chart-lab.css';
 
 /** Cards picked for the product, in the order they were ranked; every other card waits under "Kullanılmayanlar". */
 const KEPT = [25, 4, 46, 44, 47, 50, 45, 49, 6, 30, 16, 33, 10, 11, 26, 28, 29, 31, 18, 19, 15, 1, 3, 43];
+/** Fresh ideas still waiting for a verdict; shown above the picked cards. */
+const FRESH = [51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63];
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
@@ -419,14 +422,37 @@ export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: Effec
       daysInMonth,
       symbol,
     }),
+    ...ideaCards({
+      expenses,
+      days,
+      categories: byCategory,
+      previousByCategory: Object.fromEntries(reportData.categories.map((category) => [category.categoryId, category.previousAmount ?? 0])),
+      monthlyBudget,
+      daysInMonth,
+      totalIncome: reportData.totalIncome ?? 0,
+      symbol,
+    }),
   ].map((card) => [card.props.index, card]));
   const kept = KEPT.filter((index) => cards.has(index));
-  const unused = [...cards.keys()].filter((index) => !KEPT.includes(index)).sort((a, b) => a - b);
+  const fresh = FRESH.filter((index) => cards.has(index));
+  const unused = [...cards.keys()].filter((index) => !KEPT.includes(index) && !FRESH.includes(index)).sort((a, b) => a - b);
   const renderCards = (indexes: number[]) => indexes.map((index) => <React.Fragment key={index}>{cards.get(index)}</React.Fragment>);
 
   return (
     <section className='lab'>
-      <div className='ht2-page-heading'>
+      {fresh.length > 0 ? (
+        <>
+          <div className='ht2-page-heading'>
+            <p className='ht2-eyebrow'>GRAFİK LABORATUVARI · YENİ</p>
+            <h1>Yeni öneriler</h1>
+            <p className='lab-intro'>
+              Dördüncü tur: veriyi hikâyeye, oyuna ve sese çeviren {fresh.length} yeni fikir. Beğendiklerini Seçilenler’e taşırız.
+            </p>
+          </div>
+          <div className='lab-grid'>{renderCards(fresh)}</div>
+        </>
+      ) : null}
+      <div className={fresh.length > 0 ? 'ht2-page-heading lab-section-heading' : 'ht2-page-heading'}>
         <p className='ht2-eyebrow'>GRAFİK LABORATUVARI</p>
         <h1>Seçilenler</h1>
         <p className='lab-intro'>

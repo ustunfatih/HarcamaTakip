@@ -88,6 +88,7 @@ const buildReport = (): { report: ReportData; budget: EffectiveBudget } => {
       endDate: iso(end),
       categories,
       comparisonData,
+      totalIncome: 145000,
       currencySymbol: '₺',
     },
     budget: {

@@ -482,3 +482,6 @@
     transition: none;
   }
 }
+.lab-section-heading {
+  margin-top: 40px;
+}
