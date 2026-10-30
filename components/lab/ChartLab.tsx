@@ -9,7 +9,7 @@ import { moreCards } from './MoreLab';
 import './chart-lab.css';
 
 /*
- * Beta-only chart lab. Each card is a mock-up of a chart idea from the Mebius
+ * Chart lab. Each card is a mock-up of a chart idea from the Mebius
  * free chart kit (mebius.design/freebies/charts), redrawn in HarcamaTakip's
  * own theme tokens and fed with the real, read-only report data.
  */
@@ -427,10 +427,10 @@ export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: Effec
   return (
     <section className='lab'>
       <div className='ht2-page-heading'>
-        <p className='ht2-eyebrow'>BETA · GRAFİK LABORATUVARI</p>
+        <p className='ht2-eyebrow'>GRAFİK LABORATUVARI</p>
         <h1>Seçilenler</h1>
         <p className='lab-intro'>
-          Ana ürüne aday kartlar, seçtiğin sırayla. Gerçek verinle çiziliyor; hiçbiri canlı uygulamada yok.
+          Ana ürüne aday kartlar, seçtiğin sırayla. Gerçek verinle çiziliyor ve hiçbir şeyi değiştirmiyor.
         </p>
       </div>
       <div className='lab-grid'>{renderCards(kept)}</div>

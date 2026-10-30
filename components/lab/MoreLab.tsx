@@ -7,7 +7,7 @@ import { Card, type LabCard, compact, dayLabel, weekdayIndex, type DayTotal, typ
 import './more-lab.css';
 
 /*
- * Beta-only third round of lab ideas: the EasyUI components skipped in the
+ * Third round of lab ideas: the EasyUI components skipped in the
  * first pass, the Mebius charts skipped in the first pass, and a few ideas of
  * our own. Plain React + CSS + SVG, theme tokens only, read-only data.
  */

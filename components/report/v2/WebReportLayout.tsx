@@ -39,9 +39,8 @@ const GuessingGame = lazy(() =>
 const Installments = lazy(() =>
   import('./Installments').then((module) => ({ default: module.Installments }))
 );
-// Beta-only: never bundled into the stable build's initial chunks.
 const ChartLab = lazy(() =>
-  import('../../beta/ChartLab').then((module) => ({ default: module.ChartLab }))
+  import('../../lab/ChartLab').then((module) => ({ default: module.ChartLab }))
 );
 const BudgetSettingsSheet = lazy(() =>
   import('../../budgets/BudgetSettingsSheet').then((module) => ({
@@ -49,13 +48,13 @@ const BudgetSettingsSheet = lazy(() =>
   }))
 );
 
-const tabs: { id: ReportTabId; label: string; icon: typeof House }[] = [
+const tabs = [
   { id: 'ana', label: 'Özet', icon: House },
   { id: 'rapor', label: 'Tahmin', icon: Sparkles },
   { id: 'plan', label: 'Taksitler', icon: CalendarDays },
-  ...(IS_BETA ? [{ id: 'lab' as const, label: 'Lab', icon: FlaskConical }] : []),
+  { id: 'lab', label: 'Lab', icon: FlaskConical },
   { id: 'ayarlar', label: 'Ayarlar', icon: Settings },
-];
+] as const;
 
 type WebReportLayoutProps =
   & Pick<
@@ -262,7 +261,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
               />
             )
             : null}
-          {currentTab === 'lab' && IS_BETA
+          {currentTab === 'lab'
             ? <ChartLab reportData={reportData} effectiveBudget={effectiveBudget} />
             : null}
           {currentTab === 'plan'

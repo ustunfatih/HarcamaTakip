@@ -6,7 +6,7 @@ import { Card, type LabCard, compact, dayLabel, weekdayIndex, type DayTotal, typ
 import './easy-lab.css';
 
 /*
- * Beta-only: interaction ideas taken from easyui.site components and rebuilt
+ * Interaction ideas taken from easyui.site components and rebuilt
  * for HarcamaTakip with plain React + CSS (no animation library), using the
  * theme tokens and the same read-only report data as the chart lab.
  */

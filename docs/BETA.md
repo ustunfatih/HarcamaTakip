@@ -10,7 +10,7 @@ project's Deployments page).
 
 - `config/channel.ts` reports `IS_BETA`. It is true only when the build runs on
   the `beta` branch (`VERCEL_GIT_COMMIT_REF`) or with `APP_CHANNEL=beta`.
-- A **BETA** badge in the header and a **Lab** tab with experimental screens.
+- A **BETA** badge in the header. The Lab tab now ships in the stable app too (`components/lab/`); new experiments start here first.
 - **Read-only.** Preview deployments share the production YNAB and Blob tokens,
   so beta blocks every API write except sign-in and AI summaries, twice:
   `installBetaWriteGuard` in the browser and `middleware.js` (Vercel Routing
@@ -22,7 +22,7 @@ project's Deployments page).
 
 - Local, with the real API: `beta` in `.claude/launch.json` (needs the usual
   YNAB env vars). Local, sample data only: `beta-lab`, then open
-  `/lab-demo.html` (`components/beta/labDemo.tsx`; not part of the build).
+  `/lab-demo.html` (`components/lab/labDemo.tsx`; not part of the build).
 - Deploy: push to `origin/beta`. Keep it current with `git merge origin/main`.
 
 ## Promoting something to main
