@@ -819,3 +819,20 @@
     animation: none;
   }
 }
+
+.nx-income {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 12px;
+  color: var(--ledger-ink-2);
+}
+.nx-income input {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ledger-hairline);
+  background: var(--ledger-sunken);
+  color: var(--ledger-ink-1);
+  font: inherit;
+  font-size: 15px;
+}

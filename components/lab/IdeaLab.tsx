@@ -764,10 +764,19 @@ const Persona: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: Cat
 const WorkDays: React.FC<{ categories: CategoryTotal[]; totalIncome: number; monthlyBudget: number | null; daysInMonth: number; symbol: string }> = (
   { categories, totalIncome, monthlyBudget, daysInMonth, symbol },
 ) => {
-  // Without income in the period, the monthly budget stands in as "what one month brings".
-  const basis = totalIncome > 0 ? totalIncome : monthlyBudget ?? 0;
-  if (basis <= 0) return <p className='lab-empty'>Bu dönemde gelir ya da bütçe görünmüyor.</p>;
-  const usesIncome = totalIncome > 0;
+  // Income comes from the period, else from what the user types here (kept on screen only), else the budget.
+  const [typed, setTyped] = useState('');
+  const typedIncome = Number(typed.replace(/\D/g, '')) || 0;
+  const income = totalIncome > 0 ? totalIncome : typedIncome;
+  const basis = income > 0 ? income : monthlyBudget ?? 0;
+  const usesIncome = income > 0;
+  const incomeField = totalIncome > 0 ? null : (
+    <label className='nx-income'>
+      <span>Bu dönemde gelir görünmüyor. Aylık gelirini yaz, takvim ona göre çizilsin (kaydedilmez):</span>
+      <input inputMode='numeric' placeholder={`ör. 120000 ${symbol}`} value={typed} onChange={(event) => setTyped(event.target.value)} />
+    </label>
+  );
+  if (basis <= 0) return incomeField;
   const dailyIncome = basis / daysInMonth;
   const total = sum(categories.map((category) => category.total));
   const workDays = total / dailyIncome;
@@ -784,6 +793,7 @@ const WorkDays: React.FC<{ categories: CategoryTotal[]; totalIncome: number; mon
   });
   return (
     <div className='nx-work'>
+      {incomeField}
       <div className='nx-work-head'>
         <strong>{workDays.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} gün</strong>
         <span>
@@ -811,7 +821,7 @@ const WorkDays: React.FC<{ categories: CategoryTotal[]; totalIncome: number; mon
       </div>
       <p className='nx-note'>
         {usesIncome
-          ? `Günlük gelir: ${formatCurrency(dailyIncome, symbol)} (dönem geliri ÷ ${daysInMonth} gün).`
+          ? `Günlük gelir: ${formatCurrency(dailyIncome, symbol)} (${totalIncome > 0 ? 'dönem geliri' : 'yazdığın gelir'} ÷ ${daysInMonth} gün).`
           : `Bu dönemde gelir görünmüyor; bir gün = ${formatCurrency(dailyIncome, symbol)} (aylık bütçe ÷ ${daysInMonth} gün).`}
       </p>
     </div>
