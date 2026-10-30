@@ -4,6 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import { formatCurrency } from '../../utils';
 import { isExpenseTransaction } from '../../utils/transactionSemantics.js';
 import { personKeyOf, type PersonKey } from '../../utils/people';
+import { getStableCategoryColor } from '../report/mobile/categoryColors';
 import { easyCards } from './EasyLab';
 import { moreCards } from './MoreLab';
 import { ideaCards } from './IdeaLab';
@@ -350,7 +351,7 @@ export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: Effec
           person: personKeyOf(item),
           categoryId: category.categoryId,
           categoryName: category.categoryName,
-          color: category.color,
+          color: category.color || getStableCategoryColor(category.categoryId, category.categoryName),
         }))
     ), [reportData.categories, startDate, endDate]);
 
