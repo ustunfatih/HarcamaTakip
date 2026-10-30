@@ -32,7 +32,7 @@ export const SpendingSummary: React.FC<{
   selectedFlag: string;
   flags: ReportFlagOption[];
   effectiveBudget: EffectiveBudget;
-}> = ({ reportData, hideDetails, selectedFlag, flags, effectiveBudget }) => {
+}> = ({ reportData, hideDetails, flags, effectiveBudget }) => {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [showOtherCategories, setShowOtherCategories] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -394,7 +394,7 @@ export const SpendingSummary: React.FC<{
           )
           : null}
       </section>
-      {showLocal && selectedFlag === '' && reportData.spendByPerson ? (
+      {showLocal && reportData.spendByPerson ? (
         <PersonSplit spendByPerson={reportData.spendByPerson} flags={flags} symbol={symbol} />
       ) : null}
       {showLocal ? <SpendingCalendar reportData={reportData} /> : null}
