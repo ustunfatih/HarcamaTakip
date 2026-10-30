@@ -7,6 +7,7 @@ import { personKeyOf, type PersonKey } from '../../utils/people';
 import { getStableCategoryColor } from '../report/mobile/categoryColors';
 import { easyCards } from './EasyLab';
 import { moreCards } from './MoreLab';
+import { LabHistoryContext } from './useLabHistory';
 import './chart-lab.css';
 
 /*
@@ -60,8 +61,10 @@ export const Card: React.FC<{
   title: string;
   source: string;
   idea: string;
+  /** Which data the card draws from; the lab fills in the selected range when a card doesn't say. */
+  period?: string;
   children: React.ReactNode;
-}> = ({ index, title, source, idea, children }) => (
+}> = ({ index, title, source, idea, period, children }) => (
   <section className='lab-card' aria-labelledby={`lab-title-${index}`}>
     <header className='lab-card-head'>
       <span className='lab-index'>{String(index).padStart(2, '0')}</span>
@@ -69,6 +72,7 @@ export const Card: React.FC<{
         <h2 id={`lab-title-${index}`}>{title}</h2>
         <p>{source}</p>
       </div>
+      {period ? <span className='lab-period'>{period}</span> : null}
     </header>
     <div className='lab-card-body'>{children}</div>
     <p className='lab-idea'>{idea}</p>
@@ -328,10 +332,15 @@ const DivergingCompare: React.FC<{ points: NonNullable<ReportData['comparisonDat
 
 /* 07 — Weekly stacked bars: one column per week, split by the top categories. */
 /* 08 — Budget health: utilisation bar with threshold ticks, one row per budgeted category. */
-export type LabCard = React.ReactElement<{ index: number }>;
+export type LabCard = React.ReactElement<{ index: number; period?: string }>;
 
-export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: EffectiveBudget }> = (
-  { reportData, effectiveBudget },
+export const ChartLab: React.FC<{
+  reportData: ReportData;
+  effectiveBudget: EffectiveBudget;
+  /** Budget, account and person of the report, for the few cards that read past the selected range. */
+  history?: { budgetId: string; accountId: string; flag: string };
+}> = (
+  { reportData, effectiveBudget, history },
 ) => {
   const symbol = reportData.currencySymbol || '₺';
   const { startDate, endDate } = reportData;
@@ -423,28 +432,39 @@ export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: Effec
   ].map((card) => [card.props.index, card]));
   const kept = KEPT.filter((index) => cards.has(index));
   const unused = [...cards.keys()].filter((index) => !KEPT.includes(index)).sort((a, b) => a - b);
-  const renderCards = (indexes: number[]) => indexes.map((index) => <React.Fragment key={index}>{cards.get(index)}</React.Fragment>);
+  const lastDay = days[days.length - 1]?.date ?? endDate;
+  const historySource = useMemo(
+    () => (history?.budgetId ? { ...history, endDate: lastDay } : null),
+    [history?.budgetId, history?.accountId, history?.flag, lastDay],
+  );
+  const rangeLabel = `${dayLabel(startDate)} – ${dayLabel(days[days.length - 1]?.date ?? endDate)}`;
+  const renderCards = (indexes: number[]) => indexes.map((index) => {
+    const card = cards.get(index)!;
+    return <React.Fragment key={index}>{React.cloneElement(card, { period: card.props.period ?? rangeLabel })}</React.Fragment>;
+  });
 
   return (
-    <section className='lab'>
-      <div className='ht2-page-heading'>
-        <p className='ht2-eyebrow'>GRAFİK LABORATUVARI</p>
-        <h1>Seçilenler</h1>
-        <p className='lab-intro'>
-          Ana ürüne aday kartlar, seçtiğin sırayla. Gerçek verinle çiziliyor ve hiçbir şeyi değiştirmiyor.
-        </p>
-      </div>
-      <div className='lab-grid'>{renderCards(kept)}</div>
-      {unused.length > 0 ? (
-        <div className='lab-unused'>
-          <button type='button' className='lab-unused-toggle' aria-expanded={showUnused} onClick={() => setShowUnused((value) => !value)}>
-            <span>Kullanılmayanlar</span>
-            <small>{unused.length} kart</small>
-            <ChevronDown size={18} aria-hidden='true' />
-          </button>
-          {showUnused ? <div className='lab-grid'>{renderCards(unused)}</div> : null}
+    <LabHistoryContext.Provider value={historySource}>
+      <section className='lab'>
+        <div className='ht2-page-heading'>
+          <p className='ht2-eyebrow'>GRAFİK LABORATUVARI</p>
+          <h1>Seçilenler</h1>
+          <p className='lab-intro'>
+            Ana ürüne aday kartlar, seçtiğin sırayla. Gerçek verinle çiziliyor ve hiçbir şeyi değiştirmiyor.
+          </p>
         </div>
-      ) : null}
-    </section>
+        <div className='lab-grid'>{renderCards(kept)}</div>
+        {unused.length > 0 ? (
+          <div className='lab-unused'>
+            <button type='button' className='lab-unused-toggle' aria-expanded={showUnused} onClick={() => setShowUnused((value) => !value)}>
+              <span>Kullanılmayanlar</span>
+              <small>{unused.length} kart</small>
+              <ChevronDown size={18} aria-hidden='true' />
+            </button>
+            {showUnused ? <div className='lab-grid'>{renderCards(unused)}</div> : null}
+          </div>
+        ) : null}
+      </section>
+    </LabHistoryContext.Provider>
   );
 };

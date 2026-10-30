@@ -260,7 +260,13 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
             )
             : null}
           {currentTab === 'lab'
-            ? <ChartLab reportData={reportData} effectiveBudget={effectiveBudget} />
+            ? (
+              <ChartLab
+                reportData={reportData}
+                effectiveBudget={effectiveBudget}
+                history={{ budgetId: selectedBudget, accountId: selectedAccount, flag: selectedFlag }}
+              />
+            )
             : null}
           {currentTab === 'plan'
             ? <Installments key={selectedFlag} reportData={reportData} />
