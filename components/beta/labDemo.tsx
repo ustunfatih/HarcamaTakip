@@ -52,8 +52,8 @@ const buildReport = (): { report: ReportData; budget: EffectiveBudget } => {
           memo: null,
           cleared: 'cleared',
           approved: true,
-          flag_color: null,
-          flag_name: null,
+          flag_color: ['orange', 'purple', null][Math.floor(random() * 3)],
+          flag_name: random() < 0.3 ? 'Bonus' : null,
           account_id: 'demo',
           payee_id: null,
           category_id: `cat-${c}`,
@@ -71,6 +71,7 @@ const buildReport = (): { report: ReportData; budget: EffectiveBudget } => {
       categoryName: category.name,
       color: category.color,
       totalAmount: transactions.reduce((sum, item) => sum + Math.abs(item.amount) / 1000, 0),
+      previousAmount: transactions.reduce((sum, item) => sum + Math.abs(item.amount) / 1000, 0) * (0.6 + random() * 0.8),
       transactions,
     };
   });

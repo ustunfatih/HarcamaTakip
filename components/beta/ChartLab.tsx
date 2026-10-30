@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import type { EffectiveBudget, ReportData } from '../../types';
 import { formatCurrency } from '../../utils';
 import { isExpenseTransaction } from '../../utils/transactionSemantics.js';
+import { personKeyOf, type PersonKey } from '../../utils/people';
 import { EasyLab } from './EasyLab';
+import { MoreLab } from './MoreLab';
 import './chart-lab.css';
 
 /*
@@ -18,6 +20,7 @@ export interface Expense {
   amount: number;
   payee: string;
   account: string;
+  person: PersonKey;
   categoryId: string;
   categoryName: string;
   color: string;
@@ -486,6 +489,7 @@ export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: Effec
           amount: Math.abs(item.amount) / 1000,
           payee: item.payee_name || 'Bilinmeyen',
           account: item.account_name || 'Hesap',
+          person: personKeyOf(item),
           categoryId: category.categoryId,
           categoryName: category.categoryName,
           color: category.color,
@@ -586,6 +590,23 @@ export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: Effec
         monthlyBudget={monthlyBudget}
         daysInMonth={daysInMonth}
         healthRows={healthRows}
+        symbol={symbol}
+      />
+      <div className='ht2-page-heading lab-section-heading'>
+        <p className='ht2-eyebrow'>DAHA FAZLASI</p>
+        <h1>Üçüncü tur</h1>
+        <p className='lab-intro'>
+          EasyUI'dan kalanlar, Mebius'tan atlananlar ve iki siteden bağımsız kendi fikirlerim. Hepsi deneme; eleyeceklerini söylemen yeterli.
+        </p>
+      </div>
+      <MoreLab
+        expenses={expenses}
+        days={days}
+        categories={byCategory}
+        previousByCategory={Object.fromEntries(reportData.categories.map((category) => [category.categoryId, category.previousAmount ?? 0]))}
+        comparison={reportData.comparisonData ?? []}
+        monthlyBudget={monthlyBudget}
+        daysInMonth={daysInMonth}
         symbol={symbol}
       />
     </section>
