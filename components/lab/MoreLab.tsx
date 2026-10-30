@@ -3,6 +3,7 @@ import { Calendar, Command, Folder, Search, Sparkles } from 'lucide-react';
 import type { ComparisonDataPoint } from '../../types';
 import type { PersonKey } from '../../utils/people';
 import { formatCurrency } from '../../utils';
+import { dailyTotals, useLabHistory } from './useLabHistory';
 import { Card, type LabCard, compact, dayLabel, weekdayIndex, type DayTotal, type Expense } from './ChartLab';
 import './more-lab.css';
 
@@ -682,10 +683,17 @@ const ForecastCone: React.FC<{ days: DayTotal[]; daysInMonth: number; monthlyBud
 
 /* 46 No-spend streak */
 const Streaks: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: CategoryTotal[] }> = ({ expenses, days, categories }) => {
-  const streakFor = (predicate: (date: string) => boolean) => {
+  // The current streak comes from the selected range; the record looks at all time once it has loaded.
+  const history = useLabHistory<HTMLDivElement>();
+  const end = days[days.length - 1]?.date ?? '';
+  const allDays = useMemo(
+    () => (history.status === 'ready' && end ? dailyTotals(history.expenses.filter((item) => item.date <= end), end) : null),
+    [history.status, history.expenses, end],
+  );
+  const streakFor = (list: DayTotal[], predicate: (date: string) => boolean) => {
     let current = 0;
     let best = 0;
-    days.forEach((day) => {
+    list.forEach((day) => {
       if (predicate(day.date)) {
         current += 1;
         best = Math.max(best, current);
@@ -694,16 +702,19 @@ const Streaks: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: Cat
     return { current, best };
   };
   const dates = groupBy(expenses, (item) => item.date);
+  const allDates = useMemo(() => (allDays ? groupBy(history.expenses, (item) => item.date) : null), [allDays, history.expenses]);
+  const row = (label: string, emoji: string, free: (list: Expense[] | undefined) => boolean) => {
+    const now = streakFor(days, (date) => free(dates.get(date)));
+    const record = allDays && allDates ? streakFor(allDays, (date) => free(allDates.get(date))).best : now.best;
+    return { label, emoji, current: now.current, best: Math.max(record, now.best) };
+  };
   const rows = [
-    { label: 'Harcamasız gün', emoji: '💸', ...streakFor((date) => !dates.has(date)) },
-    ...categories.slice(0, 3).map((category) => ({
-      label: `${category.name}sız gün`,
-      emoji: '🎯',
-      ...streakFor((date) => !(dates.get(date) || []).some((item) => item.categoryId === category.id)),
-    })),
+    row('Harcamasız gün', '💸', (list) => !list),
+    ...categories.slice(0, 3).map((category) =>
+      row(`${category.name}sız gün`, '🎯', (list) => !(list || []).some((item) => item.categoryId === category.id))),
   ];
   return (
-    <div className='mx-streaks'>
+    <div className='mx-streaks' ref={history.ref}>
       {rows.map((row) => (
         <div key={row.label} className='mx-streak' data-hot={row.current >= 2}>
           <span className='mx-flame'>{row.current >= 2 ? '🔥' : row.emoji}</span>
@@ -711,7 +722,7 @@ const Streaks: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: Cat
             <b>{row.current} gün</b>
             <small>{row.label} serisi</small>
           </div>
-          <em>En iyi {row.best}</em>
+          <em>Rekor {row.best}</em>
         </div>
       ))}
     </div>
@@ -914,7 +925,7 @@ export const moreCards = (
     <Card index={45} title='Tahmin konisi' source='Kendi fikrim' idea='Ay sonu tahmini tek sayı yerine genişleyen bir aralık; günlük dalgalanmadan hesaplanır.'>
       <ForecastCone days={days} daysInMonth={daysInMonth} monthlyBudget={monthlyBudget} symbol={symbol} />
     </Card>,
-    <Card index={46} title='Seriler' source='Kendi fikrim' idea='Duolingo tarzı: harcamasız ve “restoransız” gün serileri, en iyi rekorla.'>
+    <Card index={46} title='Seriler' source='Kendi fikrim' period={'Seri: dönem · Rekor: tümü'} idea='Duolingo tarzı: harcamasız ve “restoransız” gün serileri, en iyi rekorla.'>
       <Streaks expenses={expenses} days={days} categories={categories} />
     </Card>,
     <Card index={47} title='Satıcı baloncukları' source='Kendi fikrim' idea='Her satıcı bir baloncuk; birbirini iterek yerleşir.'>

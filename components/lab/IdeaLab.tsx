@@ -3,6 +3,7 @@ import { Pause, Play } from 'lucide-react';
 import type { PersonKey } from '../../utils/people';
 import { formatCurrency } from '../../utils';
 import { Card, type LabCard, compact, dayLabel, weekdayIndex, type DayTotal, type Expense } from './ChartLab';
+import { useLabHistory, type LabHistoryStatus } from './useLabHistory';
 import './idea-lab.css';
 
 /*
@@ -341,33 +342,52 @@ const Equivalents: React.FC<{ categories: CategoryTotal[]; symbol: string }> = (
 
 /* ---------- 55 Loyalty cards ---------- */
 
+const yearBefore = (date: string) => {
+  const d = new Date(`${date}T12:00:00`);
+  d.setFullYear(d.getFullYear() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
+const historyNote = (status: LabHistoryStatus, label: string) =>
+  status === 'ready' ? null
+    : status === 'idle' || status === 'loading' ? `${label} yükleniyor; şimdilik seçili dönem gösteriliyor.`
+    : `${label} yüklenemedi; seçili dönem gösteriliyor.`;
+
 const Loyalty: React.FC<{ expenses: Expense[]; days: DayTotal[]; symbol: string }> = ({ expenses, days, symbol }) => {
-  const regulars = payeeStats(expenses).filter((payee) => payee.count >= 2).slice(0, 4);
+  const history = useLabHistory<HTMLDivElement>();
   const today = days[days.length - 1]?.date ?? '';
-  if (!regulars.length) return <p className='lab-empty'>Henüz iki kez gidilen bir yer yok.</p>;
+  const from = today ? yearBefore(today) : '';
+  const source = history.status === 'ready' ? history.expenses.filter((item) => item.date > from && item.date <= today) : expenses;
+  const regulars = payeeStats(source).filter((payee) => payee.count >= 2).slice(0, 4);
+  const note = historyNote(history.status, 'Son 12 ay');
   return (
-    <div className='nx-loyalty'>
-      {regulars.map((payee, i) => {
-        const ago = today ? daysBetween(payee.last, today) : 0;
-        return (
-          <div key={payee.name} className='nx-stampcard' style={{ '--tilt': `${(hash(payee.name) - 0.5) * 4}deg`, '--ink': payee.color } as React.CSSProperties}>
-            <header>
-              <b>{payee.name}</b>
-              <small>#{i + 1} müdavim</small>
-            </header>
-            <div className='nx-stamps'>
-              {Array.from({ length: 10 }, (_, k) => (
-                <span key={k} data-on={k < payee.count} style={{ animationDelay: `${k * 60}ms` }}>{k < payee.count ? '★' : ''}</span>
-              ))}
-            </div>
-            <footer>
-              <span>{payee.count} ziyaret{payee.count > 10 ? ` (+${payee.count - 10})` : ''}</span>
-              <span>Ort. fiş {compact(payee.total / payee.count, symbol)}</span>
-              <span>{ago === 0 ? 'Bugün uğradın' : `${ago} gün önce`}</span>
-            </footer>
-          </div>
-        );
-      })}
+    <div ref={history.ref}>
+      {!regulars.length ? <p className='lab-empty'>Henüz iki kez gidilen bir yer yok.</p> : (
+        <div className='nx-loyalty'>
+          {regulars.map((payee, i) => {
+            const ago = today ? daysBetween(payee.last, today) : 0;
+            return (
+              <div key={payee.name} className='nx-stampcard' style={{ '--tilt': `${(hash(payee.name) - 0.5) * 4}deg`, '--ink': payee.color } as React.CSSProperties}>
+                <header>
+                  <b>{payee.name}</b>
+                  <small>#{i + 1} müdavim</small>
+                </header>
+                <div className='nx-stamps'>
+                  {Array.from({ length: 10 }, (_, k) => (
+                    <span key={k} data-on={k < payee.count} style={{ animationDelay: `${k * 60}ms` }}>{k < payee.count ? '★' : ''}</span>
+                  ))}
+                </div>
+                <footer>
+                  <span>{payee.count} ziyaret{payee.count > 10 ? ` (+${payee.count - 10})` : ''}</span>
+                  <span>Ort. fiş {compact(payee.total / payee.count, symbol)}</span>
+                  <span>{ago === 0 ? 'Bugün uğradın' : `${ago} gün önce`}</span>
+                </footer>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {note ? <p className='nx-note'>{note}</p> : null}
     </div>
   );
 };
@@ -449,15 +469,16 @@ const SpendDna: React.FC<{ expenses: Expense[]; categories: CategoryTotal[]; sym
 
 /* ---------- 57 What if ---------- */
 
-const WhatIf: React.FC<{ categories: CategoryTotal[]; symbol: string }> = ({ categories, symbol }) => {
+const WhatIf: React.FC<{ categories: CategoryTotal[]; dayCount: number; symbol: string }> = ({ categories, dayCount, symbol }) => {
   const top = categories.slice(0, 5);
   const [id, setId] = useState(top[0]?.id ?? '');
   const [cut, setCut] = useState(20);
   const category = top.find((item) => item.id === id) ?? top[0];
   if (!category) return <p className='lab-empty'>Kategori yok.</p>;
   const total = sum(categories.map((item) => item.total));
-  const monthly = category.total * cut / 100;
-  const yearly = monthly * 12;
+  const saved = category.total * cut / 100;
+  // An estimate: this period's saving spread over a year at the same pace.
+  const yearly = saved / Math.max(dayCount, 1) * 365;
   const coins = Array.from({ length: 12 });
   return (
     <div className='nx-whatif'>
@@ -471,15 +492,16 @@ const WhatIf: React.FC<{ categories: CategoryTotal[]; symbol: string }> = ({ cat
           {coins.map((_, i) => <span key={i} style={{ animationDelay: `${i * 50}ms` }} />)}
         </div>
         <div>
-          <small>Bir yılda cebinde kalan</small>
-          <strong>{formatCurrency(yearly, symbol)}</strong>
-          <p>Ayda {formatCurrency(monthly, symbol)}. Dönem toplamı {compact(total, symbol)} yerine {compact(total - monthly, symbol)} olurdu.</p>
+          <small>Bu dönemde cebinde kalırdı</small>
+          <strong>{formatCurrency(saved, symbol)}</strong>
+          <p>Dönem toplamı {compact(total, symbol)} yerine {compact(total - saved, symbol)} olurdu.</p>
+          <p className='nx-estimate'>Tahmin · bu tempoyla 12 ayda ≈ <b>{formatCurrency(yearly, symbol)}</b></p>
           <p className='nx-note'>≈ {Math.floor(yearly / 2500)} Antalya uçuşu ya da {Math.floor(yearly / 160).toLocaleString('tr-TR')} latte.</p>
         </div>
       </div>
       <div className='nx-whatif-bars'>
         <div><span>Şimdi</span><i style={{ width: '100%' }} /></div>
-        <div><span>Ya şöyle olsaydı</span><i style={{ width: `${(1 - monthly / (total || 1)) * 100}%` }} /></div>
+        <div><span>Ya şöyle olsaydı</span><i style={{ width: `${(1 - saved / (total || 1)) * 100}%` }} /></div>
       </div>
     </div>
   );
@@ -512,18 +534,29 @@ const Avalanche: React.FC<{ expenses: Expense[]; days: DayTotal[]; symbol: strin
         <div><b>%{Math.round(share * 100)}</b><small>harcamanın</small></div>
       </div>
       <p>
-        Tek tek küçük, toplamda bir çığ: bu hızla yılda <b>{formatCurrency(yearly, symbol)}</b>.
+        Tek tek küçük, toplamda bir çığ.
         {regulars.length ? ` En çok ${regulars.map((payee) => `${payee.name} (${payee.count})`).join(', ')}.` : ''}
       </p>
+      <p className='nx-estimate'>Tahmin · bu tempoyla 12 ayda ≈ <b>{formatCurrency(yearly, symbol)}</b></p>
     </div>
   );
 };
 
 /* ---------- 59 Badges ---------- */
 
-const Badges: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: CategoryTotal[]; monthlyBudget: number | null; daysInMonth: number }> = (
-  { expenses, days, categories, monthlyBudget, daysInMonth },
-) => {
+const BADGES = [
+  { emoji: '🧘', name: 'Sıfır gün', text: 'Bir ay içinde hiç harcama yapmadığın bir gün.' },
+  { emoji: '⛓️', name: 'Seri ustası', text: 'Bir ay içinde üst üste 3 harcamasız gün.' },
+  { emoji: '🛡️', name: 'Bütçe bekçisi', text: 'Ayın harcama hızı bugünkü aylık bütçenin altında.' },
+  { emoji: '🧭', name: 'Kaşif', text: 'Bir ayda 15 farklı yerde alışveriş.' },
+  { emoji: '🏪', name: 'Müdavim', text: 'Bir ayda aynı yere 5 kez git.' },
+  { emoji: '🌙', name: 'Sakin hafta sonu', text: 'Hafta sonları hafta içinden az harca.' },
+  { emoji: '⚖️', name: 'Dengeli', text: 'Hiçbir kategori ayın %35\'ini geçmesin.' },
+  { emoji: '🐋', name: 'Büyük balık', text: 'Tek fişte ayın %10\'unu geç.' },
+];
+
+/** 0..1 progress for each badge over one stretch of days. */
+const badgeProgress = (expenses: Expense[], days: DayTotal[], monthlyBudget: number | null, daysInMonth: number) => {
   const total = sum(days.map((day) => day.total));
   const zeroDays = days.filter((day) => day.total === 0).length;
   let run = 0;
@@ -533,36 +566,82 @@ const Badges: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: Cate
     bestRun = Math.max(bestRun, run);
   });
   const payees = payeeStats(expenses);
-  const loyal = payees[0]?.count ?? 0;
   const weekend = days.filter((day) => isWeekend(day.date));
   const weekday = days.filter((day) => !isWeekend(day.date));
   const weekendAvg = sum(weekend.map((day) => day.total)) / Math.max(weekend.length, 1);
   const weekdayAvg = sum(weekday.map((day) => day.total)) / Math.max(weekday.length, 1);
   const biggest = Math.max(0, ...expenses.map((item) => item.amount));
-  const topShare = categories[0] ? categories[0].total / (total || 1) : 1;
-  const pace = monthlyBudget ? total / (monthlyBudget * days.length / daysInMonth) : null;
-  const badges = [
-    { emoji: '🧘', name: 'Sıfır gün', text: 'Hiç harcama yapmadığın bir gün.', progress: clamp(zeroDays / 1) },
-    { emoji: '⛓️', name: 'Seri ustası', text: 'Üst üste 3 harcamasız gün.', progress: clamp(bestRun / 3) },
-    { emoji: '🛡️', name: 'Bütçe bekçisi', text: 'Harcama hızın bütçe hızının altında.', progress: pace === null ? 0 : clamp(1 / pace) },
-    { emoji: '🧭', name: 'Kaşif', text: '15 farklı yerde alışveriş.', progress: clamp(payees.length / 15) },
-    { emoji: '🏪', name: 'Müdavim', text: 'Aynı yere 5 kez git.', progress: clamp(loyal / 5) },
-    { emoji: '🌙', name: 'Sakin hafta sonu', text: 'Hafta sonları hafta içinden az harca.', progress: weekendAvg <= weekdayAvg ? 1 : clamp(weekdayAvg / (weekendAvg || 1)) },
-    { emoji: '⚖️', name: 'Dengeli', text: 'Hiçbir kategori toplamın %35\'ini geçmesin.', progress: topShare <= 0.35 ? 1 : clamp(0.35 / topShare) },
-    { emoji: '🐋', name: 'Büyük balık', text: 'Tek fişte toplamın %10\'unu geç.', progress: clamp(biggest / ((total || 1) * 0.1)) },
+  const topCategory = Math.max(0, ...[...groupBy(expenses, (item) => item.categoryId).values()].map((list) => sum(list.map((item) => item.amount))));
+  const topShare = total ? topCategory / total : 1;
+  const pace = monthlyBudget && days.length ? total / (monthlyBudget * days.length / daysInMonth) : null;
+  return [
+    clamp(zeroDays),
+    clamp(bestRun / 3),
+    pace === null ? 0 : pace <= 1 ? 1 : clamp(1 / pace),
+    clamp(payees.length / 15),
+    clamp((payees[0]?.count ?? 0) / 5),
+    !total ? 0 : weekendAvg <= weekdayAvg ? 1 : clamp(weekdayAvg / (weekendAvg || 1)),
+    !total ? 0 : topShare <= 0.35 ? 1 : clamp(0.35 / topShare),
+    clamp(biggest / ((total || 1) * 0.1)),
   ];
+};
+
+const monthDays = (month: string, end: string, totals: Map<string, number>) => {
+  const [y, m] = month.split('-').map(Number);
+  const length = new Date(y, m, 0).getDate();
+  const list: DayTotal[] = [];
+  for (let d = 1; d <= length; d += 1) {
+    const date = `${month}-${String(d).padStart(2, '0')}`;
+    if (date > end) break;
+    list.push({ date, total: totals.get(date) || 0 });
+  }
+  return { list, length };
+};
+
+const Badges: React.FC<{ expenses: Expense[]; days: DayTotal[]; monthlyBudget: number | null; daysInMonth: number }> = (
+  { expenses, days, monthlyBudget, daysInMonth },
+) => {
+  const history = useLabHistory<HTMLDivElement>();
   const [active, setActive] = useState(0);
-  const unlocked = badges.filter((badge) => badge.progress >= 1).length;
+  const now = useMemo(() => badgeProgress(expenses, days, monthlyBudget, daysInMonth), [expenses, days, monthlyBudget, daysInMonth]);
+  const end = days[days.length - 1]?.date ?? '';
+  // All time: every calendar month is its own attempt; a badge counts once per month it was earned.
+  const allTime = useMemo(() => {
+    if (history.status !== 'ready' || !end) return null;
+    const past = history.expenses.filter((item) => item.date <= end);
+    const totals = new Map<string, number>();
+    past.forEach((item) => totals.set(item.date, (totals.get(item.date) || 0) + item.amount));
+    const months = [...groupBy(past, (item) => item.date.slice(0, 7)).entries()];
+    const earned = BADGES.map(() => 0);
+    const best = BADGES.map(() => 0);
+    months.forEach(([month, list]) => {
+      const { list: monthList, length } = monthDays(month, end, totals);
+      badgeProgress(list, monthList, monthlyBudget, length).forEach((value, i) => {
+        if (value >= 1) earned[i] += 1;
+        best[i] = Math.max(best[i], value);
+      });
+    });
+    return { earned, best, months: months.length };
+  }, [history.status, history.expenses, end, monthlyBudget]);
+  const badges = BADGES.map((badge, i) => ({
+    ...badge,
+    progress: allTime ? allTime.best[i] : now[i],
+    earned: allTime ? allTime.earned[i] : now[i] >= 1 ? 1 : 0,
+    now: now[i],
+  }));
+  const unlocked = badges.filter((badge) => badge.earned > 0).length;
   const focus = badges[active];
+  const note = historyNote(history.status, 'Tüm zamanlar');
   return (
-    <div className='nx-badges'>
+    <div className='nx-badges' ref={history.ref}>
       <div className='nx-badge-grid'>
         {badges.map((badge, i) => (
           <button
             key={badge.name}
             type='button'
             className='nx-badge'
-            data-on={badge.progress >= 1}
+            data-on={badge.earned > 0}
+            data-new={badge.now >= 1}
             aria-pressed={active === i}
             style={{ '--p': badge.progress } as React.CSSProperties}
             onClick={() => setActive(i)}
@@ -574,9 +653,19 @@ const Badges: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: Cate
       <div className='nx-badge-detail'>
         <b>{focus.name}</b>
         <span>{focus.text}</span>
-        <small>{focus.progress >= 1 ? 'Kazanıldı ✓' : `%${Math.round(focus.progress * 100)} tamam`}</small>
+        <small>
+          {allTime
+            ? focus.earned > 0 ? `${focus.earned} ayda kazanıldı` : `Henüz yok · en yakın %${Math.round(focus.progress * 100)}`
+            : focus.earned > 0 ? 'Kazanıldı ✓' : `%${Math.round(focus.progress * 100)} tamam`}
+          {' · Bu dönem: '}{focus.now >= 1 ? '✓' : `%${Math.round(focus.now * 100)}`}
+        </small>
       </div>
-      <p className='nx-note'>{unlocked}/{badges.length} rozet bu dönem açıldı.</p>
+      <p className='nx-note'>
+        {allTime
+          ? `Tüm zamanlar (${allTime.months} ay): ${unlocked}/${badges.length} rozet açık. Noktalı rozetler bu dönem de kazanıldı.`
+          : `${unlocked}/${badges.length} rozet bu dönem açıldı.`}
+        {note ? ` ${note}` : ''}
+      </p>
     </div>
   );
 };
@@ -845,20 +934,20 @@ export const ideaCards = (
   <Card index={54} title='Bu parayla ne alınırdı?' source='Yeni fikir' idea='Soyut toplamları elle tutulur şeylere çevirir: kaç simit, kaç uçak bileti, kaç iPhone.'>
     <Equivalents categories={categories} symbol={symbol} />
   </Card>,
-  <Card index={55} title='Sadakat kartları' source='Yeni fikir' idea='En sık gidilen yerler kahveci damga kartı gibi: ziyaret sayısı, ortalama fiş, son uğrama.'>
+  <Card index={55} title='Sadakat kartları' source='Yeni fikir' period='Son 12 ay' idea='En sık gidilen yerler kahveci damga kartı gibi: ziyaret sayısı, ortalama fiş, son uğrama.'>
     <Loyalty expenses={expenses} days={days} symbol={symbol} />
   </Card>,
   <Card index={56} title='Harcama DNA’sı' source='Yeni fikir' idea='Ayın işlemleri dönen bir sarmal; her ay kendine özgü bir parmak izi bırakır. Basamağa gelince durur.'>
     <SpendDna expenses={expenses} categories={categories} symbol={symbol} />
   </Card>,
-  <Card index={57} title='Ya şöyle olsaydı?' source='Yeni fikir' idea='Bir kategoriyi biraz kıssan yıl sonunda ne birikir? Kaydırıcıyla dene.'>
-    <WhatIf categories={categories} symbol={symbol} />
+  <Card index={57} title='Ya şöyle olsaydı?' source='Yeni fikir' idea='Bir kategoriyi biraz kıssan bu dönemde ne kalırdı? Altında, aynı tempoyla 12 ayın tahmini.'>
+    <WhatIf categories={categories} dayCount={days.length} symbol={symbol} />
   </Card>,
-  <Card index={58} title='Küçük harcamalar çığı' source='Yeni fikir' idea='Tek tek önemsiz görünen küçük işlemlerin toplamı ve yıllık karşılığı; kartopu büyüdükçe pay artar.'>
+  <Card index={58} title='Küçük harcamalar çığı' source='Yeni fikir' idea='Tek tek önemsiz görünen küçük işlemlerin bu dönemdeki toplamı; altında aynı tempoyla 12 ayın tahmini.'>
     <Avalanche expenses={expenses} days={days} symbol={symbol} />
   </Card>,
-  <Card index={59} title='Rozetler' source='Yeni fikir' idea='Oyunlaştırma: harcamasız gün, bütçe bekçisi, kaşif… Kilitli rozetler ne kadar kaldığını gösterir.'>
-    <Badges expenses={expenses} days={days} categories={categories} monthlyBudget={monthlyBudget} daysInMonth={daysInMonth} />
+  <Card index={59} title='Rozetler' source='Yeni fikir' period='Tüm zamanlar' idea='Oyunlaştırma: harcamasız gün, bütçe bekçisi, kaşif… Kilitli rozetler ne kadar kaldığını gösterir.'>
+    <Badges expenses={expenses} days={days} monthlyBudget={monthlyBudget} daysInMonth={daysInMonth} />
   </Card>,
   <Card index={60} title='Aile terazisi' source='Yeni fikir' idea='Tavandan sarkan bir heykel gibi: kim çok harcadıysa onun ağırlığı daha aşağıda.'>
     <FamilyMobile expenses={expenses} symbol={symbol} />

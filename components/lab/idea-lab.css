@@ -836,3 +836,28 @@
   font: inherit;
   font-size: 15px;
 }
+
+.nx-estimate {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px dashed var(--ledger-hairline);
+  font-size: 11.5px;
+  color: var(--ledger-ink-2);
+}
+
+.nx-badge {
+  position: relative;
+}
+.nx-badge[data-new='true']::after {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--ledger-surface);
+  background: var(--ledger-pos);
+  content: '';
+}
