@@ -105,7 +105,7 @@ const DynamicIsland: React.FC<{ expenses: Expense[]; days: DayTotal[]; allowance
         type='button'
         className='ez-island'
         data-state={state}
-        onClick={() => setState(((state + 1) % 3) as 0 | 1 | 2)}
+        onClick={() => setState((value) => ((value + 1) % 3) as 0 | 1 | 2)}
         aria-label='Günün özeti; büyütmek için dokun'
       >
         <span className='ez-island-row'>
