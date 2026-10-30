@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import type { EffectiveBudget, ReportData } from '../../types';
+import { ChevronDown } from 'lucide-react';
 import { formatCurrency } from '../../utils';
 import { isExpenseTransaction } from '../../utils/transactionSemantics.js';
 import { personKeyOf, type PersonKey } from '../../utils/people';
-import { EasyLab } from './EasyLab';
-import { MoreLab } from './MoreLab';
+import { easyCards } from './EasyLab';
+import { moreCards } from './MoreLab';
 import './chart-lab.css';
 
 /*
@@ -12,6 +13,9 @@ import './chart-lab.css';
  * free chart kit (mebius.design/freebies/charts), redrawn in HarcamaTakip's
  * own theme tokens and fed with the real, read-only report data.
  */
+
+/** Cards picked for the product, in the order they were ranked; every other card waits under "Kullanılmayanlar". */
+const KEPT = [25, 4, 46, 44, 47, 50, 45, 49, 6, 30, 16, 33, 10, 11, 26, 28, 29, 31, 18, 19, 15, 1, 3, 43];
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
@@ -266,41 +270,6 @@ const DailyFlow: React.FC<{ days: DayTotal[]; allowance: number | null; symbol: 
 };
 
 /* 05 — Dot matrix: each column is a day, each lit dot is one spending step. */
-const DotMatrix: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, symbol }) => {
-  const shown = days.slice(-28);
-  const rows = 10;
-  const max = Math.max(...shown.map((day) => day.total), 1);
-  const step = max / rows;
-  return (
-    <>
-      <div className='lab-hero-row'>
-        <div>
-          <small>Son {shown.length} gün</small>
-          <strong className='lab-hero'>{formatCurrency(shown.reduce((sum, day) => sum + day.total, 0), symbol)}</strong>
-        </div>
-        <div className='lab-hero-side'>
-          <small>Her nokta</small>
-          <strong>≈ {compact(step, symbol)}</strong>
-        </div>
-      </div>
-      <div className='lab-matrix' style={{ gridTemplateColumns: `repeat(${shown.length}, 1fr)` }}>
-        {shown.map((day) => {
-          const lit = Math.ceil(day.total / step);
-          return (
-            <div key={day.date} className='lab-matrix-col' title={`${dayLabel(day.date)} · ${formatCurrency(day.total, symbol)}`}>
-              {Array.from({ length: rows }, (_, r) => <i key={r} data-lit={rows - r <= lit} data-weekend={weekdayIndex(day.date) >= 5} />)}
-            </div>
-          );
-        })}
-      </div>
-      <div className='lab-legend'>
-        <span><i data-kind='weekday' /> Hafta içi</span>
-        <span><i data-kind='weekend' /> Hafta sonu</span>
-      </div>
-    </>
-  );
-};
-
 /* 06 — Diverging bars: this period above the axis, the previous one mirrored below. */
 const DivergingCompare: React.FC<{ points: NonNullable<ReportData['comparisonData']>; symbol: string }> = (
   { points, symbol },
@@ -357,122 +326,8 @@ const DivergingCompare: React.FC<{ points: NonNullable<ReportData['comparisonDat
 };
 
 /* 07 — Weekly stacked bars: one column per week, split by the top categories. */
-const WeeklyStacks: React.FC<{
-  expenses: Expense[];
-  top: { id: string; name: string; color: string }[];
-  startDate: string;
-  endDate: string;
-  symbol: string;
-}> = ({ expenses, top, startDate, endDate, symbol }) => {
-  const [picked, setPicked] = useState<number | null>(null);
-  const weeks = useMemo(() => {
-    const buckets: { start: string; parts: Record<string, number>; total: number }[] = [];
-    for (let start = startDate; start <= endDate; start = addDays(start, 7)) {
-      buckets.push({ start, parts: {}, total: 0 });
-    }
-    const topIds = new Set(top.map((item) => item.id));
-    expenses.forEach((item) => {
-      const index = Math.floor(
-        (new Date(`${item.date}T12:00:00`).getTime() - new Date(`${startDate}T12:00:00`).getTime()) / (7 * 86_400_000),
-      );
-      const bucket = buckets[index];
-      if (!bucket) return;
-      const key = topIds.has(item.categoryId) ? item.categoryId : 'other';
-      bucket.parts[key] = (bucket.parts[key] || 0) + item.amount;
-      bucket.total += item.amount;
-    });
-    return buckets.slice(-10);
-  }, [expenses, top, startDate, endDate]);
-  const series = [...top, { id: 'other', name: 'Diğer', color: 'var(--ledger-hairline)' }];
-  const max = Math.max(...weeks.map((week) => week.total), 1);
-  const focus = picked !== null ? weeks[picked] : null;
-  return (
-    <>
-      <div className='lab-legend lab-legend-wrap'>
-        {series.map((item) => (
-          <span key={item.id}><i style={{ background: item.color }} /> {item.name}</span>
-        ))}
-      </div>
-      <div className='lab-stacks'>
-        {weeks.map((week, i) => (
-          <button
-            key={week.start}
-            type='button'
-            className='lab-stack-col'
-            data-active={picked === i}
-            onClick={() => setPicked(picked === i ? null : i)}
-            aria-label={`${dayLabel(week.start)} haftası: ${formatCurrency(week.total, symbol)}`}
-          >
-            <span className='lab-stack' style={{ height: `${(week.total / max) * 100}%` }}>
-              {series.map((item) => week.parts[item.id]
-                ? <i key={item.id} style={{ flexGrow: week.parts[item.id], background: item.color }} />
-                : null)}
-            </span>
-            <small>{dayLabel(week.start, { day: 'numeric', month: 'numeric' })}</small>
-          </button>
-        ))}
-      </div>
-      {focus
-        ? (
-          <div className='lab-breakdown'>
-            <b>{dayLabel(focus.start)} haftası · {formatCurrency(focus.total, symbol)}</b>
-            {series.filter((item) => focus.parts[item.id]).map((item) => (
-              <span key={item.id}>
-                <i style={{ background: item.color }} /> {item.name}
-                <em>{formatCurrency(focus.parts[item.id], symbol)}</em>
-              </span>
-            ))}
-          </div>
-        )
-        : <p className='lab-hint'>Bir haftaya dokun, kırılımı gör.</p>}
-    </>
-  );
-};
-
 /* 08 — Budget health: utilisation bar with threshold ticks, one row per budgeted category. */
-const BudgetHealth: React.FC<{ rows: { name: string; spent: number; target: number }[]; symbol: string }> = (
-  { rows, symbol },
-) => {
-  if (!rows.length) {
-    return <p className='lab-empty'>Kategori hedefi olan bütçe yok. Ayarlar → Bütçe ile kategori hedefi eklenince dolar.</p>;
-  }
-  const spent = rows.reduce((sum, row) => sum + row.spent, 0);
-  const target = rows.reduce((sum, row) => sum + row.target, 0);
-  const used = (spent / target) * 100;
-  return (
-    <>
-      <div className='lab-hero-row'>
-        <div>
-          <small>Bütçe kullanımı</small>
-          <strong className='lab-hero'>{pct(used)}</strong>
-        </div>
-        <div className='lab-hero-side'>
-          <small>Kalan</small>
-          <strong>{formatCurrency(Math.max(target - spent, 0), symbol)}</strong>
-        </div>
-      </div>
-      <div className='lab-health'>
-        <span className='lab-health-fill' data-over={used > 100} style={{ width: `${Math.min(used, 100)}%` }} />
-        {[25, 50, 75].map((tick) => <i key={tick} style={{ left: `${tick}%` }} />)}
-      </div>
-      <div className='lab-axis'>
-        {['%0', '%25', '%50', '%75', '%100'].map((label) => <small key={label}>{label}</small>)}
-      </div>
-      <ul className='lab-health-rows'>
-        {rows.slice(0, 5).map((row) => {
-          const share = (row.spent / row.target) * 100;
-          return (
-            <li key={row.name}>
-              <span>{row.name}</span>
-              <span className='lab-health-mini'><i data-over={share > 100} style={{ width: `${Math.min(share, 100)}%` }} /></span>
-              <b data-over={share > 100}>{pct(share)}</b>
-            </li>
-          );
-        })}
-      </ul>
-    </>
-  );
-};
+export type LabCard = React.ReactElement<{ index: number }>;
 
 export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: EffectiveBudget }> = (
   { reportData, effectiveBudget },
@@ -522,93 +377,73 @@ export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: Effec
     return rest > 0 ? [...top, { id: 'other', name: 'Diğer', total: rest, color: 'var(--ledger-ink-3)' }] : top;
   }, [byCategory]);
 
+  const [showUnused, setShowUnused] = useState(false);
   const spent = expenses.reduce((sum, item) => sum + item.amount, 0);
   const monthlyBudget = effectiveBudget.hasData && effectiveBudget.monthlyTotal > 0 ? effectiveBudget.monthlyTotal : null;
   const end = new Date(`${endDate}T12:00:00`);
   const daysInMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
   const elapsedShare = Math.min(days.length / daysInMonth, 1);
 
-  const healthRows = useMemo(() =>
-    reportData.categories
-      .map((category) => {
-        const target = effectiveBudget.categoryTargets[category.categoryId] ?? category.budgetedAmount ?? 0;
-        const total = byCategory.find((item) => item.id === category.categoryId)?.total ?? 0;
-        return { name: category.categoryName, spent: total, target };
-      })
-      .filter((row) => row.target > 0)
-      .sort((a, b) => b.spent / b.target - a.spent / a.target), [reportData.categories, effectiveBudget, byCategory]);
+  const cards = new Map<number, LabCard>([
+    <Card index={1} title='Zirve gün' source='Mebius · Total value (haftalık sütun)' idea='Özet ekranındaki gün dağılımının yerine: en pahalı gün tek renkle öne çıkar, kesikli çizgi ortalamayı gösterir.'>
+      <PeakDayBars days={days} symbol={symbol} />
+    </Card>,
+    <Card index={2} title='Nokta bütçe' source='Mebius · Budget (nokta ızgarası)' idea='Bütçe kartına: 100 nokta = aylık limit. Halkalı nokta, bugüne kadar harcanmış olman beklenen yer.'>
+      <BudgetDots spent={spent} budget={monthlyBudget} elapsedShare={elapsedShare} symbol={symbol} />
+    </Card>,
+    <Card index={3} title='Kategori şeridi' source='Mebius · Total revenue (çizgili şerit)' idea='Kategori listesinin üstüne tek bakışta pay dağılımı.'>
+      <CategoryStripes categories={stripeCategories} symbol={symbol} />
+    </Card>,
+    <Card index={4} title='Günlük akış' source='Mebius · Cash flow (gölge sütun)' idea='Gri gölge günlük hakkın; o günü aşınca sütun kırmızıya döner.'>
+      <DailyFlow days={days} allowance={monthlyBudget ? monthlyBudget / daysInMonth : null} symbol={symbol} />
+    </Card>,
+    <Card index={6} title='Ayna karşılaştırma' source='Mebius · Finance Overview (iki yönlü sütun)' idea='Önceki dönemle karşılaştırma çizgisinin yerine: yukarısı bu dönem, aşağısı önceki dönem.'>
+      <DivergingCompare points={reportData.comparisonData ?? []} symbol={symbol} />
+    </Card>,
+    ...easyCards({
+      expenses,
+      days,
+      categories: byCategory,
+      comparison: reportData.comparisonData ?? [],
+      monthlyBudget,
+      daysInMonth,
+      symbol,
+    }),
+    ...moreCards({
+      expenses,
+      days,
+      categories: byCategory,
+      previousByCategory: Object.fromEntries(reportData.categories.map((category) => [category.categoryId, category.previousAmount ?? 0])),
+      comparison: reportData.comparisonData ?? [],
+      monthlyBudget,
+      daysInMonth,
+      symbol,
+    }),
+  ].map((card) => [card.props.index, card]));
+  const kept = KEPT.filter((index) => cards.has(index));
+  const unused = [...cards.keys()].filter((index) => !KEPT.includes(index)).sort((a, b) => a - b);
+  const renderCards = (indexes: number[]) => indexes.map((index) => <React.Fragment key={index}>{cards.get(index)}</React.Fragment>);
 
   return (
     <section className='lab'>
       <div className='ht2-page-heading'>
         <p className='ht2-eyebrow'>BETA · GRAFİK LABORATUVARI</p>
-        <h1>Yeni grafikler</h1>
+        <h1>Seçilenler</h1>
         <p className='lab-intro'>
-          Mebius ücretsiz grafik setinden uyarlanan taslaklar, gerçek verinle çiziliyor. Hiçbiri canlı uygulamada yok; beğendiklerini
-          söyle, sadece onları ana ürüne taşıyalım.
+          Ana ürüne aday kartlar, seçtiğin sırayla. Gerçek verinle çiziliyor; hiçbiri canlı uygulamada yok.
         </p>
       </div>
-      <div className='lab-grid'>
-        <Card index={1} title='Zirve gün' source='Mebius · Total value (haftalık sütun)' idea='Özet ekranındaki gün dağılımının yerine: en pahalı gün tek renkle öne çıkar, kesikli çizgi ortalamayı gösterir.'>
-          <PeakDayBars days={days} symbol={symbol} />
-        </Card>
-        <Card index={2} title='Nokta bütçe' source='Mebius · Budget (nokta ızgarası)' idea='Bütçe kartına: 100 nokta = aylık limit. Halkalı nokta, bugüne kadar harcanmış olman beklenen yer.'>
-          <BudgetDots spent={spent} budget={monthlyBudget} elapsedShare={elapsedShare} symbol={symbol} />
-        </Card>
-        <Card index={3} title='Kategori şeridi' source='Mebius · Total revenue (çizgili şerit)' idea='Kategori listesinin üstüne tek bakışta pay dağılımı.'>
-          <CategoryStripes categories={stripeCategories} symbol={symbol} />
-        </Card>
-        <Card index={4} title='Günlük akış' source='Mebius · Cash flow (gölge sütun)' idea='Gri gölge günlük hakkın; o günü aşınca sütun kırmızıya döner.'>
-          <DailyFlow days={days} allowance={monthlyBudget ? monthlyBudget / daysInMonth : null} symbol={symbol} />
-        </Card>
-        <Card index={5} title='Nokta matrisi' source='Mebius · Financial Trends (nokta matrisi)' idea='Takvim ısı haritasına alternatif: her sütun bir gün, hafta sonları ayrı renkte.'>
-          <DotMatrix days={days} symbol={symbol} />
-        </Card>
-        <Card index={6} title='Ayna karşılaştırma' source='Mebius · Finance Overview (iki yönlü sütun)' idea='Önceki dönemle karşılaştırma çizgisinin yerine: yukarısı bu dönem, aşağısı önceki dönem.'>
-          <DivergingCompare points={reportData.comparisonData ?? []} symbol={symbol} />
-        </Card>
-        <Card index={7} title='Haftalık kırılım' source='Mebius · Financial Breakdown (yığılmış sütun)' idea='Her hafta, en büyük kategorilere bölünmüş. Dokununca ayrıntı açılır.'>
-          <WeeklyStacks expenses={expenses} top={byCategory.slice(0, 4)} startDate={startDate} endDate={endDate} symbol={symbol} />
-        </Card>
-        <Card index={8} title='Bütçe sağlığı' source='Mebius · Budget Health (eşik çubuğu)' idea='Kategori hedefleri için tek ekran: genel kullanım ve en riskli beş kategori.'>
-          <BudgetHealth rows={healthRows} symbol={symbol} />
-        </Card>
-      </div>
-      <div className='ht2-page-heading lab-section-heading'>
-        <p className='ht2-eyebrow'>EASYUI'DAN UYARLANANLAR</p>
-        <h1>Etkileşimli bileşenler</h1>
-        <p className='lab-intro'>
-          easyui.site bileşenlerinden fikir alınarak HarcamaTakip'e göre yeniden çizildi. Çoğu dokununca, sürükleyince ya da
-          üzerine gelince canlanıyor.
-        </p>
-      </div>
-      <EasyLab
-        expenses={expenses}
-        days={days}
-        categories={byCategory}
-        comparison={reportData.comparisonData ?? []}
-        monthlyBudget={monthlyBudget}
-        daysInMonth={daysInMonth}
-        healthRows={healthRows}
-        symbol={symbol}
-      />
-      <div className='ht2-page-heading lab-section-heading'>
-        <p className='ht2-eyebrow'>DAHA FAZLASI</p>
-        <h1>Üçüncü tur</h1>
-        <p className='lab-intro'>
-          EasyUI'dan kalanlar, Mebius'tan atlananlar ve iki siteden bağımsız kendi fikirlerim. Hepsi deneme; eleyeceklerini söylemen yeterli.
-        </p>
-      </div>
-      <MoreLab
-        expenses={expenses}
-        days={days}
-        categories={byCategory}
-        previousByCategory={Object.fromEntries(reportData.categories.map((category) => [category.categoryId, category.previousAmount ?? 0]))}
-        comparison={reportData.comparisonData ?? []}
-        monthlyBudget={monthlyBudget}
-        daysInMonth={daysInMonth}
-        symbol={symbol}
-      />
+      <div className='lab-grid'>{renderCards(kept)}</div>
+      {unused.length > 0 ? (
+        <div className='lab-unused'>
+          <button type='button' className='lab-unused-toggle' aria-expanded={showUnused} onClick={() => setShowUnused((value) => !value)}>
+            <span>Kullanılmayanlar</span>
+            <small>{unused.length} kart</small>
+            <ChevronDown size={18} aria-hidden='true' />
+          </button>
+          {showUnused ? <div className='lab-grid'>{renderCards(unused)}</div> : null}
+        </div>
+      ) : null}
     </section>
   );
 };

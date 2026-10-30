@@ -17,6 +17,41 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.lab-unused {
+  display: grid;
+  gap: 16px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px dashed var(--ledger-hairline);
+}
+.lab-unused-toggle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--ledger-hairline);
+  background: var(--ledger-sunken);
+  color: var(--ledger-ink-2);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.lab-unused-toggle small {
+  margin-right: auto;
+  font-weight: 500;
+  color: var(--ledger-ink-3);
+}
+.lab-unused-toggle svg {
+  transition: transform 200ms ease;
+}
+.lab-unused-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.lab-unused .lab-card {
+  opacity: 0.85;
+}
 
 .lab-card {
   display: flex;
@@ -346,26 +381,6 @@
   color: var(--ledger-ink-3);
 }
 
-/* 05 dot matrix */
-.lab-matrix {
-  display: grid;
-  gap: 3px;
-}
-.lab-matrix-col {
-  display: grid;
-  gap: 3px;
-}
-.lab-matrix-col i {
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--ledger-sunken);
-}
-.lab-matrix-col i[data-lit='true'] {
-  background: var(--theme-accent);
-}
-.lab-matrix-col i[data-lit='true'][data-weekend='true'] {
-  background: var(--theme-accent-2);
-}
 .lab-legend {
   display: flex;
   gap: 14px;
@@ -373,11 +388,7 @@
   font-size: 12px;
   color: var(--ledger-ink-2);
 }
-.lab-legend-wrap {
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 0 0 14px;
-}
+
 .lab-legend span {
   display: inline-flex;
   align-items: center;
@@ -450,142 +461,10 @@
   margin-top: 12px;
 }
 
-/* 07 weekly stacks */
-.lab-stacks {
-  display: flex;
-  gap: 8px;
-  height: 170px;
-  padding-bottom: 20px;
-}
-.lab-stack-col {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  border-radius: 8px;
-}
-.lab-stack-col[data-active='true'] {
-  background: var(--ledger-sunken);
-}
-.lab-stack {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-  margin: 0 3px;
-  overflow: hidden;
-  border-radius: 6px;
-  transition: height 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.lab-stack i {
-  display: block;
-  min-height: 2px;
-  flex-basis: 0;
-}
-.lab-stack-col small {
-  position: absolute;
-  bottom: -18px;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 10px;
-  color: var(--ledger-ink-3);
-}
-.lab-breakdown {
-  display: grid;
-  gap: 6px;
-  margin-top: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--ledger-ink-1);
-  color: var(--ledger-surface);
-  font-size: 12px;
-}
-.lab-breakdown span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.lab-breakdown i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
-.lab-breakdown em {
-  margin-left: auto;
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-}
 .lab-hint {
   margin-top: 12px;
   font-size: 12px;
   color: var(--ledger-ink-3);
-}
-
-/* 08 budget health */
-.lab-health {
-  position: relative;
-  height: 14px;
-  border-radius: 99px;
-  background: var(--ledger-sunken);
-  overflow: hidden;
-}
-.lab-health-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: inherit;
-  background: var(--theme-accent);
-}
-.lab-health-fill[data-over='true'] {
-  background: var(--ledger-neg);
-}
-.lab-health i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--ledger-surface);
-}
-.lab-health-rows {
-  display: grid;
-  gap: 10px;
-  margin-top: 16px;
-}
-.lab-health-rows li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 90px 44px;
-  gap: 10px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--ledger-ink-1);
-}
-.lab-health-rows li > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.lab-health-mini {
-  height: 6px;
-  border-radius: 99px;
-  background: var(--ledger-sunken);
-  overflow: hidden;
-}
-.lab-health-mini i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--theme-accent);
-}
-.lab-health-mini i[data-over='true'] {
-  background: var(--ledger-neg);
-}
-.lab-health-rows b {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.lab-health-rows b[data-over='true'] {
-  color: var(--ledger-neg);
 }
 
 .lab-empty {
@@ -599,8 +478,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .lab-peak-bar,
-  .lab-flow-bar,
-  .lab-stack {
+.lab-flow-bar {
     transition: none;
   }
 }

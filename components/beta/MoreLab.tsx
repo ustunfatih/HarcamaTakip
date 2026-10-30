@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, Bell, Calendar, Command, Folder, Home, Search, Sparkles, Trash2, X } from 'lucide-react';
+import { Calendar, Command, Folder, Search, Sparkles } from 'lucide-react';
 import type { ComparisonDataPoint } from '../../types';
 import type { PersonKey } from '../../utils/people';
 import { formatCurrency } from '../../utils';
-import { Card, compact, dayLabel, weekdayIndex, type DayTotal, type Expense } from './ChartLab';
+import { Card, type LabCard, compact, dayLabel, weekdayIndex, type DayTotal, type Expense } from './ChartLab';
 import './more-lab.css';
 
 /*
@@ -164,41 +164,6 @@ const SpotlightSearch: React.FC<{ expenses: Expense[]; symbol: string }> = ({ ex
 };
 
 /* 27 Selection basket */
-const SelectionBasket: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
-  const rows = useMemo(() => [...expenses].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8), [expenses]);
-  const [picked, setPicked] = useState<Set<number>>(new Set());
-  const total = sum([...picked].map((i) => rows[i]?.amount ?? 0));
-  return (
-    <div className='mx-basket'>
-      <ul>
-        {rows.map((item, i) => (
-          <li key={i}>
-            <button
-              type='button'
-              aria-pressed={picked.has(i)}
-              onClick={() => {
-                const next = new Set(picked);
-                if (next.has(i)) next.delete(i);
-                else next.add(i);
-                setPicked(next);
-              }}
-            >
-              <span className='mx-check' />
-              <span>{item.payee}<small>{dayLabel(item.date)}</small></span>
-              <em>{formatCurrency(item.amount, symbol)}</em>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className='mx-basket-bar' data-open={picked.size > 0}>
-        <span><b>{picked.size}</b> seçili</span>
-        <strong>{formatCurrency(total, symbol)}</strong>
-        <button type='button' onClick={() => setPicked(new Set())}><X size={15} /></button>
-      </div>
-    </div>
-  );
-};
-
 /* 28 Folder cards */
 const FolderCards: React.FC<{ expenses: Expense[]; categories: CategoryTotal[]; symbol: string }> = ({ expenses, categories, symbol }) => {
   const [open, setOpen] = useState<string | null>(null);
@@ -362,55 +327,6 @@ const WeekCorridor: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, sy
 };
 
 /* 32 Peek card */
-const PeekPayees: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
-  const stats = useMemo(() => payeeStats(expenses).slice(0, 10), [expenses]);
-  const [peek, setPeek] = useState<{ name: string; x: number; y: number } | null>(null);
-  const focus = stats.find((item) => item.name === peek?.name);
-  return (
-    <div className='mx-peek' onMouseLeave={() => setPeek(null)}>
-      <p className='mx-peek-text'>
-        Bu dönem en çok{' '}
-        {stats.map((item, i) => (
-          <React.Fragment key={item.name}>
-            <button
-              type='button'
-              className='mx-peek-word'
-              onMouseEnter={(event) => {
-                const box = event.currentTarget.getBoundingClientRect();
-                const root = event.currentTarget.closest('.mx-peek')!.getBoundingClientRect();
-                setPeek({ name: item.name, x: box.left - root.left + box.width / 2, y: box.bottom - root.top });
-              }}
-              onClick={(event) => {
-                const box = event.currentTarget.getBoundingClientRect();
-                const root = event.currentTarget.closest('.mx-peek')!.getBoundingClientRect();
-                setPeek(peek?.name === item.name ? null : { name: item.name, x: box.left - root.left + box.width / 2, y: box.bottom - root.top });
-              }}
-            >
-              {item.name}
-            </button>
-            {i < stats.length - 2 ? ', ' : i === stats.length - 2 ? ' ve ' : ''}
-          </React.Fragment>
-        ))}
-        {' '}için para harcadın.
-      </p>
-      {focus && peek
-        ? (
-          <div className='mx-peek-card' style={{ left: Math.max(90, Math.min(peek.x, 9999)), top: peek.y + 8 }}>
-            <span className='mx-peek-dot' style={{ background: focus.color }} />
-            <b>{focus.name}</b>
-            <small>{focus.category}</small>
-            <dl>
-              <div><dt>Toplam</dt><dd>{formatCurrency(focus.total, symbol)}</dd></div>
-              <div><dt>Ziyaret</dt><dd>{focus.count}</dd></div>
-              <div><dt>Son</dt><dd>{dayLabel(focus.last)}</dd></div>
-            </dl>
-          </div>
-        )
-        : null}
-    </div>
-  );
-};
-
 /* 33 Smart comparison */
 const SmartCompare: React.FC<{ categories: CategoryTotal[]; previous: Record<string, number>; symbol: string }> = ({ categories, previous, symbol }) => {
   const [onlyDiff, setOnlyDiff] = useState(true);
@@ -501,91 +417,7 @@ const ThinkingOrb: React.FC = () => {
 };
 
 /* 35 Pull to refresh */
-const PullRefresh: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, symbol }) => {
-  const [pull, setPull] = useState(0);
-  const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle');
-  const start = useRef<number | null>(null);
-  const threshold = 90;
-  const shown = days.slice(-14);
-  const max = Math.max(...shown.map((day) => day.total), 1);
-  const reveal = Math.min(pull / threshold, 1);
-  const points = shown.map((day, i) => `${(i / Math.max(shown.length - 1, 1)) * 100},${40 - (day.total / max) * 36}`).join(' ');
-  return (
-    <div
-      className='mx-pull'
-      onPointerDown={(event) => {
-        if (state === 'loading') return;
-        start.current = event.clientY;
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={(event) => {
-        if (start.current === null) return;
-        const dy = Math.max(0, event.clientY - start.current);
-        setPull(dy < threshold ? dy : threshold + (dy - threshold) * 0.3);
-      }}
-      onPointerUp={() => {
-        start.current = null;
-        if (pull >= threshold) {
-          setState('loading');
-          window.setTimeout(() => setState('done'), 1300);
-          window.setTimeout(() => setState('idle'), 2600);
-        }
-        setPull(0);
-      }}
-    >
-      <div className='mx-pull-head' style={{ height: state === 'loading' ? 70 : pull }}>
-        <svg viewBox='0 0 100 42' preserveAspectRatio='none' aria-hidden='true'>
-          <polyline points={points} style={{ strokeDashoffset: state === 'loading' ? 0 : 300 * (1 - reveal) }} />
-        </svg>
-        <span>{state === 'loading' ? 'Yenileniyor…' : pull >= threshold ? 'Bırak' : 'Çek'}</span>
-      </div>
-      <div className='mx-pull-body' style={{ transform: `translateY(${state === 'loading' ? 0 : 0}px)` }}>
-        <ArrowDown size={16} style={{ transform: `rotate(${reveal * 180}deg)` }} />
-        {state === 'done' ? <b>Güncel ✓</b> : <b>Aşağı çekerek yenile</b>}
-        <small>Son 14 gün · {formatCurrency(sum(shown.map((day) => day.total)), symbol)}</small>
-      </div>
-    </div>
-  );
-};
-
 /* 36 Undo toast */
-const UndoToast: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
-  const initial = useMemo(() => [...expenses].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4), [expenses]);
-  const [hidden, setHidden] = useState<number[]>([]);
-  const [toast, setToast] = useState<{ index: number; key: number } | null>(null);
-  const [hover, setHover] = useState(false);
-  useEffect(() => {
-    if (!toast || hover) return undefined;
-    const timer = window.setTimeout(() => setToast(null), 4000);
-    return () => window.clearTimeout(timer);
-  }, [toast, hover]);
-  return (
-    <div className='mx-undo'>
-      <ul>
-        {initial.map((item, i) => (
-          <li key={i} data-gone={hidden.includes(i)}>
-            <span>{item.payee}<small>{dayLabel(item.date)}</small></span>
-            <em>{formatCurrency(item.amount, symbol)}</em>
-            <button type='button' aria-label='Gizle' onClick={() => { setHidden([...hidden, i]); setToast({ index: i, key: Date.now() }); }}>
-              <Trash2 size={14} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {toast
-        ? (
-          <div className='mx-toast' key={toast.key} data-paused={hover} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-            <span>İşlem gizlendi</span>
-            <button type='button' onClick={() => { setHidden(hidden.filter((i) => i !== toast.index)); setToast(null); }}>Geri al</button>
-            <i />
-          </div>
-        )
-        : null}
-      <p className='lab-hint'>Demo: gerçekten hiçbir şey silinmez.</p>
-    </div>
-  );
-};
-
 /* 37 Gliding calendar */
 const GlideCalendar: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, symbol }) => {
   const [from, setFrom] = useState<string | null>(null);
@@ -628,40 +460,6 @@ const GlideCalendar: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, s
 };
 
 /* 38 Animated tabs + rolling badge */
-const TabsDemo: React.FC<{ expenses: Expense[] }> = ({ expenses }) => {
-  const tabs = [
-    { id: 'ozet', label: 'Özet', icon: Home },
-    { id: 'ara', label: 'Ara', icon: Search },
-    { id: 'bildirim', label: 'Bildirim', icon: Bell },
-  ];
-  const [active, setActive] = useState(0);
-  const [count, setCount] = useState(Math.min(expenses.length, 9));
-  return (
-    <>
-      <div className='mx-tabs' style={{ '--i': active, '--n': tabs.length } as React.CSSProperties}>
-        <span className='mx-tabs-pill' />
-        {tabs.map((tab, i) => {
-          const Icon = tab.icon;
-          return (
-            <button key={tab.id} type='button' aria-pressed={active === i} onClick={() => setActive(i)}>
-              <Icon size={17} />
-              {tab.label}
-              {tab.id === 'bildirim' && count > 0
-                ? <span className='mx-badge' key={count}>{count}</span>
-                : null}
-            </button>
-          );
-        })}
-      </div>
-      <div className='ez-row-actions'>
-        <button type='button' className='ez-link' onClick={() => setCount(count + 1)}>+ Bildirim</button>
-        <button type='button' className='ez-link' onClick={() => setCount(Math.max(count - 1, 0))}>− Bildirim</button>
-      </div>
-      <p className='lab-hint'>Alt menü için: seçili sekme balonu kayar, rozet sayısı değişince zıplar.</p>
-    </>
-  );
-};
-
 /* ============ Mebius ============ */
 
 /* 39 Sankey */
@@ -736,61 +534,7 @@ const Sankey: React.FC<{ expenses: Expense[]; categories: CategoryTotal[]; symbo
 };
 
 /* 40 Glass cylinders */
-const Cylinders: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, symbol }) => {
-  const shown = days.slice(-7);
-  const max = Math.max(...shown.map((day) => day.total), 1);
-  const [active, setActive] = useState(shown.length - 1);
-  return (
-    <>
-      <div className='lab-hero-row'>
-        <div>
-          <small>{shown[active] ? dayLabel(shown[active].date, { weekday: 'long', day: 'numeric', month: 'short' }) : ''}</small>
-          <strong className='lab-hero'>{formatCurrency(shown[active]?.total ?? 0, symbol)}</strong>
-        </div>
-      </div>
-      <div className='mx-cyl-row'>
-        {shown.map((day, i) => (
-          <button key={day.date} type='button' className='mx-cyl' data-active={i === active} onClick={() => setActive(i)} aria-label={dayLabel(day.date)}>
-            <span className='mx-cyl-glass'>
-              <span className='mx-cyl-liquid' style={{ height: `${Math.max((day.total / max) * 100, 6)}%` }} />
-            </span>
-            <small>{dayLabel(day.date, { weekday: 'short' })}</small>
-          </button>
-        ))}
-      </div>
-    </>
-  );
-};
-
 /* 41 Daily range candles */
-const RangeCandles: React.FC<{ expenses: Expense[]; days: DayTotal[]; symbol: string }> = ({ expenses, days, symbol }) => {
-  const [focus, setFocus] = useState<string | null>(null);
-  const byDay = groupBy(expenses, (item) => item.date);
-  const shown = days.slice(-21).map((day) => {
-    const amounts = (byDay.get(day.date) || []).map((item) => item.amount);
-    return { date: day.date, min: amounts.length ? Math.min(...amounts) : 0, max: amounts.length ? Math.max(...amounts) : 0, count: amounts.length, avg: amounts.length ? sum(amounts) / amounts.length : 0 };
-  });
-  const top = Math.max(...shown.map((day) => day.max), 1);
-  const avgMax = sum(shown.map((day) => day.max)) / Math.max(shown.length, 1);
-  const f = shown.find((day) => day.date === focus);
-  return (
-    <>
-      <div className='mx-candles' onMouseLeave={() => setFocus(null)}>
-        {shown.map((day) => (
-          <button key={day.date} type='button' className='mx-candle' data-spike={day.max > avgMax * 1.8} onMouseEnter={() => setFocus(day.date)} onClick={() => setFocus(day.date)} aria-label={dayLabel(day.date)}>
-            {day.count
-              ? <span style={{ bottom: `${(day.min / top) * 100}%`, height: `${Math.max(((day.max - day.min) / top) * 100, 2)}%` }}><i style={{ bottom: `${((day.avg - day.min) / Math.max(day.max - day.min, 1)) * 100}%` }} /></span>
-              : null}
-          </button>
-        ))}
-      </div>
-      <p className='mx-cal-foot'>
-        {f ? `${dayLabel(f.date)} · ${f.count} işlem · en küçük ${formatCurrency(f.min, symbol)}, en büyük ${formatCurrency(f.max, symbol)}` : 'Her mum bir gün: alt uç en küçük, üst uç en büyük işlem. Turuncular sıra dışı büyük fişler.'}
-      </p>
-    </>
-  );
-};
-
 /* 42 Hex heatmap */
 const HexMap: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
   const stats = useMemo(() => payeeStats(expenses).slice(0, 37), [expenses]);
@@ -1029,45 +773,6 @@ const Bubbles: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, 
 };
 
 /* 48 Week clock */
-const WeekClock: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, symbol }) => {
-  const [focus, setFocus] = useState<number | null>(null);
-  const totals = Array(7).fill(0);
-  const counts = Array(7).fill(0);
-  days.forEach((day) => {
-    totals[weekdayIndex(day.date)] += day.total;
-    counts[weekdayIndex(day.date)] += 1;
-  });
-  const avg = totals.map((value, i) => (counts[i] ? value / counts[i] : 0));
-  const max = Math.max(...avg, 1);
-  const names = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-  const arc = (i: number, r: number) => {
-    const a0 = ((i / 7) * 360 - 90 + 2) * (Math.PI / 180);
-    const a1 = (((i + 1) / 7) * 360 - 90 - 2) * (Math.PI / 180);
-    const p = (a: number, rr: number) => `${100 + Math.cos(a) * rr},${100 + Math.sin(a) * rr}`;
-    return `M${p(a0, 30)} L${p(a0, r)} A${r},${r} 0 0 1 ${p(a1, r)} L${p(a1, 30)} A30,30 0 0 0 ${p(a0, 30)} Z`;
-  };
-  return (
-    <div className='mx-clock'>
-      <svg viewBox='0 0 200 200' onMouseLeave={() => setFocus(null)}>
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => <path key={`g${i}`} d={arc(i, 92)} className='mx-clock-ghost' />)}
-        {avg.map((value, i) => (
-          <path
-            key={i}
-            d={arc(i, 30 + (value / max) * 62)}
-            className='mx-clock-slice'
-            data-weekend={i >= 5}
-            data-dim={focus !== null && focus !== i}
-            onMouseEnter={() => setFocus(i)}
-            onClick={() => setFocus(i)}
-          />
-        ))}
-        <text x='100' y='96' textAnchor='middle' className='mx-clock-label'>{focus !== null ? names[focus] : 'Gün başına'}</text>
-        <text x='100' y='112' textAnchor='middle' className='mx-clock-value'>{compact(focus !== null ? avg[focus] : sum(avg) / 7, symbol)}</text>
-      </svg>
-    </div>
-  );
-};
-
 /* 49 Treemap */
 const squarify = (items: { key: string; value: number }[], x: number, y: number, w: number, h: number): { key: string; x: number; y: number; w: number; h: number }[] => {
   if (!items.length) return [];
@@ -1163,87 +868,63 @@ const Weather: React.FC<{ expenses: Expense[]; days: DayTotal[]; monthlyBudget: 
 
 /* ============ section ============ */
 
-export const MoreLab: React.FC<MoreLabProps> = (
-  { expenses, days, categories, previousByCategory, monthlyBudget, daysInMonth, symbol },
-) => (
-  <div className='lab-grid'>
+export const moreCards = (
+  { expenses, days, categories, previousByCategory, monthlyBudget, daysInMonth, symbol }: MoreLabProps,
+): LabCard[] => (
+  [
     <Card index={25} title='Aile avatarları' source='EasyUI · Avatar Stack' idea='Kişi seçicinin yerine: üzerine gelinen kişi öne çıkar, payı ve tutarı görünür.'>
       <PeopleStack expenses={expenses} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={26} title='Spot arama' source='EasyUI · Spotlight Search / Command Menu' idea='⌘K ile tüm işlemlerde anlık arama. Sadece sayı yazınca o tutarın üstündeki işlemleri gösterir.'>
       <SpotlightSearch expenses={expenses} symbol={symbol} />
-    </Card>
-    <Card index={27} title='Seçim sepeti' source='EasyUI · Selection Basket' idea='İşlemleri işaretle, alttan çıkan çubuk toplamı söylesin: “Şu harcamalar ne tutmuş?”'>
-      <SelectionBasket expenses={expenses} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={28} title='Kategori klasörleri' source='EasyUI · macOS Folder Cards' idea='Her kategori bir klasör; açınca en büyük işlemler kâğıt gibi dışarı çıkar.'>
       <FolderCards expenses={expenses} categories={categories} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={29} title='Ayın zaman çizelgesi' source='EasyUI · Interactive Timeline' idea='Ayın önemli anları: bütçenin yarısı, en büyük fiş, ilk harcamasız gün, yeni yerler. Taksitler için de uyar.'>
       <MonthTimeline expenses={expenses} days={days} monthlyBudget={monthlyBudget} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={30} title='Kategori yörüngesi' source='EasyUI · Circular Orbit' idea='Kategoriler toplamın etrafında dönen gezegenler; büyüklük tutara göre. Üzerine gelince durur.'>
       <CategoryOrbit categories={categories} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={31} title='Hafta koridoru' source='EasyUI · Depth Corridor' idea='Haftalar 3D derinlikte üst üste; kaydırdıkça geçmişe yürürsün.'>
       <WeekCorridor days={days} symbol={symbol} />
-    </Card>
-    <Card index={32} title='Göz atma kartı' source='EasyUI · Peek Card' idea='Metindeki satıcı adına gelince küçük önizleme açılır. AI özet metinlerine uygun.'>
-      <PeekPayees expenses={expenses} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={33} title='Akıllı karşılaştırma' source='EasyUI · Smart Comparison' idea='Önceki dönemle kategori kategori; anahtar açıkken sadece belirgin değişenler.'>
       <SmartCompare categories={categories} previous={previousByCategory} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={34} title='Düşünen küre' source='EasyUI · Thinking Orb' idea='AI özeti hazırlanırken dönen parçacık küresi ve adım adım durum metni.'>
       <ThinkingOrb />
-    </Card>
-    <Card index={35} title='Çek-yenile' source='EasyUI · Pull to Refresh' idea='Aşağı çektikçe son 14 günün eğrisi çizilir; bırakınca yenilenir.'>
-      <PullRefresh days={days} symbol={symbol} />
-    </Card>
-    <Card index={36} title='Geri al bildirimi' source='EasyUI · Undo Toast' idea='Bir işlemi gizleyince geri sayımlı “Geri al” bildirimi; üzerine gelince sayaç durur.'>
-      <UndoToast expenses={expenses} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={37} title='Kayan takvim' source='EasyUI · Calendar' idea='Tarih aralığı seçerken bant imleci izler; seçilen aralığın toplamı anında görünür.'>
       <GlideCalendar days={days} symbol={symbol} />
-    </Card>
-    <Card index={38} title='Kayan sekmeler' source='EasyUI · Animated Tabs + Badge' idea='Alt menü için kayan seçim balonu ve zıplayan bildirim rozeti.'>
-      <TabsDemo expenses={expenses} />
-    </Card>
+    </Card>,
     <Card index={39} title='Para akışı' source='Mebius · Finance Overview (akış)' idea='Hangi karttan hangi kategoriye ne kadar aktı? Bir düğüme gelince yalnız onun akışları kalır.'>
       <Sankey expenses={expenses} categories={categories} symbol={symbol} />
-    </Card>
-    <Card index={40} title='Cam tüpler' source='Mebius · Spending Overview (silindir)' idea='Son 7 gün cam tüplerde sıvı gibi; seçili gün renkli dolar.'>
-      <Cylinders days={days} symbol={symbol} />
-    </Card>
-    <Card index={41} title='Gün aralığı mumları' source='Mebius · Spending Overview (mum)' idea='Her gün en küçük ve en büyük işlem arası; sıra dışı büyük fişler turuncu.'>
-      <RangeCandles expenses={expenses} days={days} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={42} title='Satıcı peteği' source='Mebius · Budget overview (altıgen)' idea='Her altıgen bir satıcı; renk kategori, koyuluk tutar.'>
       <HexMap expenses={expenses} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={43} title='Birikim hedefi' source='Mebius · Saving progress / Sales Target' idea='Bütçeden artan paranın bir hedefe katkısı. Hedefi kaydırıcıyla değiştir.'>
       <SavingsGoal days={days} monthlyBudget={monthlyBudget} daysInMonth={daysInMonth} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={44} title='Aile yarışı' source='Kendi fikrim' idea='Ay boyunca kim ne kadar harcadı, gün gün yarış olarak oynatılır.'>
       <PersonRace expenses={expenses} days={days} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={45} title='Tahmin konisi' source='Kendi fikrim' idea='Ay sonu tahmini tek sayı yerine genişleyen bir aralık; günlük dalgalanmadan hesaplanır.'>
       <ForecastCone days={days} daysInMonth={daysInMonth} monthlyBudget={monthlyBudget} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={46} title='Seriler' source='Kendi fikrim' idea='Duolingo tarzı: harcamasız ve “restoransız” gün serileri, en iyi rekorla.'>
       <Streaks expenses={expenses} days={days} categories={categories} />
-    </Card>
+    </Card>,
     <Card index={47} title='Satıcı baloncukları' source='Kendi fikrim' idea='Her satıcı bir baloncuk; birbirini iterek yerleşir.'>
       <Bubbles expenses={expenses} symbol={symbol} />
-    </Card>
-    <Card index={48} title='Hafta saati' source='Kendi fikrim' idea='Haftanın günleri saat dilimleri gibi; dilim uzunluğu o günün ortalaması.'>
-      <WeekClock days={days} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={49} title='Ağaç haritası' source='Kendi fikrim' idea='Kategoriler alan olarak; dokununca kategorinin içindeki satıcılara yakınlaşır.'>
       <Treemap expenses={expenses} categories={categories} symbol={symbol} />
-    </Card>
+    </Card>,
     <Card index={50} title='Harcama hava durumu' source='Kendi fikrim' idea='Günün harcamasını hava durumu diliyle anlatan esprili kart ve 5 günlük “tahmin”.'>
       <Weather expenses={expenses} days={days} monthlyBudget={monthlyBudget} daysInMonth={daysInMonth} symbol={symbol} />
-    </Card>
-  </div>
+    </Card>,
+  ]
 );

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Printer, RotateCcw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Printer } from 'lucide-react';
 import type { ComparisonDataPoint } from '../../types';
 import { formatCurrency } from '../../utils';
-import { Card, compact, dayLabel, weekdayIndex, type DayTotal, type Expense } from './ChartLab';
+import { Card, type LabCard, compact, dayLabel, weekdayIndex, type DayTotal, type Expense } from './ChartLab';
 import './easy-lab.css';
 
 /*
@@ -25,13 +25,10 @@ interface EasyLabProps {
   comparison: ComparisonDataPoint[];
   monthlyBudget: number | null;
   daysInMonth: number;
-  healthRows: { name: string; spent: number; target: number }[];
   symbol: string;
 }
 
 const pct = (value: number) => `%${Math.round(value)}`;
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- shared bits ---------- */
 
@@ -53,30 +50,6 @@ const RollingNumber: React.FC<{ value: number; symbol?: string }> = ({ value, sy
       )}
     </span>
   );
-};
-
-const SCRAMBLE = '0123456789₺#%&*@$';
-
-/** Scrambled glyphs settle into the real text from left to right (EasyUI: Text Scramble Decoder). */
-const ScrambleText: React.FC<{ text: string; run: number; speed?: number }> = ({ text, run, speed = 28 }) => {
-  const [shown, setShown] = useState(text);
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      setShown(text);
-      return undefined;
-    }
-    let frame = 0;
-    const timer = window.setInterval(() => {
-      frame += 1;
-      const settled = Math.floor(frame / 2);
-      setShown([...text].map((char, i) =>
-        i < settled || char === ' ' ? char : SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)]
-      ).join(''));
-      if (settled >= text.length) window.clearInterval(timer);
-    }, speed);
-    return () => window.clearInterval(timer);
-  }, [text, run, speed]);
-  return <span aria-label={text}>{shown}</span>;
 };
 
 const Sparkline: React.FC<{ values: number[] }> = ({ values }) => {
@@ -317,35 +290,6 @@ const WalletPouch: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expens
   );
 };
 
-/* ---------- 14 Departure board ---------- */
-
-const DepartureBoard: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
-  const [run, setRun] = useState(0);
-  const rows = [...expenses].sort((a, b) => b.date.localeCompare(a.date) || b.amount - a.amount).slice(0, 6);
-  return (
-    <div className='ez-board'>
-      <div className='ez-board-head'>
-        <span>SON HARCAMALAR</span>
-        <button type='button' onClick={() => setRun(run + 1)} aria-label='Panoyu yenile'><RotateCcw size={13} /></button>
-      </div>
-      <div className='ez-board-rows'>
-        {rows.map((item, i) => {
-          const date = item.date.slice(8, 10) + '.' + item.date.slice(5, 7);
-          const name = item.payee.toLocaleUpperCase('tr-TR').slice(0, 12).padEnd(12, ' ');
-          const amount = compact(item.amount, '₺').padStart(6, ' ');
-          return (
-            <div key={i} className='ez-board-row'>
-              <span><ScrambleText text={date} run={run} speed={30 + i * 6} /></span>
-              <span><ScrambleText text={name} run={run} speed={24 + i * 6} /></span>
-              <span><ScrambleText text={amount.replace('₺', symbol)} run={run} speed={36 + i * 6} /></span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
-
 /* ---------- 15 Money funnel ---------- */
 
 const MoneyFunnel: React.FC<{ expenses: Expense[]; categories: CategoryTotal[]; symbol: string }> = ({ expenses, categories, symbol }) => {
@@ -452,46 +396,6 @@ const HalfRing: React.FC<{ categories: CategoryTotal[]; monthlyBudget: number | 
             <i style={{ background: item.color }} /> {item.name}
           </button>
         ))}
-      </div>
-    </>
-  );
-};
-
-/* ---------- 17 Contribution heatmap ---------- */
-
-const Heatmap: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, symbol }) => {
-  const [focus, setFocus] = useState<DayTotal | null>(null);
-  const sorted = days.map((day) => day.total).filter((value) => value > 0).sort((a, b) => a - b);
-  const q = (p: number) => sorted[Math.floor((sorted.length - 1) * p)] ?? 0;
-  const cuts = [q(0.25), q(0.5), q(0.75)];
-  const level = (value: number) => (value <= 0 ? 0 : value <= cuts[0] ? 1 : value <= cuts[1] ? 2 : value <= cuts[2] ? 3 : 4);
-  const lead = days.length ? weekdayIndex(days[0].date) : 0;
-  const cells: (DayTotal | null)[] = [...Array(lead).fill(null), ...days];
-  const weeks = Math.ceil(cells.length / 7);
-  return (
-    <>
-      <div className='ez-heat'>
-        <div className='ez-heat-days'>{['Pzt', '', 'Çar', '', 'Cum', '', 'Paz'].map((label, i) => <small key={i}>{label}</small>)}</div>
-        <div className='ez-heat-grid' style={{ gridTemplateColumns: `repeat(${weeks}, 26px)` }} onMouseLeave={() => setFocus(null)}>
-          {cells.map((day, i) => day
-            ? (
-              <button
-                key={day.date}
-                type='button'
-                data-level={level(day.total)}
-                data-focus={focus?.date === day.date}
-                style={{ gridRow: (i % 7) + 1, gridColumn: Math.floor(i / 7) + 1 }}
-                onMouseEnter={() => setFocus(day)}
-                onFocus={() => setFocus(day)}
-                aria-label={`${dayLabel(day.date)}: ${formatCurrency(day.total, symbol)}`}
-              />
-            )
-            : <span key={`pad-${i}`} style={{ gridRow: (i % 7) + 1, gridColumn: 1 }} />)}
-        </div>
-      </div>
-      <div className='ez-heat-foot'>
-        <span>{focus ? `${dayLabel(focus.date, { weekday: 'long', day: 'numeric', month: 'short' })} · ${formatCurrency(focus.total, symbol)}` : 'Bir güne gel, tutarı gör.'}</span>
-        <span className='ez-heat-scale'>Az {[0, 1, 2, 3, 4].map((n) => <i key={n} data-level={n} />)} Çok</span>
       </div>
     </>
   );
@@ -657,115 +561,6 @@ const InsightStack: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories
   );
 };
 
-/* ---------- 20 Spend dial ---------- */
-
-const SpendDial: React.FC<{ days: DayTotal[]; monthlyBudget: number | null; daysInMonth: number; symbol: string }> = (
-  { days, monthlyBudget, daysInMonth, symbol },
-) => {
-  const [amount, setAmount] = useState(1500);
-  const dragging = useRef(false);
-  const max = 10_000;
-  const angle = (amount / max) * 300 - 150;
-  const spent = days.reduce((sum, day) => sum + day.total, 0);
-  const remainingDays = Math.max(daysInMonth - days.length + 1, 1);
-  const budget = monthlyBudget ?? spent * (daysInMonth / Math.max(days.length, 1));
-  const before = (budget - spent) / remainingDays;
-  const after = (budget - spent - amount) / remainingDays;
-  const update = (event: React.PointerEvent<HTMLDivElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const deg = (Math.atan2(event.clientX - (box.left + box.width / 2), -(event.clientY - (box.top + box.height / 2))) * 180) / Math.PI;
-    const clamped = Math.max(-150, Math.min(150, deg));
-    setAmount(Math.round((((clamped + 150) / 300) * max) / 100) * 100);
-  };
-  return (
-    <div className='ez-dial-wrap'>
-      <div
-        className='ez-dial'
-        role='slider'
-        tabIndex={0}
-        aria-valuemin={0}
-        aria-valuemax={max}
-        aria-valuenow={amount}
-        aria-label='Planlanan harcama'
-        onPointerDown={(event) => {
-          dragging.current = true;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          update(event);
-        }}
-        onPointerMove={(event) => dragging.current && update(event)}
-        onPointerUp={() => {
-          dragging.current = false;
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowRight' || event.key === 'ArrowUp') setAmount(Math.min(max, amount + 100));
-          if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') setAmount(Math.max(0, amount - 100));
-        }}
-      >
-        <svg viewBox='0 0 120 120' aria-hidden='true'>
-          <circle cx='60' cy='60' r='50' className='ez-dial-track' pathLength={360} />
-          <circle cx='60' cy='60' r='50' className='ez-dial-fill' pathLength={360} style={{ strokeDasharray: `${((amount / max) * 300).toFixed(1)} 360` }} />
-        </svg>
-        <div className='ez-dial-knob' style={{ transform: `rotate(${angle}deg)` }}><i /></div>
-        <div className='ez-dial-value'>
-          <small>Alırsam</small>
-          <strong>{formatCurrency(amount, symbol)}</strong>
-        </div>
-      </div>
-      <div className='ez-dial-result'>
-        <div>
-          <small>Şu an günlük hakkın</small>
-          <b>{formatCurrency(Math.max(before, 0), symbol)}</b>
-        </div>
-        <span>→</span>
-        <div>
-          <small>Sonra</small>
-          <b data-over={after < 0}>{after < 0 ? `−${formatCurrency(-after, symbol)}` : formatCurrency(after, symbol)}</b>
-        </div>
-      </div>
-      {!monthlyBudget ? <p className='lab-hint'>Bütçe tanımlı değil; şu anki temponun ay sonu toplamı limit sayıldı.</p> : null}
-    </div>
-  );
-};
-
-/* ---------- 21 Envelopes ---------- */
-
-const Envelopes: React.FC<{ rows: { name: string; spent: number; target: number }[]; categories: CategoryTotal[]; symbol: string }> = (
-  { rows, categories, symbol },
-) => {
-  const [open, setOpen] = useState<string | null>(null);
-  const list = rows.length
-    ? rows.slice(0, 6)
-    : categories.slice(0, 6).map((item) => ({ name: item.name, spent: item.total, target: 0 }));
-  return (
-    <>
-      <div className='ez-envelopes'>
-        {list.map((row) => {
-          const left = row.target - row.spent;
-          return (
-            <button
-              key={row.name}
-              type='button'
-              className='ez-envelope'
-              data-open={open === row.name}
-              onClick={() => setOpen(open === row.name ? null : row.name)}
-              aria-expanded={open === row.name}
-            >
-              <span className='ez-letter'>
-                <small>{row.target ? (left >= 0 ? 'Kalan' : 'Aşım') : 'Harcanan'}</small>
-                <b data-over={row.target > 0 && left < 0}>{formatCurrency(row.target ? Math.abs(left) : row.spent, symbol)}</b>
-              </span>
-              <span className='ez-envelope-back' />
-              <span className='ez-envelope-front'><em>{row.name}</em></span>
-              <span className='ez-envelope-flap' />
-            </button>
-          );
-        })}
-      </div>
-      <p className='lab-hint'>Zarfa dokun, içindeki para çıksın.</p>
-    </>
-  );
-};
-
 /* ---------- 22 Tilt card ---------- */
 
 const TiltCard: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
@@ -812,178 +607,44 @@ const TiltCard: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses,
   );
 };
 
-/* ---------- 23 Drag to confirm + confetti ---------- */
-
-const CONFETTI_COLORS = ['var(--theme-accent)', 'var(--theme-accent-2)', 'var(--ledger-pos)', 'var(--ledger-neg)', 'var(--ledger-warn)'];
-
-const CloseMonth: React.FC<{ underBudget: boolean | null }> = ({ underBudget }) => {
-  const [x, setX] = useState(0);
-  const [done, setDone] = useState(false);
-  const track = useRef<HTMLDivElement | null>(null);
-  const start = useRef<number | null>(null);
-  const limit = () => (track.current ? track.current.clientWidth - 52 : 200);
-  const pieces = useMemo(() => Array.from({ length: 36 }, (_, i) => ({
-    left: 10 + Math.random() * 80,
-    delay: Math.random() * 0.25,
-    drift: (Math.random() - 0.5) * 160,
-    spin: Math.random() * 720,
-    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-  })), [done]); // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div className='ez-confirm-wrap'>
-      {done
-        ? (
-          <div className='ez-confetti' aria-hidden='true'>
-            {pieces.map((piece, i) => (
-              <i
-                key={i}
-                style={{
-                  left: `${piece.left}%`,
-                  background: piece.color,
-                  animationDelay: `${piece.delay}s`,
-                  '--drift': `${piece.drift}px`,
-                  '--spin': `${piece.spin}deg`,
-                } as React.CSSProperties}
-              />
-            ))}
-          </div>
-        )
-        : null}
-      <div className='ez-confirm' ref={track} data-done={done} style={{ '--fill': `${x + 52}px` } as React.CSSProperties}>
-        <span className='ez-confirm-fill' />
-        <span className='ez-confirm-text'>{done ? 'Ay kapatıldı 🎉' : 'Ayı kapatmak için kaydır →'}</span>
-        <button
-          type='button'
-          className='ez-confirm-thumb'
-          style={{ transform: `translateX(${done ? limit() : x}px)`, transition: start.current === null ? undefined : 'none' }}
-          aria-label='Ayı kapat'
-          onPointerDown={(event) => {
-            if (done) return;
-            start.current = event.clientX - x;
-            event.currentTarget.setPointerCapture(event.pointerId);
-          }}
-          onPointerMove={(event) => {
-            if (start.current === null) return;
-            setX(Math.max(0, Math.min(limit(), event.clientX - start.current)));
-          }}
-          onPointerUp={() => {
-            start.current = null;
-            if (x >= limit() - 6) setDone(true);
-            else setX(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') setDone(true);
-          }}
-        >
-          →
-        </button>
-      </div>
-      <div className='ez-row-actions'>
-        <p className='lab-hint'>
-          {done
-            ? underBudget === false ? 'Bu ay bütçe aşıldı, yine de kutlayalım. (Demo: hiçbir şey kaydedilmedi.)' : 'Bütçede kaldın! (Demo: hiçbir şey kaydedilmedi.)'
-            : 'Yanlışlıkla dokunmaya karşı: sona kadar sürüklemek gerekir.'}
-        </p>
-        {done ? <button type='button' className='ez-link' onClick={() => { setDone(false); setX(0); }}>Tekrar</button> : null}
-      </div>
-    </div>
-  );
-};
-
-/* ---------- 24 Privacy toggle ---------- */
-
-const PrivacyToggle: React.FC<{ expenses: Expense[]; categories: CategoryTotal[]; symbol: string }> = ({ expenses, categories, symbol }) => {
-  const [hidden, setHidden] = useState(true);
-  const [run, setRun] = useState(0);
-  const total = expenses.reduce((sum, item) => sum + item.amount, 0);
-  const rows = [{ name: 'Toplam', value: total }, ...categories.slice(0, 3).map((item) => ({ name: item.name, value: item.total }))];
-  return (
-    <>
-      <label className='ez-liquid'>
-        <input
-          type='checkbox'
-          checked={!hidden}
-          onChange={() => {
-            setHidden(!hidden);
-            setRun(run + 1);
-          }}
-        />
-        <span className='ez-liquid-track'><span className='ez-liquid-thumb' /></span>
-        <span>{hidden ? 'Tutarlar gizli' : 'Tutarlar açık'}</span>
-      </label>
-      <ul className='ez-privacy'>
-        {rows.map((row) => {
-          const text = formatCurrency(row.value, symbol);
-          return (
-            <li key={row.name}>
-              <span>{row.name}</span>
-              <b>{hidden ? '•'.repeat(Math.min(text.length, 8)) : <ScrambleText text={text} run={run} />}</b>
-            </li>
-          );
-        })}
-      </ul>
-      <p className='lab-hint'>Ekran paylaşırken ya da toplu taşımada tek dokunuşla tutarları sakla.</p>
-    </>
-  );
-};
-
 /* ---------- section ---------- */
 
-export const EasyLab: React.FC<EasyLabProps> = (
-  { expenses, days, categories, comparison, monthlyBudget, daysInMonth, healthRows, symbol },
-) => {
+export const easyCards = (
+  { expenses, days, categories, comparison, monthlyBudget, daysInMonth, symbol }: EasyLabProps,
+): LabCard[] => {
   const allowance = monthlyBudget ? monthlyBudget / daysInMonth : null;
-  const spent = expenses.reduce((sum, item) => sum + item.amount, 0);
   return (
-    <div className='lab-grid'>
+    [
       <Card index={9} title='Dinamik ada' source='EasyUI · Dynamic Island' idea='Başlığın altında yüzen hap: bugünün tutarını gösterir, dokununca büyüyüp günün işlemlerini açar.'>
         <DynamicIsland expenses={expenses} days={days} allowance={allowance} symbol={symbol} />
-      </Card>
+      </Card>,
       <Card index={10} title='Ayın hikâyesi' source='EasyUI · Story Card' idea='Instagram hikâyesi gibi otomatik ilerleyen özet. Ay sonunda “Wrapped” tarzı paylaşılabilir kart olabilir.'>
         <Story expenses={expenses} days={days} categories={categories} monthlyBudget={monthlyBudget} symbol={symbol} />
-      </Card>
+      </Card>,
       <Card index={11} title='Kayan rakamlar' source='EasyUI · Animated Number + Stat Card' idea='Dönem değişince rakamlar tek tek yuvarlanır. Özet ekranındaki büyük toplam için de kullanılabilir.'>
         <StatTiles expenses={expenses} days={days} symbol={symbol} />
-      </Card>
+      </Card>,
       <Card index={12} title='Fiş yazıcı' source='EasyUI · Payment Receipt Printer' idea='Dönem özeti termal fiş gibi yazıcıdan çıkar. Paylaşma ekranı için eğlenceli bir format.'>
         <ReceiptPrinter categories={categories} expenses={expenses} days={days} symbol={symbol} />
-      </Card>
+      </Card>,
       <Card index={13} title='Cüzdan' source='EasyUI · Wallet Balance' idea='Her hesap/kart cüzdana sokulmuş bir kart; göz düğmesi tutarları gizler.'>
         <WalletPouch expenses={expenses} symbol={symbol} />
-      </Card>
-      <Card index={14} title='Kalkış panosu' source='EasyUI · Airport Matrix Clock + Text Scramble' idea='Son harcamalar havalimanı panosu gibi akar. Yeni veri gelince harfler karışıp yerine oturur.'>
-        <DepartureBoard expenses={expenses} symbol={symbol} />
-      </Card>
+      </Card>,
       <Card index={15} title='Paranın yolu' source='EasyUI · Funnel Chart' idea='Toplamdan en büyük kategoriye, oradan en çok gidilen yere ve en büyük fişe inen huni.'>
         <MoneyFunnel expenses={expenses} categories={categories} symbol={symbol} />
-      </Card>
+      </Card>,
       <Card index={16} title='Yarım halka' source='EasyUI · Donut Chart (gauge)' idea='Bütçe göstergesi: halka kategorilerden oluşur, alttaki çiplerle kategori açılıp kapanır.'>
         <HalfRing categories={categories} monthlyBudget={monthlyBudget} symbol={symbol} />
-      </Card>
-      <Card index={17} title='Katkı takvimi' source='EasyUI · Activity Heatmap' idea='GitHub tarzı takvim: koyu kare = çok harcanan gün. Uzun dönemlerde alışkanlıkları gösterir.'>
-        <Heatmap days={days} symbol={symbol} />
-      </Card>
+      </Card>,
       <Card index={18} title='Sürüklenen eğri' source='EasyUI · Interactive Area Chart' idea='Parmağınla eğri üzerinde gez; üstteki rakamlar o güne göre değişir. Birikimli/günlük arasında eğri şekil değiştirir.'>
         <ScrubArea comparison={comparison} symbol={symbol} />
-      </Card>
+      </Card>,
       <Card index={19} title='İçgörü yığını' source='EasyUI · Notification Stack' idea='Otomatik içgörüler üst üste kart; okuyunca kaydırıp kapatırsın.'>
         <InsightStack expenses={expenses} days={days} categories={categories} allowance={allowance} symbol={symbol} />
-      </Card>
-      <Card index={20} title='Harcama kadranı' source='EasyUI · Torque Dial' idea='“Bunu alsam ne olur?” Kadranı çevir, kalan günlerdeki günlük hakkın anında değişsin.'>
-        <SpendDial days={days} monthlyBudget={monthlyBudget} daysInMonth={daysInMonth} symbol={symbol} />
-      </Card>
-      <Card index={21} title='Zarflar' source='EasyUI · Package Box / Photo Box' idea='YNAB’ın zarf yöntemine selam: her kategori bir zarf, açınca kalan para çıkar.'>
-        <Envelopes rows={healthRows} categories={categories} symbol={symbol} />
-      </Card>
+      </Card>,
       <Card index={22} title='Ayın satıcısı' source='EasyUI · Reveal Card / Spotlight Card' idea='İmlece göre eğilen, ışık yansıtan koleksiyon kartı. En çok para bırakılan yer.'>
         <TiltCard expenses={expenses} symbol={symbol} />
-      </Card>
-      <Card index={23} title='Ayı kapat' source='EasyUI · Drag to Confirm + Rocket Party Popper' idea='Önemli işlemler için kaydırarak onay; bütçede kalınca konfeti.'>
-        <CloseMonth underBudget={monthlyBudget ? spent <= monthlyBudget : null} />
-      </Card>
-      <Card index={24} title='Gizlilik anahtarı' source='EasyUI · Liquid Toggle + Text Scramble' idea='Tek dokunuşla tüm tutarları gizle; açınca rakamlar karışıp yerine oturur.'>
-        <PrivacyToggle expenses={expenses} categories={categories} symbol={symbol} />
-      </Card>
-    </div>
+      </Card>,
+    ]
   );
 };
