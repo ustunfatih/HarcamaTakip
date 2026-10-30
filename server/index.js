@@ -19,6 +19,7 @@ import kisiHandler from '../api/kisi.js';
 import transactionPayeeHandler from '../api/transactions/payee.js';
 import { handleLogin, handleLogout, handleAuthStatus } from './authHandler.js';
 import { requireAuth } from './authMiddleware.js';
+import { isBlockedBetaWrite } from '../middleware.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -169,6 +170,13 @@ const server = createServer((req, res) => {
   const nonce = generateNonce();
   const handled = applySecurityMiddleware(req, res, nonce);
   if (handled) return; // Preflight request was handled
+
+  // Beta channel (APP_CHANNEL=beta): same read-only rule as the Vercel middleware.
+  if (isBlockedBetaWrite(req.method || 'GET', req.url.split('?')[0])) {
+    res.writeHead(403, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Beta sürümünde değişiklik kaydedilmez.' }));
+    return;
+  }
 
   if (req.url === '/api/auth/login') {
     handleLogin(req, decorateResponse(res)).catch((error) => {

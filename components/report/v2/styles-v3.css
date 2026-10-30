@@ -696,3 +696,15 @@
   background: color-mix(in srgb, var(--theme-accent) 16%, transparent);
   border-radius: 10px;
 }
+
+/* Beta builds only (config/channel.ts) */
+.beta-badge {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--theme-accent-2);
+  color: var(--ledger-ink-1);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+

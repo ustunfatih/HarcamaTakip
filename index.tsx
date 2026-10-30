@@ -3,6 +3,9 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { getStartupFatalDiagnostic, persistStartupFatalDiagnostic } from './utils';
 import { initWebVitals } from './utils/webVitals';
+import { installBetaWriteGuard } from './config/channel';
+
+installBetaWriteGuard();
 
 interface RootErrorBoundaryProps {
   children: React.ReactNode;

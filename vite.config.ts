@@ -121,7 +121,16 @@ function ynabApiDevMiddleware(): Plugin {
 }
 
 // https://vitejs.dev/config/
+// Release channel. The long-lived `beta` branch deploys to its own Vercel
+// preview URL; everything else (including production) builds as `stable`.
+const APP_CHANNEL = process.env.APP_CHANNEL === 'beta' || process.env.VERCEL_GIT_COMMIT_REF === 'beta'
+  ? 'beta'
+  : 'stable'
+
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_APP_CHANNEL': JSON.stringify(APP_CHANNEL),
+  },
   plugins: [
     react(),
     ynabApiDevMiddleware(),

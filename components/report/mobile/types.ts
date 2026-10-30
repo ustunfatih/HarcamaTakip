@@ -1,6 +1,6 @@
 import { ReportBrief, ReportData } from '../../../types';
 
-export type ReportTabId = 'ana' | 'rapor' | 'analiz' | 'plan' | 'zeka' | 'ayarlar';
+export type ReportTabId = 'ana' | 'rapor' | 'analiz' | 'plan' | 'zeka' | 'ayarlar' | 'lab';
 export type FinancialStatus = 'positive' | 'neutral' | 'warning' | 'negative';
 export type PaymentReadiness = 'ready' | 'check' | 'unplanned';
 

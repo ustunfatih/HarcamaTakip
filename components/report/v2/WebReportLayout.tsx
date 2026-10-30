@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   CalendarDays,
   ChevronDown,
+  FlaskConical,
   House,
   RefreshCw,
   Settings,
@@ -23,6 +24,7 @@ import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
 import Loader from '../../ui/Loader';
 import { DataStatusDot } from '../DataQualityStrip';
 import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
+import { IS_BETA } from '../../../config/channel';
 import './web-v2.css';
 import './styles-v3.css';
 
@@ -37,18 +39,23 @@ const GuessingGame = lazy(() =>
 const Installments = lazy(() =>
   import('./Installments').then((module) => ({ default: module.Installments }))
 );
+// Beta-only: never bundled into the stable build's initial chunks.
+const ChartLab = lazy(() =>
+  import('../../beta/ChartLab').then((module) => ({ default: module.ChartLab }))
+);
 const BudgetSettingsSheet = lazy(() =>
   import('../../budgets/BudgetSettingsSheet').then((module) => ({
     default: module.BudgetSettingsSheet,
   }))
 );
 
-const tabs = [
+const tabs: { id: ReportTabId; label: string; icon: typeof House }[] = [
   { id: 'ana', label: 'Özet', icon: House },
   { id: 'rapor', label: 'Tahmin', icon: Sparkles },
   { id: 'plan', label: 'Taksitler', icon: CalendarDays },
+  ...(IS_BETA ? [{ id: 'lab' as const, label: 'Lab', icon: FlaskConical }] : []),
   { id: 'ayarlar', label: 'Ayarlar', icon: Settings },
-] as const;
+];
 
 type WebReportLayoutProps =
   & Pick<
@@ -158,6 +165,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
             <strong>{personLabel}</strong>
             {!isSharedView ? <ChevronDown size={16} /> : null}
           </button>
+          {IS_BETA ? <span className='beta-badge' title='Beta: değişiklikler kaydedilmez'>BETA</span> : null}
           <div className='ht2-header-actions'>
             <DataStatusDot reportData={reportData} />
             <button
@@ -254,6 +262,9 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
               />
             )
             : null}
+          {currentTab === 'lab' && IS_BETA
+            ? <ChartLab reportData={reportData} effectiveBudget={effectiveBudget} />
+            : null}
           {currentTab === 'plan'
             ? <Installments key={selectedFlag} reportData={reportData} />
             : null}
@@ -287,7 +298,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                   <SoundPreferenceToggle />
                 </div>
                 <GuessingGamePhraseSettings />
-                <p className='ht2-version'>HarcamaTakip 3 · Web 3.0.0</p>
+                <p className='ht2-version'>HarcamaTakip 3 · Web 3.0.0{IS_BETA ? ' · Beta' : ''}</p>
               </section>
             )
             : null}
