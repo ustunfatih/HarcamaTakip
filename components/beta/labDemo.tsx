@@ -14,6 +14,16 @@ const random = () => {
   return (seed - 1) / 2147483646;
 };
 
+const PAYEES: Record<string, string[]> = {
+  Market: ['Migros', 'A101', 'Şok', 'CarrefourSA'],
+  Restoran: ['Kahve Dünyası', 'Nusr-Et', 'Köfteci Yusuf', 'Getir Yemek'],
+  'Ulaşım': ['Opet', 'BiTaksi', 'İstanbulkart'],
+  Faturalar: ['Turkcell', 'İGDAŞ', 'Enerjisa'],
+  Giyim: ['Zara', 'LC Waikiki', 'Mavi'],
+  'Sağlık': ['Eczane', 'Acıbadem'],
+};
+const ACCOUNTS = ['Garanti Bonus', 'Yapı Kredi World', 'Akbank Axess', 'Nakit'];
+
 const CATEGORIES = [
   { name: 'Market', color: '#2E7D5B', base: 900, target: 60000 },
   { name: 'Restoran', color: '#E0603A', base: 600, target: 21000 },
@@ -50,8 +60,8 @@ const buildReport = (): { report: ReportData; budget: EffectiveBudget } => {
           transfer_account_id: null,
           import_id: null,
           deleted: false,
-          account_name: 'Demo',
-          payee_name: 'Demo',
+          account_name: ACCOUNTS[Math.floor(random() * random() * ACCOUNTS.length)],
+          payee_name: PAYEES[category.name][Math.floor(random() * PAYEES[category.name].length)],
           category_name: category.name,
         } as YNABTransaction);
       }

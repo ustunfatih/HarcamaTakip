@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { EffectiveBudget, ReportData } from '../../types';
 import { formatCurrency } from '../../utils';
 import { isExpenseTransaction } from '../../utils/transactionSemantics.js';
+import { EasyLab } from './EasyLab';
 import './chart-lab.css';
 
 /*
@@ -12,20 +13,22 @@ import './chart-lab.css';
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
-interface Expense {
+export interface Expense {
   date: string;
   amount: number;
+  payee: string;
+  account: string;
   categoryId: string;
   categoryName: string;
   color: string;
 }
 
-interface DayTotal {
+export interface DayTotal {
   date: string;
   total: number;
 }
 
-const dayLabel = (date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) =>
+export const dayLabel = (date: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) =>
   new Date(`${date}T12:00:00`).toLocaleDateString('tr-TR', options);
 
 const addDays = (date: string, days: number) => {
@@ -34,9 +37,9 @@ const addDays = (date: string, days: number) => {
   return value.toISOString().slice(0, 10);
 };
 
-const weekdayIndex = (date: string) => (new Date(`${date}T12:00:00`).getDay() + 6) % 7;
+export const weekdayIndex = (date: string) => (new Date(`${date}T12:00:00`).getDay() + 6) % 7;
 
-const compact = (amount: number, symbol: string) => {
+export const compact = (amount: number, symbol: string) => {
   if (amount >= 1_000_000) return `${symbol}${(amount / 1_000_000).toFixed(1).replace('.', ',')}M`;
   if (amount >= 1_000) return `${symbol}${Math.round(amount / 1_000)}B`;
   return `${symbol}${Math.round(amount)}`;
@@ -44,7 +47,7 @@ const compact = (amount: number, symbol: string) => {
 
 const pct = (value: number) => `%${Math.round(value)}`;
 
-const Card: React.FC<{
+export const Card: React.FC<{
   index: number;
   title: string;
   source: string;
@@ -56,7 +59,7 @@ const Card: React.FC<{
       <span className='lab-index'>{String(index).padStart(2, '0')}</span>
       <div>
         <h2 id={`lab-title-${index}`}>{title}</h2>
-        <p>Mebius: {source}</p>
+        <p>{source}</p>
       </div>
     </header>
     <div className='lab-card-body'>{children}</div>
@@ -481,6 +484,8 @@ export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: Effec
         .map((item) => ({
           date: item.date,
           amount: Math.abs(item.amount) / 1000,
+          payee: item.payee_name || 'Bilinmeyen',
+          account: item.account_name || 'Hesap',
           categoryId: category.categoryId,
           categoryName: category.categoryName,
           color: category.color,
@@ -540,31 +545,49 @@ export const ChartLab: React.FC<{ reportData: ReportData; effectiveBudget: Effec
         </p>
       </div>
       <div className='lab-grid'>
-        <Card index={1} title='Zirve gün' source='Total value (haftalık sütun)' idea='Özet ekranındaki gün dağılımının yerine: en pahalı gün tek renkle öne çıkar, kesikli çizgi ortalamayı gösterir.'>
+        <Card index={1} title='Zirve gün' source='Mebius · Total value (haftalık sütun)' idea='Özet ekranındaki gün dağılımının yerine: en pahalı gün tek renkle öne çıkar, kesikli çizgi ortalamayı gösterir.'>
           <PeakDayBars days={days} symbol={symbol} />
         </Card>
-        <Card index={2} title='Nokta bütçe' source='Budget (nokta ızgarası)' idea='Bütçe kartına: 100 nokta = aylık limit. Halkalı nokta, bugüne kadar harcanmış olman beklenen yer.'>
+        <Card index={2} title='Nokta bütçe' source='Mebius · Budget (nokta ızgarası)' idea='Bütçe kartına: 100 nokta = aylık limit. Halkalı nokta, bugüne kadar harcanmış olman beklenen yer.'>
           <BudgetDots spent={spent} budget={monthlyBudget} elapsedShare={elapsedShare} symbol={symbol} />
         </Card>
-        <Card index={3} title='Kategori şeridi' source='Total revenue (çizgili şerit)' idea='Kategori listesinin üstüne tek bakışta pay dağılımı.'>
+        <Card index={3} title='Kategori şeridi' source='Mebius · Total revenue (çizgili şerit)' idea='Kategori listesinin üstüne tek bakışta pay dağılımı.'>
           <CategoryStripes categories={stripeCategories} symbol={symbol} />
         </Card>
-        <Card index={4} title='Günlük akış' source='Cash flow (gölge sütun)' idea='Gri gölge günlük hakkın; o günü aşınca sütun kırmızıya döner.'>
+        <Card index={4} title='Günlük akış' source='Mebius · Cash flow (gölge sütun)' idea='Gri gölge günlük hakkın; o günü aşınca sütun kırmızıya döner.'>
           <DailyFlow days={days} allowance={monthlyBudget ? monthlyBudget / daysInMonth : null} symbol={symbol} />
         </Card>
-        <Card index={5} title='Nokta matrisi' source='Financial Trends (nokta matrisi)' idea='Takvim ısı haritasına alternatif: her sütun bir gün, hafta sonları ayrı renkte.'>
+        <Card index={5} title='Nokta matrisi' source='Mebius · Financial Trends (nokta matrisi)' idea='Takvim ısı haritasına alternatif: her sütun bir gün, hafta sonları ayrı renkte.'>
           <DotMatrix days={days} symbol={symbol} />
         </Card>
-        <Card index={6} title='Ayna karşılaştırma' source='Finance Overview (iki yönlü sütun)' idea='Önceki dönemle karşılaştırma çizgisinin yerine: yukarısı bu dönem, aşağısı önceki dönem.'>
+        <Card index={6} title='Ayna karşılaştırma' source='Mebius · Finance Overview (iki yönlü sütun)' idea='Önceki dönemle karşılaştırma çizgisinin yerine: yukarısı bu dönem, aşağısı önceki dönem.'>
           <DivergingCompare points={reportData.comparisonData ?? []} symbol={symbol} />
         </Card>
-        <Card index={7} title='Haftalık kırılım' source='Financial Breakdown (yığılmış sütun)' idea='Her hafta, en büyük kategorilere bölünmüş. Dokununca ayrıntı açılır.'>
+        <Card index={7} title='Haftalık kırılım' source='Mebius · Financial Breakdown (yığılmış sütun)' idea='Her hafta, en büyük kategorilere bölünmüş. Dokununca ayrıntı açılır.'>
           <WeeklyStacks expenses={expenses} top={byCategory.slice(0, 4)} startDate={startDate} endDate={endDate} symbol={symbol} />
         </Card>
-        <Card index={8} title='Bütçe sağlığı' source='Budget Health (eşik çubuğu)' idea='Kategori hedefleri için tek ekran: genel kullanım ve en riskli beş kategori.'>
+        <Card index={8} title='Bütçe sağlığı' source='Mebius · Budget Health (eşik çubuğu)' idea='Kategori hedefleri için tek ekran: genel kullanım ve en riskli beş kategori.'>
           <BudgetHealth rows={healthRows} symbol={symbol} />
         </Card>
       </div>
+      <div className='ht2-page-heading lab-section-heading'>
+        <p className='ht2-eyebrow'>EASYUI'DAN UYARLANANLAR</p>
+        <h1>Etkileşimli bileşenler</h1>
+        <p className='lab-intro'>
+          easyui.site bileşenlerinden fikir alınarak HarcamaTakip'e göre yeniden çizildi. Çoğu dokununca, sürükleyince ya da
+          üzerine gelince canlanıyor.
+        </p>
+      </div>
+      <EasyLab
+        expenses={expenses}
+        days={days}
+        categories={byCategory}
+        comparison={reportData.comparisonData ?? []}
+        monthlyBudget={monthlyBudget}
+        daysInMonth={daysInMonth}
+        healthRows={healthRows}
+        symbol={symbol}
+      />
     </section>
   );
 };
