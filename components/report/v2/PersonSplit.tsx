@@ -9,7 +9,7 @@ const ORDER: Array<{ key: string; flag?: string }> = [
   { key: 'none' },
 ];
 
-/** Household-only breakdown of who spent how much; the caller hides it for a single person. */
+/** Household breakdown of who spent how much, shown in every person's view. */
 export const PersonSplit: React.FC<{
   spendByPerson: Record<string, number>;
   flags: ReportFlagOption[];
