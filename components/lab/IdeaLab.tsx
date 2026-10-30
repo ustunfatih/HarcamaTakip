@@ -42,6 +42,8 @@ const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, v
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const upper = (text: string) => text.toLocaleUpperCase('tr-TR');
 const lower = (text: string) => text.toLocaleLowerCase('tr-TR');
+/** Category name without its leading emoji, for headlines. */
+const plainName = (name: string) => name.replace(/^[^\p{L}\p{N}]+/u, '').trim() || name;
 const isWeekend = (date: string) => weekdayIndex(date) >= 5;
 /** Stable 0..1 pseudo-random number, so drawings don't reshuffle on every render. */
 const hash = (seed: string) => {
@@ -95,11 +97,14 @@ const Newspaper: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: C
   const movers = categories
     .filter((category) => (previous[category.id] || 0) > 0)
     .map((category) => ({ ...category, change: (category.total - previous[category.id]) / previous[category.id] }));
-  const riser = [...movers].sort((a, b) => b.change - a.change)[0];
+  // Headline: the biggest rise in money, among categories big enough to matter.
+  const riser = movers
+    .filter((mover) => mover.total >= total * 0.05 && mover.change > 0.15)
+    .sort((a, b) => (b.total - previous[b.id]) - (a.total - previous[a.id]))[0];
   const top = categories[0];
-  const headline = riser && riser.change > 0.15
-    ? `${upper(riser.name)} HARCAMALARI %${Math.round(riser.change * 100)} ARTTI`
-    : `${upper(top.name)} ZİRVEYİ BIRAKMIYOR`;
+  const headline = riser
+    ? `${upper(plainName(riser.name))} HARCAMALARI %${Math.round(riser.change * 100)} ARTTI`
+    : `${upper(plainName(top.name))} ZİRVEYİ BIRAKMIYOR`;
   const biggest = [...expenses].sort((a, b) => b.amount - a.amount)[0];
   const weekend = days.filter((day) => isWeekend(day.date));
   const weekday = days.filter((day) => !isWeekend(day.date));
@@ -756,11 +761,14 @@ const Persona: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: Cat
 
 /* ---------- 63 Days of work ---------- */
 
-const WorkDays: React.FC<{ categories: CategoryTotal[]; totalIncome: number; daysInMonth: number; symbol: string }> = (
-  { categories, totalIncome, daysInMonth, symbol },
+const WorkDays: React.FC<{ categories: CategoryTotal[]; totalIncome: number; monthlyBudget: number | null; daysInMonth: number; symbol: string }> = (
+  { categories, totalIncome, monthlyBudget, daysInMonth, symbol },
 ) => {
-  if (totalIncome <= 0) return <p className='lab-empty'>Bu dönemde gelir görünmüyor; emek takvimi için gelir gerekiyor.</p>;
-  const dailyIncome = totalIncome / daysInMonth;
+  // Without income in the period, the monthly budget stands in as "what one month brings".
+  const basis = totalIncome > 0 ? totalIncome : monthlyBudget ?? 0;
+  if (basis <= 0) return <p className='lab-empty'>Bu dönemde gelir ya da bütçe görünmüyor.</p>;
+  const usesIncome = totalIncome > 0;
+  const dailyIncome = basis / daysInMonth;
   const total = sum(categories.map((category) => category.total));
   const workDays = total / dailyIncome;
   const groups = [...categories.slice(0, 5), ...(categories.length > 5 ? [{ id: 'other', name: 'Diğer', total: sum(categories.slice(5).map((c) => c.total)), color: 'var(--ledger-ink-3)' }] : [])];
@@ -779,7 +787,9 @@ const WorkDays: React.FC<{ categories: CategoryTotal[]; totalIncome: number; day
       <div className='nx-work-head'>
         <strong>{workDays.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} gün</strong>
         <span>
-          {workDays <= daysInMonth
+          {!usesIncome
+            ? `Bütçeyi aya eşit yayarsan, harcamalar ${daysInMonth} günün ${workDays.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} gününü kullandı.`
+            : workDays <= daysInMonth
             ? `Ayın ilk ${Math.ceil(workDays)} günü harcamalar için, kalan ${Math.max(daysInMonth - Math.ceil(workDays), 0)} günü birikim için çalıştın.`
             : `Harcamalar ${daysInMonth} günlük geliri aştı.`}
         </span>
@@ -799,7 +809,11 @@ const WorkDays: React.FC<{ categories: CategoryTotal[]; totalIncome: number; day
           <span key={group.id}><i style={{ background: group.color }} />{group.name} · {(group.total / dailyIncome).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} gün</span>
         ))}
       </div>
-      <p className='nx-note'>Günlük gelir: {formatCurrency(dailyIncome, symbol)} (dönem geliri ÷ {daysInMonth} gün).</p>
+      <p className='nx-note'>
+        {usesIncome
+          ? `Günlük gelir: ${formatCurrency(dailyIncome, symbol)} (dönem geliri ÷ ${daysInMonth} gün).`
+          : `Bu dönemde gelir görünmüyor; bir gün = ${formatCurrency(dailyIncome, symbol)} (aylık bütçe ÷ ${daysInMonth} gün).`}
+      </p>
     </div>
   );
 };
@@ -845,7 +859,7 @@ export const ideaCards = (
   <Card index={62} title='Harcama kişiliği' source='Yeni fikir' idea='Ayın verisinden bir karakter kartı: arketip, dört özellik, süper güç ve geliştirilecek yön.'>
     <Persona expenses={expenses} days={days} categories={categories} monthlyBudget={monthlyBudget} daysInMonth={daysInMonth} />
   </Card>,
-  <Card index={63} title='Emek takvimi' source='Yeni fikir' idea='Harcamalar kaç günlük gelire denk? Takvim, ayın kaç gününü hangi kategori için çalıştığını boyar.'>
-    <WorkDays categories={categories} totalIncome={totalIncome} daysInMonth={daysInMonth} symbol={symbol} />
+  <Card index={63} title='Emek takvimi' source='Yeni fikir' idea='Harcamalar kaç günlük gelire denk? Takvim, ayın kaç gününü hangi kategori için çalıştığını boyar. Gelir yoksa aylık bütçeyi kullanır.'>
+    <WorkDays categories={categories} totalIncome={totalIncome} monthlyBudget={monthlyBudget} daysInMonth={daysInMonth} symbol={symbol} />
   </Card>,
 ];
