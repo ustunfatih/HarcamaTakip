@@ -264,7 +264,7 @@ export interface ReportData {
   unclassifiedInflow?: number;
   /** Positive transactions excluded from spending, so the UI can ask what they are. */
   inflows?: InflowItem[];
-  /** Expense totals by person key (see utils/people.ts); only set for the household-wide view. */
+  /** Household expense totals by person key (see utils/people.ts), also in a single person's view. */
   spendByPerson?: Record<string, number>;
   /** Gross expenses when no unverified positive inflows could change refund-adjusted net spend. */
   netSpending?: number;

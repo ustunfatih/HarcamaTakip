@@ -1072,6 +1072,23 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
       let undatedExpenseCount = 0;
       const inflows: InflowItem[] = [];
       const spendByPerson: Record<string, number> = {};
+      // A person view only downloads that person's rows, so the household split is
+      // rebuilt from the unfiltered cache; undefined when only a filtered snapshot exists.
+      const householdSpendByPerson = (): Record<string, number> | undefined => {
+        const cached = rawUnfilteredTxCacheRef.current;
+        if (!cached || cached.key !== txCacheKey) return undefined;
+        const household = normalizeReportTransactions(applyMerchantRules(
+          filterTransactionsByDateRange(cached.transactions, useStart, useEnd),
+          merchantRules,
+        ));
+        const totals: Record<string, number> = {};
+        household.forEach((t) => {
+          if (classifyTransaction(t, classificationOptions) !== 'expense') return;
+          const personKey = personKeyOf(t);
+          totals[personKey] = (totals[personKey] || 0) + Math.abs(t.amount) / 1000;
+        });
+        return totals;
+      };
       const seenTransactionIds = new Set<string>();
       let duplicateTransactionIds = 0;
       const spendingAggregationStartedAt = isPerfEnabled() ? performance.now() : null;
@@ -1334,7 +1351,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         categorizedInflow: totalRefund,
         unclassifiedInflow,
         inflows: inflows.length > 0 ? inflows : undefined,
-        spendByPerson: useFlag ? undefined : spendByPerson,
+        spendByPerson: useFlag ? householdSpendByPerson() : spendByPerson,
         netSpending: totalRefund === 0 && unclassifiedInflow === 0 ? totalExpense : undefined,
         forecastCalibration,
         dataQuality: (() => {
