@@ -111,7 +111,7 @@ export const ThemePicker: React.FC<{
     <div className='ht2-card'>
       <h2>Renk</h2>
       <p className='ht2-muted'>
-        Önerilen: {PALETTES[STYLES[styleId].suggestedPalette].label}. Gece ve Orman koyu renklerdir.
+        Önerilen: {PALETTES[STYLES[styleId].suggestedPalette].label}. Antrasit, Gece ve Orman koyu renklerdir.
       </p>
       <div className='ht3-swatches' role='group' aria-label='Renk'>
         {PALETTE_IDS.map((id) => {

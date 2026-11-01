@@ -27,19 +27,19 @@
   --ht-cat-10: #9AB3C1;
   --ht-cat-11: #DE86CD;
 }
-:root[data-palette='gunes'] {
-  --ht-cat-0: #0F5A4C;
-  --ht-cat-1: #A8431B;
-  --ht-cat-2: #5B3FA6;
-  --ht-cat-3: #6B4E00;
-  --ht-cat-4: #0E6577;
-  --ht-cat-5: #5F3F2A;
-  --ht-cat-6: #1F55A6;
-  --ht-cat-7: #2F6B20;
-  --ht-cat-8: #A82A4C;
-  --ht-cat-9: #4F4F0A;
-  --ht-cat-10: #3A5563;
-  --ht-cat-11: #8A2F7A;
+:root[data-palette='pudra'] {
+  --ht-cat-0: #7D78C4;
+  --ht-cat-1: #CC7A5E;
+  --ht-cat-2: #4E9C9A;
+  --ht-cat-3: #B57FAE;
+  --ht-cat-4: #86905F;
+  --ht-cat-5: #628BC0;
+  --ht-cat-6: #C7798F;
+  --ht-cat-7: #9A86BE;
+  --ht-cat-8: #B08A4E;
+  --ht-cat-9: #5F9E7E;
+  --ht-cat-10: #8A8FA8;
+  --ht-cat-11: #C06FA0;
 }
 .ht2-app {
   min-height: 100dvh;
