@@ -47,14 +47,24 @@ export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, isOpen
       if (event.key !== 'Tab') return;
       const current = containerRef.current;
       if (!current) return;
-      const focusable = Array.from(current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-      if (focusable.length === 0) return;
+      const focusable = Array.from(current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+        .filter((element) => element.tabIndex >= 0
+          && !element.matches(':disabled')
+          && !element.closest('[inert], [hidden]')
+          && element.getClientRects().length > 0
+          && getComputedStyle(element).visibility !== 'hidden');
+      if (focusable.length === 0) {
+        event.preventDefault();
+        current.focus();
+        return;
+      }
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === current || !current.contains(active))) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (active === last || !current.contains(active))) {
         event.preventDefault();
         first.focus();
       }

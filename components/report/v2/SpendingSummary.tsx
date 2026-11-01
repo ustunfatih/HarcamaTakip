@@ -87,8 +87,9 @@ export const SpendingSummary: React.FC<{
     color: item.color || getStableCategoryColor(item.categoryId, item.categoryName),
     isOther: false,
   }));
+  const unallocatedAmount = Math.max(0, chartTotal - categoryTotal);
   const otherAmount = otherCategories.reduce((sum, item) => sum + item.totalAmount, 0)
-    + Math.max(0, chartTotal - categoryTotal);
+    + unallocatedAmount;
   if (otherAmount > 0) {
     donutCategories.push({
       id: 'other', name: 'Diğer', amount: otherAmount,
@@ -142,7 +143,7 @@ export const SpendingSummary: React.FC<{
         key={category.categoryId}
         category={category}
         currencySymbol={symbol}
-        backLabel={showOtherCategories ? 'Diğer kategoriler' : 'Özet'}
+        backLabel={showOtherCategories ? 'Diğer' : 'Özet'}
         onBack={closeCategory}
       />
     );
@@ -154,9 +155,9 @@ export const SpendingSummary: React.FC<{
         <button className='ht2-button' style={{ marginBottom: 14 }} onClick={closeOtherCategories}>
           <ArrowLeft size={18} aria-hidden='true' /> Kategorilere dön
         </button>
-        <h2>Diğer kategoriler</h2>
+        <h2>Diğer</h2>
         <p className='ht2-muted'>
-          {otherCategories.length} kategori · {formatCurrency(otherCategories.reduce((sum, item) => sum + item.totalAmount, 0), symbol)}
+          {otherCategories.length} kategori · {formatCurrency(otherAmount, symbol)}
         </p>
         {otherCategories.map((item) => (
           <button key={item.categoryId} className='ht2-category-row' onClick={() => openCategory(item.categoryId)}>
@@ -166,6 +167,12 @@ export const SpendingSummary: React.FC<{
             <ChevronRight size={17} aria-hidden='true' />
           </button>
         ))}
+        {unallocatedAmount > 0 ? (
+          <div className='ht2-category-row'>
+            <span className='ht2-category-name'>Kategorilere dağıtılmayan tutar</span>
+            <strong>{formatCurrency(unallocatedAmount, symbol)}</strong>
+          </div>
+        ) : null}
       </section>
     );
   }
@@ -211,12 +218,13 @@ export const SpendingSummary: React.FC<{
             </div>
           </div>
           {difference !== null ? (
-            <div className={`ht2-spending-difference ${differenceDirection}`} title={comparisonHint} aria-label={`${comparisonHint}: ${differenceAmount}, ${differenceText}`}>
+            <div className={`ht2-spending-difference ${differenceDirection}`}>
               <strong>{differenceAmount}</strong>
               <span>{differenceText}</span>
             </div>
           ) : null}
         </div>
+        {difference !== null ? <p className='ht2-muted'>{comparisonHint}</p> : null}
         {reportData.comparisonData?.length
           ? (
             <div className='ht2-line-chart'>
@@ -309,15 +317,23 @@ export const SpendingSummary: React.FC<{
           total={chartTotal}
           categoryCount={categories.length}
           hideDetails={hideDetails}
-          canOpenOther={otherCategories.length > 0}
+          canOpenOther={otherAmount > 0}
           onSelect={(id, isOther) => {
             if (isOther) openOtherCategories();
             else openCategory(id);
           }}
         />
-        {otherCategories.length > 0 ? (
+        {otherAmount > 0 ? (
           <p className='ht2-muted ht3-donut-note'>
-            Grafikteki “Diğer”, listede 6. sıradan itibaren {otherCategories.length} kategorinin toplamıdır; dokununca tek tek görürsün.
+            Grafikteki “Diğer”
+            {otherCategories.length > 0 ? `, listede 6. sıradan itibaren ${otherCategories.length} kategoriyi` : ''}
+            {unallocatedAmount > 0 ? `${otherCategories.length > 0 ? ' ve' : ','} kategorilere dağıtılmayan tutarı` : ''}
+            {' içerir.'}{!hideDetails ? ' Dokununca ayrıntılarını görürsün.' : ''}
+          </p>
+        ) : null}
+        {unallocatedAmount > 0 ? (
+          <p className='ht2-muted'>
+            Kategorilere dağıtılmayan {formatCurrency(unallocatedAmount, symbol)} toplam harcamaya dahildir.
           </p>
         ) : null}
         {categories.length === 0
@@ -501,13 +517,13 @@ const CategoryDonut: React.FC<{
           : `${slice.share.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`;
         const activate = () => { if (interactive) onSelect(slice.id, slice.isOther); };
         return (
-          <g key={slice.id} className='ht2-donut-segment' role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={`${slice.isOther ? 'Diğer kategoriler grubu' : slice.name} ${percent}${interactive ? ', detayları aç' : ''}`} onClick={activate} onKeyDown={(event) => {
+          <g key={slice.id} className='ht2-donut-segment' role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={`${slice.isOther ? 'Diğer grubu' : slice.name} ${percent}${interactive ? ', detayları aç' : ''}`} onClick={activate} onKeyDown={(event) => {
             if (interactive && (event.key === 'Enter' || event.key === ' ')) {
               event.preventDefault();
               activate();
             }
           }}>
-            <title>{slice.isOther ? 'Diğer kategoriler grubu' : slice.name} {percent}</title>
+            <title>{slice.isOther ? 'Diğer grubu' : slice.name} {percent}</title>
             <path d={slice.path} fill={slice.color} stroke='var(--ledger-surface)' strokeWidth='1.5' />
             <path d={`M ${slice.anchor.x} ${slice.anchor.y} L ${slice.right ? 242 : 58} ${slice.labelY} L ${slice.right ? 244 : 56} ${slice.labelY}`} fill='none' stroke={slice.color} strokeWidth='1.2' />
             <text x={slice.right ? 246 : 54} y={slice.labelY - 3} textAnchor={slice.right ? 'start' : 'end'} className='ht2-donut-label'>

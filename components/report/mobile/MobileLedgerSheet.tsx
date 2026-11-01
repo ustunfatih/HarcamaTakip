@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { X } from 'lucide-react';
 import { useModalOpen } from '../../../hooks/useModalOpen';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { usePresence } from '../../../hooks/usePresence';
@@ -90,6 +91,26 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
           ...(dragY > 0 ? { transform: `translateY(${dragY}px)` } : null),
         }}
       >
+        <button
+          type="button"
+          aria-label="Kapat"
+          onClick={onClose}
+          style={{
+            position: 'absolute',
+            top: 16,
+            right: 'max(var(--ledger-mobile-gutter), env(safe-area-inset-right, 0px))',
+            width: 44,
+            height: 44,
+            display: 'grid',
+            placeItems: 'center',
+            color: 'var(--ledger-ink-1)',
+            background: 'transparent',
+            border: 'none',
+            borderRadius: 'var(--ledger-radius-md)',
+          }}
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
         <div
           onPointerDown={onDragStart}
           onPointerMove={onDragMove}
@@ -107,7 +128,11 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
               fontSize: 16,
               fontWeight: 800,
               color: 'var(--ledger-ink-1)',
+              minHeight: 44,
+              display: 'flex',
+              alignItems: 'center',
               marginBottom: 10,
+              paddingRight: 52,
             }}
           >
             {title}
