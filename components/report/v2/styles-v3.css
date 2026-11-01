@@ -318,10 +318,10 @@
 :root[data-style='pano'] .ht2-calendar-days button { border-radius: 0; }
 :root[data-style='pano'] .ht2-navigation { background: var(--ledger-ink-1); }
 :root[data-style='pano'] .ht2-navigation button {
-  flex-direction: row;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
   color: var(--ledger-bg);
-  font-size: 0;
+  font-size: 12px;
 }
 :root[data-style='pano'] .ht2-navigation button > span { width: auto; height: auto; background: none !important; }
 :root[data-style='pano'] .ht2-navigation button[aria-current=page] {
@@ -406,14 +406,14 @@
 :root[data-style='yumusak'] .ht2-navigation button {
   color: var(--ledger-bg);
   opacity: .72;
-  font-size: 10.5px;
+  font-size: 12px;
   gap: 2px;
 }
 :root[data-style='yumusak'] .ht2-navigation button > span { height: 24px; background: none !important; }
 :root[data-style='yumusak'] .ht2-navigation button[aria-current=page] {
   opacity: 1;
-  background: var(--theme-accent);
-  color: var(--theme-on-accent);
+  background: var(--ledger-bg);
+  color: var(--ledger-ink-1);
 }
 
 /* ================= Terminal: mono, comments, block bars, number keys ================= */
@@ -484,7 +484,7 @@
 :root[data-style='terminal'] .ht2-navigation button {
   font-family: var(--font-financial);
   font-weight: 400;
-  font-size: 10.5px;
+  font-size: 12px;
   gap: 4px;
   justify-content: center;
 }

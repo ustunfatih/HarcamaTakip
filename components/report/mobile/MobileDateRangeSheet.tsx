@@ -151,7 +151,7 @@ export const MobileDateRangeSheet: React.FC<MobileDateRangeSheetProps> = ({
           borderRadius: 'var(--ledger-radius-md)',
           border: 'none',
           background: 'var(--theme-accent)',
-          color: '#fff',
+          color: 'var(--theme-on-accent)',
           fontFamily: 'var(--font-body)',
           fontSize: 13,
           fontWeight: 700,
