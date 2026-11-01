@@ -1,5 +1,5 @@
 import { describe, expect, it } from '../../../scripts/vitest-lite.cjs';
-import { assignCategoryColors } from './categoryColors';
+import { assignCategoryColors, getStableCategoryColor } from './categoryColors';
 
 const categories = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
@@ -24,5 +24,11 @@ describe('assignCategoryColors', () => {
     const alone = assignCategoryColors([first]).get(first.categoryId);
     const withOthers = assignCategoryColors(categories(9)).get(first.categoryId);
     expect(withOthers).toBe(alone);
+  });
+
+  it('gives the largest category the same color as the stable lookup', () => {
+    const [first] = categories(1);
+    expect(assignCategoryColors([first]).get(first.categoryId))
+      .toBe(getStableCategoryColor(first.categoryId, first.categoryName));
   });
 });

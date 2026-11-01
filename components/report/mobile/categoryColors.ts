@@ -10,6 +10,10 @@ const preferredColorIndex = (categoryId: string, categoryName: string) => {
   return Math.abs(hash) % CATEGORY_COLOR_COUNT;
 };
 
+/** One repeatable color for a category, for when the full list isn't known. Two categories may share it. */
+export const getStableCategoryColor = (categoryId: string, categoryName = '') =>
+  `var(--ht-cat-${preferredColorIndex(categoryId, categoryName)})`;
+
 /**
  * Gives each category a color, keyed by categoryId. A category keeps its
  * preferred color from one period to the next unless a larger category already

@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   CalendarDays,
   ChevronDown,
+  FlaskConical,
   House,
   RefreshCw,
   Settings,
@@ -37,6 +38,9 @@ const GuessingGame = lazy(() =>
 const Installments = lazy(() =>
   import('./Installments').then((module) => ({ default: module.Installments }))
 );
+const ChartLab = lazy(() =>
+  import('../../lab/ChartLab').then((module) => ({ default: module.ChartLab }))
+);
 const BudgetSettingsSheet = lazy(() =>
   import('../../budgets/BudgetSettingsSheet').then((module) => ({
     default: module.BudgetSettingsSheet,
@@ -47,6 +51,7 @@ const tabs = [
   { id: 'ana', label: 'Özet', icon: House },
   { id: 'rapor', label: 'Tahmin', icon: Sparkles },
   { id: 'plan', label: 'Taksitler', icon: CalendarDays },
+  { id: 'lab', label: 'Lab', icon: FlaskConical },
   { id: 'ayarlar', label: 'Ayarlar', icon: Settings },
 ] as const;
 
@@ -251,6 +256,15 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                 personLabel={personLabel}
                 currencySymbol={reportData.currencySymbol || '₺'}
                 onSelectPerson={() => setPersonOpen(true)}
+              />
+            )
+            : null}
+          {currentTab === 'lab'
+            ? (
+              <ChartLab
+                reportData={reportData}
+                effectiveBudget={effectiveBudget}
+                history={{ budgetId: selectedBudget, accountId: selectedAccount, flag: selectedFlag }}
               />
             )
             : null}
