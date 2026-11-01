@@ -86,9 +86,10 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
     };
     const accentTextStyle: React.CSSProperties = { color: 'var(--theme-accent, #4A9EBA)' };
     const chevronActiveStyle: React.CSSProperties = { color: 'var(--theme-accent, #4A9EBA)' };
-    const optionActiveStyle: React.CSSProperties = { background: 'var(--theme-accent, #4A9EBA)' };
+    const optionActiveStyle: React.CSSProperties = { background: 'var(--theme-accent, #4A9EBA)', color: 'var(--theme-on-accent, #fff)' };
     const ctaStyle: React.CSSProperties = {
         background: 'var(--theme-accent, #4A9EBA)',
+        color: 'var(--theme-on-accent, #fff)',
         boxShadow: '0 8px 28px rgba(var(--theme-accent-rgb, 74, 158, 186), 0.35)',
     };
 
@@ -154,7 +155,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                                         aria-selected={selectedBudget === opt.id}
                                         onClick={() => handleBudgetChange(opt.id)}
                                         className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all text-left ${
-                                            selectedBudget === opt.id ? 'text-white' : 'bg-black/5 dark:bg-white/5 text-gray-900 dark:text-white'
+                                            selectedBudget === opt.id ? '' : 'bg-black/5 dark:bg-white/5 text-gray-900 dark:text-white'
                                         }`}
                                         style={selectedBudget === opt.id ? optionActiveStyle : undefined}
                                     >
@@ -197,7 +198,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                                         aria-selected={selectedAccount === opt.id}
                                         onClick={() => { onAccountChange(opt.id); setOpenSelector(null); }}
                                         className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all text-left ${
-                                            selectedAccount === opt.id ? 'text-white' : 'bg-black/5 dark:bg-white/5 text-gray-900 dark:text-white'
+                                            selectedAccount === opt.id ? '' : 'bg-black/5 dark:bg-white/5 text-gray-900 dark:text-white'
                                         }`}
                                         style={selectedAccount === opt.id ? optionActiveStyle : undefined}
                                     >
@@ -246,7 +247,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                                         aria-selected={selectedFlag === opt.id}
                                         onClick={() => { onFlagChange(opt.id); setOpenSelector(null); }}
                                         className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl transition-all text-left ${
-                                            selectedFlag === opt.id ? 'text-white' : 'bg-black/5 dark:bg-white/5 text-gray-900 dark:text-white'
+                                            selectedFlag === opt.id ? '' : 'bg-black/5 dark:bg-white/5 text-gray-900 dark:text-white'
                                         }`}
                                         style={selectedFlag === opt.id ? optionActiveStyle : undefined}
                                     >
@@ -271,7 +272,7 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                         <button
                             onClick={onGenerate}
                             disabled={isLoading}
-                            className="w-full h-[58px] rounded-[20px] font-black text-[15px] text-white flex items-center justify-center transition-all active:scale-[0.97] uppercase tracking-wide"
+                            className="w-full h-[58px] rounded-[20px] font-black text-[15px] flex items-center justify-center transition-all active:scale-[0.97] uppercase tracking-wide"
                             style={ctaStyle}
                         >
                             {isLoading ? <Loader size={22} /> : 'Harcamaları Göster'}

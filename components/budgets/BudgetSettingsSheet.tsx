@@ -829,7 +829,7 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
                     fontFamily: 'Plus Jakarta Sans',
                     fontSize: 14,
                     fontWeight: 700,
-                    color: '#fff',
+                    color: 'var(--theme-on-accent)',
                   }}
                 >
                   Kaydet

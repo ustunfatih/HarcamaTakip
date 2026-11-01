@@ -288,11 +288,13 @@
 }
 :root[data-style='pano'] .ht2-pace-stats small { color: color-mix(in oklab, var(--ledger-bg) 72%, transparent); }
 :root[data-style='pano'] .ht2-pace-state {
-  display: inline-block;
+  display: inline-flex;
   padding: 2px 8px;
   background: var(--theme-accent-2);
   color: var(--ledger-ink-1);
 }
+:root[data-style='pano'] .ht2-pace-state[data-tone='watch'] { background: var(--ledger-warn); color: var(--ledger-bg); }
+:root[data-style='pano'] .ht2-pace-state[data-tone='over'] { background: var(--ledger-neg); color: var(--ledger-bg); }
 :root[data-style='pano'] .ht2-pace-stats strong { font-weight: 800; font-stretch: 112%; }
 :root[data-style='pano'] .ht3-donut-note,
 :root[data-style='pano'] .ht2-donut { display: none; }
@@ -314,7 +316,9 @@
   border: 1.5px solid var(--ledger-ink-1);
 }
 :root[data-style='pano'] .ht2-budget-fill,
-:root[data-style='pano'] .ht2-person-bar span { border-radius: 0; background: var(--ledger-ink-1); }
+:root[data-style='pano'] .ht2-person-bar span { border-radius: 0; }
+:root[data-style='pano'] .ht2-person-bar span,
+:root[data-style='pano'] .ht2-total[data-level='ok'] .ht2-budget-fill { background: var(--ledger-ink-1); }
 :root[data-style='pano'] .ht2-calendar-days button { border-radius: 0; }
 :root[data-style='pano'] .ht2-navigation { background: var(--ledger-ink-1); }
 :root[data-style='pano'] .ht2-navigation button {
@@ -368,7 +372,7 @@
   width: 124px;
   height: 124px;
   border-radius: 50%;
-  background: conic-gradient(var(--theme-accent) 0 var(--ht3-used), var(--ledger-sunken) 0 100%);
+  background: conic-gradient(var(--budget-color) 0 var(--ht3-used), var(--ledger-sunken) 0 100%);
 }
 :root[data-style='yumusak'] .ht3-ring::before {
   content: '';
@@ -611,8 +615,18 @@
   letter-spacing: -0.06em;
 }
 :root[data-style='bento'] .ht2-total .ht2-budget-track { background: color-mix(in oklab, var(--theme-on-accent) 26%, transparent); }
-:root[data-style='bento'] .ht2-total .ht2-budget-fill { background: var(--theme-on-accent); }
+:root[data-style='bento'] .ht2-total .ht2-budget-fill { background-color: var(--theme-on-accent); }
 :root[data-style='bento'] .ht2-total .ht2-budget-pace { background: var(--theme-on-accent); }
+/* The whole tile carries the budget state, since a bar on the accent can't. */
+:root[data-style='bento'] .ht2-total[data-level='watch'] { background: var(--ledger-warn); }
+:root[data-style='bento'] .ht2-total[data-level='over'] {
+  background: var(--ledger-neg);
+  --budget-stripe: color-mix(in srgb, var(--ledger-neg) 55%, transparent);
+}
+:root[data-style='bento'] .ht2-total[data-level='watch'] :is(.ht2-eyebrow, .ht2-muted, .ht2-budget-meta, .ht2-net),
+:root[data-style='bento'] .ht2-total[data-level='over'] :is(.ht2-eyebrow, .ht2-muted, .ht2-budget-meta, .ht2-net) {
+  color: var(--theme-on-accent);
+}
 :root[data-style='bento'] .ht2-pace {
   padding: 0;
   background: transparent;

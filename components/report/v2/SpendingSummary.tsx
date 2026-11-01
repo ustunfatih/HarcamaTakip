@@ -1,5 +1,5 @@
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ChevronRight } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight } from 'lucide-react';
 import {
   CartesianGrid,
   Line,
@@ -11,7 +11,7 @@ import {
 } from 'recharts';
 import { CategorySpending, EffectiveBudget, ReportData } from '../../../types';
 import { formatCurrency } from '../../../utils';
-import { getStableCategoryColor } from '../mobile/categoryColors';
+import { assignCategoryColors } from '../mobile/categoryColors';
 import { SpendingCalendar } from './SpendingCalendar';
 import { TotalHero } from './TotalHero';
 import { BudgetPaceCard } from './BudgetPaceCard';
@@ -74,6 +74,7 @@ export const SpendingSummary: React.FC<{
       ) => b.totalAmount - a.totalAmount),
     [reportData.categories],
   );
+  const categoryColors = useMemo(() => assignCategoryColors(categories), [categories]);
   const categoryTotal = categories.reduce(
     (sum, item) => sum + item.totalAmount,
     0,
@@ -84,7 +85,7 @@ export const SpendingSummary: React.FC<{
     id: item.categoryId,
     name: item.categoryName,
     amount: item.totalAmount,
-    color: item.color || getStableCategoryColor(item.categoryId, item.categoryName),
+    color: categoryColors.get(item.categoryId) ?? 'var(--ledger-ink-3)',
     isOther: false,
   }));
   const unallocatedAmount = Math.max(0, chartTotal - categoryTotal);
@@ -161,7 +162,7 @@ export const SpendingSummary: React.FC<{
         </p>
         {otherCategories.map((item) => (
           <button key={item.categoryId} className='ht2-category-row' onClick={() => openCategory(item.categoryId)}>
-            <span className='ht2-category-dot' style={{ background: item.color || getStableCategoryColor(item.categoryId, item.categoryName) }} />
+            <span className='ht2-category-dot' style={{ background: categoryColors.get(item.categoryId) }} />
             <span className='ht2-category-name'>{item.categoryName}</span>
             <strong>{formatCurrency(item.totalAmount, symbol)}</strong>
             <ChevronRight size={17} aria-hidden='true' />
@@ -219,7 +220,11 @@ export const SpendingSummary: React.FC<{
           </div>
           {difference !== null ? (
             <div className={`ht2-spending-difference ${differenceDirection}`}>
-              <strong>{differenceAmount}</strong>
+              <strong>
+                {differenceDirection === 'more' ? <ArrowUp size={14} aria-hidden='true' /> : null}
+                {differenceDirection === 'less' ? <ArrowDown size={14} aria-hidden='true' /> : null}
+                {differenceAmount}
+              </strong>
               <span>{differenceText}</span>
             </div>
           ) : null}
@@ -344,10 +349,7 @@ export const SpendingSummary: React.FC<{
             <>
               <span
                 className='ht2-category-dot'
-                style={{
-                  background: item.color ||
-                    getStableCategoryColor(item.categoryId, item.categoryName),
-                }}
+                style={{ background: categoryColors.get(item.categoryId) }}
               />
               <span className='ht2-category-name'>
                 {item.categoryName}
@@ -513,8 +515,8 @@ const CategoryDonut: React.FC<{
         const characters = Array.from(name);
         const label = characters.length > 8 ? `${characters.slice(0, 7).join('')}…` : name;
         const percent = slice.share > 0 && slice.share < .1
-          ? '<0,1%'
-          : `${slice.share.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%`;
+          ? '<%0,1'
+          : `%${slice.share.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}`;
         const activate = () => { if (interactive) onSelect(slice.id, slice.isOther); };
         return (
           <g key={slice.id} className='ht2-donut-segment' role={interactive ? 'button' : undefined} tabIndex={interactive ? 0 : undefined} aria-label={`${slice.isOther ? 'Diğer grubu' : slice.name} ${percent}${interactive ? ', detayları aç' : ''}`} onClick={activate} onKeyDown={(event) => {

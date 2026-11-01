@@ -1,4 +1,5 @@
 import React from 'react';
+import { CircleCheck, OctagonAlert, TriangleAlert } from 'lucide-react';
 import { formatCurrency } from '../../../utils';
 import type { OzetBudgetPace } from '../../../utils/summaryInsights';
 
@@ -13,14 +14,25 @@ export const BudgetPaceCard: React.FC<{
   const state = !budgetPace
     ? null
     : budgetPace.remaining <= 0
-    ? { tone: 'over', text: 'Bütçe doldu' }
+    ? {
+      tone: 'over',
+      Icon: OctagonAlert,
+      text: budgetPace.spent > budgetPace.budgetTotal
+        ? `Bütçeyi ${formatCurrency(budgetPace.spent - budgetPace.budgetTotal, symbol)} aştın`
+        : 'Bütçe doldu',
+    }
     : projectedOverBudget
-    ? { tone: 'watch', text: 'Bu tempoyla bütçeyi aşabilirsin' }
-    : { tone: 'ok', text: 'Bütçen yolunda' };
+    ? { tone: 'watch', Icon: TriangleAlert, text: 'Bu tempoyla bütçeyi aşabilirsin' }
+    : { tone: 'ok', Icon: CircleCheck, text: 'Bütçen yolunda' };
 
   return (
     <section className='ht2-card ht2-pace' aria-label='Ay sonu tahmini'>
-      {state ? <p className='ht2-pace-state' data-tone={state.tone}>{state.text}</p> : null}
+      {state ? (
+        <p className='ht2-pace-state' data-tone={state.tone}>
+          <state.Icon size={16} aria-hidden='true' />
+          {state.text}
+        </p>
+      ) : null}
       <div className='ht2-pace-stats'>
         <div>
           <small>Ay sonu tahmini</small>
