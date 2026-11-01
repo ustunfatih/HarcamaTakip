@@ -453,8 +453,14 @@ export const ChartLab: React.FC<{
             Ana ürüne aday kartlar, seçtiğin sırayla. Gerçek verinle çiziliyor ve hiçbir şeyi değiştirmiyor.
           </p>
         </div>
-        <div className='lab-grid'>{renderCards(kept)}</div>
-        {unused.length > 0 ? (
+        {expenses.length === 0 ? (
+          <p className='lab-empty' role='status'>
+            {endDate >= new Date().toISOString().slice(0, 10)
+              ? 'Bu dönemde henüz harcama yok. Grafikler ilk harcamayla dolacak; bu arada önceki bir dönemi seçebilirsin.'
+              : 'Bu dönemde harcama yok. Grafikleri görmek için başka bir dönem seçebilirsin.'}
+          </p>
+        ) : <div className='lab-grid'>{renderCards(kept)}</div>}
+        {expenses.length > 0 && unused.length > 0 ? (
           <div className='lab-unused'>
             <button type='button' className='lab-unused-toggle' aria-expanded={showUnused} onClick={() => setShowUnused((value) => !value)}>
               <span>Kullanılmayanlar</span>
