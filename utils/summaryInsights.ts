@@ -1,4 +1,5 @@
 import { EffectiveBudget, ReportBrief, ReportData, YtdComparisonContext, YtdMonthlySeries } from '../types';
+import { percentPossessive } from './percentText';
 
 export type NarrativeTone = 'muted' | 'strong' | 'pos' | 'neg';
 
@@ -273,7 +274,7 @@ export const buildOzetNarrative = ({
   ];
   if (currentMonth && effectiveBudget?.hasData && effectiveBudget.monthlyTotal > 0) {
     const usedPct = Math.round((reportData.totalSpent / effectiveBudget.monthlyTotal) * 100);
-    chips.push({ id: 'budget', text: `bütçenin %${usedPct}'i` });
+    chips.push({ id: 'budget', text: `bütçenin ${percentPossessive(usedPct)}` });
   }
   chips.push({
     id: 'days',

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ReportData } from '../../../types';
 import { formatCurrency } from '../../../utils';
+import { percentPossessive, possessiveSuffix } from '../../../utils/percentText';
 import type { OzetBudgetPace } from '../../../utils/summaryInsights';
 
 /** Headline total and budget bar with days left. */
@@ -19,7 +20,7 @@ export const TotalHero: React.FC<{
   const dayLabel = daysLeft === null ? null : daysLeft > 0 ? `${daysLeft} gün kaldı` : 'Son gün';
 
   return (
-    <section className='ht2-total' aria-label='Toplam harcama'>
+    <section className='ht2-total' data-level={level} aria-label='Toplam harcama'>
       {budgetPace ? (
         // Shown only by styles that draw the budget as a ring (styles-v3.css).
         <div
@@ -45,7 +46,7 @@ export const TotalHero: React.FC<{
         </p>
       ) : null}
       {budgetPace ? (
-        <div className='ht2-budget' data-level={level}>
+        <div className='ht2-budget'>
           <div
             className='ht2-budget-track'
             role='progressbar'
@@ -53,13 +54,13 @@ export const TotalHero: React.FC<{
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.min(100, usedPct)}
-            aria-valuetext={`Bütçenin yüzde ${usedPct}'i harcandı`}
+            aria-valuetext={`Bütçenin yüzde ${usedPct}${possessiveSuffix(usedPct)} harcandı`}
           >
             <span className='ht2-budget-fill' style={{ width: `${Math.min(100, budgetPace.usedPct)}%` }} />
             <span className='ht2-budget-pace' style={{ left: `${budgetPace.pacePct}%` }} aria-hidden='true' />
           </div>
           <div className='ht2-budget-meta'>
-            <span>Bütçenin %{usedPct}'i · {formatCurrency(budgetPace.budgetTotal, symbol)}</span>
+            <span>Bütçenin {percentPossessive(usedPct)} · {formatCurrency(budgetPace.budgetTotal, symbol)}</span>
             {dayLabel ? <span>{dayLabel}</span> : null}
           </div>
         </div>

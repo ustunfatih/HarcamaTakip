@@ -1,3 +1,46 @@
+/* Category colors, each at least 3:1 against the surfaces of its palettes. */
+:root {
+  --ht-cat-0: #176B5B;
+  --ht-cat-1: #B4552F;
+  --ht-cat-2: #6A4FB0;
+  --ht-cat-3: #94700F;
+  --ht-cat-4: #1F7F93;
+  --ht-cat-5: #7A5840;
+  --ht-cat-6: #2F66B5;
+  --ht-cat-7: #4A8537;
+  --ht-cat-8: #BC3F5F;
+  --ht-cat-9: #6E6E1C;
+  --ht-cat-10: #4F6B7A;
+  --ht-cat-11: #A0428F;
+}
+:root[data-theme='dark'] {
+  --ht-cat-0: #4FC4AC;
+  --ht-cat-1: #EE8E66;
+  --ht-cat-2: #A794F0;
+  --ht-cat-3: #DDB24A;
+  --ht-cat-4: #5CC3DB;
+  --ht-cat-5: #C29E85;
+  --ht-cat-6: #7FAEF2;
+  --ht-cat-7: #8CCB73;
+  --ht-cat-8: #F0809B;
+  --ht-cat-9: #BDBD5E;
+  --ht-cat-10: #9AB3C1;
+  --ht-cat-11: #DE86CD;
+}
+:root[data-palette='gunes'] {
+  --ht-cat-0: #0F5A4C;
+  --ht-cat-1: #A8431B;
+  --ht-cat-2: #5B3FA6;
+  --ht-cat-3: #6B4E00;
+  --ht-cat-4: #0E6577;
+  --ht-cat-5: #5F3F2A;
+  --ht-cat-6: #1F55A6;
+  --ht-cat-7: #2F6B20;
+  --ht-cat-8: #A82A4C;
+  --ht-cat-9: #4F4F0A;
+  --ht-cat-10: #3A5563;
+  --ht-cat-11: #8A2F7A;
+}
 .ht2-app {
   min-height: 100dvh;
   background: var(--ledger-bg);
@@ -192,6 +235,10 @@
 .ht2-spending-difference span {
   display: block;
   overflow-wrap: anywhere;
+}
+.ht2-spending-difference strong svg {
+  margin-right: 2px;
+  vertical-align: -2px;
 }
 .ht2-spending-difference strong {
   font-family: var(--font-financial);
@@ -979,12 +1026,19 @@ body[data-modal-open='true'] .ht2-navigation {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.ht2-budget {
+.ht2-total {
   --budget-color: var(--theme-accent);
+  --budget-stripe: color-mix(in srgb, var(--ledger-surface) 55%, transparent);
+}
+.ht2-total[data-level='watch'] { --budget-color: var(--ledger-warn); }
+.ht2-total[data-level='over'] { --budget-color: var(--ledger-neg); }
+.ht2-budget {
   margin-top: 14px;
 }
-.ht2-budget[data-level='watch'] { --budget-color: var(--ledger-warn); }
-.ht2-budget[data-level='over'] { --budget-color: var(--ledger-neg); }
+/* Stripes keep an overspent bar readable without relying on its color. */
+.ht2-total[data-level='over'] .ht2-budget-fill {
+  background-image: repeating-linear-gradient(-45deg, transparent 0 5px, var(--budget-stripe) 5px 9px);
+}
 .ht2-budget-track {
   position: relative;
   height: 10px;
@@ -1022,6 +1076,9 @@ body[data-modal-open='true'] .ht2-navigation {
   padding: 16px 20px;
 }
 .ht2-pace-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0 0 10px;
   font-weight: 700;
   font-size: 14px;

@@ -1,24 +1,34 @@
-const CATEGORY_PALETTE = [
-  '#176B5B',
-  '#B56B4A',
-  '#6C5B9B',
-  '#B4863B',
-  '#3E7C86',
-  '#8C6755',
-  '#52729B',
-  '#6C8B72',
-  '#A5535D',
-  '#7E7B4B',
-  '#4E7182',
-  '#8B5E83',
-];
+/** Number of `--ht-cat-*` tokens in web-v2.css, which vary by palette. */
+const CATEGORY_COLOR_COUNT = 12;
 
-/** Returns one repeatable color for a category, regardless of list order. */
-export const getStableCategoryColor = (categoryId: string, categoryName = '') => {
+const preferredColorIndex = (categoryId: string, categoryName: string) => {
   const key = `${categoryId}:${categoryName}`;
   let hash = 0;
   for (let index = 0; index < key.length; index += 1) {
     hash = (hash * 31 + key.charCodeAt(index)) | 0;
   }
-  return CATEGORY_PALETTE[Math.abs(hash) % CATEGORY_PALETTE.length];
+  return Math.abs(hash) % CATEGORY_COLOR_COUNT;
+};
+
+/**
+ * Gives each category a color, keyed by categoryId. A category keeps its
+ * preferred color from one period to the next unless a larger category already
+ * holds it, in which case it takes the next free one, so `categories` should be
+ * sorted by spending. Colors repeat only past the twelfth category.
+ */
+export const assignCategoryColors = (
+  categories: ReadonlyArray<{ categoryId: string; categoryName: string }>,
+): Map<string, string> => {
+  const colors = new Map<string, string>();
+  const taken = new Set<number>();
+  for (const { categoryId, categoryName } of categories) {
+    if (colors.has(categoryId)) continue;
+    let index = preferredColorIndex(categoryId, categoryName);
+    if (taken.size < CATEGORY_COLOR_COUNT) {
+      while (taken.has(index)) index = (index + 1) % CATEGORY_COLOR_COUNT;
+      taken.add(index);
+    }
+    colors.set(categoryId, `var(--ht-cat-${index})`);
+  }
+  return colors;
 };
