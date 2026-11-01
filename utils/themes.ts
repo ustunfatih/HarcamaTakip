@@ -1,9 +1,9 @@
 /**
  * HarcamaTakip 3 theme system: a *style* (typography and shape) combined with
- * a *palette* (color). Seven styles × six palettes, chosen independently.
+ * a *palette* (color). Seven styles × eleven palettes, chosen independently.
  *
  * Each palette is one complete look, so there is no separate light/dark
- * switch: Gece and Orman are the dark palettes.
+ * switch: Antrasit, Gece and Orman are the dark palettes.
  *
  * Styles only change fonts here; their shapes live in
  * components/report/v2/styles-v3.css, keyed off `data-style` on <html>.
@@ -37,7 +37,7 @@ export interface ThemePalette {
   dark: boolean;
 }
 
-export const PALETTE_IDS = ['kobalt', 'gunes', 'erik', 'gece', 'mercan', 'orman'] as const;
+export const PALETTE_IDS = ['kul', 'grafit', 'petrol', 'murdum', 'pudra', 'antrasit', 'kobalt', 'erik', 'gece', 'mercan', 'orman'] as const;
 export type PaletteId = (typeof PALETTE_IDS)[number];
 
 export interface PaletteDefinition {
@@ -47,15 +47,40 @@ export interface PaletteDefinition {
 }
 
 export const PALETTES: Record<PaletteId, PaletteDefinition> = {
+  kul: {
+    id: 'kul',
+    label: 'Kül',
+    colors: { bg: '#E9EBEE', surface: '#F8F9FA', sunken: '#DEE1E6', hairline: '#CDD1D8', ink1: '#1A1E26', ink2: '#454C59', ink3: '#5C6370', accent: '#2C4A9E', accent2: '#B97F24', onAccent: '#FFFFFF', pos: '#17704F', neg: '#B3263A', warn: '#8A5A05', dark: false },
+  },
+  grafit: {
+    id: 'grafit',
+    label: 'Grafit',
+    colors: { bg: '#E5E4E2', surface: '#F6F5F3', sunken: '#DAD9D6', hairline: '#C8C6C2', ink1: '#1B1C1E', ink2: '#44464A', ink3: '#5C5E62', accent: '#222428', accent2: '#D2601F', onAccent: '#F6F5F3', pos: '#196A48', neg: '#A5123F', warn: '#855505', dark: false },
+  },
+  petrol: {
+    id: 'petrol',
+    label: 'Petrol',
+    colors: { bg: '#E6EAEA', surface: '#F7F9F9', sunken: '#DAE0E0', hairline: '#C7D0D0', ink1: '#14211F', ink2: '#3E4F4E', ink3: '#556665', accent: '#0D5560', accent2: '#B38219', onAccent: '#FFFFFF', pos: '#35701F', neg: '#B02A37', warn: '#855505', dark: false },
+  },
+  murdum: {
+    id: 'murdum',
+    label: 'Mürdüm',
+    colors: { bg: '#EAE8EB', surface: '#F9F8FA', sunken: '#DFDBE2', hairline: '#CEC9D2', ink1: '#1F1725', ink2: '#4B4152', ink3: '#62586A', accent: '#4B2A63', accent2: '#BE6F82', onAccent: '#FFFFFF', pos: '#166C4C', neg: '#B3261E', warn: '#855505', dark: false },
+  },
+  pudra: {
+    id: 'pudra',
+    label: 'Pudra',
+    colors: { bg: '#EFEEF3', surface: '#FBFAFC', sunken: '#E4E2EC', hairline: '#D6D3E0', ink1: '#23222F', ink2: '#4C4A5C', ink3: '#615F72', accent: '#5A55A0', accent2: '#CC7A5E', onAccent: '#FFFFFF', pos: '#1E7156', neg: '#B02A4A', warn: '#85580F', dark: false },
+  },
+  antrasit: {
+    id: 'antrasit',
+    label: 'Antrasit',
+    colors: { bg: '#17181B', surface: '#212226', sunken: '#2B2D32', hairline: '#393B41', ink1: '#ECEDEF', ink2: '#BDBFC5', ink3: '#979AA2', accent: '#9DB7EA', accent2: '#E3B566', onAccent: '#14161B', pos: '#6FCF9F', neg: '#F58A94', warn: '#E3B566', dark: true },
+  },
   kobalt: {
     id: 'kobalt',
     label: 'Kobalt',
     colors: { bg: '#F3F5FA', surface: '#FFFFFF', sunken: '#E6EBF7', hairline: '#D3DAEA', ink1: '#0D1430', ink2: '#4A5475', ink3: '#6B7594', accent: '#2340F5', accent2: '#FFB21E', onAccent: '#FFFFFF', pos: '#0E8F62', neg: '#D9304A', warn: '#A86A08', dark: false },
-  },
-  gunes: {
-    id: 'gunes',
-    label: 'Güneş',
-    colors: { bg: '#FFE14A', surface: '#FFF3A6', sunken: '#FFEA80', hairline: '#D6BA2C', ink1: '#191300', ink2: '#4A3E0A', ink3: '#685914', accent: '#191300', accent2: '#FF4B2B', onAccent: '#FFE14A', pos: '#0B6E44', neg: '#C8230F', warn: '#8A5A00', dark: false },
   },
   erik: {
     id: 'erik',
@@ -112,14 +137,14 @@ export const STYLES: Record<StyleId, StyleDefinition> = {
     label: 'Defter',
     fontSamples: [{ label: 'IBM Plex Sans', fontFamily: `'IBM Plex Sans', ${SANS_FALLBACK}` }, { label: 'IBM Plex Mono', fontFamily: `'IBM Plex Mono', ${MONO_FALLBACK}` }],
     fonts: { title: `'IBM Plex Sans', ${SANS_FALLBACK}`, body: `'IBM Plex Sans', ${SANS_FALLBACK}`, mono: `'IBM Plex Mono', ${MONO_FALLBACK}` },
-    suggestedPalette: 'kobalt',
+    suggestedPalette: 'kul',
   },
   pano: {
     id: 'pano',
     label: 'Pano',
     fontSamples: [{ label: 'Archivo Expanded', fontFamily: `'Archivo', ${SANS_FALLBACK}`, fontStretch: '125%', fontWeight: 800 }, { label: 'Archivo', fontFamily: `'Archivo', ${SANS_FALLBACK}` }],
     fonts: { title: `'Archivo', ${SANS_FALLBACK}`, body: `'Archivo', ${SANS_FALLBACK}`, mono: `'Archivo', ${SANS_FALLBACK}` },
-    suggestedPalette: 'gunes',
+    suggestedPalette: 'grafit',
   },
   yumusak: {
     id: 'yumusak',
@@ -154,12 +179,12 @@ export const STYLES: Record<StyleId, StyleDefinition> = {
     label: 'Kokpit',
     fontSamples: [{ label: 'Schibsted Grotesk', fontFamily: `'Schibsted Grotesk', ${SANS_FALLBACK}` }, { label: 'JetBrains Mono', fontFamily: `'JetBrains Mono', ${MONO_FALLBACK}` }],
     fonts: { title: `'Schibsted Grotesk', ${SANS_FALLBACK}`, body: `'Schibsted Grotesk', ${SANS_FALLBACK}`, mono: `'JetBrains Mono', ${MONO_FALLBACK}` },
-    suggestedPalette: 'kobalt',
+    suggestedPalette: 'kul',
   },
 };
 
 export const DEFAULT_STYLE_ID: StyleId = 'defter';
-export const DEFAULT_PALETTE_ID: PaletteId = 'kobalt';
+export const DEFAULT_PALETTE_ID: PaletteId = 'kul';
 
 /** localStorage keys. New keys, so HarcamaTakip 2 preferences start fresh on the default. */
 export const STYLE_STORAGE_KEY = 'ht3-style';
