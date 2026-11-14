@@ -27,6 +27,7 @@ import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
 import { IS_BETA } from '../../../config/channel';
 import './web-v2.css';
 import './styles-v3.css';
+import './desktop-v3.css';
 
 const SpendingSummary = lazy(() =>
   import('./SpendingSummary').then((module) => ({
@@ -151,6 +152,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
           >
             <ArrowLeft size={20} />
           </button>
+          <span className='ht3-brand' aria-hidden='true'>HarcamaTakip</span>
           <button
             className='ht2-profile'
             onClick={() => setPersonOpen(true)}
@@ -245,6 +247,25 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                 effectiveBudget={effectiveBudget}
                 hideDetails={isSharedView &&
                   reportData.sharedMode === 'summary'}
+                periodSlot={isSharedView ? null : (
+                  <section className='ht2-card ht3-period-card' aria-label='Dönem'>
+                    <div className='ht2-section-heading'>
+                      <h2>Dönem</h2>
+                      <span className='ht2-muted'>{dateLabel}</span>
+                    </div>
+                    {periodChips.map((option) => (
+                      <button
+                        key={option.id}
+                        type='button'
+                        aria-pressed={option.id === selectedDatePreset}
+                        onClick={() => pickPeriod(option.id)}
+                      >
+                        <strong>{option.label}</strong>
+                        <span>{option.desc}</span>
+                      </button>
+                    ))}
+                  </section>
+                )}
               />
             )
             : null}

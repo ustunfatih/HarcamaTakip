@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="tr" data-palette="kobalt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>HarcamaTakip 3 · Masaüstü taslakları (beta)</title>
+<!--
+  Beta-only static mockups for the desktop layout. Sample data, no API calls.
+  Colours and shapes copy utils/themes.ts (palettes) and the Defter style in
+  components/report/v2/styles-v3.css. Nothing in the app imports this file.
+-->
+<style>
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/IBMPlexSans-400-700-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'IBM Plex Sans'; font-weight: 400 700; font-display: swap; src: url('fonts/IBMPlexSans-400-700-latin.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url('fonts/IBMPlexMono-500-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 500; font-display: swap; src: url('fonts/IBMPlexMono-500-latin.woff2') format('woff2'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 600; font-display: swap; src: url('fonts/IBMPlexMono-600-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20C0; }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 600; font-display: swap; src: url('fonts/IBMPlexMono-600-latin.woff2') format('woff2'); }
+
+:root {
+  --bg: #F3F5FA; --surface: #FFFFFF; --sunken: #E6EBF7; --hair: #D3DAEA;
+  --ink1: #0D1430; --ink2: #4A5475; --ink3: #6B7594;
+  --accent: #2340F5; --accent2: #FFB21E; --on-accent: #FFFFFF;
+  --pos: #0E8F62; --neg: #D9304A; --warn: #A86A08;
+  --sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --r: 6px; --gap: 16px;
+  color-scheme: light;
+}
+:root[data-palette='erik'] { --bg: #F6EFF8; --surface: #FFFFFF; --sunken: #EBDCF1; --hair: #DCC9E4; --ink1: #290A37; --ink2: #5E4669; --ink3: #7B6486; --accent: #7A1FB8; --accent2: #FF6B4A; --on-accent: #FFFFFF; --pos: #12805B; --neg: #CF2B53; --warn: #A8650A; }
+:root[data-palette='mercan'] { --bg: #FFF0EC; --surface: #FFFFFF; --sunken: #FFDFD7; --hair: #F2CBC2; --ink1: #3A0B12; --ink2: #6E3C44; --ink3: #8C5860; --accent: #E3324B; --accent2: #136F63; --on-accent: #FFFFFF; --pos: #136F63; --neg: #BE1C38; --warn: #A8650A; }
+:root[data-palette='gece'] { --bg: #0B1022; --surface: #121A35; --sunken: #1B2549; --hair: #263160; --ink1: #E8ECFF; --ink2: #B3BBDD; --ink3: #8D97C0; --accent: #8EA6FF; --accent2: #FFC857; --on-accent: #0B1022; --pos: #5EE0A8; --neg: #FF7D8C; --warn: #FFC857; color-scheme: dark; }
+:root[data-palette='orman'] { --bg: #0E1C17; --surface: #152821; --sunken: #1D392E; --hair: #28473A; --ink1: #EAF3EC; --ink2: #BCD1C3; --ink3: #93AE9F; --accent: #FF9E7A; --accent2: #D8E36B; --on-accent: #2A0E04; --pos: #72D6A3; --neg: #FF8478; --warn: #D8E36B; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #1c1e24; color: #e9ebf1; font: 14px/1.45 var(--sans); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+svg { display: block; }
+[hidden] { display: none !important; }
+
+/* ---------- mockup chrome (not part of the design) ---------- */
+.mk-bar { position: sticky; top: 0; z-index: 100; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 10px 16px; background: #1c1e24; border-bottom: 1px solid #353944; }
+.mk-bar strong { font-size: 13px; letter-spacing: .02em; }
+.mk-seg { display: flex; border: 1px solid #454a58; border-radius: 8px; overflow: hidden; }
+.mk-seg button { padding: 6px 12px; font-size: 13px; color: #b9bdcb; }
+.mk-seg button + button { border-left: 1px solid #454a58; }
+.mk-seg button[aria-pressed='true'] { background: #e9ebf1; color: #14161b; font-weight: 600; }
+.mk-label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #8f95a6; margin-right: -10px; }
+.mk-note { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px 28px; padding: 14px 16px 16px; max-width: 1500px; margin: 0 auto; }
+.mk-note h1 { grid-column: 1 / -1; margin: 0; font-size: 18px; font-weight: 600; }
+.mk-note h2 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #8f95a6; font-weight: 600; }
+.mk-note p, .mk-note ul { margin: 0; color: #c6cad6; font-size: 13px; }
+.mk-note ul { padding-left: 16px; }
+.mk-scroll { overflow-x: auto; padding: 0 16px 40px; }
+.stage { margin: 0 auto; container: stage / inline-size; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px #353944, 0 20px 60px rgba(0,0,0,.45); }
+@media (max-width: 900px) { .mk-note { grid-template-columns: 1fr; } }
+
+/* ---------- shared app pieces ---------- */
+.app { background: var(--bg); color: var(--ink1); font-family: var(--sans); min-height: 880px; position: relative; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--ink3); }
+.eyebrow { font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink3); margin: 0; }
+.card { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r); padding: 20px; min-width: 0; display: flex; flex-direction: column; }
+.card > h2 { margin: 0 0 14px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.card > h2 span { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink3); font-size: 12px; }
+.beta { font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: .08em; padding: 2px 6px; border-radius: 3px; background: var(--accent2); color: #1a1300; }
+.ibtn { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--hair); border-radius: 4px; color: var(--ink2); background: var(--surface); }
+.ibtn:hover { color: var(--ink1); border-color: var(--ink3); }
+.profile { display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border: 1px solid var(--hair); border-radius: 4px; background: var(--surface); font-weight: 600; }
+.avatar { width: 28px; height: 28px; border-radius: 6px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 700; }
+.chips { display: flex; border: 1px solid var(--hair); border-radius: 4px; background: var(--surface); overflow: hidden; }
+.chips button { padding: 8px 13px; font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.chips button + button { border-left: 1px solid var(--hair); }
+.chips button[aria-pressed='true'] { background: var(--ink1); color: var(--bg); font-weight: 600; }
+.range { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--hair); border-radius: 4px; background: var(--surface); font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink3); white-space: nowrap; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--pos); }
+
+/* hero */
+.hero h1 { margin: 6px 0 2px; font-family: var(--mono); font-weight: 600; font-size: 44px; letter-spacing: -.03em; line-height: 1.05; }
+.hero .sub { font-size: 13px; color: var(--ink2); margin: 0; }
+.track { position: relative; height: 8px; background: var(--sunken); margin: 18px 0 8px; }
+.track b { display: block; height: 100%; background: var(--accent); }
+.track i { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink1); }
+.meta { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--ink2); }
+.delta { display: inline-flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 12px; font-weight: 600; padding: 2px 6px; border-radius: 3px; }
+.delta.up { color: var(--neg); background: color-mix(in srgb, var(--neg) 12%, transparent); }
+.delta.down { color: var(--pos); background: color-mix(in srgb, var(--pos) 14%, transparent); }
+
+/* pace */
+.pace dl { margin: 0; display: grid; gap: 12px; }
+.pace dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-top: 1px dashed var(--hair); padding-top: 12px; }
+.pace dl div:first-child { border-top: 0; padding-top: 0; }
+.pace dt { font-size: 13px; color: var(--ink2); }
+.pace dd { margin: 0; font-family: var(--mono); font-weight: 600; font-size: 16px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 3px; color: var(--pos); background: color-mix(in srgb, var(--pos) 14%, transparent); margin-top: 14px; align-self: flex-start; }
+
+/* persons */
+.pbar { display: flex; height: 10px; gap: 2px; margin-bottom: 14px; }
+.prow { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-top: 1px dashed var(--hair); font-size: 14px; }
+.prow:first-of-type { border-top: 0; }
+.prow i { width: 10px; height: 10px; flex: none; align-self: center; }
+.prow span:nth-of-type(1) { flex: 1; }
+.prow .pct { color: var(--ink3); font-size: 12px; width: 36px; text-align: right; }
+
+/* trend */
+.trend-head h2 { margin: 0; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+.trend-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; align-items: center; margin-bottom: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--ink2); }
+.legend b { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--accent); vertical-align: middle; margin-right: 6px; }
+.legend b.prev { border-top: 2px dashed var(--ink3); }
+.legend b.proj { border-top: 2px dotted var(--accent); }
+.legend b.bud { border-top: 1px solid var(--warn); }
+.trend svg { width: 100%; height: auto; flex: 1; min-height: 0; }
+.trend text { font-family: var(--mono); font-size: 11px; fill: var(--ink3); }
+
+/* categories */
+.crow { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; width: 100%; text-align: left; padding: 10px 0; border-top: 1px dashed var(--hair); }
+.crow:first-of-type { border-top: 0; }
+.crow i { width: 10px; height: 10px; }
+.crow .name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crow .amt { font-family: var(--mono); font-weight: 600; }
+.crow .share { grid-column: 2 / -1; height: 4px; background: var(--sunken); }
+.crow .share b { display: block; height: 100%; }
+.donut-wrap { display: grid; place-items: center; }
+.donut text { fill: var(--ink1); font-family: var(--mono); }
+
+/* calendar */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal span { font-family: var(--mono); font-size: 10px; color: var(--ink3); text-align: center; padding-bottom: 2px; }
+.cal div { aspect-ratio: 1.25; border-radius: 2px; background: var(--sunken); display: grid; place-items: center; font-family: var(--mono); font-size: 11px; color: var(--ink2); }
+.cal div.blank { background: none; }
+.cal div.future { background: none; border: 1px dashed var(--hair); color: var(--ink3); }
+.cal div.today { outline: 2px solid var(--ink1); outline-offset: 1px; }
+.cal-foot { display: flex; justify-content: space-between; margin-top: 12px; font-size: 12px; color: var(--ink2); }
+
+/* merchants */
+.mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; border-top: 1px dashed var(--hair); font-size: 14px; }
+.mrow:first-of-type { border-top: 0; }
+.mrow small { color: var(--ink3); font-size: 12px; }
+.mrow .bar { grid-column: 1 / -1; height: 3px; background: var(--sunken); }
+.mrow .bar b { display: block; height: 100%; background: var(--ink2); }
+
+/* nav icons */
+.nav button { display: flex; align-items: center; gap: 12px; color: var(--ink2); font-weight: 500; }
+.nav button[aria-current='page'] { color: var(--ink1); font-weight: 600; }
+.nav kbd { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--ink3); border: 1px solid var(--hair); border-radius: 3px; padding: 0 5px; }
+
+/* ================= A · Pano: sidebar + 12-column grid ================= */
+.A { display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+.A .side { background: var(--surface); border-right: 1px solid var(--hair); padding: 20px 14px; display: flex; flex-direction: column; gap: 22px; }
+.A .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; padding: 0 8px; white-space: nowrap; }
+.A .side .profile { width: 100%; }
+.A .side .profile svg { margin-left: auto; }
+.A .nav { display: grid; gap: 2px; }
+.A .nav button { padding: 10px; border-radius: 4px; border-left: 2px solid transparent; }
+.A .nav button:hover { background: var(--sunken); }
+.A .nav button[aria-current='page'] { background: color-mix(in srgb, var(--accent) 10%, transparent); border-left-color: var(--accent); }
+.A .side-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.A .main { padding: 20px 24px 28px; min-width: 0; }
+.A .top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+.A .top h1 { margin: 0 auto 0 0; font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+.A .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
+.A .w-hero { grid-column: span 5; } .A .w-pace { grid-column: span 3; } .A .w-persons { grid-column: span 4; }
+.A .w-trend { grid-column: span 8; } .A .w-cats { grid-column: span 4; grid-row: span 2; }
+.A .w-cal { grid-column: span 4; } .A .w-mer { grid-column: span 4; }
+@container stage (max-width: 1240px) {
+  .A { grid-template-columns: 68px minmax(0, 1fr); }
+  .A .side { padding: 20px 10px; align-items: center; }
+  .A .brand span, .A .side .profile strong, .A .side .profile svg, .A .nav button span, .A .nav kbd, .A .side-foot .status { display: none; }
+  .A .side .profile { padding: 4px; width: auto; }
+  .A .nav button { padding: 11px; border-left: 0; }
+  .A .w-hero { grid-column: span 7; } .A .w-pace { grid-column: span 5; }
+  .A .w-persons { grid-column: span 4; order: 5; } .A .w-cal { order: 5; } .A .w-mer { order: 5; }
+  .A .w-cats { grid-row: auto; }
+}
+@container stage (max-width: 1000px) {
+  .A .w-hero, .A .w-trend { grid-column: span 12; }
+  .A .w-pace, .A .w-persons, .A .w-cats, .A .w-cal, .A .w-mer { grid-column: span 6; }
+  .A .w-cats { order: 4; } .A .w-pace { order: 0; }
+}
+
+/* ================= B · Ana–detay: rail + overview + inspector ================= */
+.B { display: grid; grid-template-columns: 68px minmax(0, 1fr) 384px; }
+.B .rail { background: var(--surface); border-right: 1px solid var(--hair); padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.B .rail .nav { display: grid; gap: 4px; }
+.B .rail .nav button { flex-direction: column; gap: 3px; font-size: 10px; width: 52px; padding: 8px 0; border-radius: 4px; }
+.B .rail .nav button[aria-current='page'] { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); }
+.B .rail .nav kbd { display: none; }
+.B .rail .ibtn { margin-top: auto; }
+.B .main { padding: 16px 24px 28px; min-width: 0; }
+.B .top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+.B .top .spacer { flex: 1; }
+.B .row { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); margin-bottom: var(--gap); }
+.B .row.even { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
+.B .trend, .B .table { margin-bottom: var(--gap); }
+.B .trend svg { max-height: 230px; }
+.B table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.B th { text-align: left; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); font-weight: 500; padding: 0 10px 8px; }
+.B td { padding: 11px 10px; border-top: 1px dashed var(--hair); white-space: nowrap; }
+.B th.r, .B td.r { text-align: right; }
+.B tbody tr { cursor: pointer; }
+.B tbody tr:hover td { background: var(--sunken); }
+.B tbody tr[aria-selected='true'] td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.B tbody tr[aria-selected='true'] td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.B td .cname { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+.B td .cname i { width: 10px; height: 10px; }
+.B td .sharecell { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.B td .sharecell div { flex: 1; height: 4px; background: var(--sunken); }
+.B td .sharecell b { display: block; height: 100%; }
+.B td .sharecell span { font-family: var(--mono); font-size: 12px; color: var(--ink3); width: 32px; text-align: right; }
+.B .insp { background: var(--surface); border-left: 1px solid var(--hair); padding: 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.B .insp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.B .insp h2 { margin: 4px 0 0; font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.B .insp h2 i { width: 12px; height: 12px; }
+.B .insp .big { font-family: var(--mono); font-weight: 600; font-size: 30px; letter-spacing: -.02em; }
+.B .insp h3 { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+.B .bars { display: flex; align-items: flex-end; gap: 3px; height: 56px; }
+.B .bars b { flex: 1; background: var(--sunken); min-height: 2px; }
+.B .txn { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-top: 1px dashed var(--hair); font-size: 13px; }
+.B .txn small { display: block; color: var(--ink3); font-size: 11px; }
+.B .txn .d { font-family: var(--mono); font-size: 11px; color: var(--ink3); padding-top: 2px; }
+.B .insp .close { display: none; }
+@container stage (max-width: 1240px) {
+  .B { grid-template-columns: 68px minmax(0, 1fr) 320px; }
+  .B .row { grid-template-columns: 1fr; }
+  .B th.opt, .B td.opt { display: none; }
+}
+@container stage (max-width: 1000px) {
+  .B { grid-template-columns: 68px minmax(0, 1fr); }
+  .B .insp { position: absolute; top: 0; right: 0; bottom: 0; width: 360px; box-shadow: -18px 0 40px rgba(0,0,0,.18); }
+  .B .insp .close { display: grid; }
+  .B .row { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+}
+
+/* ================= C · Odak: top bar + pinned summary column ================= */
+.C .bar { background: var(--surface); border-bottom: 1px solid var(--hair); }
+.C .bar-in { max-width: 1280px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; gap: 20px; height: 60px; }
+.C .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.C .nav { display: flex; gap: 2px; margin: 0 auto; height: 100%; }
+.C .nav button { padding: 0 14px; gap: 8px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.C .nav button[aria-current='page'] { border-bottom-color: var(--accent); }
+.C .bar-right { display: flex; align-items: center; gap: 10px; }
+.C .body { max-width: 1280px; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 24px; align-items: start; }
+.C .pin { display: grid; gap: var(--gap); position: sticky; top: 16px; }
+.C .pin .hero { background: none; border: 0; padding: 4px 0 8px; }
+.C .periods { display: grid; gap: 2px; }
+.C .periods button { display: flex; justify-content: space-between; padding: 9px 10px; border-radius: 4px; font-size: 14px; color: var(--ink2); text-align: left; }
+.C .periods button span { font-family: var(--mono); font-size: 12px; color: var(--ink3); }
+.C .periods button[aria-pressed='true'] { background: var(--ink1); color: var(--bg); font-weight: 600; }
+.C .periods button[aria-pressed='true'] span { color: inherit; opacity: .7; }
+.C .flow { display: grid; gap: var(--gap); min-width: 0; }
+.C .catcard .split { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 24px; align-items: center; }
+.C .catcard .list { columns: 2; column-gap: 28px; }
+.C .catcard .crow { break-inside: avoid; border-top: 0; border-bottom: 1px dashed var(--hair); }
+.C .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+@container stage (max-width: 1240px) {
+  .C .body { grid-template-columns: 300px minmax(0, 1fr); gap: 20px; }
+  .C .nav button svg { display: none; }
+  .C .catcard .list { columns: 1; }
+  .C .catcard .split { grid-template-columns: 200px minmax(0, 1fr); }
+}
+@container stage (max-width: 1000px) {
+  .C .body { grid-template-columns: 1fr; }
+  .C .pin { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .C .pin .hero { grid-column: 1 / -1; }
+  .C .pin .periods-card { display: none; }
+  .C .bar-right .status { display: none; }
+  .C .catcard .list { columns: 2; }
+}
+</style>
+</head>
+<body>
+
+<div class="mk-bar">
+  <strong>HarcamaTakip 3 · Desktop mockups</strong>
+  <span class="mk-label">Layout</span>
+  <div class="mk-seg" id="optSeg">
+    <button data-opt="A">A · Pano</button>
+    <button data-opt="B">B · Ana–detay</button>
+    <button data-opt="C">C · Odak</button>
+  </div>
+  <span class="mk-label">Window</span>
+  <div class="mk-seg" id="widthSeg">
+    <button data-w="">Fit</button>
+    <button data-w="1440">1440</button>
+    <button data-w="1180">1180</button>
+    <button data-w="900">900</button>
+  </div>
+  <span class="mk-label">Palette</span>
+  <div class="mk-seg" id="palSeg">
+    <button data-pal="kobalt">Kobalt</button>
+    <button data-pal="erik">Erik</button>
+    <button data-pal="mercan">Mercan</button>
+    <button data-pal="gece">Gece</button>
+    <button data-pal="orman">Orman</button>
+  </div>
+</div>
+
+<div class="mk-note" id="note"></div>
+
+<div class="mk-scroll">
+  <div class="stage" id="stage">
+    <div class="app A" data-app="A" hidden></div>
+    <div class="app B" data-app="B" hidden></div>
+    <div class="app C" data-app="C" hidden></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  /* ---------- sample data: Kasım 2026, today = 14 Kasım ---------- */
+  const TODAY = 14, DAYS = 30, BUDGET = 150000, FIRST_WEEKDAY = 6; // 1 Kasım 2026 is a Sunday (Mon-first index 6)
+  const CATS = [
+    { id: 'market', name: 'Market', color: '#2E7D5B', amount: 21340, prev: 19800, target: 45000, payees: ['Migros', 'A101', 'Şok', 'CarrefourSA'] },
+    { id: 'restoran', name: 'Restoran', color: '#E0603A', amount: 12180, prev: 9400, target: 21000, payees: ['Getir Yemek', 'Köfteci Yusuf', 'Kahve Dünyası', 'Nusr-Et'] },
+    { id: 'fatura', name: 'Faturalar', color: '#8E4FD6', amount: 9650, prev: 9900, target: 20000, payees: ['Enerjisa', 'İGDAŞ', 'Turkcell'] },
+    { id: 'ulasim', name: 'Ulaşım', color: '#3A6FE0', amount: 8120, prev: 7300, target: 16000, payees: ['Opet', 'BiTaksi', 'İstanbulkart'] },
+    { id: 'giyim', name: 'Giyim', color: '#D6A21E', amount: 6900, prev: 11200, target: 12000, payees: ['Zara', 'Mavi', 'LC Waikiki'] },
+    { id: 'saglik', name: 'Sağlık', color: '#1EA7B8', amount: 4310, prev: 2100, target: 8000, payees: ['Acıbadem', 'Eczane'] },
+    { id: 'diger', name: 'Diğer', color: '#8A90A2', amount: 5920, prev: 4200, target: null, payees: ['Amazon', 'Hepsiburada', 'D&R'] },
+  ];
+  const TOTAL = CATS.reduce((s, c) => s + c.amount, 0);
+  const ACCOUNTS = ['Garanti Bonus', 'Yapı Kredi World', 'Akbank Axess'];
+  const SPLIT = [0.46, 0.23, 0.18, 0.13];
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const spread = (total, weights) => {
+    const sum = weights.reduce((a, b) => a + b, 0);
+    const out = weights.map((w) => Math.round((total * w) / sum / 10) * 10);
+    out[0] += total - out.reduce((a, b) => a + b, 0);
+    return out;
+  };
+  CATS.forEach((cat) => {
+    const amounts = spread(cat.amount, SPLIT.slice(0, cat.payees.length));
+    cat.merchants = cat.payees.map((name, i) => ({ name, amount: amounts[i], count: 1 + Math.round(rnd() * (5 - i)) }));
+    cat.txns = cat.merchants.flatMap((m) => spread(m.amount, Array.from({ length: m.count }, () => 0.5 + rnd())).map((amount) => ({
+      day: 1 + Math.floor(rnd() * TODAY), payee: m.name, amount, account: ACCOUNTS[Math.floor(rnd() * rnd() * 3)],
+    }))).sort((a, b) => b.day - a.day);
+    cat.daily = Array.from({ length: TODAY }, (_, d) => cat.txns.filter((t) => t.day === d + 1).reduce((s, t) => s + t.amount, 0));
+  });
+  const daily = Array.from({ length: TODAY }, (_, d) => CATS.reduce((s, c) => s + c.daily[d], 0));
+  const cum = daily.reduce((acc, v) => [...acc, (acc.at(-1) || 0) + v], []);
+  const prevDaily = spread(139800, Array.from({ length: DAYS }, (_, d) => 0.6 + rnd() * ((d + FIRST_WEEKDAY) % 7 > 4 ? 1.8 : 0.9)));
+  const prevCum = prevDaily.reduce((acc, v) => [...acc, (acc.at(-1) || 0) + v], []);
+  const diff = TOTAL - prevCum[TODAY - 1];
+  const avg = TOTAL / TODAY, projected = Math.round((avg * DAYS) / 100) * 100;
+  const usedPct = Math.round((TOTAL / BUDGET) * 100), pacePct = Math.round((TODAY / DAYS) * 100);
+  const MERCHANTS = CATS.flatMap((c) => c.merchants.map((m) => ({ ...m, cat: c.name }))).sort((a, b) => b.amount - a.amount).slice(0, 6);
+  const PERSONS = [{ name: 'Kişi 1', share: 0.54, color: 'var(--accent)' }, { name: 'Kişi 2', share: 0.31, color: 'var(--accent2)' }, { name: 'Ortak', share: 0.15, color: 'var(--ink3)' }];
+
+  const tl = (n) => '₺' + Math.round(n).toLocaleString('tr-TR');
+  const tlk = (n) => '₺' + (Math.abs(n) >= 1000 ? (n / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' B' : Math.round(n));
+  const pctChange = (now, before) => Math.round(((now - before) / before) * 100);
+  const delta = (now, before) => {
+    const p = pctChange(now, before);
+    return `<span class="delta ${p > 0 ? 'up' : 'down'}">${p > 0 ? '▲' : '▼'} %${Math.abs(p)}</span>`;
+  };
+
+  /* ---------- icons ---------- */
+  const ic = (d, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const I = {
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+    game: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
+    plan: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 002 3h10a2 2 0 002-3l-5-9V3"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    refresh: '<path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 4v5h-5"/>',
+    chev: '<path d="M6 9l6 6 6-6"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  };
+  const TABS = [['home', 'Özet'], ['game', 'Tahmin'], ['plan', 'Taksitler'], ['lab', 'Lab'], ['settings', 'Ayarlar']];
+  const nav = (size) => `<nav class="nav" aria-label="Ana navigasyon">${TABS.map(([icon, label], i) =>
+    `<button ${i === 0 ? 'aria-current="page"' : ''} title="${label}">${ic(I[icon], size)}<span>${label}</span><kbd>${i + 1}</kbd></button>`).join('')}</nav>`;
+  const chips = () => `<div class="chips" role="group" aria-label="Dönem">${['Bu ay', 'Geçen ay', 'Ekstre', 'Son 3 ay', 'Özel'].map((l, i) =>
+    `<button aria-pressed="${i === 0}">${l}</button>`).join('')}</div>`;
+  const range = `<button class="range">${ic(I.cal, 15)}<span>1 – 30 Kas 2026</span>${ic(I.chev, 14)}</button>`;
+  const profile = `<button class="profile"><span class="avatar">A</span><strong>Aile</strong>${ic(I.chev, 16)}</button>`;
+  const status = `<span class="status"><i></i>Güncel · 14:32</span>`;
+  const refresh = `<button class="ibtn" aria-label="Verileri yenile">${ic(I.refresh)}</button>`;
+
+  /* ---------- widgets ---------- */
+  const hero = (cls = '') => `<section class="card hero ${cls}">
+    <p class="eyebrow">Toplam harcama</p>
+    <h1>${tl(TOTAL)}</h1>
+    <p class="sub">Geçen ayın aynı günlerine göre ${tl(Math.abs(diff))} daha ${diff > 0 ? 'fazla' : 'az'} ${delta(TOTAL, prevCum[TODAY - 1])}</p>
+    <div class="track" role="img" aria-label="Bütçenin yüzde ${usedPct}'i kullanıldı"><b style="width:${usedPct}%"></b><i style="left:${pacePct}%"></i></div>
+    <div class="meta"><span>Bütçenin %${usedPct}'i · ${tl(BUDGET)}</span><span>${DAYS - TODAY} gün kaldı</span></div>
+  </section>`;
+  const pace = (cls = '') => `<section class="card pace ${cls}">
+    <h2>Bu hızla</h2>
+    <dl>
+      <div><dt>Ay sonu tahmini</dt><dd>${tl(projected)}</dd></div>
+      <div><dt>Günlük ortalama</dt><dd>${tl(avg)}</dd></div>
+      <div><dt>Kalan bütçe</dt><dd>${tl(BUDGET - TOTAL)}</dd></div>
+    </dl>
+    <span class="pill">● Bütçenin içinde</span>
+  </section>`;
+  const persons = (cls = '') => `<section class="card ${cls}">
+    <h2>Kim harcadı</h2>
+    <div class="pbar">${PERSONS.map((p) => `<b style="width:${p.share * 100}%;background:${p.color}"></b>`).join('')}</div>
+    ${PERSONS.map((p) => `<div class="prow"><i style="background:${p.color}"></i><span>${p.name}</span><span class="num">${tl(TOTAL * p.share)}</span><span class="pct num">%${Math.round(p.share * 100)}</span></div>`).join('')}
+  </section>`;
+  const trend = (cls = '', H = 250) => {
+    const W = 760, L = 46, R = 14, T = 14, B = 26, MAX = 160000;
+    const x = (d) => L + ((d - 1) / (DAYS - 1)) * (W - L - R);
+    const y = (v) => T + (1 - v / MAX) * (H - T - B);
+    const path = (arr, from = 1) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i + from).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+    const grid = [0, 40000, 80000, 120000, 160000].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--hair)" stroke-width="1"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v / 1000}B</text>`).join('');
+    const ticks = [1, 5, 10, 15, 20, 25, 30].map((d) => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle">${d}</text>`).join('');
+    return `<section class="card trend ${cls}">
+      <div class="trend-head">
+        <h2>Harcamanın seyri</h2>
+        <div class="legend"><span><b></b>Bu ay</span><span><b class="prev"></b>Geçen ay</span><span><b class="proj"></b>Tahmin</span><span><b class="bud"></b>Bütçe</span></div>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Birikimli harcama: bu ay ve geçen ay">
+        ${grid}${ticks}
+        <line x1="${L}" x2="${W - R}" y1="${y(BUDGET)}" y2="${y(BUDGET)}" stroke="var(--warn)" stroke-width="1"/>
+        <path d="${path(prevCum)}" fill="none" stroke="var(--ink3)" stroke-width="1.6" stroke-dasharray="5 4"/>
+        <path d="${path(cum)} L${x(TODAY)} ${y(0)} L${x(1)} ${y(0)} Z" fill="var(--accent)" opacity=".08"/>
+        <path d="M${x(TODAY)} ${y(TOTAL)} L${x(DAYS)} ${y(projected)}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>
+        <path d="${path(cum)}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="${x(TODAY)}" cy="${y(TOTAL)}" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+        <text x="${x(TODAY) + 10}" y="${y(TOTAL) + 16}" style="fill:var(--ink1);font-weight:600">${tlk(TOTAL)}</text>
+      </svg>
+    </section>`;
+  };
+  const catRows = () => CATS.map((c) => `<button class="crow"><i style="background:${c.color}"></i><span class="name">${c.name}</span><span class="amt">${tl(c.amount)}</span><span class="share"><b style="width:${(c.amount / CATS[0].amount) * 100}%;background:${c.color}"></b></span></button>`).join('');
+  const cats = (cls = '') => `<section class="card ${cls}"><h2>Kategoriler <span>${CATS.length} kategori</span></h2>${catRows()}</section>`;
+  const donut = () => {
+    const r = 78, C = 2 * Math.PI * r; let off = 0;
+    const segs = CATS.map((c) => {
+      const len = (c.amount / TOTAL) * C;
+      const s = `<circle cx="110" cy="110" r="${r}" fill="none" stroke="${c.color}" stroke-width="26" stroke-dasharray="${(len - 2).toFixed(1)} ${(C - len + 2).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 110 110)"/>`;
+      off += len; return s;
+    }).join('');
+    return `<svg class="donut" width="220" height="220" viewBox="0 0 220 220" role="img" aria-label="Kategori dağılımı">${segs}<text x="110" y="108" text-anchor="middle" font-size="26" font-weight="600">${CATS.length}</text><text x="110" y="128" text-anchor="middle" font-size="11" style="fill:var(--ink3)">kategori</text></svg>`;
+  };
+  const calendar = (cls = '') => {
+    const max = Math.max(...daily);
+    const cells = Array.from({ length: FIRST_WEEKDAY }, () => '<div class="blank"></div>').concat(Array.from({ length: DAYS }, (_, i) => {
+      const d = i + 1;
+      if (d > TODAY) return `<div class="future">${d}</div>`;
+      const k = Math.round(12 + (daily[i] / max) * 78);
+      return `<div class="${d === TODAY ? 'today' : ''}" style="background:color-mix(in srgb, var(--accent) ${k}%, var(--sunken));${k > 55 ? 'color:var(--on-accent)' : ''}" title="${d} Kasım · ${tl(daily[i])}">${d}</div>`;
+    }));
+    const top = daily.indexOf(max) + 1;
+    return `<section class="card ${cls}"><h2>Takvim <span>Kasım 2026</span></h2>
+      <div class="cal">${['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz'].map((d) => `<span>${d}</span>`).join('')}${cells.join('')}</div>
+      <div class="cal-foot"><span>En yoğun gün: ${top} Kasım</span><span class="num">${tl(max)}</span></div>
+    </section>`;
+  };
+  const merchants = (cls = '') => `<section class="card ${cls}"><h2>En çok harcanan yerler</h2>
+    ${MERCHANTS.map((m) => `<div class="mrow"><span>${m.name} <small>· ${m.cat} · ${m.count} işlem</small></span><span class="num">${tl(m.amount)}</span><span class="bar"><b style="width:${(m.amount / MERCHANTS[0].amount) * 100}%"></b></span></div>`).join('')}
+  </section>`;
+
+  /* ---------- layouts ---------- */
+  const A = () => `
+    <aside class="side">
+      <div class="brand">₺ <span>HarcamaTakip 3</span> <span class="beta">BETA</span></div>
+      ${profile}${nav(19)}
+      <div class="side-foot">${status}${refresh}</div>
+    </aside>
+    <main class="main">
+      <div class="top"><h1>Özet</h1>${chips()}${range}</div>
+      <div class="grid">
+        ${hero('w-hero')}${pace('w-pace')}${persons('w-persons')}
+        ${trend('w-trend', 330)}${cats('w-cats')}
+        ${calendar('w-cal')}${merchants('w-mer')}
+      </div>
+    </main>`;
+
+  let selected = 'market';
+  const inspector = () => {
+    const c = CATS.find((x) => x.id === selected);
+    const max = Math.max(...c.daily, 1);
+    return `
+      <div class="insp-head"><div><p class="eyebrow">Kategori detayı</p><h2><i style="background:${c.color}"></i>${c.name}</h2></div><button class="ibtn close" aria-label="Kapat">${ic(I.x)}</button></div>
+      <div><div class="big">${tl(c.amount)}</div><p class="muted" style="margin:4px 0 0;font-size:13px">Geçen ay ${tl(c.prev)} ${delta(c.amount, c.prev)}${c.target ? ` · hedef ${tl(c.target)}` : ''}</p></div>
+      <div><h3>Günlere göre</h3><div class="bars">${Array.from({ length: DAYS }, (_, i) => `<b style="${i < TODAY ? `height:${(c.daily[i] / max) * 100}%;background:${c.daily[i] ? c.color : ''}` : 'opacity:.4'}"></b>`).join('')}</div></div>
+      <div><h3>Satıcılar</h3>${c.merchants.map((m) => `<div class="mrow"><span>${m.name} <small>· ${m.count} işlem</small></span><span class="num">${tl(m.amount)}</span><span class="bar"><b style="width:${(m.amount / c.merchants[0].amount) * 100}%;background:${c.color}"></b></span></div>`).join('')}</div>
+      <div><h3>İşlemler <span class="muted" style="font-weight:400;text-transform:none;letter-spacing:0">· ${c.txns.length}</span></h3>${c.txns.slice(0, 8).map((t) => `<div class="txn"><span class="d">${t.day} Kas</span><span>${t.payee}<small>${t.account}</small></span><span class="num">${tl(t.amount)}</span></div>`).join('')}</div>`;
+  };
+  const B = () => `
+    <aside class="rail"><span class="avatar" title="Aile">A</span>${nav(20)}${refresh}</aside>
+    <main class="main">
+      <div class="top">${profile}<span class="beta">BETA</span><span class="spacer"></span>${status}${chips()}${range}</div>
+      <div class="row">${hero()}${pace()}</div>
+      ${trend()}
+      <section class="card table"><h2>Kategoriler <span>Satıra tıkla, detay sağda açılır</span></h2>
+        <table>
+          <thead><tr><th>Kategori</th><th>Pay</th><th class="r">Tutar</th><th class="r">Geçen aya göre</th><th class="r opt">Hedef</th></tr></thead>
+          <tbody>${CATS.map((c) => `<tr data-cat="${c.id}" tabindex="0" aria-selected="${c.id === selected}">
+            <td><span class="cname"><i style="background:${c.color}"></i>${c.name}</span></td>
+            <td><span class="sharecell"><div><b style="width:${(c.amount / CATS[0].amount) * 100}%;background:${c.color}"></b></div><span>%${Math.round((c.amount / TOTAL) * 100)}</span></span></td>
+            <td class="r num"><strong>${tl(c.amount)}</strong></td>
+            <td class="r">${delta(c.amount, c.prev)}</td>
+            <td class="r num opt muted">${c.target ? `%${Math.round((c.amount / c.target) * 100)} / ${tlk(c.target)}` : '—'}</td>
+          </tr>`).join('')}</tbody>
+        </table>
+      </section>
+      <div class="row even">${calendar()}${persons()}</div>
+    </main>
+    <aside class="insp" aria-label="Kategori detayı">${inspector()}</aside>`;
+
+  const C = () => `
+    <header class="bar"><div class="bar-in">
+      <div class="brand">₺ HarcamaTakip 3 <span class="beta">BETA</span></div>
+      ${nav(17)}
+      <div class="bar-right">${status}${refresh}${profile}</div>
+    </div></header>
+    <div class="body">
+      <aside class="pin">
+        ${hero()}${pace()}
+        <section class="card periods-card"><h2>Dönem</h2><div class="periods">
+          ${[['Bu ay', '1–30 Kas'], ['Geçen ay', '1–31 Eki'], ['Ekstre', '8 Eki–7 Kas'], ['Son 3 ay', 'Eyl–Kas'], ['Özel aralık', '…']].map(([l, r], i) => `<button aria-pressed="${i === 0}">${l}<span>${r}</span></button>`).join('')}
+        </div></section>
+      </aside>
+      <main class="flow">
+        ${trend()}
+        <section class="card catcard"><h2>Kategoriler <span>${CATS.length} kategori</span></h2><div class="split"><div class="donut-wrap">${donut()}</div><div class="list">${catRows()}</div></div></section>
+        <div class="two">${calendar()}${merchants()}</div>
+        ${persons()}
+      </main>
+    </div>`;
+
+  /* ---------- notes shown above each mockup ---------- */
+  const NOTES = {
+    A: ['A · Pano — sidebar and a 12-column dashboard grid',
+      'The bottom tab bar becomes a left sidebar and every Özet card gets a place on one grid, so the whole month is readable without scrolling on a laptop. Closest to what people expect from a finance dashboard.',
+      ['Reading order: total and pace on top, trend in the middle, breakdowns below', 'Period chips and date range move into one toolbar', 'Cards keep their mobile markup; only the grid placement is new'],
+      ['≥ 1240px: full sidebar, 5 + 3 + 4 / 8 + 4 grid', '1000–1240px: sidebar shrinks to icons', '768–1000px: two columns', '< 768px: today’s mobile layout, unchanged']],
+    B: ['B · Ana–detay — overview with a detail pane',
+      'Uses the extra width for depth instead of more cards. Category detail, which is a separate page on mobile, stays open on the right while the overview stays put, so comparing categories takes one click each.',
+      ['Categories become a real table: share, amount, change, target', 'Inspector shows merchants and transactions for the selected row', 'Slim icon rail keeps the most room for content'],
+      ['≥ 1240px: rail + overview + 384px inspector', '1000–1240px: inspector narrows, target column drops', '768–1000px: inspector becomes a slide-over drawer', '< 768px: today’s mobile layout, detail as a page']],
+    C: ['C · Odak — top navigation with a pinned summary',
+      'The calmest option. Tabs sit in a top bar, the total, pace and period picker stay pinned on the left while charts scroll on the right. Content is capped at 1280px so nothing stretches on a wide monitor.',
+      ['The headline number is always on screen', 'Donut and category list sit side by side', 'Smallest change from mobile: same order, two lanes'],
+      ['≥ 1240px: 340px pinned column + content lane', '1000–1240px: narrower pinned column', '768–1000px: summary moves to a strip on top', '< 768px: today’s mobile layout, unchanged']],
+  };
+
+  /* ---------- wiring ---------- */
+  const $ = (s, el = document) => el.querySelector(s);
+  const apps = { A, B, C };
+  const press = (seg, match) => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(match(b))));
+  // Below 1000px the inspector is a drawer; start it closed so the overview is visible.
+  const fitInspector = () => { const insp = $('.B .insp'); if (insp) insp.hidden = $('#stage').offsetWidth < 1000; };
+  const show = (opt) => {
+    document.querySelectorAll('[data-app]').forEach((el) => {
+      el.hidden = el.dataset.app !== opt;
+      if (!el.hidden) el.innerHTML = apps[opt]();
+    });
+    const [title, idea, points, adapt] = NOTES[opt];
+    $('#note').innerHTML = `<h1>${title}</h1><div><h2>Idea</h2><p>${idea}</p></div><div><h2>What changes</h2><ul>${points.map((p) => `<li>${p}</li>`).join('')}</ul></div><div><h2>How it adapts</h2><ul>${adapt.map((p) => `<li>${p}</li>`).join('')}</ul></div>`;
+    fitInspector();
+    press($('#optSeg'), (b) => b.dataset.opt === opt);
+    history.replaceState(null, '', '#' + opt);
+  };
+  $('#optSeg').addEventListener('click', (e) => e.target.dataset.opt && show(e.target.dataset.opt));
+  $('#widthSeg').addEventListener('click', (e) => {
+    if (e.target.dataset.w === undefined) return;
+    $('#stage').style.width = e.target.dataset.w ? e.target.dataset.w + 'px' : '';
+    press($('#widthSeg'), (b) => b === e.target);
+    fitInspector();
+  });
+  $('#palSeg').addEventListener('click', (e) => {
+    if (!e.target.dataset.pal) return;
+    document.documentElement.dataset.palette = e.target.dataset.pal;
+    press($('#palSeg'), (b) => b === e.target);
+  });
+  $('#stage').addEventListener('click', (e) => {
+    const row = e.target.closest('tr[data-cat]');
+    if (row) {
+      selected = row.dataset.cat;
+      row.parentElement.querySelectorAll('tr').forEach((tr) => tr.setAttribute('aria-selected', String(tr === row)));
+      const insp = $('.B .insp'); insp.hidden = false; insp.innerHTML = inspector();
+      return;
+    }
+    if (e.target.closest('.insp .close')) { $('.B .insp').hidden = true; return; }
+    const chip = e.target.closest('.chips button, .periods button');
+    if (chip) chip.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === chip)));
+  });
+  $('#stage').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr[data-cat]')) e.target.click(); });
+  press($('#widthSeg'), (b) => b.dataset.w === '');
+  press($('#palSeg'), (b) => b.dataset.pal === 'kobalt');
+  show(['A', 'B', 'C'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'A');
+})();
+</script>
+</body>
+</html>

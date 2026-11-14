@@ -32,7 +32,9 @@ export const SpendingSummary: React.FC<{
   selectedFlag: string;
   flags: ReportFlagOption[];
   effectiveBudget: EffectiveBudget;
-}> = ({ reportData, hideDetails, flags, effectiveBudget }) => {
+  /** Period picker shown in the pinned column of the desktop layout (desktop-v3.css). */
+  periodSlot?: React.ReactNode;
+}> = ({ reportData, hideDetails, flags, effectiveBudget, periodSlot }) => {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [showOtherCategories, setShowOtherCategories] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -178,6 +180,8 @@ export const SpendingSummary: React.FC<{
           {previousLabel} ile aynı günlere göre {differenceAmount} daha {difference > 0 ? 'fazla' : 'az'} harcandı.
         </p>
       ) : null}
+      {/* Desktop puts these two groups side by side; on mobile both wrappers are display: contents. */}
+      <div className='ht3-pin'>
       <TotalHero
         reportData={reportData}
         symbol={symbol}
@@ -195,6 +199,9 @@ export const SpendingSummary: React.FC<{
           projectedOverBudget={projectedOverBudget}
         />
       ) : null}
+      {periodSlot}
+      </div>
+      <div className='ht3-flow'>
       <section className='ht2-card ht2-trend' aria-labelledby={chartId}>
         <div className='ht2-trend-header'>
           <div className='ht2-trend-heading'>
@@ -293,7 +300,7 @@ export const SpendingSummary: React.FC<{
             </p>
           )}
       </section>
-      <section className='ht2-card'>
+      <section className='ht2-card ht3-categories'>
         <div className='ht2-section-heading'>
           <h2>Kategoriler</h2>
           <span className='ht2-muted'>{categories.length} kategori</span>
@@ -323,6 +330,7 @@ export const SpendingSummary: React.FC<{
         {categories.length === 0
           ? <p className='ht2-empty'>Bu dönemde kategori harcaması yok.</p>
           : null}
+        <div className='ht3-category-list'>
         {(showAllCategories ? categories : categories.slice(0, 5)).map((item) => {
           const content = (
             <>
@@ -369,6 +377,7 @@ export const SpendingSummary: React.FC<{
               </button>
             );
         })}
+        </div>
         {categories.length > 5 ? (
           <button
             type='button'
@@ -399,6 +408,7 @@ export const SpendingSummary: React.FC<{
       ) : null}
       {showLocal ? <SpendingCalendar reportData={reportData} /> : null}
       {showLocal ? <TopMerchants categories={reportData.categories} symbol={symbol} /> : null}
+      </div>
     </div>
   );
 };

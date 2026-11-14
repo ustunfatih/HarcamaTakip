@@ -1,0 +1,304 @@
+/*
+ * Desktop layout ("Odak"): top navigation, a pinned summary column and a
+ * content lane. Mobile is untouched: below 768px the wrappers added for this
+ * layout (.ht3-pin, .ht3-flow, .ht3-category-list) are display: contents and
+ * the desktop-only pieces are hidden.
+ *
+ *   < 768px      mobile layout
+ *   768–1023px   summary strip on top, cards two-up, bottom tab bar stays
+ *   ≥ 1024px     top bar with tabs, 340px pinned column + content lane
+ *
+ * Selectors start with `html:root .ht2-app` so they win over the per-style
+ * rules in styles-v3.css (`:root[data-style='…'] .ht2-…`).
+ */
+
+.ht3-pin,
+.ht3-flow,
+.ht3-category-list {
+  display: contents;
+}
+.ht3-period-card,
+.ht3-brand {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .ht2-content-ana {
+    max-width: 960px;
+  }
+  /* Detail pages opened from the summary keep a readable width. */
+  .ht2-content-ana > .ht2-category-detail,
+  .ht2-content-ana > .ht2-card {
+    max-width: 760px;
+    margin-inline: auto;
+  }
+
+  /* Summary strip: total next to the pace card. */
+  html:root .ht2-app .ht3-pin {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  html:root .ht2-app .ht3-pin:not(:has(.ht2-pace)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html:root .ht2-app .ht3-pin > * {
+    margin: 0;
+    min-width: 0;
+  }
+  /* The total scales with its column instead of the viewport. */
+  html:root .ht2-app .ht3-pin .ht2-total {
+    container-type: inline-size;
+  }
+  html:root .ht2-app .ht3-pin .ht2-total h1 {
+    font-size: clamp(34px, 15cqi, 64px);
+  }
+  html:root[data-style='pano'] .ht2-app .ht3-pin .ht2-total h1 {
+    font-size: clamp(32px, 13cqi, 60px);
+  }
+  html:root[data-style='yumusak'] .ht2-app .ht3-pin .ht2-total h1 {
+    font-size: clamp(26px, 11cqi, 44px);
+  }
+
+  /* Content lane: full-width cards, calendar and merchants side by side. */
+  html:root .ht2-app .ht3-flow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+  html:root .ht2-app .ht3-flow > * {
+    grid-column: 1 / -1;
+    margin: 0;
+    min-width: 0;
+  }
+  html:root .ht2-app .ht3-flow > .ht2-spending-calendar:has(+ .ht2-merchants),
+  html:root .ht2-app .ht3-flow > .ht2-merchants {
+    grid-column: auto;
+  }
+  html:root .ht2-app .ht3-flow > .ht2-person-split {
+    order: 1;
+  }
+
+  /* Categories: two columns of rows; the donut styles put the chart beside one column. */
+  html:root .ht2-app .ht3-category-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+    align-items: start;
+  }
+  html:root:is([data-style='yumusak'], [data-style='bento']) .ht2-app .ht3-categories {
+    display: grid;
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+  html:root:is([data-style='yumusak'], [data-style='bento']) .ht2-app .ht3-categories > * {
+    grid-column: 2;
+  }
+  html:root:is([data-style='yumusak'], [data-style='bento']) .ht2-app .ht3-categories > .ht2-section-heading {
+    grid-column: 1 / -1;
+  }
+  html:root:is([data-style='yumusak'], [data-style='bento']) .ht2-app .ht3-categories > .ht2-donut {
+    grid-column: 1;
+    grid-row: 2 / span 8;
+    align-self: center;
+  }
+  html:root:is([data-style='yumusak'], [data-style='bento']) .ht2-app .ht3-category-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .ht2-app {
+    padding-bottom: 40px;
+  }
+
+  /* ----- top bar ----- */
+  html:root .ht2-app .ht2-header-inner {
+    max-width: 1280px;
+    height: 60px;
+    padding: 0 24px;
+    justify-content: flex-start;
+  }
+  html:root .ht2-app .ht2-header-actions {
+    order: 2;
+    margin-left: auto;
+  }
+  html:root .ht2-app .ht2-profile {
+    order: 3;
+  }
+  html:root .ht2-app .ht2-profile strong {
+    max-width: 110px;
+  }
+  html:root .ht2-app .ht3-period-chips,
+  html:root .ht2-app .ht2-content-ana > .ht2-period-row {
+    display: none;
+  }
+
+  /* The tab bar moves from the bottom edge into the top bar. */
+  html:root .ht2-app .ht2-navigation {
+    top: 0;
+    bottom: auto;
+    width: auto;
+    max-width: none;
+    height: 60px;
+    padding: 0;
+    gap: 2px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  html:root .ht2-app .ht2-navigation button {
+    flex: none;
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    height: 60px;
+    min-height: 0;
+    padding: 0 14px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--ledger-ink-2);
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 1;
+  }
+  html:root .ht2-app .ht2-navigation button > span {
+    width: auto;
+    height: auto;
+    background: none;
+  }
+  html:root .ht2-app .ht2-navigation button:hover {
+    color: var(--ledger-ink-1);
+  }
+  html:root .ht2-app .ht2-navigation button[aria-current=page] {
+    color: var(--ledger-ink-1);
+    font-size: 14px;
+    font-weight: 700;
+    background: none;
+    border-bottom-color: var(--theme-accent);
+  }
+
+  /* ----- Özet: pinned column + content lane ----- */
+  .ht2-content-ana,
+  .ht2-content-lab {
+    max-width: 1280px;
+    padding: 24px 24px 40px;
+  }
+  .ht2-content-ayarlar {
+    max-width: 1100px;
+  }
+  .ht2-summary {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .ht2-summary > .ht3-story {
+    grid-column: 1 / -1;
+  }
+  html:root .ht2-app .ht3-pin {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    margin-bottom: 0;
+  }
+  html:root .ht2-app .ht3-pin .ht2-pace-stats {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .ht2-line-chart {
+    height: 320px;
+  }
+
+  /* Period picker card in the pinned column. */
+  .ht3-period-card {
+    display: block;
+  }
+  .ht3-period-card .ht2-section-heading {
+    margin-bottom: 10px;
+  }
+  .ht3-period-card .ht2-section-heading h2 {
+    margin: 0;
+  }
+  .ht3-period-card button {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: var(--ledger-ink-2);
+    text-align: left;
+  }
+  .ht3-period-card button strong {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ht3-period-card button span {
+    font-size: 12px;
+    color: var(--ledger-ink-3);
+    text-align: right;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ht3-period-card button:hover {
+    background: var(--ledger-sunken);
+  }
+  .ht3-period-card button[aria-pressed=true] {
+    background: var(--ledger-ink-1);
+    color: var(--ledger-bg);
+  }
+  .ht3-period-card button[aria-pressed=true] span {
+    color: inherit;
+    opacity: 0.7;
+  }
+
+  /* ----- other tabs ----- */
+  .ht2-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+    align-items: start;
+  }
+  .ht2-settings > * {
+    min-width: 0;
+  }
+  .ht2-settings > .ht2-page-heading,
+  .ht2-settings > .ht2-version {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The summary column stays on screen while the lane scrolls, when it fits. */
+@media (min-width: 1024px) and (min-height: 760px) {
+  html:root .ht2-app .ht3-pin {
+    position: sticky;
+    top: 77px;
+  }
+}
+
+/* Room for the brand and tab icons only on wider windows. */
+@media (min-width: 1024px) and (max-width: 1239px) {
+  html:root .ht2-app .ht2-navigation button > span {
+    display: none;
+  }
+}
+@media (min-width: 1240px) {
+  .ht3-brand {
+    display: block;
+    font-family: var(--font-title);
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
