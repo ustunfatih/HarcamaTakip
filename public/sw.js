@@ -7,7 +7,7 @@
  */
 
 // Bump this when cache behavior/format changes.
-const CACHE_VERSION = 'v11';
+const CACHE_VERSION = 'v12';
 const STATIC_CACHE_NAME = `harcama-takip-static-${CACHE_VERSION}`;
 const API_CACHE_NAME = `harcama-takip-api-${CACHE_VERSION}`;
 const CACHE_PREFIXES = ['harcama-takip-static-', 'harcama-takip-api-'];
@@ -24,6 +24,7 @@ const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/favicon.svg',
   '/favicon-16x16.png',
   '/favicon-32x32.png',
   '/apple-touch-icon.png',
