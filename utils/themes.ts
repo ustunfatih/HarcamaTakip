@@ -117,8 +117,8 @@ export interface FontSample {
 export interface StyleDefinition {
   id: StyleId;
   label: string;
-  /** The two families, each shown in its own face in the picker. */
-  fontSamples: [FontSample, FontSample];
+  /** Font families shown in their own faces in the picker. */
+  fontSamples: FontSample[];
   fonts: {
     title: string;
     body: string;
@@ -149,8 +149,8 @@ export const STYLES: Record<StyleId, StyleDefinition> = {
   yumusak: {
     id: 'yumusak',
     label: 'Yumuşak',
-    fontSamples: [{ label: 'Sora', fontFamily: `'Sora', ${SANS_FALLBACK}` }, { label: 'Manrope', fontFamily: `'Manrope', ${SANS_FALLBACK}` }],
-    fonts: { title: `'Sora', ${SANS_FALLBACK}`, body: `'Manrope', ${SANS_FALLBACK}`, mono: `'Sora', ${SANS_FALLBACK}` },
+    fontSamples: [{ label: 'Allo', fontFamily: `'Allo', ${SANS_FALLBACK}` }],
+    fonts: { title: `'Allo', ${SANS_FALLBACK}`, body: `'Allo', ${SANS_FALLBACK}`, mono: `'Allo', ${SANS_FALLBACK}` },
     suggestedPalette: 'erik',
   },
   terminal: {

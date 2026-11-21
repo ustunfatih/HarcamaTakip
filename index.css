@@ -58,6 +58,15 @@ body ::selection {
 
 
 
+/* Allo is self-hosted with its original character set and variable weights. */
+@font-face {
+  font-family: 'Allo';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/AlloVariableFriendly-1.0.1.woff2') format('woff2');
+}
+
 /* Theme fonts — self-hosted Latin + Latin-Ext subsets (Latin-Ext carries
    Turkish ğ/ş/İ/ı/ç/ö/ü). Generated from Google Fonts; the unicode-range
    split means a browser only downloads the faces the active theme uses. */

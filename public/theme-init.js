@@ -7,7 +7,7 @@
     var STYLES = {
       defter: { title: "'IBM Plex Sans', " + SANS, body: "'IBM Plex Sans', " + SANS, mono: "'IBM Plex Mono', " + MONO },
       pano: { title: "'Archivo', " + SANS, body: "'Archivo', " + SANS, mono: "'Archivo', " + SANS },
-      yumusak: { title: "'Sora', " + SANS, body: "'Manrope', " + SANS, mono: "'Sora', " + SANS },
+      yumusak: { title: "'Allo', " + SANS, body: "'Allo', " + SANS, mono: "'Allo', " + SANS },
       terminal: { title: "'Space Mono', " + MONO, body: "'Chivo', " + SANS, mono: "'Space Mono', " + MONO },
       dergi: { title: "'Bricolage Grotesque', " + SANS, body: "'Instrument Sans', " + SANS, mono: "'Bricolage Grotesque', " + SANS },
       bento: { title: "'Unbounded', " + SANS, body: "'Onest', " + SANS, mono: "'Unbounded', " + SANS },
