@@ -1,0 +1,583 @@
+.lab-review-section {
+  margin-bottom: 36px;
+}
+
+.lab-review-section .lab-grid {
+  margin-top: 15px;
+}
+
+.lab-review-stack {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  color: var(--ledger-ink-1);
+  font-size: 13px;
+}
+
+.lab-review-hero,
+.lab-review-value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.lab-review-value-row > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lab-review-hero > div {
+  min-width: 0;
+}
+
+.lab-review-number {
+  display: block;
+  color: var(--ledger-ink-1);
+  font-family: var(--font-financial);
+  font-size: clamp(24px, 5.6vw, 34px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
+.lab-review-money,
+.lab-review-plan tfoot td {
+  font-family: var(--font-financial);
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-review-money {
+  white-space: nowrap;
+}
+
+.lab-review-muted {
+  color: var(--ledger-ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.lab-review-label {
+  font-weight: 700;
+}
+
+.lab-review-empty,
+.lab-review-well,
+.lab-review-paper {
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--ledger-sunken);
+}
+
+.lab-review-empty {
+  color: var(--ledger-ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.lab-review-well p {
+  margin-top: 4px;
+  color: var(--ledger-ink-2);
+  font-size: 12px;
+}
+
+.lab-review-badge {
+  align-self: flex-start;
+  border-radius: 6px;
+  padding: 4px 7px;
+  background: var(--ledger-sunken);
+  color: var(--ledger-ink-1);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lab-review-stack [data-tone='negative'] { color: var(--ledger-neg); }
+.lab-review-stack [data-tone='positive'] { color: var(--ledger-pos); }
+.lab-review-stack [data-tone='warning'] { color: var(--ledger-warn); }
+
+.lab-review-periods,
+.lab-review-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.lab-review-periods {
+  color: var(--ledger-ink-2);
+  font-size: 11px;
+}
+
+.lab-review-periods > div,
+.lab-review-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 3px 10px;
+}
+
+.lab-review-periods dd,
+.lab-review-list dd {
+  margin: 0;
+  color: var(--ledger-ink-1);
+  font-weight: 650;
+}
+
+.lab-review-bridge-chart,
+.lab-review-price-chart { min-width: 0; overflow: hidden; }
+.lab-review-bridge-chart { height: 158px; }
+.lab-review-price-chart { height: 96px; }
+
+.lab-review-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.lab-review-options > button,
+.lab-review-options > [role='tab'],
+.lab-review-icon-button,
+.lab-review-trigger,
+.lab-review-command-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 8px;
+  padding: 6px 9px;
+  background: var(--ledger-surface);
+  color: var(--ledger-ink-1);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.lab-review-options > button[aria-pressed='true'],
+.lab-review-options > [role='tab'][data-selected],
+.lab-review-options > button:hover:not(:disabled),
+.lab-review-options > [role='tab']:hover {
+  border-color: var(--theme-accent);
+  background: color-mix(in srgb, var(--theme-accent) 9%, var(--ledger-surface));
+}
+
+.lab-review-options > button.lab-review-primary,
+.lab-review-options > button.lab-review-primary:hover:not(:disabled) {
+  border-color: var(--theme-accent);
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+.lab-review-options > button:disabled { opacity: .55; cursor: default; }
+
+.lab-review-section :is(button, select, summary, [role='tab']):focus-visible,
+.lab-review-section [data-focus-visible],
+.lab-review-popover [data-focus-visible],
+.lab-review-command-modal [data-focus-visible],
+.lab-review-command-modal input:focus-visible {
+  outline: 2px solid var(--theme-accent);
+  outline-offset: 2px;
+}
+
+.lab-review-field {
+  display: grid;
+  gap: 4px;
+  color: var(--ledger-ink-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.lab-review-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 8px;
+  padding: 6px 9px;
+  background: var(--ledger-surface);
+  color: var(--ledger-ink-1);
+  font: inherit;
+}
+
+.lab-review-date-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.lab-review-date-field {
+  min-width: 0;
+  border-radius: 8px;
+  padding: 6px 7px;
+  background: var(--ledger-sunken);
+  color: var(--ledger-ink-1);
+}
+
+.lab-review-date-field > span {
+  display: block;
+  color: var(--ledger-ink-2);
+  font-size: 11px;
+}
+
+.lab-review-date-field .react-aria-DateInput {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-height: 21px;
+  font-family: var(--font-financial);
+  font-size: 13px;
+}
+
+.lab-review-date-field .react-aria-DateSegment {
+  border-radius: 3px;
+  line-height: 1.55;
+}
+
+.lab-review-date-field .react-aria-DateSegment[data-focused] {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  outline-offset: 0;
+}
+
+.lab-review-icon-button { flex: none; width: 38px; padding: 2px; }
+.lab-review-icon-button:hover { background: var(--ledger-sunken); }
+
+.lab-review-popover,
+.lab-review-command-modal {
+  box-sizing: border-box;
+  max-width: calc(100vw - 20px);
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 16px;
+  background: var(--ledger-surface);
+  color: var(--ledger-ink-1);
+  font-family: var(--font-body);
+  box-shadow: 0 12px 42px rgb(0 0 0 / 0.18);
+}
+
+.lab-review-popover {
+  z-index: 160;
+  width: min(21.5rem, calc(100vw - 20px));
+  padding: 10px;
+}
+
+.lab-review-calendar-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.lab-review-calendar-dialog h2,
+.lab-review-command-dialog h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.lab-review-calendar-dialog table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px 3px;
+  table-layout: fixed;
+}
+
+.lab-review-calendar-dialog th {
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--ledger-ink-2);
+  text-align: center;
+}
+
+.lab-review-calendar-dialog td {
+  padding: 0;
+}
+
+.lab-review-calendar-cell {
+  position: relative;
+  display: grid;
+  min-height: 34px;
+  place-items: center;
+  border-radius: 6px;
+  font-family: var(--font-financial);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lab-review-calendar-cell[data-outside-month] { visibility: hidden; }
+.lab-review-calendar-cell[data-hovered] { background: var(--ledger-sunken); }
+.lab-review-calendar-cell[data-selected] { background: color-mix(in srgb, var(--theme-accent) 13%, var(--ledger-surface)); }
+.lab-review-calendar-cell:is([data-selection-start], [data-selection-end]) {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+.lab-review-cycle-cutoff::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.lab-review-plan-scroll {
+  min-width: 0;
+  max-height: 245px;
+  overflow: auto;
+}
+
+.lab-review-plan {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 2px 5px;
+  font-size: 11px;
+}
+
+.lab-review-plan th,
+.lab-review-plan td { color: var(--ledger-ink-2); text-align: center; }
+.lab-review-plan th:first-child { width: 32%; text-align: start; }
+.lab-review-plan tbody tr[data-selected='true'] { background: color-mix(in srgb, var(--theme-accent) 9%, var(--ledger-surface)); }
+
+.lab-review-plan th button {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  border: 0;
+  border-radius: 4px;
+  padding: 3px 1px;
+  background: transparent;
+  color: var(--ledger-ink-1);
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.lab-review-plan-cell {
+  display: grid;
+  place-items: center;
+  height: 13px;
+  border-radius: 4px;
+  background: var(--ledger-sunken);
+}
+
+.lab-review-plan-cell[data-paid='true'] { background: color-mix(in srgb, var(--theme-accent) 58%, var(--ledger-sunken)); }
+.lab-review-plan-cell[data-last='true'] { background: var(--theme-accent); color: var(--theme-on-accent); font-size: 8px; }
+.lab-review-plan tfoot tr > * { padding-top: 5px; border-top: 1px solid var(--ledger-hairline); }
+
+.lab-review-paper {
+  background: color-mix(in srgb, var(--ledger-sunken), var(--ledger-surface));
+}
+
+.lab-review-paper .lab-review-badge { background: var(--ledger-surface); }
+
+.lab-review-share-list,
+.lab-review-inflows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lab-review-share-list {
+  max-height: 210px;
+  overflow: auto;
+  margin: 9px 0;
+}
+
+.lab-review-share-list > li,
+.lab-review-inflows > li,
+.lab-review-list > div {
+  padding-block: 6px;
+  border-bottom: 1px solid var(--ledger-hairline);
+}
+
+.lab-review-share-list > li .lab-review-disclosure {
+  margin-inline-start: 8px;
+}
+
+.lab-review-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 7px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.lab-review-switch-track {
+  display: inline-flex;
+  align-items: center;
+  width: 32px;
+  height: 19px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 12px;
+  padding: 2px;
+  background: var(--ledger-sunken);
+}
+
+.lab-review-switch-track::after {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--ledger-ink-2);
+}
+
+.lab-review-switch[data-selected] .lab-review-switch-track { justify-content: end; background: var(--theme-accent); }
+.lab-review-switch[data-selected] .lab-review-switch-track::after { background: var(--theme-on-accent); }
+
+.lab-review-signal {
+  display: flex;
+  gap: 9px;
+  border-radius: 11px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, currentColor 9%, var(--ledger-surface));
+}
+
+.lab-review-signal svg { flex: none; margin-top: 1px; }
+.lab-review-signal p { margin-top: 3px; color: var(--ledger-ink-2); font-size: 12px; }
+
+.lab-review-disclosure-heading { margin: 0; font: inherit; }
+
+.lab-review-disclosure > summary {
+  color: var(--ledger-ink-2);
+  padding-block: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.lab-review-trigger {
+  justify-content: space-between;
+  width: 100%;
+  text-align: start;
+}
+
+.lab-review-disclosure[data-expanded] .lab-review-trigger svg { transform: rotate(180deg); }
+.lab-review-disclosure [role='group'] { margin-top: 5px; }
+
+.lab-review-refund-totals {
+  font-size: 12px;
+}
+
+.lab-review-tabs [role='tabpanel'] { margin-top: 8px; }
+
+.lab-review-command-button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  text-align: start;
+}
+
+.lab-review-command-button kbd {
+  margin-inline-start: auto;
+  border-radius: 5px;
+  padding: 3px 5px;
+  background: var(--ledger-sunken);
+  color: var(--ledger-ink-2);
+  white-space: nowrap;
+}
+
+.lab-review-command-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 170;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: clamp(14px, 10vh, 100px) 10px 12px;
+  background: rgb(0 0 0 / .36);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.lab-review-command-modal { width: min(100%, 480px); padding: 13px; }
+.lab-review-command-dialog > header { align-items: center; margin-bottom: 9px; }
+
+.lab-review-command-input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid var(--ledger-hairline);
+  border-radius: 9px;
+  padding: 7px 9px;
+  background: var(--ledger-sunken);
+  color: var(--ledger-ink-1);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.lab-review-command-list {
+  display: grid;
+  gap: 2px;
+  max-height: min(54dvh, 355px);
+  overflow: auto;
+  margin-top: 7px;
+  padding: 2px;
+}
+
+.lab-review-command-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lab-review-command-item:is([data-focused], [data-hovered]) {
+  background: var(--ledger-sunken);
+}
+
+.lab-review-command-item :is(strong, small) { display: block; }
+.lab-review-command-item small { color: var(--ledger-ink-2); font-size: 11px; }
+.lab-review-command-item svg { color: var(--theme-accent); }
+
+.lab-review-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 390px) {
+  .lab-review-section .lab-card { padding: 14px; }
+  .lab-review-date-field .react-aria-DateInput { font-size: 12px; }
+}
+
+@media (pointer: coarse) {
+  .lab-review-options > :is(button, [role='tab']),
+  .lab-review-switch,
+  .lab-review-trigger,
+  .lab-review-icon-button,
+  .lab-review-plan th button {
+    min-height: 44px;
+  }
+
+  .lab-review-field select { font-size: 16px; }
+  .lab-review-calendar-cell { min-height: 40px; }
+}

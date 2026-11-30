@@ -26,7 +26,7 @@ export interface ReportViewProps {
   activeTab: ReportTabId;
   setActiveTab: (tab: ReportTabId) => void;
   selectedDatePreset: string;
-  handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
+  handleDatePreset: (preset: string, customRange?: { start: string; end: string }, flag?: string) => void;
   showCustomDateInput: boolean;
   startDate: string;
   endDate: string;

@@ -59,6 +59,9 @@ function getVendorChunkName(packageName: string): string {
   if (packageName === 'lucide-react') return 'icons'
   if (packageName === '@google/generative-ai') return 'ai'
   if (packageName === 'pdfmake') return 'pdf'
+  if (packageName === 'react-aria' || packageName === 'react-aria-components' ||
+      packageName === 'react-stately' || packageName === 'aria-hidden' ||
+      packageName.startsWith('@internationalized/')) return 'lab-aria'
   if (CHART_PACKAGES.has(packageName) || packageName.startsWith('d3-')) return 'charts'
 
   return 'vendor-misc'
@@ -154,6 +157,7 @@ export default defineConfig({
             !dep.includes('/tab-yapayzeka-') &&
             !dep.includes('/charts-') &&
             !dep.includes('/motion-') &&
+            !dep.includes('/lab-aria-') &&
             !dep.includes('/ai-') &&
             !dep.includes('/pdf-'),
         )

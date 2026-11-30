@@ -1,14 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { lazy, Suspense, useMemo, useState } from 'react';
 import type { EffectiveBudget, ReportData } from '../../types';
 import { ChevronDown } from 'lucide-react';
 import { formatCurrency } from '../../utils';
-import { isExpenseTransaction } from '../../utils/transactionSemantics.js';
+import { isExpenseTransaction, payeeIdentityKey } from '../../utils/transactionSemantics.js';
 import { personKeyOf, type PersonKey } from '../../utils/people';
 import { getStableCategoryColor } from '../report/mobile/categoryColors';
 import { easyCards } from './EasyLab';
 import { moreCards } from './MoreLab';
 import { ideaCards } from './IdeaLab';
 import { LabHistoryContext } from './useLabHistory';
+import type { LabReviewControls } from './ApprovedLabControls';
 import './chart-lab.css';
 
 /*
@@ -21,6 +22,7 @@ import './chart-lab.css';
 const KEPT = [25, 4, 46, 44, 47, 50, 45, 49, 6, 30, 16, 33, 10, 11, 26, 28, 29, 31, 18, 19, 15, 1, 3, 43];
 /** Fresh ideas still waiting for a verdict; shown above the picked cards. */
 const FRESH = [51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63];
+const ApprovedLab = import.meta.env.VITE_APP_CHANNEL === 'beta' ? lazy(() => import('./ApprovedLab')) : null;
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
@@ -29,6 +31,8 @@ export interface Expense {
   amount: number;
   payee: string;
   account: string;
+  accountId?: string;
+  payeeKey?: string;
   person: PersonKey;
   categoryId: string;
   categoryName: string;
@@ -340,10 +344,12 @@ export type LabCard = React.ReactElement<{ index: number; period?: string }>;
 export const ChartLab: React.FC<{
   reportData: ReportData;
   effectiveBudget: EffectiveBudget;
+  reviewControls?: LabReviewControls;
+  sampleHistory?: Expense[];
   /** Budget, account and person of the report, for the few cards that read past the selected range. */
   history?: { budgetId: string; accountId: string; flag: string };
 }> = (
-  { reportData, effectiveBudget, history },
+  { reportData, effectiveBudget, history, reviewControls, sampleHistory },
 ) => {
   const symbol = reportData.currencySymbol || '₺';
   const { startDate, endDate } = reportData;
@@ -357,6 +363,8 @@ export const ChartLab: React.FC<{
           amount: Math.abs(item.amount) / 1000,
           payee: item.payee_name || 'Bilinmeyen',
           account: item.account_name || 'Hesap',
+          accountId: item.account_id,
+          payeeKey: item.payee_name ? payeeIdentityKey(item) : undefined,
           person: personKeyOf(item),
           categoryId: category.categoryId,
           categoryName: category.categoryName,
@@ -460,6 +468,11 @@ export const ChartLab: React.FC<{
   return (
     <LabHistoryContext.Provider value={historySource}>
       <section className='lab'>
+        {ApprovedLab && reviewControls ? (
+          <Suspense fallback={<p className='lab-intro' role='status'>Beta denemeleri hazırlanıyor…</p>}>
+            <ApprovedLab report={reportData} expenses={expenses} controls={reviewControls} sampleHistory={sampleHistory} />
+          </Suspense>
+        ) : null}
         {fresh.length > 0 ? (
           <>
             <div className='ht2-page-heading'>

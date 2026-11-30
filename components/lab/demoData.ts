@@ -1,4 +1,7 @@
-import type { CategorySpending, EffectiveBudget, ReportData, YNABTransaction } from '../../types';
+import type { CategorySpending, EffectiveBudget, ExpandedScheduledTransaction, ReportData, YNABTransaction } from '../../types';
+import { buildFuturePaymentMonths } from '../../utils/futurePayments';
+import { buildPreviousEqualRange } from '../../utils/reportBrief';
+import type { Expense } from './ChartLab';
 
 /* Seeded sample report shared by the dev-only demo harnesses (labDemo, desktopDemo). */
 
@@ -75,6 +78,20 @@ const buildReport = (): { report: ReportData; budget: EffectiveBudget } => {
     current: i < today.getDate() ? 800 + random() * 4200 : null,
     previous: 700 + random() * 4000,
   }));
+  const prior = buildPreviousEqualRange(iso(start), iso(today));
+  const planned: ExpandedScheduledTransaction[] = [
+    { payee: 'Telefon', amount: 2400, count: 3 },
+    { payee: 'Mobilya', amount: 1600, count: 5 },
+    { payee: 'Kulaklık', amount: 850, count: 1 },
+  ].flatMap(({ payee, amount, count }) => Array.from({ length: count }, (_, index) => {
+    const date = iso(new Date(today.getFullYear(), today.getMonth() + index + 1, 12, 12));
+    return {
+      id: payee + '-' + date, date, amount: -amount * 1000, account_id: 'demo', payee_name: payee,
+      category_name: 'Alışveriş', category_id: 'taksitler', flag_color: null, flag_name: null,
+      memo: (count === 1 ? 'Son taksit ' : 'Taksit ' + (index + 1) + '/' + count + ' ') + payee,
+      frequency: 'never', isRecurring: false,
+    };
+  }));
   return {
     report: {
       totalSpent: categories.reduce((sum, item) => sum + item.totalAmount, 0),
@@ -82,6 +99,28 @@ const buildReport = (): { report: ReportData; budget: EffectiveBudget } => {
       endDate: iso(end),
       categories,
       comparisonData,
+      labSpendComparison: {
+        current: { start: iso(start), end: iso(today) },
+        previous: { start: prior.startDate, end: prior.endDate },
+        categories: categories.map((category) => ({
+          id: category.categoryId, label: category.categoryName,
+          current: Math.round(category.totalAmount * 1000), previous: Math.round((category.previousAmount ?? 0) * 1000),
+        })),
+      },
+      futurePaymentsByMonth: buildFuturePaymentMonths(planned),
+      inflows: [
+        { id: 'refund', date: iso(today), payee: 'Kitapçı', category: 'İadeler', amount: 129.9, kind: 'categorized', refundEvidence: 'category' },
+        { id: 'review', date: iso(today), payee: 'Kart alacağı', category: '', amount: 750, kind: 'unclassified' },
+      ],
+      dataQuality: {
+        categoryExpenseDifference: 0, duplicateTransactionIds: 0, uncategorizedExpenseCount: 0,
+        undatedExpenseCount: 0, categorizedInflowCount: 1, unclassifiedInflowCount: 1, internallyConsistent: true,
+      },
+      syncMetadata: {
+        mode: 'full', syncedAt: today.toISOString(), sourceDataFetchedAt: today.toISOString(), sourceIsStale: false,
+        cacheKey: 'demo', transactionCount: categories.reduce((sum, category) => sum + category.transactions.length, 0),
+        scheduledCount: planned.length, reusedTransactionCache: false, notes: [],
+      },
       totalIncome: 145000,
       currencySymbol: '₺',
     },
@@ -95,3 +134,15 @@ const buildReport = (): { report: ReportData; budget: EffectiveBudget } => {
 };
 
 export const { report, budget } = buildReport();
+
+export const demoPriceHistory: Expense[] = ['Spotify', 'Netflix'].flatMap((payee, service) => {
+  const today = new Date();
+  return Array.from({ length: 6 }, (_, index) => {
+    const date = iso(new Date(today.getFullYear(), today.getMonth() - 6 + index, 8 + service, 12));
+    return {
+      date, payee, payeeKey: payee, account: 'Garanti Bonus', accountId: 'demo', person: 'fatih',
+      categoryId: 'demo-abonelik', categoryName: 'Abonelikler', color: '#2E7D5B',
+      amount: (service === 0 ? 89 : 229) + (index === 5 ? (service === 0 ? 20 : 50) : 0),
+    };
+  });
+});

@@ -14,6 +14,8 @@ import { ReportData } from '../../../types';
 import { useEffectiveBudget } from '../../../hooks/useEffectiveBudget';
 import type { ReportViewProps } from '../../ReportView';
 import { ReportTabId } from '../mobile/types';
+import type { LabReviewControls } from '../../lab/ApprovedLabControls';
+import { addCalendarDays, localDateKey } from '../../../utils/scheduledDate.js';
 import { MobilePersonSheet } from '../mobile/MobilePersonSheet';
 import { MobileDateRangeSheet } from '../mobile/MobileDateRangeSheet';
 import { DATE_OPTIONS } from '../mobile/constants';
@@ -139,6 +141,16 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
     if (id === 'custom') setDateOpen(true);
     else if (id === 'ekstre' && statementDay !== undefined) handleDatePreset('ekstre', statementWindow(statementDay));
     else handleDatePreset(id);
+  };
+  const navigateFromLab: LabReviewControls['onNavigate'] = (tab, preset) => {
+    if (preset === 'lastWeek') {
+      const end = localDateKey(new Date());
+      const start = end && addCalendarDays(end, -6);
+      if (start && end) handleDatePreset('custom', { start, end });
+    } else if (preset) {
+      pickPeriod(preset);
+    }
+    changeTab(tab);
   };
 
   return (
@@ -287,7 +299,15 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
               <ChartLab
                 reportData={reportData}
                 effectiveBudget={effectiveBudget}
-                history={{ budgetId: selectedBudget, accountId: selectedAccount, flag: selectedFlag }}
+                history={{ budgetId: selectedBudget, accountId: selectedAccount, flag: reportData.selectedFlag ?? selectedFlag }}
+                reviewControls={IS_BETA ? {
+                  flags: FLAGS,
+                  activeFlag: reportData.selectedFlag ?? selectedFlag,
+                  statementDays,
+                  isRefreshing: pending,
+                  onApplyRange: handleDatePreset,
+                  onNavigate: navigateFromLab,
+                } : undefined}
               />
             )
             : null}

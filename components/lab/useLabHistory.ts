@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { YNABTransaction } from '../../types';
 import { YNABService } from '../../services/ynabService';
 import { applyMerchantRules, loadMerchantRules } from '../../utils/merchantRules';
-import { isExpenseTransaction, normalizeReportTransactions } from '../../utils/transactionSemantics.js';
+import { isExpenseTransaction, normalizeReportTransactions, payeeIdentityKey } from '../../utils/transactionSemantics.js';
 import { personKeyOf } from '../../utils/people';
 import { getStableCategoryColor } from '../report/mobile/categoryColors';
 import type { DayTotal, Expense } from './ChartLab';
@@ -25,6 +25,7 @@ export interface LabHistorySource {
 export const LabHistoryContext = createContext<LabHistorySource | null>(null);
 
 const ALL_TIME_START = '2000-01-01';
+const EMPTY_EXPENSES: Expense[] = [];
 const cache = new Map<string, Promise<Expense[]>>();
 
 const toExpenses = (transactions: YNABTransaction[]): Expense[] =>
@@ -38,6 +39,8 @@ const toExpenses = (transactions: YNABTransaction[]): Expense[] =>
         amount: Math.abs(item.amount) / 1000,
         payee: item.payee_name || 'Bilinmeyen',
         account: item.account_name || 'Hesap',
+        accountId: item.account_id,
+        payeeKey: item.payee_name ? payeeIdentityKey(item) : undefined,
         person: personKeyOf(item),
         categoryId,
         categoryName,
@@ -65,10 +68,8 @@ export const useLabHistory = <T extends Element>() => {
   const source = useContext(LabHistoryContext);
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(false);
-  const [state, setState] = useState<{ status: LabHistoryStatus; expenses: Expense[] }>(
-    { status: source ? 'idle' : 'unavailable', expenses: [] },
-  );
   const sourceKey = source ? `${source.budgetId}:${source.accountId}:${source.flag}:${source.endDate}` : '';
+  const [result, setResult] = useState<{ sourceKey: string; status: 'ready' | 'error'; expenses: Expense[] }>();
 
   useEffect(() => {
     if (!source || visible) return undefined;
@@ -88,19 +89,14 @@ export const useLabHistory = <T extends Element>() => {
   }, [source, visible]);
 
   useEffect(() => {
-    if (!source) {
-      setState({ status: 'unavailable', expenses: [] });
-      return undefined;
-    }
-    if (!visible) return undefined;
+    if (!source || !visible) return undefined;
     let live = true;
-    setState((previous) => ({ ...previous, status: 'loading' }));
     load(source)
       .then((expenses) => {
-        if (live) setState({ status: 'ready', expenses });
+        if (live) setResult({ sourceKey, status: 'ready', expenses });
       })
       .catch(() => {
-        if (live) setState({ status: 'error', expenses: [] });
+        if (live) setResult({ sourceKey, status: 'error', expenses: [] });
       });
     return () => {
       live = false;
@@ -108,7 +104,9 @@ export const useLabHistory = <T extends Element>() => {
     // sourceKey stands in for the source object, which is rebuilt on every render.
   }, [sourceKey, visible]);
 
-  return { ref, ...state };
+  const state = result?.sourceKey === sourceKey ? result : undefined;
+  const status: LabHistoryStatus = state?.status ?? (!source ? 'unavailable' : visible ? 'loading' : 'idle');
+  return { ref, status, expenses: state?.expenses ?? EMPTY_EXPENSES };
 };
 
 const addDay = (date: string) => {

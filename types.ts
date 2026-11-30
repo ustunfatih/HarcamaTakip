@@ -114,6 +114,13 @@ export interface ComparisonConfig {
   comparableThroughIndex?: number;
 }
 
+export interface LabSpendComparison {
+  current: { start: string; end: string };
+  previous: { start: string; end: string };
+  /** Gross spending in YNAB milliunits, including categories present in only one period. */
+  categories: { id: string; label: string; current: number; previous: number }[];
+}
+
 export interface ReportBriefRange {
   startDate: string;
   endDate: string;
@@ -250,6 +257,7 @@ export interface ReportData {
   comparisonData?: ComparisonDataPoint[];
   comparisonConfig?: ComparisonConfig; // Replaces simple comparisonType
   comparisonType?: 'daily' | 'monthly'; // Kept for backward compatibility but deprecated
+  labSpendComparison?: LabSpendComparison;
   dayOfWeekStats?: number[]; // Added for shared report support
   dayOfWeekCounts?: number[];
   currencySymbol?: string;
@@ -324,6 +332,7 @@ export interface InflowItem {
   category: string;
   amount: number;
   kind: 'categorized' | 'unclassified';
+  refundEvidence?: 'memo' | 'category';
 }
 
 export interface ReportDataQuality {
@@ -513,6 +522,7 @@ export interface ExpandedScheduledTransaction {
   id: string;
   date: string;
   amount: number;
+  account_id?: string;
   payee_name: string | null;
   category_name: string | null;
   category_id: string | null;

@@ -50,6 +50,8 @@ import { parseLocalDate } from '../utils/dates';
 import { personKeyOf } from '../utils/people';
 import { buildSearchIndexAsync } from '../utils/searchIndexWorker';
 import type { ForecastCalibration } from '../utils/forecasting/spendingForecast';
+import { IS_BETA } from '../config/channel';
+import { buildLabSpendComparison, labRefundEvidence } from '../utils/labReportData';
 
 const MONTH_NAMES = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const SAFE_TO_SPEND_DAYS = 30;
@@ -502,7 +504,7 @@ interface UseReportDataReturn {
     overridePreset?: string,
     silent?: boolean
   ) => Promise<void>;
-  handleDatePreset: (preset: string, customRange?: { start: string; end: string }) => void;
+  handleDatePreset: (preset: string, customRange?: { start: string; end: string }, flag?: string) => void;
   onBudgetChange: (budgetId: string) => Promise<void>;
   refreshFromLocalSnapshot: () => Promise<void>;
   forceRefresh: () => Promise<void>;
@@ -907,6 +909,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         end: selectedPreviousRange.endDate,
       };
       const previousPeriodDays = inclusiveCalendarDays(previousComparisonRange.start, previousComparisonRange.end);
+      const todayKey = toLocalDateString(new Date());
       const prevTransactionsRaw = filterTransactionsByDateRange(
         rawSupersetTransactions,
         previousComparisonRange.start,
@@ -1111,6 +1114,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
             category: t.category_name || '',
             amount,
             kind: classification === 'categorized_inflow' ? 'categorized' : 'unclassified',
+            refundEvidence: IS_BETA ? labRefundEvidence(t) : undefined,
           });
         }
         if (classification === 'unclassified_inflow') {
@@ -1343,6 +1347,11 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         comparisonData: comparisonData.length > 0 ? comparisonData : undefined,
         comparisonConfig,
         comparisonType: comparisonConfig?.type || 'daily',
+        labSpendComparison: IS_BETA ? buildLabSpendComparison(
+          { start: useStart, transactions },
+          { start: previousComparisonRange.start, transactions: prevTransactionsTrend },
+          Math.min(previousPeriodDays, inclusiveCalendarDays(useStart, useEnd < todayKey ? useEnd : todayKey)),
+        ) : undefined,
         dayOfWeekStats,
         dayOfWeekCounts,
         totalIncome,
@@ -1578,7 +1587,7 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
     }
   }, [endDate, generateReport, resetView, selectedFlag, startDate]);
 
-  const handleDatePreset = useCallback((preset: string, customRange?: { start: string; end: string }) => {
+  const handleDatePreset = useCallback((preset: string, customRange?: { start: string; end: string }, flag?: string) => {
     if (preset === 'custom') {
       // The redesigned date sheet supplies both ends up front; the legacy shell
       // still calls this with no range to toggle its inline custom inputs.
@@ -1587,7 +1596,8 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
         setEndDate(customRange.end);
         setSelectedDatePreset('custom');
         setShowCustomDateInput(false);
-        generateReport(customRange.start, customRange.end, undefined, undefined, undefined, 'custom', Boolean(reportData));
+        if (flag !== undefined) setSelectedFlag(flag);
+        generateReport(customRange.start, customRange.end, flag, undefined, undefined, 'custom', Boolean(reportData));
         return;
       }
       setShowCustomDateInput(!showCustomDateInput);
@@ -1613,8 +1623,9 @@ export const useReportData = (enabled = true): UseReportDataReturn => {
     setStartDate(s);
     setEndDate(e);
     setSelectedDatePreset(preset);
+    if (flag !== undefined) setSelectedFlag(flag);
     // silent=true: keep current data visible while refreshing for date changes too
-    generateReport(s, e, undefined, undefined, undefined, preset, Boolean(reportData));
+    generateReport(s, e, flag, undefined, undefined, preset, Boolean(reportData));
   }, [generateReport, reportData, showCustomDateInput]);
 
   const onBudgetChange = useCallback(async (id: string) => {
