@@ -75,6 +75,7 @@
 .ht3-style-name-dergi { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; letter-spacing: -0.03em; }
 .ht3-style-name-bento { font-family: 'Unbounded', sans-serif; font-weight: 600; font-size: 17px; }
 .ht3-style-name-kokpit { font-family: 'Schibsted Grotesk', sans-serif; font-weight: 800; }
+.ht3-style-name-cam { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: -0.02em; }
 .ht3-style-fonts {
   display: block;
   margin-top: 3px;
@@ -709,4 +710,142 @@
 :root[data-style='kokpit'] .ht2-navigation button[aria-current=page] > span {
   background: color-mix(in srgb, var(--theme-accent) 16%, transparent);
   border-radius: 10px;
+}
+
+/* ================= Cam: Apple Liquid Glass via Glisse ================= */
+/*
+ * The glass controls themselves (tab bar, segmented control, switch, sheets)
+ * are Glisse components, loaded lazily from ./cam/CamGlass.tsx. This block
+ * gives them something colourful to bend over and turns the cards into frosted
+ * panes that match. Glisse reads data-theme on <html> for light/dark.
+ */
+.ht3-th-cam {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border-color: transparent;
+  align-content: end;
+  gap: 6px;
+  background:
+    radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--theme-accent) 70%, transparent), transparent 55%),
+    radial-gradient(circle at 90% 80%, color-mix(in srgb, var(--theme-accent-2) 75%, transparent), transparent 60%),
+    var(--ledger-sunken);
+}
+.ht3-th-cam b {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: -0.03em;
+  padding: 3px 6px;
+  border-radius: 99px;
+  justify-self: start;
+  background: color-mix(in srgb, var(--ledger-surface) 45%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), inset 0 -1px 0 rgb(255 255 255 / .2);
+  backdrop-filter: blur(6px);
+}
+.ht3-th-cam-bar {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  padding: 4px 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ledger-surface) 40%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6);
+  backdrop-filter: blur(6px);
+}
+.ht3-th-cam-bar i { width: 8px; height: 8px; border-radius: 50%; background: var(--ledger-ink-3); }
+.ht3-th-cam-bar i:first-child { background: var(--theme-accent); }
+
+:root[data-style='cam'] {
+  --lg-fill: var(--theme-accent);
+  --lg-on: var(--theme-accent);
+  --lg-foreground: var(--ledger-ink-1);
+  --cam-pane: color-mix(in srgb, var(--ledger-surface) 58%, transparent);
+  --cam-rim: rgb(255 255 255 / .55);
+  --cam-rim-soft: rgb(255 255 255 / .18);
+}
+:root[data-style='cam'][data-theme='dark'] {
+  --cam-pane: color-mix(in srgb, var(--ledger-surface) 52%, transparent);
+  --cam-rim: rgb(255 255 255 / .22);
+  --cam-rim-soft: rgb(255 255 255 / .06);
+}
+:root[data-style='cam'] .ht2-app {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+/* Fixed, colourful field behind everything: what the glass bends over. */
+.ht3-cam-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42vmax 42vmax at 8% 4%, color-mix(in srgb, var(--theme-accent) 55%, transparent), transparent 70%),
+    radial-gradient(38vmax 38vmax at 96% 30%, color-mix(in srgb, var(--theme-accent-2) 55%, transparent), transparent 70%),
+    radial-gradient(46vmax 46vmax at 30% 100%, color-mix(in srgb, var(--theme-accent) 35%, var(--theme-accent-2) 25%), transparent 72%),
+    var(--ledger-bg);
+}
+:root[data-style='cam'] .ht2-header {
+  background: color-mix(in srgb, var(--ledger-bg) 42%, transparent);
+  border-bottom-color: var(--cam-rim-soft);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+:root[data-style='cam'] .ht2-card,
+:root[data-style='cam'] .ht2-icon-button,
+:root[data-style='cam'] .ht2-button {
+  background: var(--cam-pane);
+  border: 0;
+  box-shadow:
+    inset 0 1px 0 var(--cam-rim),
+    inset 0 -1px 0 var(--cam-rim-soft),
+    inset 1px 0 0 var(--cam-rim-soft),
+    inset -1px 0 0 var(--cam-rim-soft),
+    0 10px 30px rgb(0 0 0 / .08);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+}
+:root[data-style='cam'] .ht2-card { border-radius: 28px; }
+:root[data-style='cam'] .ht2-icon-button,
+:root[data-style='cam'] .ht2-button { border-radius: 99px; }
+:root[data-style='cam'] .ht2-page-heading h1,
+:root[data-style='cam'] .ht2-total h1 { letter-spacing: -0.035em; }
+:root[data-style='cam'] .ht2-category-row,
+:root[data-style='cam'] .ht2-merchant-row { border-top-color: var(--cam-rim-soft); }
+:root[data-style='cam'] .ht3-style-option { border-top-color: var(--cam-rim-soft); }
+
+/* Glisse segmented control under the header, scrolling sideways on a phone. */
+.ht3-cam-segmented {
+  max-width: 840px;
+  margin: auto;
+  padding: 0 18px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ht3-cam-segmented::-webkit-scrollbar { display: none; }
+.ht3-cam-segmented > * { min-width: max-content; width: 100%; }
+
+/* Glisse tab bar, floating above the bottom edge as on iOS 26. */
+.ht3-cam-tabbar {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 50;
+  width: min(calc(100% - 24px), 520px);
+}
+.ht3-cam-tabbar > * { width: 100%; }
+body[data-modal-open='true'] .ht3-cam-tabbar { display: none; }
+
+/* Glisse sheet: keep the app's own row spacing inside it. */
+.ht3-cam-sheet-body {
+  padding: 0 var(--ledger-mobile-gutter, 18px) max(18px, env(safe-area-inset-bottom, 0px));
+  max-height: 78dvh;
+  overflow-y: auto;
+}
+.ht3-cam-sheet-body button[aria-pressed] {
+  background: var(--cam-pane) !important;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }

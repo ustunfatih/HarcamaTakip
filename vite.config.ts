@@ -58,6 +58,8 @@ function getVendorChunkName(packageName: string): string {
   if (MOTION_PACKAGES.has(packageName)) return 'motion'
   if (packageName === 'lucide-react') return 'icons'
   if (packageName === '@google/generative-ai') return 'ai'
+  // Liquid Glass controls for the Cam style only; loaded lazily, never at startup.
+  if (packageName === 'glisse') return 'glass'
   if (CHART_PACKAGES.has(packageName) || packageName.startsWith('d3-')) return 'charts'
 
   return 'vendor-misc'

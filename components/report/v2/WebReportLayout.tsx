@@ -26,6 +26,7 @@ import { DataStatusDot } from '../DataQualityStrip';
 import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
 import './web-v2.css';
 import './styles-v3.css';
+import { LazyCamSegmented, LazyCamTabBar } from './cam/lazy';
 
 const SpendingSummary = lazy(() =>
   import('./SpendingSummary').then((module) => ({
@@ -101,6 +102,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
   isSharedView,
 }) => {
   const effectiveBudget = useEffectiveBudget(selectedFlag);
+  const isCam = styleId === 'cam';
   const [personOpen, setPersonOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
@@ -139,8 +141,48 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
     else handleDatePreset(id);
   };
 
+  const periodChipsClassic = (
+    <div className='ht3-period-chips' role='group' aria-label='Dönem'>
+      {periodChips.map((option) => (
+        <button
+          key={option.id}
+          type='button'
+          aria-pressed={option.id === selectedDatePreset}
+          onClick={() => pickPeriod(option.id)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+  const navigationClassic = (
+    <nav
+      className='ht2-navigation'
+      aria-label='Ana navigasyon'
+    >
+      {tabs.map((tab) => {
+        const Icon = tab.icon;
+        return (
+          <button
+            key={tab.id}
+            id={`ht2-tab-${tab.id}`}
+            aria-current={currentTab === tab.id ? 'page' : undefined}
+            data-key={tabs.indexOf(tab) + 1}
+            onClick={() => changeTab(tab.id)}
+          >
+            <span>
+              <Icon size={21} aria-hidden='true' />
+            </span>
+            {tab.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <div className='ht2-app mobile-ledger-root'>
+      {isCam ? <div className='ht3-cam-backdrop' data-glisse-backdrop aria-hidden='true' /> : null}
       <header className='ht2-header'>
         <div className='ht2-header-inner'>
           <button
@@ -180,18 +222,21 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
         </div>
         {currentTab === 'ana' && !isSharedView
           ? (
-            <div className='ht3-period-chips' role='group' aria-label='Dönem'>
-              {periodChips.map((option) => (
-                <button
-                  key={option.id}
-                  type='button'
-                  aria-pressed={option.id === selectedDatePreset}
-                  onClick={() => pickPeriod(option.id)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            isCam
+              ? (
+                <Suspense fallback={periodChipsClassic}>
+                  <LazyCamSegmented
+                    ariaLabel='Dönem'
+                    items={periodChips.map((option) => ({
+                      value: option.id,
+                      label: option.id === 'ekstre' ? 'Ekstre' : option.label,
+                    }))}
+                    value={selectedDatePreset}
+                    onValueChange={pickPeriod}
+                  />
+                </Suspense>
+              )
+              : periodChipsClassic
           )
           : null}
         <div className='ht2-progress' data-active={pending} aria-hidden='true' />
@@ -202,8 +247,8 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
         aria-busy={pending}
         className={`ht2-content ht2-content-${currentTab}`}
         id={`ht2-panel-${currentTab}`}
-        aria-labelledby={isSharedView ? undefined : `ht2-tab-${currentTab}`}
-        aria-label={isSharedView ? 'Harcama özeti' : undefined}
+        aria-labelledby={isSharedView || isCam ? undefined : `ht2-tab-${currentTab}`}
+        aria-label={isSharedView ? 'Harcama özeti' : isCam ? tabs.find((tab) => tab.id === currentTab)?.label : undefined}
       >
         {currentTab === 'ana'
           ? (
@@ -309,28 +354,20 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
       </main>
       {!isSharedView
         ? (
-          <nav
-            className='ht2-navigation'
-            aria-label='Ana navigasyon'
-          >
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  id={`ht2-tab-${tab.id}`}
-                  aria-current={currentTab === tab.id ? 'page' : undefined}
-                  data-key={tabs.indexOf(tab) + 1}
-                  onClick={() => changeTab(tab.id)}
-                >
-                  <span>
-                    <Icon size={21} aria-hidden='true' />
-                  </span>
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
+          isCam
+            ? (
+              <Suspense fallback={navigationClassic}>
+                <LazyCamTabBar
+                  items={tabs.map((tab) => {
+                    const Icon = tab.icon;
+                    return { value: tab.id, label: tab.label, icon: <Icon size={22} aria-hidden='true' /> };
+                  })}
+                  value={currentTab}
+                  onValueChange={(value) => changeTab(value as ReportTabId)}
+                />
+              </Suspense>
+            )
+            : navigationClassic
         )
         : null}
       <MobilePersonSheet

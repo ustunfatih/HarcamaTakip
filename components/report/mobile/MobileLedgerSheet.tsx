@@ -1,9 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useModalOpen } from '../../../hooks/useModalOpen';
 import { useFocusTrap } from '../../../hooks/useFocusTrap';
 import { usePresence } from '../../../hooks/usePresence';
+import { useIsCamStyle } from '../../../hooks/useIsCamStyle';
+import { LazyCamSheet } from '../v2/cam/lazy';
 
 interface MobileLedgerSheetProps {
   isOpen: boolean;
@@ -31,17 +33,20 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
   // before it finishes (hooks/useModalOpen.ts hides it while this is true).
   const { mounted, visible } = usePresence(isOpen, 260);
   useModalOpen(mounted);
+  // Cam style: Glisse's Liquid Glass sheet handles drag, Escape, focus and the
+  // scrim itself, so the hand-rolled behaviour below is switched off.
+  const isCam = useIsCamStyle();
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isCam) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isCam, onClose]);
 
-  useFocusTrap(panelRef, isOpen);
+  useFocusTrap(panelRef, isOpen && !isCam);
 
   const onDragStart = (event: React.PointerEvent) => {
     dragStartY.current = event.clientY;
@@ -59,6 +64,16 @@ export const MobileLedgerSheet: React.FC<MobileLedgerSheetProps> = ({
   };
 
   if (typeof document === 'undefined' || !mounted) return null;
+
+  if (isCam) {
+    return (
+      <Suspense fallback={null}>
+        <LazyCamSheet isOpen={isOpen} title={title} onClose={onClose}>
+          {children}
+        </LazyCamSheet>
+      </Suspense>
+    );
+  }
 
   return createPortal(
     <div className="fixed inset-0 z-[120]">
