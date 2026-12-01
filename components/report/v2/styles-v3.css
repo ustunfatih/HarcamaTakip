@@ -653,7 +653,6 @@
 }
 
 /* ================= Kokpit: period chips, KPI blocks, bordered cards ================= */
-:root[data-style='kokpit'] .ht2-header { background: var(--ledger-surface); }
 :root[data-style='kokpit'] .ht2-icon-button { background: var(--ledger-bg); border-radius: 10px; }
 :root[data-style='kokpit'] .ht2-avatar { border-radius: 8px; }
 :root[data-style='kokpit'] .ht3-period-chips {
@@ -712,12 +711,12 @@
   border-radius: 10px;
 }
 
-/* ================= Cam: Apple Liquid Glass via Glisse ================= */
+/* ================= Cam: a colourful field and frosted panes ================= */
 /*
- * The glass controls themselves (tab bar, segmented control, switch, sheets)
- * are Glisse components, loaded lazily from ./cam/CamGlass.tsx. This block
- * gives them something colourful to bend over and turns the cards into frosted
- * panes that match. Glisse reads data-theme on <html> for light/dark.
+ * Every style already uses Liquid Glass for its controls (see the block at the
+ * end of this file). Cam adds a colourful backdrop for the glass to bend over,
+ * the system font, and frosted cards: a standard material, not glass, as Apple
+ * keeps Liquid Glass out of the content layer.
  */
 .ht3-th-cam {
   position: relative;
@@ -757,9 +756,6 @@
 .ht3-th-cam-bar i:first-child { background: var(--theme-accent); }
 
 :root[data-style='cam'] {
-  --lg-fill: var(--theme-accent);
-  --lg-on: var(--theme-accent);
-  --lg-foreground: var(--ledger-ink-1);
   --cam-pane: color-mix(in srgb, var(--ledger-surface) 58%, transparent);
   --cam-rim: rgb(255 255 255 / .55);
   --cam-rim-soft: rgb(255 255 255 / .18);
@@ -786,14 +782,7 @@
     radial-gradient(46vmax 46vmax at 30% 100%, color-mix(in srgb, var(--theme-accent) 35%, var(--theme-accent-2) 25%), transparent 72%),
     var(--ledger-bg);
 }
-:root[data-style='cam'] .ht2-header {
-  background: color-mix(in srgb, var(--ledger-bg) 42%, transparent);
-  border-bottom-color: var(--cam-rim-soft);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  backdrop-filter: blur(22px) saturate(180%);
-}
 :root[data-style='cam'] .ht2-card,
-:root[data-style='cam'] .ht2-icon-button,
 :root[data-style='cam'] .ht2-button {
   background: var(--cam-pane);
   border: 0;
@@ -807,7 +796,6 @@
   backdrop-filter: blur(24px) saturate(170%);
 }
 :root[data-style='cam'] .ht2-card { border-radius: 28px; }
-:root[data-style='cam'] .ht2-icon-button,
 :root[data-style='cam'] .ht2-button { border-radius: 99px; }
 :root[data-style='cam'] .ht2-page-heading h1,
 :root[data-style='cam'] .ht2-total h1 { letter-spacing: -0.035em; }
@@ -815,19 +803,58 @@
 :root[data-style='cam'] .ht2-merchant-row { border-top-color: var(--cam-rim-soft); }
 :root[data-style='cam'] .ht3-style-option { border-top-color: var(--cam-rim-soft); }
 
-/* Glisse segmented control under the header, scrolling sideways on a phone. */
-.ht3-cam-segmented {
+/* ================= Liquid Glass control layer (every style) ================= */
+/*
+ * Glisse components from components/ui/glass. Per Apple's HIG, Liquid Glass is
+ * the functional layer floating over content: tab bar, toolbar buttons, sheets,
+ * segmented controls and toggles. Their accent follows the active palette, and
+ * Glisse reads data-theme on <html> for light/dark.
+ */
+:root {
+  --lg-fill: var(--theme-accent);
+  --lg-on: var(--theme-accent);
+  --lg-foreground: var(--ledger-ink-1);
+}
+
+/* Toolbar: no bar of its own. Content scrolls under it and a scroll edge
+   effect (blur fading out) keeps the glass buttons legible. */
+.ht2-header {
+  background: transparent;
+  border-bottom: 0;
+}
+.ht2-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -18px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--ledger-bg) 0%, color-mix(in srgb, var(--ledger-bg) 70%, transparent) 55%, transparent 100%);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+.ht2-profile.ht3-glass-profile {
+  padding: 0 14px 0 6px;
+  font-weight: 700;
+}
+
+/* Segmented control for the period, in the styles that show period chips. */
+.ht3-glass-segmented {
+  display: none;
   max-width: 840px;
   margin: auto;
   padding: 0 18px 12px;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.ht3-cam-segmented::-webkit-scrollbar { display: none; }
-.ht3-cam-segmented > * { min-width: max-content; width: 100%; }
+.ht3-glass-segmented::-webkit-scrollbar { display: none; }
+.ht3-glass-segmented > * { min-width: max-content; width: 100%; }
+:root[data-style='kokpit'] .ht3-glass-segmented,
+:root[data-style='cam'] .ht3-glass-segmented { display: block; }
 
-/* Glisse tab bar, floating above the bottom edge as on iOS 26. */
-.ht3-cam-tabbar {
+/* Tab bar, floating above the bottom edge as on iOS 26. */
+.ht3-glass-tabbar {
   position: fixed;
   left: 50%;
   bottom: max(14px, env(safe-area-inset-bottom, 0px));
@@ -835,17 +862,12 @@
   z-index: 50;
   width: min(calc(100% - 24px), 520px);
 }
-.ht3-cam-tabbar > * { width: 100%; }
-body[data-modal-open='true'] .ht3-cam-tabbar { display: none; }
+.ht3-glass-tabbar > * { width: 100%; }
+body[data-modal-open='true'] .ht3-glass-tabbar { display: none; }
 
-/* Glisse sheet: keep the app's own row spacing inside it. */
-.ht3-cam-sheet-body {
+/* Sheet: keep the app's own row spacing inside it. */
+.ht3-glass-sheet-body {
   padding: 0 var(--ledger-mobile-gutter, 18px) max(18px, env(safe-area-inset-bottom, 0px));
   max-height: 78dvh;
   overflow-y: auto;
-}
-.ht3-cam-sheet-body button[aria-pressed] {
-  background: var(--cam-pane) !important;
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
 }
