@@ -64,6 +64,13 @@ const StylePreview: React.FC<{ styleId: StyleId }> = ({ styleId }) => {
           <span className='ht3-th-kpis'><b>48K</b><b>%74</b><b>79K</b><b>2,5K</b></span>
         </span>
       );
+    case 'cam':
+      return (
+        <span className='ht3-th ht3-th-cam' aria-hidden='true'>
+          <b>₺48.320</b>
+          <span className='ht3-th-cam-bar'><i /><i /><i /></span>
+        </span>
+      );
   }
 };
 

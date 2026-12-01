@@ -932,31 +932,6 @@ body[data-modal-open='true'] .ht2-navigation {
   display: none;
 }
 
-/* Sheet enter/exit (CSS replacement for framer-motion) */
-.ht2-sheet-scrim {
-  opacity: 0;
-  transition: opacity .2s ease-out;
-}
-.ht2-sheet-scrim[data-open='true'] {
-  opacity: 1;
-}
-.ht2-sheet-panel {
-  transform: translateY(100%);
-  transition: transform .26s cubic-bezier(.32, .72, 0, 1);
-}
-.ht2-sheet-panel[data-open='true'] {
-  transform: translateY(0);
-}
-.ht2-sheet-panel[data-dragging='true'] {
-  transition: none;
-}
-@media (prefers-reduced-motion:reduce) {
-  .ht2-sheet-scrim,
-  .ht2-sheet-panel {
-    transition: none;
-  }
-}
-
 /* Header: refresh progress bar and data status dot */
 .ht2-header-actions {
   display: flex;

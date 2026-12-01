@@ -104,7 +104,7 @@ export const PALETTES: Record<PaletteId, PaletteDefinition> = {
   },
 };
 
-export const STYLE_IDS = ['defter', 'pano', 'yumusak', 'terminal', 'dergi', 'bento', 'kokpit'] as const;
+export const STYLE_IDS = ['defter', 'pano', 'yumusak', 'terminal', 'dergi', 'bento', 'kokpit', 'cam'] as const;
 export type StyleId = (typeof STYLE_IDS)[number];
 
 export interface FontSample {
@@ -180,6 +180,13 @@ export const STYLES: Record<StyleId, StyleDefinition> = {
     fontSamples: [{ label: 'Schibsted Grotesk', fontFamily: `'Schibsted Grotesk', ${SANS_FALLBACK}` }, { label: 'JetBrains Mono', fontFamily: `'JetBrains Mono', ${MONO_FALLBACK}` }],
     fonts: { title: `'Schibsted Grotesk', ${SANS_FALLBACK}`, body: `'Schibsted Grotesk', ${SANS_FALLBACK}`, mono: `'JetBrains Mono', ${MONO_FALLBACK}` },
     suggestedPalette: 'kul',
+  },
+  cam: {
+    id: 'cam',
+    label: 'Cam',
+    fontSamples: [{ label: 'Sistem (SF Pro)', fontFamily: SANS_FALLBACK, fontWeight: 600 }],
+    fonts: { title: SANS_FALLBACK, body: SANS_FALLBACK, mono: SANS_FALLBACK },
+    suggestedPalette: 'kobalt',
   },
 };
 

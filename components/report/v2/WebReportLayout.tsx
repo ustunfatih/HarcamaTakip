@@ -26,6 +26,7 @@ import { DataStatusDot } from '../DataQualityStrip';
 import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
 import './web-v2.css';
 import './styles-v3.css';
+import { LazyGlassButton, LazyGlassSegmented, LazyGlassTabBar } from '../../ui/glass/LazyGlass';
 
 const SpendingSummary = lazy(() =>
   import('./SpendingSummary').then((module) => ({
@@ -101,6 +102,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
   isSharedView,
 }) => {
   const effectiveBudget = useEffectiveBudget(selectedFlag);
+  const isCam = styleId === 'cam';
   const [personOpen, setPersonOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
@@ -139,59 +141,129 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
     else handleDatePreset(id);
   };
 
+  const goBack = () => setStep(2);
+  const openPerson = () => setPersonOpen(true);
+  const refresh = () => {
+    handleRefresh();
+    setRefreshVersion((value) => value + 1);
+  };
+  const profileLabel = `Seçili profil: ${personLabel}. Profili değiştir`;
+  const profileContent = (
+    <>
+      <span className='ht2-avatar' aria-hidden='true'>
+        {person?.icon || '●'}
+      </span>
+      <strong>{personLabel}</strong>
+      {!isSharedView ? <ChevronDown size={16} aria-hidden='true' /> : null}
+    </>
+  );
+  const refreshIcon = <RefreshCw size={20} className={pending ? 'animate-spin' : ''} aria-hidden='true' />;
+  // Shown while the glass chunk loads (first visit only), so the toolbar is
+  // never empty.
+  const backClassic = (
+    <button className='ht2-icon-button' onClick={goBack} aria-label='Geri dön'>
+      <ArrowLeft size={20} aria-hidden='true' />
+    </button>
+  );
+  const profileClassic = (
+    <button className='ht2-profile' onClick={openPerson} disabled={isSharedView} aria-label={profileLabel} aria-haspopup='dialog'>
+      {profileContent}
+    </button>
+  );
+  const refreshClassic = (
+    <button className='ht2-icon-button' onClick={refresh} disabled={pending || isSharedView} aria-label='Verileri yenile'>
+      {refreshIcon}
+    </button>
+  );
+  const periodChipsClassic = (
+    <div className='ht3-period-chips' role='group' aria-label='Dönem'>
+      {periodChips.map((option) => (
+        <button
+          key={option.id}
+          type='button'
+          aria-pressed={option.id === selectedDatePreset}
+          onClick={() => pickPeriod(option.id)}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+  const navigationClassic = (
+    <nav
+      className='ht2-navigation'
+      aria-label='Ana navigasyon'
+    >
+      {tabs.map((tab) => {
+        const Icon = tab.icon;
+        return (
+          <button
+            key={tab.id}
+            id={`ht2-tab-${tab.id}`}
+            aria-current={currentTab === tab.id ? 'page' : undefined}
+            data-key={tabs.indexOf(tab) + 1}
+            onClick={() => changeTab(tab.id)}
+          >
+            <span>
+              <Icon size={21} aria-hidden='true' />
+            </span>
+            {tab.label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+
   return (
     <div className='ht2-app mobile-ledger-root'>
+      {isCam ? <div className='ht3-cam-backdrop' data-glisse-backdrop aria-hidden='true' /> : null}
       <header className='ht2-header'>
         <div className='ht2-header-inner'>
-          <button
-            className='ht2-icon-button'
-            onClick={() => setStep(2)}
-            aria-label='Geri dön'
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <button
-            className='ht2-profile'
-            onClick={() => setPersonOpen(true)}
-            disabled={isSharedView}
-            aria-label={`Seçili profil: ${personLabel}. Profili değiştir`}
-            aria-haspopup='dialog'
-          >
-            <span className='ht2-avatar' aria-hidden='true'>
-              {person?.icon || '●'}
-            </span>
-            <strong>{personLabel}</strong>
-            {!isSharedView ? <ChevronDown size={16} /> : null}
-          </button>
+          <Suspense fallback={backClassic}>
+            <LazyGlassButton
+              className='ht3-glass-icon'
+              icon={<ArrowLeft size={20} aria-hidden='true' />}
+              onClick={goBack}
+              aria-label='Geri dön'
+            />
+          </Suspense>
+          <Suspense fallback={profileClassic}>
+            <LazyGlassButton
+              className='ht2-profile ht3-glass-profile'
+              onClick={openPerson}
+              disabled={isSharedView}
+              aria-label={profileLabel}
+              aria-haspopup='dialog'
+            >
+              {profileContent}
+            </LazyGlassButton>
+          </Suspense>
           <div className='ht2-header-actions'>
             <DataStatusDot reportData={reportData} />
-            <button
-              className='ht2-icon-button'
-              onClick={() => {
-                handleRefresh();
-                setRefreshVersion((value) => value + 1);
-              }}
-              disabled={pending || isSharedView}
-              aria-label='Verileri yenile'
-            >
-              <RefreshCw size={20} className={pending ? 'animate-spin' : ''} />
-            </button>
+            <Suspense fallback={refreshClassic}>
+              <LazyGlassButton
+                className='ht3-glass-icon'
+                icon={refreshIcon}
+                onClick={refresh}
+                disabled={pending || isSharedView}
+                aria-label='Verileri yenile'
+              />
+            </Suspense>
           </div>
         </div>
         {currentTab === 'ana' && !isSharedView
           ? (
-            <div className='ht3-period-chips' role='group' aria-label='Dönem'>
-              {periodChips.map((option) => (
-                <button
-                  key={option.id}
-                  type='button'
-                  aria-pressed={option.id === selectedDatePreset}
-                  onClick={() => pickPeriod(option.id)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
+            <Suspense fallback={periodChipsClassic}>
+              <LazyGlassSegmented
+                ariaLabel='Dönem'
+                items={periodChips.map((option) => ({
+                  value: option.id,
+                  label: option.id === 'ekstre' ? 'Ekstre' : option.label,
+                }))}
+                value={selectedDatePreset}
+                onValueChange={pickPeriod}
+              />
+            </Suspense>
           )
           : null}
         <div className='ht2-progress' data-active={pending} aria-hidden='true' />
@@ -202,8 +274,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
         aria-busy={pending}
         className={`ht2-content ht2-content-${currentTab}`}
         id={`ht2-panel-${currentTab}`}
-        aria-labelledby={isSharedView ? undefined : `ht2-tab-${currentTab}`}
-        aria-label={isSharedView ? 'Harcama özeti' : undefined}
+        aria-label={isSharedView ? 'Harcama özeti' : tabs.find((tab) => tab.id === currentTab)?.label}
       >
         {currentTab === 'ana'
           ? (
@@ -309,28 +380,16 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
       </main>
       {!isSharedView
         ? (
-          <nav
-            className='ht2-navigation'
-            aria-label='Ana navigasyon'
-          >
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  id={`ht2-tab-${tab.id}`}
-                  aria-current={currentTab === tab.id ? 'page' : undefined}
-                  data-key={tabs.indexOf(tab) + 1}
-                  onClick={() => changeTab(tab.id)}
-                >
-                  <span>
-                    <Icon size={21} aria-hidden='true' />
-                  </span>
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
+          <Suspense fallback={navigationClassic}>
+            <LazyGlassTabBar
+              items={tabs.map((tab) => {
+                const Icon = tab.icon;
+                return { value: tab.id, label: tab.label, icon: <Icon size={22} aria-hidden='true' /> };
+              })}
+              value={currentTab}
+              onValueChange={(value) => changeTab(value as ReportTabId)}
+            />
+          </Suspense>
         )
         : null}
       <MobilePersonSheet
