@@ -1,6 +1,7 @@
-import React from 'react';
-import { usePresence } from '../../../hooks/usePresence';
-import { Check, X } from 'lucide-react';
+import React, { Suspense } from 'react';
+import { Check } from 'lucide-react';
+import { MobileLedgerSheet } from './MobileLedgerSheet';
+import { LazyGlassButton } from '../../ui/glass/LazyGlass';
 
 interface LedgerMobileCustomDateSheetProps {
   isOpen: boolean;
@@ -12,6 +13,28 @@ interface LedgerMobileCustomDateSheetProps {
   onGenerateReport: () => void;
 }
 
+const fieldStyle: React.CSSProperties = {
+  width: '100%',
+  padding: '12px 16px',
+  borderRadius: 14,
+  border: '1px solid var(--ledger-hairline)',
+  background: 'var(--ledger-sunken)',
+  color: 'var(--ledger-ink-1)',
+  fontWeight: 700,
+  fontSize: 16,
+};
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  marginBottom: 8,
+  color: 'var(--ledger-ink-3)',
+  fontSize: 11,
+  fontWeight: 800,
+  letterSpacing: '0.08em',
+  textTransform: 'uppercase',
+};
+
+/** Custom date range, as a Liquid Glass sheet (see MobileLedgerSheet). */
 export const LedgerMobileCustomDateSheet: React.FC<LedgerMobileCustomDateSheetProps> = ({
   isOpen,
   startDate,
@@ -21,73 +44,32 @@ export const LedgerMobileCustomDateSheet: React.FC<LedgerMobileCustomDateSheetPr
   handleDatePreset,
   onGenerateReport,
 }) => {
-  const { mounted, visible } = usePresence(isOpen, 260);
-  if (!mounted) return null;
+  // handleDatePreset('custom') toggles this sheet, so it is also how it closes.
+  const close = () => handleDatePreset('custom');
+  const apply = () => {
+    handleDatePreset('custom');
+    onGenerateReport();
+  };
+
   return (
-      <div className="fixed inset-0 z-[100] flex items-end justify-center">
-        <div
-          className="ht2-sheet-scrim absolute inset-0 bg-black/40 backdrop-blur-sm"
-          data-open={visible}
-          onClick={() => handleDatePreset('custom')}
-        />
-
-        <div
-          className="ht2-sheet-panel relative w-full max-w-[min(28rem,calc(100vw-2rem))] bg-white dark:bg-zinc-900 rounded-t-[32px] p-6 pb-10 shadow-2xl"
-          data-open={visible}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Özel tarih aralığı"
-        >
-          <div className="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full mx-auto mb-6" />
-
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-xl font-black text-[#191919] dark:text-white">Özel Tarih Aralığı</h3>
-            <button
-              onClick={() => handleDatePreset('custom')}
-              aria-label="Özel tarih aralığını kapat"
-              className="w-8 h-8 flex items-center justify-center rounded-full bg-black/5 dark:bg-white/10 transition-all active:scale-90"
-            >
-              <X size={18} />
-            </button>
-          </div>
-
-          <div className="space-y-4">
-            <div>
-              <label className="block text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mb-2">
-                Başlangıç Tarihi
-              </label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(event) => setStartDate(event.target.value)}
-                className="w-full px-4 py-3 bg-gray-100 dark:bg-zinc-800 rounded-xl text-[#191919] dark:text-white font-bold text-base border-2 border-transparent focus:border-blue-500 focus:outline-none transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-hig-caption2 font-black text-gray-400 uppercase tracking-widest mb-2">
-                Bitiş Tarihi
-              </label>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(event) => setEndDate(event.target.value)}
-                className="w-full px-4 py-3 bg-gray-100 dark:bg-zinc-800 rounded-xl text-[#191919] dark:text-white font-bold text-base border-2 border-transparent focus:border-blue-500 focus:outline-none transition-all"
-              />
-            </div>
-          </div>
-
-          <button
-            onClick={() => {
-              handleDatePreset('custom');
-              onGenerateReport();
-            }}
-            className="w-full mt-6 py-4 bg-blue-500 hover:bg-blue-600 text-white rounded-2xl font-black text-sm uppercase tracking-widest flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-lg shadow-blue-500/30"
-          >
-            <Check size={18} />
-            Uygula
-          </button>
-        </div>
+    <MobileLedgerSheet isOpen={isOpen} onClose={close} title="Özel tarih aralığı">
+      <div style={{ display: 'grid', gap: 16 }}>
+        <label>
+          <span style={labelStyle}>Başlangıç tarihi</span>
+          <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} style={fieldStyle} />
+        </label>
+        <label>
+          <span style={labelStyle}>Bitiş tarihi</span>
+          <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} style={fieldStyle} />
+        </label>
       </div>
+      <div style={{ marginTop: 22, display: 'grid' }}>
+        <Suspense fallback={null}>
+          <LazyGlassButton variant='filled' icon={<Check size={18} aria-hidden='true' />} onClick={apply}>
+            Uygula
+          </LazyGlassButton>
+        </Suspense>
+      </div>
+    </MobileLedgerSheet>
   );
 };

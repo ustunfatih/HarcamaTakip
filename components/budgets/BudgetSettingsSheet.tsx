@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useModalOpen } from '../../hooks/useModalOpen';
-import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { usePresence } from '../../hooks/usePresence';
 import { Plus, Trash2, X } from 'lucide-react';
+import { Button, SegmentedControl, Sheet } from 'glisse';
 import { ReportData, UserBudget } from '../../types';
 import { useUserBudgets } from '../../hooks/useUserBudgets';
 import { useStatementDays } from '../../hooks/useStatementDays';
@@ -568,10 +568,9 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
   onClose,
   reportData,
 }) => {
-  const dialogRef = useRef<HTMLDivElement | null>(null);
-  useModalOpen(isOpen);
-  const { mounted, visible } = usePresence(isOpen, 260);
-  useFocusTrap(dialogRef, isOpen);
+  // Stays mounted through the sheet's exit animation.
+  const { mounted } = usePresence(isOpen, 260);
+  useModalOpen(mounted);
   const { budgets, setBudget } = useUserBudgets();
   const statementDays = useStatementDays();
   const [activeUserId, setActiveUserId] = useState('baris');
@@ -634,209 +633,75 @@ export const BudgetSettingsSheet: React.FC<BudgetSettingsSheetProps> = ({
 
   if (!mounted) return null;
 
+  // A Liquid Glass sheet (Glisse), laid out as iOS does it: close at the near
+  // corner, Kaydet at the far one. A drag down, Escape, a press outside or the
+  // close button all go through handleClose, which asks before dropping edits.
   return (
-        <div
-          className="fixed inset-0 z-[200] flex items-end xl:items-center justify-center"
+    <Sheet
+      className="ht3-glass-sheet ht3-budget-sheet"
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) handleClose();
+      }}
+      title="Bütçe"
+      aria-label="Bütçe ayarları"
+      handle
+      closeButton
+      fadeFromIndex={0}
+      action={activeUserId !== 'tumu'
+        ? <Button variant="filled" onClick={handleSave}>Kaydet</Button>
+        : undefined}
+    >
+      <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', maxHeight: '78dvh' }}>
+        <p
+          style={{
+            fontSize: 11,
+            fontWeight: 700,
+            textTransform: 'uppercase',
+            letterSpacing: 0.5,
+            color: 'var(--ledger-ink-3)',
+            textAlign: 'center',
+            margin: '0 0 10px',
+          }}
         >
-          {/* Backdrop */}
-          <div
-            className="ht2-sheet-scrim absolute inset-0"
-            data-open={visible}
-            style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
-            onClick={handleClose}
+          Aylık harcama hedefleri
+        </p>
+
+        {/* User tabs */}
+        <div style={{ padding: '0 16px 12px', display: 'flex', justifyContent: 'center' }}>
+          <SegmentedControl
+            aria-label="Kişi"
+            size="sm"
+            items={USER_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
+            value={activeUserId}
+            onValueChange={setActiveUserId}
           />
-
-          {/* Sheet / Modal */}
-          <div
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Bütçe ayarları"
-            tabIndex={-1}
-            data-open={visible}
-            className="ht2-sheet-panel relative w-full xl:max-w-[640px] xl:mx-4"
-            style={{
-              background: 'var(--ledger-surface)',
-              borderRadius: '24px 24px 0 0',
-              maxHeight: '88dvh',
-              display: 'flex',
-              flexDirection: 'column',
-              // Only the body scrolls. This used to also be `overflowY: auto`,
-              // which left the sheet and its body competing for the same
-              // gesture — on iOS the inner list took it, the outer never
-              // moved, and the footer below it stayed permanently offscreen.
-              overflow: 'hidden',
-              outline: 'none',
-            }}
-          >
-            {/* Drag handle (mobile only) */}
-            <div className="xl:hidden">
-              <div
-                style={{
-                  width: 40, height: 4, borderRadius: 2,
-                  background: 'var(--ledger-hairline)',
-                  margin: '14px auto 0',
-                }}
-              />
-            </div>
-
-            {/* Header */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'flex-start',
-                justifyContent: 'space-between',
-                padding: '16px 20px 12px',
-                borderBottom: '0.5px solid var(--ledger-hairline)',
-              }}
-            >
-              <div>
-                <p
-                  style={{
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: 18,
-                    fontWeight: 800,
-                    color: 'var(--ledger-ink-1)',
-                    letterSpacing: -0.3,
-                  }}
-                >
-                  Bütçe
-                </p>
-                <p
-                  style={{
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: 0.5,
-                    color: 'var(--ledger-ink-3)',
-                    marginTop: 1,
-                  }}
-                >
-                  Aylık harcama hedefleri
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleClose}
-                aria-label="Bütçe ayarlarını kapat"
-                style={{
-                  width: 32, height: 32, borderRadius: 10,
-                  background: 'var(--ledger-sunken)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}
-              >
-                <X size={16} color="var(--ledger-ink-2)" />
-              </button>
-            </div>
-
-            {/* User tabs */}
-            <div
-              style={{
-                display: 'flex',
-                gap: 6,
-                padding: '12px 20px',
-                overflowX: 'auto',
-              }}
-              className="no-scrollbar"
-            >
-              {USER_TABS.map((tab) => {
-                const isActive = activeUserId === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveUserId(tab.id)}
-                    style={{
-                      padding: '7px 14px',
-                      borderRadius: 999,
-                      background: isActive ? 'var(--ledger-ink-1)' : 'var(--ledger-sunken)',
-                      color: isActive ? 'var(--ledger-bg)' : 'var(--ledger-ink-2)',
-                      fontFamily: 'Plus Jakarta Sans',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      flexShrink: 0,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Body — the sheet's only scroll container */}
-            <div style={{ flex: 1, minHeight: 0, padding: '0 20px 20px', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
-              {activeUserId === 'tumu' ? (
-                <TumuReadOnly budgets={budgets} availableCategories={availableCategories} />
-              ) : (activeDraft ? (
-                <>
-                  <StatementDaySetting
-                    value={statementDayDrafts[activeDraft.flagValue]}
-                    onChange={(day) => handleStatementDayChange(activeDraft.flagValue, day)}
-                  />
-                  <UserBudgetEditor
-                    key={activeUserId}
-                    draft={activeDraft}
-                    onChange={handleDraftChange}
-                    availableCategories={availableCategories}
-                  />
-                </>
-              ) : (
-                <p style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ledger-ink-3)', fontFamily: 'Plus Jakarta Sans', fontSize: 13 }}>
-                  Yükleniyor…
-                </p>
-              ))}
-            </div>
-
-            {/* Footer — pinned so Kaydet is reachable without scrolling the
-                category list to its end, and padded past the home indicator. */}
-            {activeUserId !== 'tumu' && (
-              <div
-                style={{
-                  flex: 'none',
-                  display: 'flex',
-                  gap: 10,
-                  padding: '12px 20px calc(12px + max(0px, env(safe-area-inset-bottom)))',
-                  borderTop: '0.5px solid var(--ledger-hairline)',
-                  background: 'var(--ledger-surface)',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  style={{
-                    flex: 1,
-                    padding: '13px',
-                    borderRadius: 14,
-                    background: 'var(--ledger-sunken)',
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: 'var(--ledger-ink-2)',
-                  }}
-                >
-                  İptal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSave}
-                  style={{
-                    flex: 2,
-                    padding: '13px',
-                    borderRadius: 14,
-                    background: 'var(--theme-accent)',
-                    fontFamily: 'Plus Jakarta Sans',
-                    fontSize: 14,
-                    fontWeight: 700,
-                    color: 'var(--theme-on-accent)',
-                  }}
-                >
-                  Kaydet
-                </button>
-              </div>
-            )}
-          </div>
         </div>
+
+        {/* Body — the sheet's only scroll container */}
+        <div style={{ flex: 1, minHeight: 0, padding: '0 20px calc(20px + env(safe-area-inset-bottom, 0px))', overflowY: 'auto', overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>
+          {activeUserId === 'tumu' ? (
+            <TumuReadOnly budgets={budgets} availableCategories={availableCategories} />
+          ) : (activeDraft ? (
+            <>
+              <StatementDaySetting
+                value={statementDayDrafts[activeDraft.flagValue]}
+                onChange={(day) => handleStatementDayChange(activeDraft.flagValue, day)}
+              />
+              <UserBudgetEditor
+                key={activeUserId}
+                draft={activeDraft}
+                onChange={handleDraftChange}
+                availableCategories={availableCategories}
+              />
+            </>
+          ) : (
+            <p style={{ padding: '24px 0', textAlign: 'center', color: 'var(--ledger-ink-3)', fontFamily: 'Plus Jakarta Sans', fontSize: 13 }}>
+              Yükleniyor…
+            </p>
+          ))}
+        </div>
+      </div>
+    </Sheet>
   );
 };
