@@ -201,6 +201,7 @@ export const SpendingSummary: React.FC<{
           dailyAverage={ozet.dailyAverage}
           budgetPace={budgetPace}
           projectedOverBudget={projectedOverBudget}
+          scheduledRemaining={ozet.scheduledRemaining}
         />
       ) : null}
       <section className='ht2-card ht2-trend' aria-labelledby={chartId}>

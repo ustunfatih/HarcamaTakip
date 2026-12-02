@@ -65,6 +65,8 @@ export interface OzetNarrativeModel {
   budgetPace: OzetBudgetPace | null;
   projectedTotalText: string | null;
   projectedTotal: number | null;
+  /** Scheduled payments/installments still due this month, already included in projectedTotal. */
+  scheduledRemaining: number;
   dailyAverageText: string;
   dailyAverage: number;
   daysLeft: number;
@@ -84,6 +86,29 @@ const formatMoney = (value: number, symbol = '₺') =>
   `${symbol}${moneyFormatter.format(Math.round(value))}`;
 
 const formatPct = (value: number) => `%${pctFormatter.format(Math.abs(value))}`;
+
+const pad2 = (value: number) => String(value).padStart(2, '0');
+
+/**
+ * Sum of scheduled outflows (installments, planned payments) dated from today
+ * through the end of the current month. YNAB's scheduled `date_next` is the next
+ * unposted occurrence, so anything dated today has not hit the ledger yet.
+ * `futurePaymentsByMonth` is already filtered to the selected account/flag.
+ */
+export const sumScheduledRemainingThisMonth = (
+  months: ReportData['futurePaymentsByMonth'],
+  now: Date,
+): number => {
+  if (!months?.length) return 0;
+  const monthKey = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`;
+  const todayKey = `${monthKey}-${pad2(now.getDate())}`;
+  const bucket = months.find((item) => item.month === monthKey);
+  if (!bucket) return 0;
+  return bucket.categories
+    .flatMap((category) => category.transactions)
+    .filter((tx) => tx.amount < 0 && tx.date >= todayKey && tx.date.startsWith(monthKey))
+    .reduce((sum, tx) => sum + Math.abs(tx.amount) / 1000, 0);
+};
 
 const parseDate = (value: string) => {
   const [year, month, day] = value.split('-').map(Number);
@@ -228,8 +253,11 @@ export const buildOzetNarrative = ({
   const dailyAverage = elapsedDays > 0 && typeof tempo?.dailyAverage === 'number' && Number.isFinite(tempo.dailyAverage)
     ? tempo.dailyAverage
     : elapsedDays > 0 ? reportData.totalSpent / elapsedDays : 0;
+  // Known future outflows for the rest of this month (installments etc.) are
+  // certain, so they are added on top of the observed-pace projection.
+  const scheduledRemaining = currentMonth ? sumScheduledRemainingThisMonth(reportData.futurePaymentsByMonth, now) : 0;
   const projectedTotal = currentMonth
-    ? dailyAverage * monthDays
+    ? dailyAverage * monthDays + scheduledRemaining
     : typeof tempo?.projectedTotal === 'number' && Number.isFinite(tempo.projectedTotal)
       ? tempo.projectedTotal
       : dailyAverage * periodDays;
@@ -263,7 +291,10 @@ export const buildOzetNarrative = ({
   narrative.push({ text: '.', tone: 'muted' });
 
   if (currentMonth && daysLeft > 0 && elapsedDays > 0) {
-    narrative.push({ text: ' Bu tempoyla ay sonu ', tone: 'muted' });
+    narrative.push({
+      text: scheduledRemaining > 0 ? ' Bu tempo ve kalan taksitlerle ay sonu ' : ' Bu tempoyla ay sonu ',
+      tone: 'muted',
+    });
     narrative.push({ text: `≈ ${formatMoney(projectedTotal, symbol)}`, tone: 'strong' });
     narrative.push({ text: '.', tone: 'muted' });
   }
@@ -337,6 +368,7 @@ export const buildOzetNarrative = ({
     budgetPace,
     projectedTotalText: currentMonth && daysLeft > 0 && elapsedDays > 0 ? formatMoney(projectedTotal, symbol) : null,
     projectedTotal: currentMonth && daysLeft > 0 && elapsedDays > 0 ? projectedTotal : null,
+    scheduledRemaining,
     dailyAverageText: formatMoney(dailyAverage, symbol),
     dailyAverage,
     daysLeft,

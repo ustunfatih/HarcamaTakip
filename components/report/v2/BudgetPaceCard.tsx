@@ -10,7 +10,9 @@ export const BudgetPaceCard: React.FC<{
   dailyAverage: number;
   budgetPace: OzetBudgetPace | null;
   projectedOverBudget: boolean;
-}> = ({ symbol, projectedTotal, dailyAverage, budgetPace, projectedOverBudget }) => {
+  /** Installments/planned payments still due this month, included in projectedTotal. */
+  scheduledRemaining?: number;
+}> = ({ symbol, projectedTotal, dailyAverage, budgetPace, projectedOverBudget, scheduledRemaining = 0 }) => {
   const state = !budgetPace
     ? null
     : budgetPace.remaining <= 0
@@ -37,6 +39,11 @@ export const BudgetPaceCard: React.FC<{
         <div>
           <small>Ay sonu tahmini</small>
           <strong>{formatCurrency(projectedTotal, symbol)}</strong>
+          {scheduledRemaining > 0 ? (
+            <small className='ht2-pace-note'>
+              {formatCurrency(scheduledRemaining, symbol)} kalan taksit dahil
+            </small>
+          ) : null}
         </div>
         <div>
           <small>{budgetPace ? 'Günde harcayabileceğin' : 'Günlük ortalama'}</small>

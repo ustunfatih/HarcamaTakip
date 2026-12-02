@@ -1077,6 +1077,10 @@ body[data-modal-open='true'] .ht2-navigation {
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
+.ht2-pace-stats small.ht2-pace-note {
+  margin: 4px 0 0;
+  font-size: 11px;
+}
 
 /* Chart tooltip */
 .ht2-tooltip {
