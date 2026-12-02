@@ -95,6 +95,36 @@ describe('buildOzetNarrative', () => {
     expect(model.movers.length).toBe(1);
   });
 
+  it('adds the rest of this month\'s scheduled installments to the month-end projection', () => {
+    const tx = (date: string, amount: number) => ({ id: date, date, amount });
+    const reportData = {
+      ...baseReport,
+      futurePaymentsByMonth: [
+        {
+          month: '2026-07',
+          label: 'TEMMUZ 2026',
+          total: 0,
+          categories: [{
+            categoryId: 'c', categoryName: 'Taksit', amount: 0, color: '#000',
+            // 09 is before today (already posted), 10 is today (still due), 20 is future, income ignored
+            transactions: [tx('2026-07-09', -999000), tx('2026-07-10', -1000000), tx('2026-07-20', -2500000), tx('2026-07-25', 500000)],
+          }],
+        },
+        {
+          month: '2026-08', label: 'AĞUSTOS 2026', total: 0,
+          categories: [{ categoryId: 'c', categoryName: 'Taksit', amount: 0, color: '#000', transactions: [tx('2026-08-05', -7000000)] }],
+        },
+      ],
+    } as unknown as ReportData;
+    const now = new Date(2026, 6, 10, 9, 0, 0);
+    const without = buildOzetNarrative({ reportData: baseReport, reportBrief: null, now });
+    const withInstallments = buildOzetNarrative({ reportData, reportBrief: null, now });
+    expect(without.scheduledRemaining).toBe(0);
+    expect(withInstallments.scheduledRemaining).toBe(3500);
+    expect(Math.round((withInstallments.projectedTotal as number) - (without.projectedTotal as number))).toBe(3500);
+    expect(withInstallments.narrative.map((s) => s.text).join('').includes('kalan taksitlerle')).toBe(true);
+  });
+
   it('omits comparison clause when previous month has no data', () => {
     const model = buildOzetNarrative({
       reportData: baseReport,
