@@ -81,7 +81,8 @@ export const loadConfig = () => {
 
 export const getEnabledUsers = () => {
   const config = loadConfig();
-  return config.users.filter(u => u.reportsEnabled);
+  // The retired iMessage relay must not trigger scheduled email fallback.
+  return config.users.filter(u => u.reportsEnabled && u.deliveryMethod !== 'imessage');
 };
 
 export const getReportSettings = () => {
