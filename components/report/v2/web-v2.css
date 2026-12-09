@@ -383,18 +383,27 @@
 .ht2-empty p {
   margin-top: 14px;
 }
-.ht2-navigation {
+.ht3-navigation-dock {
   position: fixed;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 50;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  font-family: var(--mobile-body-font, var(--font-body));
+}
+.ht3-navigation-dock > nav {
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+.ht2-navigation {
   width: 100%;
   max-width: 760px;
   display: flex;
-  z-index: 50;
   background: var(--ledger-surface);
   border-top: 1px solid var(--ledger-hairline);
-  padding: 9px 12px max(12px,env(safe-area-inset-bottom,0px));
+  padding: 9px 12px max(12px, env(safe-area-inset-bottom, 0px));
 }
 .ht2-navigation button {
   flex: 1;
@@ -928,7 +937,7 @@
   }
 }
 
-body[data-modal-open='true'] .ht2-navigation {
+body[data-modal-open='true'] .ht3-navigation-dock {
   display: none;
 }
 
