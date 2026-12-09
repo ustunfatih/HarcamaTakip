@@ -25,6 +25,7 @@ import Loader from '../../ui/Loader';
 import { SelectionAvatar } from '../../ui/SelectionAvatar';
 import { DataStatusDot } from '../DataQualityStrip';
 import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
+import { ReportNavigationDock } from './ReportNavigationDock';
 import './web-v2.css';
 import './styles-v3.css';
 import { LazyGlassButton, LazyGlassSegmented, LazyGlassTabBar } from '../../ui/glass/LazyGlass';
@@ -379,16 +380,18 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
       </main>
       {!isSharedView
         ? (
-          <Suspense fallback={navigationClassic}>
-            <LazyGlassTabBar
-              items={tabs.map((tab) => {
-                const Icon = tab.icon;
-                return { value: tab.id, label: tab.label, icon: <Icon size={22} aria-hidden='true' /> };
-              })}
-              value={currentTab}
-              onValueChange={(value) => changeTab(value as ReportTabId)}
-            />
-          </Suspense>
+          <ReportNavigationDock>
+            <Suspense fallback={navigationClassic}>
+              <LazyGlassTabBar
+                items={tabs.map((tab) => {
+                  const Icon = tab.icon;
+                  return { value: tab.id, label: tab.label, icon: <Icon size={22} aria-hidden='true' /> };
+                })}
+                value={currentTab}
+                onValueChange={(value) => changeTab(value as ReportTabId)}
+              />
+            </Suspense>
+          </ReportNavigationDock>
         )
         : null}
       <MobilePersonSheet

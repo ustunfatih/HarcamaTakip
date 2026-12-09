@@ -182,7 +182,7 @@
 :root[data-style='pano'] .ht2-navigation,
 :root[data-style='yumusak'] .ht2-navigation,
 :root[data-style='bento'] .ht2-navigation {
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  margin-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
   width: calc(100% - 28px);
   max-width: 520px;
   padding: 5px;
@@ -855,15 +855,10 @@
 
 /* Tab bar, floating above the bottom edge as on iOS 26. */
 .ht3-glass-tabbar {
-  position: fixed;
-  left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 50;
   width: min(calc(100% - 24px), 520px);
+  margin-block-end: max(14px, env(safe-area-inset-bottom, 0px));
 }
 .ht3-glass-tabbar > * { width: 100%; }
-body[data-modal-open='true'] .ht3-glass-tabbar { display: none; }
 
 /* Sheet: keep the app's own row spacing inside it. */
 .ht3-glass-sheet-body {
