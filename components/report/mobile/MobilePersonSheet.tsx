@@ -2,6 +2,7 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import { MobileLedgerSheet } from './MobileLedgerSheet';
 import { ReportFlagOption } from './types';
+import { SelectionAvatar } from '../../ui/SelectionAvatar';
 
 interface MobilePersonSheetProps {
   isOpen: boolean;
@@ -62,21 +63,7 @@ export const MobilePersonSheet: React.FC<MobilePersonSheetProps> = ({
               textAlign: 'left',
             }}
           >
-            <span
-              aria-hidden="true"
-              style={{
-                display: 'grid',
-                placeItems: 'center',
-                width: 36,
-                height: 36,
-                flexShrink: 0,
-                borderRadius: 'var(--ledger-radius-md)',
-                background: flag.value ? 'color-mix(in srgb, var(--theme-accent) 16%, var(--ledger-sunken))' : 'var(--ledger-sunken)',
-                fontSize: 18,
-              }}
-            >
-              {flag.icon}
-            </span>
+            <SelectionAvatar kind="profile" selectionId={flag.value} size={36} />
             <span style={{ flex: 1, minWidth: 0 }}>
               <span style={{ display: 'block', fontSize: 15, fontWeight: 750 }}>{flag.value ? flag.label : 'Ailenin tamamı'}</span>
               <span style={{ display: 'block', marginTop: 3, color: 'var(--ledger-ink-2)', fontSize: 13, fontWeight: 500 }}>

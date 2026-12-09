@@ -22,6 +22,7 @@ import { statementWindow } from '../../../utils/statementWindow';
 import { ThemePicker } from './ThemePicker';
 import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
 import Loader from '../../ui/Loader';
+import { SelectionAvatar } from '../../ui/SelectionAvatar';
 import { DataStatusDot } from '../DataQualityStrip';
 import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
 import './web-v2.css';
@@ -150,9 +151,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
   const profileLabel = `Seçili profil: ${personLabel}. Profili değiştir`;
   const profileContent = (
     <>
-      <span className='ht2-avatar' aria-hidden='true'>
-        {person?.icon || '●'}
-      </span>
+      <SelectionAvatar kind='profile' selectionId={selectedFlag} size={32} />
       <strong>{personLabel}</strong>
       {!isSharedView ? <ChevronDown size={16} aria-hidden='true' /> : null}
     </>
