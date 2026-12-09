@@ -26,6 +26,7 @@ import { SelectionAvatar } from '../../ui/SelectionAvatar';
 import { DataStatusDot } from '../DataQualityStrip';
 import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
 import { ReportNavigationDock } from './ReportNavigationDock';
+import { CamGlassButton, CamGlassFallback, CamGlassSurface, CamGlassTabs } from '../../ui/glass/CamGlass';
 import './web-v2.css';
 import './styles-v3.css';
 import { LazyGlassButton, LazyGlassSegmented, LazyGlassTabBar } from '../../ui/glass/LazyGlass';
@@ -105,6 +106,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
 }) => {
   const effectiveBudget = useEffectiveBudget(selectedFlag);
   const isCam = styleId === 'cam';
+  const camControls = isCam && !isSharedView;
   const [personOpen, setPersonOpen] = useState(false);
   const [dateOpen, setDateOpen] = useState(false);
   const [budgetOpen, setBudgetOpen] = useState(false);
@@ -152,8 +154,8 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
   const profileLabel = `Seçili profil: ${personLabel}. Profili değiştir`;
   const profileContent = (
     <>
-      <SelectionAvatar kind='profile' selectionId={selectedFlag} size={32} />
-      <strong>{personLabel}</strong>
+      <span data-glass-skip className='inline-flex'><SelectionAvatar kind='profile' selectionId={selectedFlag} size={32} /></span>
+      <strong data-glass-skip>{personLabel}</strong>
       {!isSharedView ? <ChevronDown size={16} aria-hidden='true' /> : null}
     </>
   );
@@ -219,51 +221,89 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
       {isCam ? <div className='ht3-cam-backdrop' data-glisse-backdrop aria-hidden='true' /> : null}
       <header className='ht2-header'>
         <div className='ht2-header-inner'>
-          <Suspense fallback={backClassic}>
-            <LazyGlassButton
-              className='ht3-glass-icon'
-              icon={<ArrowLeft size={20} aria-hidden='true' />}
-              onClick={goBack}
-              aria-label='Geri dön'
-            />
-          </Suspense>
-          <Suspense fallback={profileClassic}>
-            <LazyGlassButton
-              className='ht2-profile ht3-glass-profile'
-              onClick={openPerson}
-              disabled={isSharedView}
-              aria-label={profileLabel}
-              aria-haspopup='dialog'
-            >
-              {profileContent}
-            </LazyGlassButton>
-          </Suspense>
-          <div className='ht2-header-actions'>
-            <DataStatusDot reportData={reportData} />
-            <Suspense fallback={refreshClassic}>
+          {camControls ? (
+            <CamGlassFallback fallback={backClassic}>
+              <CamGlassButton className='ht3-cam-icon' pull={false} size='lg' icon={<ArrowLeft size={20} aria-hidden='true' />} onClick={goBack} aria-label='Geri dön' />
+            </CamGlassFallback>
+          ) : (
+            <Suspense fallback={backClassic}>
               <LazyGlassButton
                 className='ht3-glass-icon'
-                icon={refreshIcon}
-                onClick={refresh}
-                disabled={pending || isSharedView}
-                aria-label='Verileri yenile'
+                icon={<ArrowLeft size={20} aria-hidden='true' />}
+                onClick={goBack}
+                aria-label='Geri dön'
               />
             </Suspense>
+          )}
+          {camControls ? (
+            <CamGlassFallback fallback={profileClassic}>
+              <CamGlassButton className='ht2-profile ht3-cam-profile' pull={false} size='lg' onClick={openPerson} aria-label={profileLabel} aria-haspopup='dialog'>
+                {profileContent}
+              </CamGlassButton>
+            </CamGlassFallback>
+          ) : (
+            <Suspense fallback={profileClassic}>
+              <LazyGlassButton
+                className='ht2-profile ht3-glass-profile'
+                onClick={openPerson}
+                disabled={isSharedView}
+                aria-label={profileLabel}
+                aria-haspopup='dialog'
+              >
+                {profileContent}
+              </LazyGlassButton>
+            </Suspense>
+          )}
+          <div className='ht2-header-actions'>
+            <DataStatusDot reportData={reportData} />
+            {camControls ? (
+              <CamGlassFallback fallback={refreshClassic}>
+                <CamGlassButton className='ht3-cam-icon' pull={false} size='lg' icon={refreshIcon} onClick={refresh} disabled={pending} aria-label='Verileri yenile' />
+              </CamGlassFallback>
+            ) : (
+              <Suspense fallback={refreshClassic}>
+                <LazyGlassButton
+                  className='ht3-glass-icon'
+                  icon={refreshIcon}
+                  onClick={refresh}
+                  disabled={pending || isSharedView}
+                  aria-label='Verileri yenile'
+                />
+              </Suspense>
+            )}
           </div>
         </div>
         {currentTab === 'ana' && !isSharedView
           ? (
-            <Suspense fallback={periodChipsClassic}>
-              <LazyGlassSegmented
-                ariaLabel='Dönem'
-                items={periodChips.map((option) => ({
-                  value: option.id,
-                  label: option.id === 'ekstre' ? 'Ekstre' : option.label,
-                }))}
-                value={selectedDatePreset}
-                onValueChange={pickPeriod}
-              />
-            </Suspense>
+            camControls ? (
+              <CamGlassFallback fallback={periodChipsClassic}>
+                <div className='ht3-cam-period-scroll'>
+                  <CamGlassTabs
+                    aria-label='Dönem'
+                    className='ht3-cam-period-tabs'
+                    options={periodChips.map((option) => ({
+                      value: option.id,
+                      label: option.id === 'ekstre' ? 'Ekstre' : option.label,
+                    }))}
+                    value={selectedDatePreset}
+                    onValueChange={pickPeriod}
+                    size='md'
+                  />
+                </div>
+              </CamGlassFallback>
+            ) : (
+              <Suspense fallback={periodChipsClassic}>
+                <LazyGlassSegmented
+                  ariaLabel='Dönem'
+                  items={periodChips.map((option) => ({
+                    value: option.id,
+                    label: option.id === 'ekstre' ? 'Ekstre' : option.label,
+                  }))}
+                  value={selectedDatePreset}
+                  onValueChange={pickPeriod}
+                />
+              </Suspense>
+            )
           )
           : null}
         <div className='ht2-progress' data-active={pending} aria-hidden='true' />
@@ -272,6 +312,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
         ref={mainRef}
         tabIndex={-1}
         aria-busy={pending}
+        data-glass-skip={isCam ? '' : undefined}
         className={`ht2-content ht2-content-${currentTab}`}
         id={`ht2-panel-${currentTab}`}
         aria-label={isSharedView ? 'Harcama özeti' : tabs.find((tab) => tab.id === currentTab)?.label}
@@ -312,6 +353,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                 selectedFlag={selectedFlag}
                 flags={FLAGS}
                 effectiveBudget={effectiveBudget}
+                camGlass={camControls}
                 hideDetails={isSharedView &&
                   reportData.sharedMode === 'summary'}
               />
@@ -349,28 +391,32 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                   <p className='ht2-eyebrow'>SANA GÖRE</p>
                   <h1>Ayarlar</h1>
                 </div>
-                <div className='ht2-card'>
-                  <h2>Bütçe ve ekstre</h2>
-                  <p className='ht2-muted'>
-                    Kişisel bütçeler, kategori hedefleri ve ekstre günleri.
-                  </p>
-                  <button
-                    className='ht2-button'
-                    onClick={() => setBudgetOpen(true)}
-                  >
-                    <Wallet size={18} /> Bütçe ayarlarını düzenle
-                  </button>
-                </div>
+                <CamGlassSurface enabled={camControls}>
+                  <div className='ht2-card'>
+                    <h2>Bütçe ve ekstre</h2>
+                    <p className='ht2-muted'>
+                      Kişisel bütçeler, kategori hedefleri ve ekstre günleri.
+                    </p>
+                    <button
+                      className='ht2-button'
+                      onClick={() => setBudgetOpen(true)}
+                    >
+                      <Wallet size={18} /> Bütçe ayarlarını düzenle
+                    </button>
+                  </div>
+                </CamGlassSurface>
                 <ThemePicker
                   styleId={styleId}
                   paletteId={paletteId}
                   onStyleChange={setStyleId}
                   onPaletteChange={setPaletteId}
                 />
-                <div className='ht2-card'>
-                  <h2>Ses</h2>
-                  <SoundPreferenceToggle />
-                </div>
+                <CamGlassSurface enabled={camControls}>
+                  <div className='ht2-card'>
+                    <h2>Ses</h2>
+                    <SoundPreferenceToggle camGlass={camControls} />
+                  </div>
+                </CamGlassSurface>
                 <GuessingGamePhraseSettings />
                 <p className='ht2-version'>HarcamaTakip 3 · Web 3.0.0</p>
               </section>

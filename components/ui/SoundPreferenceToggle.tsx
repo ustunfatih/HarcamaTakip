@@ -2,8 +2,9 @@ import React, { Suspense, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { getUISoundEnabled, playUISound, setUISoundEnabled } from '../../utils/uiSound';
 import { LazyGlassSwitch } from './glass/LazyGlass';
+import { CamGlassFallback, CamGlassSwitch } from './glass/CamGlass';
 
-export const SoundPreferenceToggle: React.FC = () => {
+export const SoundPreferenceToggle: React.FC<{ camGlass?: boolean }> = ({ camGlass = false }) => {
   const [enabled, setEnabled] = useState(getUISoundEnabled);
 
   const setSound = (nextEnabled: boolean) => {
@@ -15,7 +16,7 @@ export const SoundPreferenceToggle: React.FC = () => {
 
   // A plain row with a Liquid Glass switch (Glisse): the switch is the one
   // control a screen reader lands on, labelled by its aria-label.
-  return (
+  const fallback = (
     <div className="mt-3 flex w-full items-center gap-3 px-1 py-2" style={{ color: 'var(--ledger-ink-2)' }}>
       {enabled ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
       <span className="min-w-0 flex-1">
@@ -27,4 +28,15 @@ export const SoundPreferenceToggle: React.FC = () => {
       </Suspense>
     </div>
   );
+  if (!camGlass) return fallback;
+
+  return (
+    <CamGlassFallback fallback={fallback}>
+      <div className="mt-3 flex w-full items-center gap-3 px-1 py-2">
+        {enabled ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
+        <CamGlassSwitch label="Ses efektleri" description="Kısa arayüz tıklamaları ve durum geri bildirimleri" checked={enabled} onChange={setSound} size="lg" />
+      </div>
+    </CamGlassFallback>
+  );
+
 };

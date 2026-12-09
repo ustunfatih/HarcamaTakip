@@ -158,6 +158,8 @@ export default defineConfig({
           if (id.includes('/components/YapayZekaTab')) return 'tab-yapayzeka'
 
           const packageName = getNodeModulePackageName(id)
+          // Leave the Cam-only SDK in the lazy component graph instead of forcing shared React runtime into it.
+          if (packageName?.startsWith('@ui-sdk/')) return undefined
           if (packageName) {
             return getVendorChunkName(packageName)
           }

@@ -15,6 +15,7 @@ import { assignCategoryColors } from '../mobile/categoryColors';
 import { SpendingCalendar } from './SpendingCalendar';
 import { TotalHero } from './TotalHero';
 import { BudgetPaceCard } from './BudgetPaceCard';
+import { CamGlassSurface } from '../../ui/glass/CamGlass';
 import { PersonSplit } from './PersonSplit';
 import { TopMerchants } from './TopMerchants';
 import type { ReportFlagOption } from '../mobile/types';
@@ -32,7 +33,8 @@ export const SpendingSummary: React.FC<{
   selectedFlag: string;
   flags: ReportFlagOption[];
   effectiveBudget: EffectiveBudget;
-}> = ({ reportData, hideDetails, flags, effectiveBudget }) => {
+  camGlass?: boolean;
+}> = ({ reportData, hideDetails, flags, effectiveBudget, camGlass = false }) => {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [showOtherCategories, setShowOtherCategories] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -186,23 +188,27 @@ export const SpendingSummary: React.FC<{
           {previousLabel} ile aynı günlere göre {differenceAmount} daha {difference > 0 ? 'fazla' : 'az'} harcandı.
         </p>
       ) : null}
-      <TotalHero
-        reportData={reportData}
-        symbol={symbol}
-        refunds={refunds}
-        budgetPace={budgetPace}
-        projectedOverBudget={projectedOverBudget}
-        daysLeft={daysLeft}
-      />
-      {ozet && isCurrentMonth && projectedTotal !== null ? (
-        <BudgetPaceCard
+      <CamGlassSurface enabled={camGlass}>
+        <TotalHero
+          reportData={reportData}
           symbol={symbol}
-          projectedTotal={projectedTotal}
-          dailyAverage={ozet.dailyAverage}
+          refunds={refunds}
           budgetPace={budgetPace}
           projectedOverBudget={projectedOverBudget}
-          scheduledRemaining={ozet.scheduledRemaining}
+          daysLeft={daysLeft}
         />
+      </CamGlassSurface>
+      {ozet && isCurrentMonth && projectedTotal !== null ? (
+        <CamGlassSurface enabled={camGlass}>
+          <BudgetPaceCard
+            symbol={symbol}
+            projectedTotal={projectedTotal}
+            dailyAverage={ozet.dailyAverage}
+            budgetPace={budgetPace}
+            projectedOverBudget={projectedOverBudget}
+            scheduledRemaining={ozet.scheduledRemaining}
+          />
+        </CamGlassSurface>
       ) : null}
       <section className='ht2-card ht2-trend' aria-labelledby={chartId}>
         <div className='ht2-trend-header'>
