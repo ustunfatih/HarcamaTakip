@@ -3,6 +3,7 @@ import { AlertCircle, Wallet, ListChecks, ArrowLeft, Users, ChevronRight, Check 
 import { YNABBudgetSummary, YNABAccount } from '../types';
 import { formatCurrency } from '../utils';
 import Loader from './ui/Loader';
+import { SelectionAvatar } from './ui/SelectionAvatar';
 
 interface FlagOption {
     value: string;
@@ -56,14 +57,14 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
         { id: 'all', label: 'TÜM HESAPLAR', sublabel: null as string | null },
         ...accounts.map(a => ({ id: a.id, label: a.name, sublabel: formatCurrency(a.balance / 1000) })),
     ];
-    const flagOptions = flags.map(f => ({ id: f.value, label: `${f.icon} ${f.label}` }));
+    const flagOptions = flags.map(f => ({ id: f.value, label: f.label }));
 
-    const currentBudget = budgets.find(b => b.id === selectedBudget)?.name ?? 'Seçiniz';
+    const currentBudget = budgets.find(b => b.id === selectedBudget);
     const currentAccount = selectedAccount === 'all'
         ? 'Tüm Hesaplar'
         : accounts.find(a => a.id === selectedAccount)?.name ?? 'Seçiniz';
     const currentFlag = flags.find(f => f.value === selectedFlag);
-    const currentFlagDisplay = currentFlag ? `${currentFlag.icon} ${currentFlag.label}` : 'Tümü';
+    const currentFlagDisplay = currentFlag?.label ?? 'Tümü';
 
     const handleBudgetChange = async (budgetId: string) => {
         setOpenSelector(null);
@@ -132,12 +133,14 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                             className="w-full flex items-center gap-4 px-5 py-4 text-left transition-colors active:bg-black/5 dark:active:bg-white/5 disabled:opacity-60"
                         >
                             <div className="w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0" style={iconBoxStyle}>
-                                <Wallet size={15} style={accentTextStyle} />
+                                {currentBudget ? (
+                                    <SelectionAvatar kind="budget" selectionId={currentBudget.id} size={36} />
+                                ) : <Wallet size={15} style={accentTextStyle} aria-hidden="true" />}
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="text-[9px] font-black uppercase tracking-[0.18em] text-gray-400 mb-0.5">Bütçe</div>
                                 <div className="text-[16px] font-bold tracking-tight text-gray-900 dark:text-white truncate">
-                                    {isBudgetChanging ? 'Yükleniyor…' : currentBudget}
+                                    {isBudgetChanging ? 'Yükleniyor…' : currentBudget?.name ?? 'Seçiniz'}
                                 </div>
                             </div>
                             <ChevronRight
@@ -159,8 +162,11 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                                         }`}
                                         style={selectedBudget === opt.id ? optionActiveStyle : undefined}
                                     >
-                                        <span className="text-sm font-black uppercase tracking-tight">{opt.label}</span>
-                                        {selectedBudget === opt.id && <Check size={15} />}
+                                        <div className="flex min-w-0 items-center gap-3">
+                                            <SelectionAvatar kind="budget" selectionId={opt.id} size={28} />
+                                            <span className="text-sm font-black uppercase tracking-tight">{opt.label}</span>
+                                        </div>
+                                        {selectedBudget === opt.id && <Check size={15} className="shrink-0" aria-hidden="true" />}
                                     </button>
                                 ))}
                             </div>
@@ -224,7 +230,9 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                             className="w-full flex items-center gap-4 px-5 py-4 text-left transition-colors active:bg-black/5 dark:active:bg-white/5"
                         >
                             <div className="w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0" style={iconBoxStyle}>
-                                <Users size={15} style={accentTextStyle} />
+                                {currentFlag ? (
+                                    <SelectionAvatar kind="profile" selectionId={currentFlag.value} size={36} />
+                                ) : <Users size={15} style={accentTextStyle} aria-hidden="true" />}
                             </div>
                             <div className="flex-1 min-w-0">
                                 <div className="text-[9px] font-black uppercase tracking-[0.18em] text-gray-400 mb-0.5">Kullanıcı</div>
@@ -251,8 +259,11 @@ export const ReportConfig: React.FC<ReportConfigProps> = ({
                                         }`}
                                         style={selectedFlag === opt.id ? optionActiveStyle : undefined}
                                     >
-                                        <span className="text-sm font-black uppercase tracking-tight">{opt.label}</span>
-                                        {selectedFlag === opt.id && <Check size={15} />}
+                                        <div className="flex min-w-0 items-center gap-3">
+                                            <SelectionAvatar kind="profile" selectionId={opt.id} size={28} />
+                                            <span className="text-sm font-black uppercase tracking-tight">{opt.label}</span>
+                                        </div>
+                                        {selectedFlag === opt.id && <Check size={15} className="shrink-0" aria-hidden="true" />}
                                     </button>
                                 ))}
                             </div>
