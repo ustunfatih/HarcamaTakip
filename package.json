@@ -27,6 +27,8 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "@winkfold/avatars": "2.0.0",

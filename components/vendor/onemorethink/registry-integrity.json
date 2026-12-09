@@ -1,0 +1,10 @@
+{
+  "source": "https://liquidglass.onemorethink.dev",
+  "format": "sha256 of registry JSON",
+  "hashes": {
+    "card": "bc1d41332b127c9678c15341655473eac03aca92a41ff2e2cc13496ed687897c",
+    "button": "b6ef1e72a89dd9995e5561e0579fc7f61b1f0309daa21b0e4b4d7303aa63c88f",
+    "tabs": "c2fc312fb7a5d6633b13d822c36d8f0d204701128d24ed918d6cfaae9421cd63",
+    "switch": "70655089e9f5d8aebf119bbe7cf2deffef7cb29c67efbcde31789fe567c81a6d"
+  }
+}

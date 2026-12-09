@@ -866,3 +866,27 @@
   max-height: 78dvh;
   overflow-y: auto;
 }
+
+/* Cam's selected cards and report controls. The bottom dock is unchanged. */
+.ht3-cam-card { margin-block-end: 16px; }
+.ht3-cam-card > .ht2-card,
+.ht3-cam-card > .ht2-total {
+  margin-block-end: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ht3-cam-card > .ht2-total { padding-inline: clamp(14px, 4vw, 24px); }
+.ht3-cam-card > .ht2-total h1 { font-size: clamp(44px, 14vw, 98px); }
+.ht2-header .ht3-cam-icon { width: 48px; padding-inline: 0; }
+.ht2-header .ht3-cam-profile { min-width: 0; padding-inline: 12px; }
+.ht2-header .ht3-cam-profile strong { overflow: hidden; text-overflow: ellipsis; }
+.ht3-cam-period-scroll {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 0 12px 8px;
+  overflow-x: auto;
+}
+.ht3-cam-period-tabs { min-width: 100%; }
+.ht3-cam-period-tabs > *:not(canvas) { flex-shrink: 0; }
