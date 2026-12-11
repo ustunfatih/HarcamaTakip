@@ -7,7 +7,7 @@ import {
   House,
   RefreshCw,
   Settings,
-  Sparkles,
+  Gamepad2,
   Wallet,
 } from 'lucide-react';
 import { ReportData } from '../../../types';
@@ -16,9 +16,6 @@ import type { ReportViewProps } from '../../ReportView';
 import { ReportTabId } from '../mobile/types';
 import { MobilePersonSheet } from '../mobile/MobilePersonSheet';
 import { MobileDateRangeSheet } from '../mobile/MobileDateRangeSheet';
-import { DATE_OPTIONS } from '../mobile/constants';
-import { useStatementDays } from '../../../hooks/useStatementDays';
-import { statementWindow } from '../../../utils/statementWindow';
 import { ThemePicker } from './ThemePicker';
 import { SoundPreferenceToggle } from '../../ui/SoundPreferenceToggle';
 import Loader from '../../ui/Loader';
@@ -26,10 +23,10 @@ import { SelectionAvatar } from '../../ui/SelectionAvatar';
 import { DataStatusDot } from '../DataQualityStrip';
 import { GuessingGamePhraseSettings } from './GuessingGamePhraseSettings';
 import { ReportNavigationDock } from './ReportNavigationDock';
-import { CamGlassButton, CamGlassFallback, CamGlassSurface, CamGlassTabs } from '../../ui/glass/CamGlass';
+import { CamGlassButton, CamGlassFallback, CamGlassSurface } from '../../ui/glass/CamGlass';
 import './web-v2.css';
 import './styles-v3.css';
-import { LazyGlassButton, LazyGlassSegmented, LazyGlassTabBar } from '../../ui/glass/LazyGlass';
+import { LazyGlassButton, LazyGlassTabBar } from '../../ui/glass/LazyGlass';
 
 const SpendingSummary = lazy(() =>
   import('./SpendingSummary').then((module) => ({
@@ -53,7 +50,7 @@ const BudgetSettingsSheet = lazy(() =>
 
 const tabs = [
   { id: 'ana', label: 'Özet', icon: House },
-  { id: 'rapor', label: 'Tahmin', icon: Sparkles },
+  { id: 'rapor', label: 'Oyun', icon: Gamepad2 },
   { id: 'plan', label: 'Taksitler', icon: CalendarDays },
   { id: 'lab', label: 'Lab', icon: FlaskConical },
   { id: 'ayarlar', label: 'Ayarlar', icon: Settings },
@@ -136,15 +133,6 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
     mainRef.current?.focus({ preventScroll: true });
   };
   const pending = Boolean(isRefreshing || isBackgroundRefreshing);
-  const statementDays = useStatementDays();
-  const statementDay = selectedFlag ? statementDays[selectedFlag] : undefined;
-  const periodChips = DATE_OPTIONS.filter((option) => option.id !== 'ekstre' || statementDay !== undefined);
-  const pickPeriod = (id: string) => {
-    if (id === 'custom') setDateOpen(true);
-    else if (id === 'ekstre' && statementDay !== undefined) handleDatePreset('ekstre', statementWindow(statementDay));
-    else handleDatePreset(id);
-  };
-
   const goBack = () => setStep(2);
   const openPerson = () => setPersonOpen(true);
   const refresh = () => {
@@ -176,20 +164,6 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
     <button className='ht2-icon-button' onClick={refresh} disabled={pending || isSharedView} aria-label='Verileri yenile'>
       {refreshIcon}
     </button>
-  );
-  const periodChipsClassic = (
-    <div className='ht3-period-chips' role='group' aria-label='Dönem'>
-      {periodChips.map((option) => (
-        <button
-          key={option.id}
-          type='button'
-          aria-pressed={option.id === selectedDatePreset}
-          onClick={() => pickPeriod(option.id)}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
   );
   const navigationClassic = (
     <nav
@@ -273,39 +247,6 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
             )}
           </div>
         </div>
-        {currentTab === 'ana' && !isSharedView
-          ? (
-            camControls ? (
-              <CamGlassFallback fallback={periodChipsClassic}>
-                <div className='ht3-cam-period-scroll'>
-                  <CamGlassTabs
-                    aria-label='Dönem'
-                    className='ht3-cam-period-tabs'
-                    options={periodChips.map((option) => ({
-                      value: option.id,
-                      label: option.id === 'ekstre' ? 'Ekstre' : option.label,
-                    }))}
-                    value={selectedDatePreset}
-                    onValueChange={pickPeriod}
-                    size='md'
-                  />
-                </div>
-              </CamGlassFallback>
-            ) : (
-              <Suspense fallback={periodChipsClassic}>
-                <LazyGlassSegmented
-                  ariaLabel='Dönem'
-                  items={periodChips.map((option) => ({
-                    value: option.id,
-                    label: option.id === 'ekstre' ? 'Ekstre' : option.label,
-                  }))}
-                  value={selectedDatePreset}
-                  onValueChange={pickPeriod}
-                />
-              </Suspense>
-            )
-          )
-          : null}
         <div className='ht2-progress' data-active={pending} aria-hidden='true' />
       </header>
       <main
@@ -321,16 +262,23 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
           ? (
             <div className='ht2-period-row'>
               <span>Özet</span>
-              <button
-                className='ht2-button'
-                disabled={isSharedView}
-                onClick={() => setDateOpen(true)}
-                aria-haspopup='dialog'
-              >
-                <CalendarDays size={15} />
-                <span>{dateLabel}</span>
-                <ChevronDown size={14} />
-              </button>
+              {isSharedView ? (
+                <span className='ht3-report-date'>{dateLabel}</span>
+              ) : camControls ? (
+                <CamGlassFallback fallback={
+                  <button type='button' className='ht2-button' onClick={() => setDateOpen(true)} aria-haspopup='dialog'>
+                    <CalendarDays size={15} aria-hidden='true' /> <span>{dateLabel}</span> <ChevronDown size={14} aria-hidden='true' />
+                  </button>
+                }>
+                  <CamGlassButton className='ht2-button ht3-cam-date' pull={false} size='md' onClick={() => setDateOpen(true)} aria-haspopup='dialog'>
+                    <CalendarDays size={15} aria-hidden='true' /> <span>{dateLabel}</span> <ChevronDown size={14} aria-hidden='true' />
+                  </CamGlassButton>
+                </CamGlassFallback>
+              ) : (
+                <button type='button' className='ht2-button' onClick={() => setDateOpen(true)} aria-haspopup='dialog'>
+                  <CalendarDays size={15} aria-hidden='true' /> <span>{dateLabel}</span> <ChevronDown size={14} aria-hidden='true' />
+                </button>
+              )}
             </div>
           )
           : null}
@@ -427,7 +375,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
       {!isSharedView
         ? (
           <ReportNavigationDock>
-            <Suspense fallback={navigationClassic}>
+            {isCam ? <Suspense fallback={navigationClassic}>
               <LazyGlassTabBar
                 items={tabs.map((tab) => {
                   const Icon = tab.icon;
@@ -436,7 +384,7 @@ export const WebReportLayout: React.FC<WebReportLayoutProps> = ({
                 value={currentTab}
                 onValueChange={(value) => changeTab(value as ReportTabId)}
               />
-            </Suspense>
+            </Suspense> : navigationClassic}
           </ReportNavigationDock>
         )
         : null}

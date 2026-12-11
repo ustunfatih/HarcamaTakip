@@ -19,8 +19,10 @@ export const TotalHero: React.FC<{
   const level = !budgetPace ? 'ok' : usedPct >= 100 ? 'over' : projectedOverBudget ? 'watch' : 'ok';
   const dayLabel = daysLeft === null ? null : daysLeft > 0 ? `${daysLeft} gün kaldı` : 'Son gün';
 
+  const amount = formatCurrency(reportData.totalSpent, symbol);
+
   return (
-    <section className='ht2-total' data-level={level} aria-label='Toplam harcama'>
+    <section className='ht2-total' data-level={level} data-has-budget={Boolean(budgetPace)} aria-label='Toplam harcama'>
       {budgetPace ? (
         // Shown only by styles that draw the budget as a ring (styles-v3.css).
         <div
@@ -36,10 +38,9 @@ export const TotalHero: React.FC<{
         </div>
       ) : null}
       <p className='ht2-eyebrow'>TOPLAM HARCAMA</p>
-      <h1>{formatCurrency(reportData.totalSpent, symbol)}</h1>
-      <p className='ht2-muted'>
-        {new Date(`${reportData.startDate}T12:00:00`).toLocaleDateString('tr-TR')} – {new Date(`${reportData.endDate}T12:00:00`).toLocaleDateString('tr-TR')}
-      </p>
+      <h1 className='ht3-fit-amount'>
+        <span style={{ '--ht3-amount-length': amount.length } as React.CSSProperties}>{amount}</span>
+      </h1>
       {refunds > 0 ? (
         <p className='ht2-net'>
           İadeler düşülünce <strong>{formatCurrency(Math.max(0, reportData.totalSpent - refunds), symbol)}</strong>
@@ -60,7 +61,7 @@ export const TotalHero: React.FC<{
             <span className='ht2-budget-pace' style={{ left: `${budgetPace.pacePct}%` }} aria-hidden='true' />
           </div>
           <div className='ht2-budget-meta'>
-            <span>Bütçenin {percentPossessive(usedPct)} · {formatCurrency(budgetPace.budgetTotal, symbol)}</span>
+            <span><span className='ht3-budget-used'>Bütçenin {percentPossessive(usedPct)} · </span><span className='ht3-budget-limit-label'>Bütçe: </span>{formatCurrency(budgetPace.budgetTotal, symbol)}</span>
             {dayLabel ? <span>{dayLabel}</span> : null}
           </div>
         </div>

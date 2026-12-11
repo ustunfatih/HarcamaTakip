@@ -680,7 +680,6 @@
   border-color: var(--ledger-ink-1);
   color: var(--ledger-bg);
 }
-:root[data-style='kokpit'] .ht2-content-ana > .ht2-period-row .ht2-button { display: none; }
 :root[data-style='kokpit'] .ht2-button { border-radius: 8px; }
 :root[data-style='kokpit'] .ht2-total {
   margin: 16px 0;
@@ -890,3 +889,41 @@
 }
 .ht3-cam-period-tabs { min-width: 100%; }
 .ht3-cam-period-tabs > *:not(canvas) { flex-shrink: 0; }
+
+/* Phase 1: a shared responsive contract for navigation, dates and headline amounts. */
+.ht3-fit-amount {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+.ht3-fit-amount > span {
+  white-space: nowrap;
+  /* The style controls the preferred size; the line has a hard card-width limit. */
+  font-size: min(1em, calc(100cqi / (var(--ht3-amount-length) * var(--ht3-amount-factor, .68))));
+}
+:root[data-style='pano'] .ht3-fit-amount { --ht3-amount-factor: .96; }
+:root[data-style='bento'] .ht3-fit-amount { --ht3-amount-factor: .84; }
+.ht3-budget-limit-label { display: none; }
+.ht3-report-date { font-size: 13px; color: var(--ledger-ink-2); }
+
+.ht3-navigation-dock > .ht2-navigation {
+  width: min(100%, 760px);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.ht3-navigation-dock > .ht2-navigation button {
+  min-inline-size: 0;
+  padding-inline: 2px;
+}
+.ht3-navigation-dock > .ht2-navigation button > span { max-inline-size: 100%; }
+.ht3-navigation-dock > .ht3-glass-tabbar { width: min(calc(100% - 24px), 520px); }
+.ht3-glass-tabbar .lg-tab-bar[data-icons] {
+  --lg-tab-width: clamp(0px, calc((100vw - 36px) / 5), 100px);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  background: color-mix(in srgb, var(--ledger-surface) 94%, transparent);
+}
+.ht3-glass-tabbar .lg-tab-bar-glass { opacity: .55; }
+@media (max-width: 420px) {
+  .ht3-glass-tabbar .lg-tab-text { font-size: 11px; }
+  .ht3-navigation-dock > .ht2-navigation button { font-size: 11px; }
+}
