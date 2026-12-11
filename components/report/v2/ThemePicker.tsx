@@ -31,7 +31,7 @@ const StylePreview: React.FC<{ styleId: StyleId }> = ({ styleId }) => {
       return (
         <span className='ht3-th ht3-th-yumusak' aria-hidden='true'>
           <span className='ht3-th-ring' />
-          <b>₺48.320</b>
+          <b>₺48 bin</b>
         </span>
       );
     case 'terminal':

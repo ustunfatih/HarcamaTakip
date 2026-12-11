@@ -254,7 +254,7 @@
 :root[data-style='pano'] .ht2-total h1 {
   font-weight: 900;
   font-stretch: 125%;
-  font-size: clamp(48px, 15vw, 150px);
+  font-size: clamp(46px, 12vw, 105px);
   line-height: .9;
   letter-spacing: -0.06em;
 }
@@ -291,11 +291,11 @@
 :root[data-style='pano'] .ht2-pace-state {
   display: inline-flex;
   padding: 2px 8px;
-  background: var(--theme-accent-2);
-  color: var(--ledger-ink-1);
+  background: var(--ledger-surface);
+  color: var(--ledger-pos);
 }
-:root[data-style='pano'] .ht2-pace-state[data-tone='watch'] { background: var(--ledger-warn); color: var(--ledger-bg); }
-:root[data-style='pano'] .ht2-pace-state[data-tone='over'] { background: var(--ledger-neg); color: var(--ledger-bg); }
+:root[data-style='pano'] .ht2-pace-state[data-tone='watch'] { color: var(--ledger-warn); }
+:root[data-style='pano'] .ht2-pace-state[data-tone='over'] { color: var(--ledger-neg); }
 :root[data-style='pano'] .ht2-pace-stats strong { font-weight: 800; font-stretch: 112%; }
 :root[data-style='pano'] .ht3-donut-note,
 :root[data-style='pano'] .ht2-donut { display: none; }
@@ -515,7 +515,7 @@
   margin: 20px 0 0;
   font-family: var(--font-title);
   font-weight: 700;
-  font-size: clamp(28px, 8vw, 42px);
+  font-size: clamp(19px, 4.8vw, 28px);
   line-height: 1.04;
   letter-spacing: -0.035em;
   text-wrap: balance;
@@ -608,7 +608,7 @@
 :root[data-style='bento'] .ht2-total .ht2-muted,
 :root[data-style='bento'] .ht2-total .ht2-budget-meta,
 :root[data-style='bento'] .ht2-total .ht2-net {
-  color: color-mix(in oklab, var(--theme-on-accent) 74%, transparent);
+  color: var(--theme-on-accent);
 }
 :root[data-style='bento'] .ht2-total h1 {
   font-weight: 800;
@@ -618,16 +618,6 @@
 :root[data-style='bento'] .ht2-total .ht2-budget-track { background: color-mix(in oklab, var(--theme-on-accent) 26%, transparent); }
 :root[data-style='bento'] .ht2-total .ht2-budget-fill { background-color: var(--theme-on-accent); }
 :root[data-style='bento'] .ht2-total .ht2-budget-pace { background: var(--theme-on-accent); }
-/* The whole tile carries the budget state, since a bar on the accent can't. */
-:root[data-style='bento'] .ht2-total[data-level='watch'] { background: var(--ledger-warn); }
-:root[data-style='bento'] .ht2-total[data-level='over'] {
-  background: var(--ledger-neg);
-  --budget-stripe: color-mix(in srgb, var(--ledger-neg) 55%, transparent);
-}
-:root[data-style='bento'] .ht2-total[data-level='watch'] :is(.ht2-eyebrow, .ht2-muted, .ht2-budget-meta, .ht2-net),
-:root[data-style='bento'] .ht2-total[data-level='over'] :is(.ht2-eyebrow, .ht2-muted, .ht2-budget-meta, .ht2-net) {
-  color: var(--theme-on-accent);
-}
 :root[data-style='bento'] .ht2-pace {
   padding: 0;
   background: transparent;
@@ -776,9 +766,9 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(42vmax 42vmax at 8% 4%, color-mix(in srgb, var(--theme-accent) 55%, transparent), transparent 70%),
-    radial-gradient(38vmax 38vmax at 96% 30%, color-mix(in srgb, var(--theme-accent-2) 55%, transparent), transparent 70%),
-    radial-gradient(46vmax 46vmax at 30% 100%, color-mix(in srgb, var(--theme-accent) 35%, var(--theme-accent-2) 25%), transparent 72%),
+    radial-gradient(42vmax 42vmax at 8% 4%, color-mix(in srgb, var(--theme-accent) 29%, transparent), transparent 70%),
+    radial-gradient(38vmax 38vmax at 96% 30%, color-mix(in srgb, var(--theme-accent-2) 25%, transparent), transparent 70%),
+    radial-gradient(46vmax 46vmax at 30% 100%, color-mix(in srgb, var(--theme-accent) 18%, var(--theme-accent-2) 14%), transparent 72%),
     var(--ledger-bg);
 }
 :root[data-style='cam'] .ht2-card,
@@ -926,4 +916,73 @@
 @media (max-width: 420px) {
   .ht3-glass-tabbar .lg-tab-text { font-size: 11px; }
   .ht3-navigation-dock > .ht2-navigation button { font-size: 11px; }
+}
+
+/* Phase 2: stronger theme identities without changing financial calculations. */
+:root[data-style='defter'] .ht2-pace {
+  padding: 14px;
+  background: var(--ledger-surface);
+  border-top-color: var(--ledger-hairline);
+}
+:root[data-style='pano'] .ht2-trend-heading { min-inline-size: 0; }
+:root[data-style='pano'] .ht2-spending-difference { align-self: start; }
+@media (max-width: 420px) {
+  :root[data-style='pano'] .ht2-trend-header { align-items: start; flex-direction: column; }
+}
+:root[data-style='yumusak'] .ht2-total[data-has-budget='false'] { grid-template-columns: minmax(0, 1fr); }
+:root[data-style='yumusak'] .ht2-total[data-has-budget='false'] > * { grid-column: 1; }
+:root[data-style='yumusak'] .ht3-budget-used { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:root[data-style='yumusak'] .ht3-budget-limit-label { display: inline; }
+:root[data-style='yumusak'] .ht3-th-yumusak { gap: 5px; }
+:root[data-style='yumusak'] .ht3-th-yumusak b { white-space: nowrap; font-size: 10.5px; }
+@media (max-width: 359px) {
+  :root[data-style='yumusak'] .ht2-total { grid-template-columns: minmax(0, 1fr); }
+  :root[data-style='yumusak'] .ht2-total > * { grid-column: 1; }
+  :root[data-style='yumusak'] .ht2-total > .ht3-ring {
+    grid-column: 1; grid-row: auto; order: 1; margin-block-start: 12px; justify-self: start;
+    inline-size: 90px; block-size: 90px;
+  }
+  :root[data-style='yumusak'] .ht3-ring b { font-size: 21px; }
+}
+:root[data-style='terminal'] .ht2-trend .recharts-cartesian-axis-tick text {
+  fill: var(--ledger-ink-2);
+  font-family: var(--font-body);
+  font-size: 11px;
+}
+:root[data-style='terminal'] .ht2-trend .recharts-cartesian-grid line {
+  stroke: color-mix(in srgb, var(--ledger-ink-2) 30%, var(--ledger-surface));
+}
+:root[data-style='terminal'] .ht2-chart-legend { font-family: var(--font-body); }
+:root[data-style='bento'] .ht2-total[data-level='watch'],
+:root[data-style='bento'] .ht2-total[data-level='over'] {
+  outline: 2px solid var(--ledger-bg);
+  outline-offset: -5px;
+}
+:root[data-style='bento'] .ht2-pace-state,
+:root[data-style='kokpit'] .ht2-pace-state {
+  padding: 6px 9px;
+  width: fit-content;
+  border-inline-start: 3px solid currentColor;
+}
+:root[data-style='cam'] .ht2-trend,
+:root[data-style='cam'] .ht2-summary > .ht2-card,
+:root[data-style='cam'] .ht2-settings > .ht2-card {
+  background: var(--ledger-surface);
+  border: 1px solid var(--ledger-hairline);
+  backdrop-filter: none;
+  box-shadow: 0 6px 20px rgb(0 0 0 / .06);
+}
+:root[data-style='cam'] .ht2-header .ht3-cam-icon { flex-shrink: 0; }
+@media (min-width: 1000px) {
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht2-content-ana { max-width: 1120px; }
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-grid {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 16px;
+    margin-block-start: 16px;
+  }
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-metrics { min-width: 0; }
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-metrics > .ht2-total { margin-block-start: 0; }
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-grid > .ht2-trend { min-width: 0; }
 }
