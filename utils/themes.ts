@@ -75,32 +75,32 @@ export const PALETTES: Record<PaletteId, PaletteDefinition> = {
   antrasit: {
     id: 'antrasit',
     label: 'Antrasit',
-    colors: { bg: '#17181B', surface: '#212226', sunken: '#2B2D32', hairline: '#393B41', ink1: '#ECEDEF', ink2: '#BDBFC5', ink3: '#979AA2', accent: '#9DB7EA', accent2: '#E3B566', onAccent: '#14161B', pos: '#6FCF9F', neg: '#F58A94', warn: '#E3B566', dark: true },
+    colors: { bg: '#17181B', surface: '#212226', sunken: '#2B2D32', hairline: '#393B41', ink1: '#ECEDEF', ink2: '#BDBFC5', ink3: '#979AA2', accent: '#9DB7EA', accent2: '#E3B566', onAccent: '#14161B', pos: '#6FCF9F', neg: '#F58A94', warn: '#FFD18A', dark: true },
   },
   kobalt: {
     id: 'kobalt',
     label: 'Kobalt',
-    colors: { bg: '#F3F5FA', surface: '#FFFFFF', sunken: '#E6EBF7', hairline: '#D3DAEA', ink1: '#0D1430', ink2: '#4A5475', ink3: '#6B7594', accent: '#2340F5', accent2: '#FFB21E', onAccent: '#FFFFFF', pos: '#0E8F62', neg: '#D9304A', warn: '#A86A08', dark: false },
+    colors: { bg: '#F3F5FA', surface: '#FFFFFF', sunken: '#E6EBF7', hairline: '#D3DAEA', ink1: '#0D1430', ink2: '#4A5475', ink3: '#596481', accent: '#2340F5', accent2: '#AA6900', onAccent: '#FFFFFF', pos: '#087451', neg: '#D9304A', warn: '#925907', dark: false },
   },
   erik: {
     id: 'erik',
     label: 'Erik',
-    colors: { bg: '#F6EFF8', surface: '#FFFFFF', sunken: '#EBDCF1', hairline: '#DCC9E4', ink1: '#290A37', ink2: '#5E4669', ink3: '#7B6486', accent: '#7A1FB8', accent2: '#FF6B4A', onAccent: '#FFFFFF', pos: '#12805B', neg: '#CF2B53', warn: '#A8650A', dark: false },
+    colors: { bg: '#F6EFF8', surface: '#FFFFFF', sunken: '#EBDCF1', hairline: '#DCC9E4', ink1: '#290A37', ink2: '#5E4669', ink3: '#695375', accent: '#7A1FB8', accent2: '#D95034', onAccent: '#FFFFFF', pos: '#12805B', neg: '#CF2B53', warn: '#A8650A', dark: false },
   },
   gece: {
     id: 'gece',
     label: 'Gece',
-    colors: { bg: '#0B1022', surface: '#121A35', sunken: '#1B2549', hairline: '#263160', ink1: '#E8ECFF', ink2: '#B3BBDD', ink3: '#8D97C0', accent: '#8EA6FF', accent2: '#FFC857', onAccent: '#0B1022', pos: '#5EE0A8', neg: '#FF7D8C', warn: '#FFC857', dark: true },
+    colors: { bg: '#0B1022', surface: '#121A35', sunken: '#1B2549', hairline: '#263160', ink1: '#E8ECFF', ink2: '#B3BBDD', ink3: '#8D97C0', accent: '#8EA6FF', accent2: '#FFC857', onAccent: '#0B1022', pos: '#5EE0A8', neg: '#FF7D8C', warn: '#FFDC95', dark: true },
   },
   mercan: {
     id: 'mercan',
     label: 'Mercan',
-    colors: { bg: '#FFF0EC', surface: '#FFFFFF', sunken: '#FFDFD7', hairline: '#F2CBC2', ink1: '#3A0B12', ink2: '#6E3C44', ink3: '#8C5860', accent: '#E3324B', accent2: '#136F63', onAccent: '#FFFFFF', pos: '#136F63', neg: '#7D1150', warn: '#A8650A', dark: false },
+    colors: { bg: '#FFF0EC', surface: '#FFFFFF', sunken: '#FFDFD7', hairline: '#F2CBC2', ink1: '#3A0B12', ink2: '#6E3C44', ink3: '#8C5860', accent: '#CF2942', accent2: '#136F63', onAccent: '#FFFFFF', pos: '#136F63', neg: '#7D1150', warn: '#A8650A', dark: false },
   },
   orman: {
     id: 'orman',
     label: 'Orman',
-    colors: { bg: '#0E1C17', surface: '#152821', sunken: '#1D392E', hairline: '#28473A', ink1: '#EAF3EC', ink2: '#BCD1C3', ink3: '#93AE9F', accent: '#FF9E7A', accent2: '#D8E36B', onAccent: '#2A0E04', pos: '#72D6A3', neg: '#FF6FB0', warn: '#D8E36B', dark: true },
+    colors: { bg: '#0E1C17', surface: '#152821', sunken: '#1D392E', hairline: '#28473A', ink1: '#EAF3EC', ink2: '#BCD1C3', ink3: '#93AE9F', accent: '#FF9E7A', accent2: '#D8E36B', onAccent: '#2A0E04', pos: '#72D6A3', neg: '#FF6FB0', warn: '#FFD38A', dark: true },
   },
 };
 
