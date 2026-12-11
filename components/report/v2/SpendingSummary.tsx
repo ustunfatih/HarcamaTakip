@@ -185,134 +185,138 @@ export const SpendingSummary: React.FC<{
       {difference !== null && difference !== 0 ? (
         // Opening sentence; shown only by the Dergi style (styles-v3.css).
         <p className='ht3-story'>
-          {previousLabel} ile aynı günlere göre {differenceAmount} daha {difference > 0 ? 'fazla' : 'az'} harcandı.
+          Aynı aralıkta {differenceAmount} daha {difference > 0 ? 'fazla' : 'az'}
         </p>
       ) : null}
-      <CamGlassSurface enabled={camGlass}>
-        <TotalHero
-          reportData={reportData}
-          symbol={symbol}
-          refunds={refunds}
-          budgetPace={budgetPace}
-          projectedOverBudget={projectedOverBudget}
-          daysLeft={daysLeft}
-        />
-      </CamGlassSurface>
-      {ozet && isCurrentMonth && projectedTotal !== null ? (
-        <CamGlassSurface enabled={camGlass}>
-          <BudgetPaceCard
-            symbol={symbol}
-            projectedTotal={projectedTotal}
-            dailyAverage={ozet.dailyAverage}
-            budgetPace={budgetPace}
-            projectedOverBudget={projectedOverBudget}
-            scheduledRemaining={ozet.scheduledRemaining}
-          />
-        </CamGlassSurface>
-      ) : null}
-      <section className='ht2-card ht2-trend' aria-labelledby={chartId}>
-        <div className='ht2-trend-header'>
-          <div className='ht2-trend-heading'>
-            <h2 id={chartId}>Harcamanın seyri</h2>
-            <div className='ht2-chart-legend'>
-              <span>
-                <b />
-                {currentLabel}
-              </span>
-              <span>
-                <b className='previous' />
-                {previousLabel}
-              </span>
-            </div>
-          </div>
-          {difference !== null ? (
-            <div className={`ht2-spending-difference ${differenceDirection}`}>
-              <strong>
-                {differenceDirection === 'more' ? <ArrowUp size={14} aria-hidden='true' /> : null}
-                {differenceDirection === 'less' ? <ArrowDown size={14} aria-hidden='true' /> : null}
-                {differenceAmount}
-              </strong>
-              <span>{differenceText}</span>
-            </div>
+      <div className='ht3-overview-grid'>
+        <div className='ht3-overview-metrics'>
+          <CamGlassSurface enabled={camGlass}>
+            <TotalHero
+              reportData={reportData}
+              symbol={symbol}
+              refunds={refunds}
+              budgetPace={budgetPace}
+              projectedOverBudget={projectedOverBudget}
+              daysLeft={daysLeft}
+            />
+          </CamGlassSurface>
+          {ozet && isCurrentMonth && projectedTotal !== null ? (
+            <CamGlassSurface enabled={camGlass}>
+              <BudgetPaceCard
+                symbol={symbol}
+                projectedTotal={projectedTotal}
+                dailyAverage={ozet.dailyAverage}
+                budgetPace={budgetPace}
+                projectedOverBudget={projectedOverBudget}
+                scheduledRemaining={ozet.scheduledRemaining}
+              />
+            </CamGlassSurface>
           ) : null}
         </div>
-        {difference !== null ? <p className='ht2-muted'>{comparisonHint}</p> : null}
-        {reportData.comparisonData?.length
-          ? (
-            <div className='ht2-line-chart'>
-              <ResponsiveContainer width='100%' height='100%'>
-                <LineChart
-                  data={reportData.comparisonData}
-                  margin={{ top: 16, right: 16, left: 0, bottom: 4 }}
-                  accessibilityLayer
-                >
-                  <CartesianGrid
-                    vertical={false}
-                    stroke='var(--ledger-hairline)'
-                  />
-                  <XAxis
-                    dataKey='label'
-                    minTickGap={30}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: 'var(--ledger-ink-3)', fontSize: 12 }}
-                  />
-                  <YAxis
-                    domain={[0, 'auto']}
-                    width={symbol === 'QAR' ? 64 : 48}
-                    tickCount={4}
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: 'var(--ledger-ink-3)', fontSize: 11 }}
-                    tickFormatter={(value) =>
-                      `${symbol}${
-                        new Intl.NumberFormat('tr-TR', {
-                          notation: 'compact',
-                          maximumFractionDigits: 1,
-                        }).format(value)
-                      }`}
-                  />
-                  <Tooltip
-                    content={
-                      <ComparisonTooltip
-                        symbol={symbol}
-                        currentLabel={currentLabel}
-                        previousLabel={previousLabel}
-                        monthName={reportData.comparisonConfig?.type === 'monthly'
-                          ? null
-                          : new Date(`${reportData.startDate}T12:00:00`).toLocaleDateString('tr-TR', { month: 'long' })}
-                      />
-                    }
-                  />
-                  <Line
-                    dataKey='previous'
-                    name={previousLabel}
-                    stroke='var(--ledger-ink-3)'
-                    strokeWidth={2}
-                    strokeDasharray='2 6'
-                    strokeLinecap='round'
-                    dot={false}
-                    isAnimationActive={false}
-                  />
-                  <Line
-                    dataKey='current'
-                    name={currentLabel}
-                    stroke='var(--theme-accent)'
-                    strokeWidth={3}
-                    dot={false}
-                    connectNulls={false}
-                    isAnimationActive={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+        <section className='ht2-card ht2-trend' aria-labelledby={chartId}>
+          <div className='ht2-trend-header'>
+            <div className='ht2-trend-heading'>
+              <h2 id={chartId}>Harcamanın seyri</h2>
+              <div className='ht2-chart-legend'>
+                <span>
+                  <b />
+                  {currentLabel}
+                </span>
+                <span>
+                  <b className='previous' />
+                  {previousLabel}
+                </span>
+              </div>
             </div>
-          )
-          : (
-            <p className='ht2-muted'>
-              Bu dönem için karşılaştırma grafiği bulunmuyor.
-            </p>
-          )}
-      </section>
+            {difference !== null ? (
+              <div className={`ht2-spending-difference ${differenceDirection}`}>
+                <strong>
+                  {differenceDirection === 'more' ? <ArrowUp size={14} aria-hidden='true' /> : null}
+                  {differenceDirection === 'less' ? <ArrowDown size={14} aria-hidden='true' /> : null}
+                  {differenceAmount}
+                </strong>
+                <span>{differenceText}</span>
+              </div>
+            ) : null}
+          </div>
+          {difference !== null ? <p className='ht2-muted'>{comparisonHint}</p> : null}
+          {reportData.comparisonData?.length
+            ? (
+              <div className='ht2-line-chart'>
+                <ResponsiveContainer width='100%' height='100%'>
+                  <LineChart
+                    data={reportData.comparisonData}
+                    margin={{ top: 16, right: 16, left: 0, bottom: 4 }}
+                    accessibilityLayer
+                  >
+                    <CartesianGrid
+                      vertical={false}
+                      stroke='var(--ledger-hairline)'
+                    />
+                    <XAxis
+                      dataKey='label'
+                      minTickGap={30}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: 'var(--ledger-ink-3)', fontSize: 12 }}
+                    />
+                    <YAxis
+                      domain={[0, 'auto']}
+                      width={symbol === 'QAR' ? 64 : 48}
+                      tickCount={4}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: 'var(--ledger-ink-3)', fontSize: 11 }}
+                      tickFormatter={(value) =>
+                        `${symbol}${
+                          new Intl.NumberFormat('tr-TR', {
+                            notation: 'compact',
+                            maximumFractionDigits: 1,
+                          }).format(value)
+                        }`}
+                    />
+                    <Tooltip
+                      content={
+                        <ComparisonTooltip
+                          symbol={symbol}
+                          currentLabel={currentLabel}
+                          previousLabel={previousLabel}
+                          monthName={reportData.comparisonConfig?.type === 'monthly'
+                            ? null
+                            : new Date(`${reportData.startDate}T12:00:00`).toLocaleDateString('tr-TR', { month: 'long' })}
+                        />
+                      }
+                    />
+                    <Line
+                      dataKey='previous'
+                      name={previousLabel}
+                      stroke='var(--ledger-ink-3)'
+                      strokeWidth={2}
+                      strokeDasharray='2 6'
+                      strokeLinecap='round'
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      dataKey='current'
+                      name={currentLabel}
+                      stroke='var(--theme-accent)'
+                      strokeWidth={3}
+                      dot={false}
+                      connectNulls={false}
+                      isAnimationActive={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            )
+            : (
+              <p className='ht2-muted'>
+                Bu dönem için karşılaştırma grafiği bulunmuyor.
+              </p>
+            )}
+        </section>
+      </div>
       <section className='ht2-card'>
         <div className='ht2-section-heading'>
           <h2>Kategoriler</h2>

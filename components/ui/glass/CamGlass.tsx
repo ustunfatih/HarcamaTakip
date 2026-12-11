@@ -22,7 +22,7 @@ export function CamGlassSurface({ enabled = false, children }: { enabled?: boole
   if (!enabled) return <>{children}</>;
   return (
     <CamGlassFallback fallback={children}>
-      <GlassCard className="ht3-cam-card rounded-[28px]" blur={6} tint={0.8} live={false}>
+      <GlassCard className="ht3-cam-card rounded-[28px]" blur={6} tint={0.66} live={false}>
         {children}
       </GlassCard>
     </CamGlassFallback>
