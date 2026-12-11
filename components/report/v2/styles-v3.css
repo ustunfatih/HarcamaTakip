@@ -986,3 +986,13 @@
   :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-metrics > .ht2-total { margin-block-start: 0; }
   :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-grid > .ht2-trend { min-width: 0; }
 }
+
+.ht3-navigation-dock > .ht2-navigation button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.ht2-period-row .ht2-button svg { flex-shrink: 0; }
+@media (prefers-reduced-transparency: reduce) {
+  .ht3-glass-tabbar .lg-tab-bar[data-icons] { background: var(--ledger-surface); }
+  .ht3-glass-tabbar .lg-tab-bar-glass { opacity: 0; }
+}

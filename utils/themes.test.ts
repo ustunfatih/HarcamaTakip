@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from '../scripts/vitest-lite.cjs';
 import { PALETTES, PALETTE_IDS } from './themes';
 
 const luminance = (hex: string) => {
@@ -19,7 +19,7 @@ describe('report palette contrast', () => {
     it(`${id}: body, accent and pace labels work on their assigned surfaces`, () => {
       const p = PALETTES[id].colors;
       for (const [ink, surface] of [[p.ink3, p.sunken], [p.onAccent, p.accent], [p.pos, p.surface], [p.warn, p.surface], [p.neg, p.surface]]) {
-        expect(contrast(ink, surface)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(ink, surface) >= 4.5).toBe(true);
       }
     });
   }

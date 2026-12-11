@@ -185,7 +185,7 @@ export const SpendingSummary: React.FC<{
       {difference !== null && difference !== 0 ? (
         // Opening sentence; shown only by the Dergi style (styles-v3.css).
         <p className='ht3-story'>
-          Karşılaştırmada {differenceAmount} daha {difference > 0 ? 'fazla' : 'az'}
+          Aynı aralıkta {differenceAmount} daha {difference > 0 ? 'fazla' : 'az'}
         </p>
       ) : null}
       <div className='ht3-overview-grid'>
