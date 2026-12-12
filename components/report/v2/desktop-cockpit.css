@@ -1,0 +1,127 @@
+/* The desktop layout is independent of the chosen style and palette. */
+.ht4-shell, .ht4-pane, .ht4-hero-slot, .ht4-pace-slot { display: contents; }
+.ht4-desktop-nav, .ht2-card.ht4-upcoming { display: none; }
+
+@media (min-width: 1000px) {
+  .ht4-compact-dock { display: none; }
+  .ht4-workspace { padding-bottom: 28px; }
+  .ht4-shell {
+    --ht4-pad: clamp(22px, 2.2vw, 48px);
+    --ht4-gap: clamp(13px, 1.15vw, 22px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 2400px;
+    margin-inline: auto;
+  }
+  .ht4-pane { display: block; min-width: 0; }
+  .ht4-workspace .ht2-header-inner { max-width: none; padding-inline: var(--ht4-pad); }
+  .ht4-workspace .ht2-content-ana { max-width: none; padding-inline: var(--ht4-pad); }
+  .ht4-workspace .ht2-content-ana > .ht2-period-row { margin-block-end: 12px; }
+  .ht4-workspace .ht2-content-ana > .ht2-period-row > span:first-child {
+    font: 750 clamp(23px, 2.2vw, 36px)/1.1 var(--font-title);
+    letter-spacing: -.045em;
+  }
+  .ht4-desktop-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    align-items: center;
+    padding: 13px var(--ht4-pad);
+    border-bottom: 1px solid var(--ledger-hairline);
+    background: var(--ledger-surface);
+  }
+  .ht4-rail-brand { display: flex; align-items: center; font-weight: 800; letter-spacing: -.035em; white-space: nowrap; }
+  .ht4-rail-brand > span {
+    display: grid; place-items: center; width: 30px; height: 30px; margin-inline-end: 9px;
+    border-radius: 8px; color: var(--theme-on-accent); background: var(--theme-accent);
+  }
+  .ht4-rail-brand strong { color: var(--theme-accent); }
+  .ht4-rail-links { display: flex; gap: 4px; flex-wrap: wrap; }
+  .ht4-rail-links button {
+    display: flex; gap: 9px; align-items: center; min-height: 44px;
+    border: 1px solid transparent; border-radius: 8px; padding: 0 11px;
+    color: var(--ledger-ink-2); text-align: start;
+  }
+  .ht4-rail-links button:hover { background: var(--ledger-bg); }
+  .ht4-rail-links button[aria-current='page'] {
+    border-inline-start: 3px solid var(--theme-accent);
+    background: var(--ledger-sunken); color: var(--ledger-ink-1); font-weight: 700;
+  }
+  .ht4-workspace .ht2-summary {
+    display: grid; gap: var(--ht4-gap); align-items: start;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-areas:
+      "story story"
+      "hero pace"
+      "trend trend"
+      "categories upcoming"
+      "categories people"
+      "calendar merchants";
+  }
+  .ht4-workspace .ht2-summary:not(:has(> .ht3-story)) { grid-template-areas:
+      "hero pace" "trend trend" "categories upcoming" "categories people" "calendar merchants"; }
+  :root:not([data-style='dergi']) .ht4-workspace .ht2-summary { grid-template-areas:
+      "hero pace" "trend trend" "categories upcoming" "categories people" "calendar merchants"; }
+  .ht4-workspace .ht2-summary[data-has-pace='false'] .ht4-hero-slot { grid-column: 1 / -1; }
+  .ht4-workspace .ht3-overview-grid, .ht4-workspace .ht3-overview-metrics { display: contents; }
+  .ht4-workspace .ht2-summary > .ht3-story { grid-area: story; margin-block: 0; }
+  .ht4-workspace .ht4-hero-slot { display: block; grid-area: hero; }
+  .ht4-workspace .ht4-pace-slot { display: block; grid-area: pace; }
+  .ht4-workspace .ht2-trend { grid-area: trend; }
+  .ht4-workspace .ht4-categories { grid-area: categories; }
+  .ht4-workspace .ht2-person-split { grid-area: people; }
+  .ht4-workspace .ht2-merchants { grid-area: merchants; }
+  .ht4-workspace .ht2-spending-calendar { grid-area: calendar; }
+  .ht4-workspace :is(.ht4-hero-slot,.ht4-pace-slot,.ht2-summary > .ht2-card,.ht2-trend) { min-width: 0; }
+  .ht4-workspace :is(.ht2-summary > .ht2-card,.ht2-trend,.ht4-hero-slot .ht2-total,.ht4-pace-slot .ht2-card,.ht4-hero-slot .ht3-cam-card,.ht4-pace-slot .ht3-cam-card) { margin-block: 0; }
+  .ht4-workspace .ht2-summary :is(.ht2-card,.ht2-total) { padding: clamp(15px,1.55vw,28px); }
+  .ht4-workspace .ht2-total h1 { font-size: clamp(42px,4.5vw,79px); }
+  .ht4-workspace .ht2-card.ht4-upcoming { display: block; grid-area: upcoming; }
+  .ht4-upcoming-rows { margin: 9px 0 3px; padding: 0; list-style: none; }
+  .ht4-upcoming-rows li {
+    display: flex; gap: 8px; justify-content: space-between; align-items: start;
+    padding: 10px 0; border-bottom: 1px solid var(--ledger-hairline); font-size: 13px;
+  }
+  .ht4-upcoming-rows li > span { min-width: 0; overflow-wrap: anywhere; }
+  .ht4-upcoming-rows b { font-weight: 650; }
+  .ht4-upcoming-rows small { display: block; color: var(--ledger-ink-3); }
+  .ht4-upcoming-rows strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ht4-upcoming-empty { padding-block: 12px 4px; color: var(--ledger-ink-2); font-size: 13px; }
+  .ht4-workspace .ht4-open-plan {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; text-align: start;
+    font-size: 13px; font-weight: 650; color: var(--theme-accent);
+  }
+  .ht4-open-plan:hover { text-decoration: underline; }
+}
+
+@media (min-width: 1380px) {
+  .ht4-shell { grid-template-columns: clamp(172px,12vw,242px) minmax(0,1fr); }
+  .ht4-desktop-nav {
+    position: sticky; inset-block-start: 0; align-self: start; flex-direction: column;
+    align-items: stretch; flex-wrap: nowrap; block-size: 100dvh; overflow: auto;
+    padding: 25px 13px; border-bottom: 0; border-inline-end: 1px solid var(--ledger-hairline);
+  }
+  .ht4-rail-links { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .ht4-rail-links button { width: 100%; }
+  .ht4-workspace .ht2-summary {
+    grid-template-columns: minmax(0,1.18fr) minmax(0,1fr) minmax(0,.94fr);
+    grid-template-areas:
+      "story story story"
+      "hero hero pace"
+      "trend trend upcoming"
+      "categories merchants people"
+      "calendar calendar calendar";
+  }
+  :root:not([data-style='dergi']) .ht4-workspace .ht2-summary,
+  .ht4-workspace .ht2-summary:not(:has(> .ht3-story)) {
+    grid-template-areas: "hero hero pace" "trend trend upcoming" "categories merchants people" "calendar calendar calendar";
+  }
+  .ht4-workspace .ht2-summary:not(:has(> .ht2-merchants)) .ht4-categories { grid-column: 1 / span 2; }
+  .ht4-workspace .ht2-summary:not(:has(> .ht2-person-split)) .ht2-merchants { grid-column: 2 / -1; }
+  .ht4-workspace .ht2-summary:not(:has(> .ht2-merchants, > .ht2-person-split)) .ht4-categories { grid-column: 1 / -1; }
+  .ht4-workspace .ht2-summary .ht2-line-chart { height: clamp(225px, 29vh, 325px); }
+  .ht4-workspace .ht4-hero-slot { align-self: stretch; display: flex; flex-direction: column; }
+  .ht4-workspace .ht4-hero-slot > * { flex: 1; }
+  .ht4-workspace .ht2-spending-calendar { max-width: 100%; }
+  .ht4-workspace .ht2-spending-calendar .ht2-calendar { max-width: 980px; }
+}

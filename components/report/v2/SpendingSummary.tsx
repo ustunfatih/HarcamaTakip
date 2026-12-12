@@ -14,6 +14,7 @@ import { formatCurrency } from '../../../utils';
 import { assignCategoryColors } from '../mobile/categoryColors';
 import { SpendingCalendar } from './SpendingCalendar';
 import { TotalHero } from './TotalHero';
+import { UpcomingPaymentsPreview } from './UpcomingPaymentsPreview';
 import { BudgetPaceCard } from './BudgetPaceCard';
 import { CamGlassSurface } from '../../ui/glass/CamGlass';
 import { PersonSplit } from './PersonSplit';
@@ -34,7 +35,8 @@ export const SpendingSummary: React.FC<{
   flags: ReportFlagOption[];
   effectiveBudget: EffectiveBudget;
   camGlass?: boolean;
-}> = ({ reportData, hideDetails, flags, effectiveBudget, camGlass = false }) => {
+  onOpenInstallments?: () => void;
+}> = ({ reportData, hideDetails, flags, effectiveBudget, camGlass = false, onOpenInstallments }) => {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [showOtherCategories, setShowOtherCategories] = useState(false);
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -180,8 +182,10 @@ export const SpendingSummary: React.FC<{
     );
   }
 
+  const showPace = Boolean(ozet && isCurrentMonth && projectedTotal !== null);
+
   return (
-    <div className='ht2-summary'>
+    <div className='ht2-summary' data-has-pace={showPace}>
       {difference !== null && difference !== 0 ? (
         // Opening sentence; shown only by the Dergi style (styles-v3.css).
         <p className='ht3-story'>
@@ -190,7 +194,7 @@ export const SpendingSummary: React.FC<{
       ) : null}
       <div className='ht3-overview-grid'>
         <div className='ht3-overview-metrics'>
-          <CamGlassSurface enabled={camGlass}>
+          <div className='ht4-hero-slot'><CamGlassSurface enabled={camGlass}>
             <TotalHero
               reportData={reportData}
               symbol={symbol}
@@ -199,9 +203,9 @@ export const SpendingSummary: React.FC<{
               projectedOverBudget={projectedOverBudget}
               daysLeft={daysLeft}
             />
-          </CamGlassSurface>
+          </CamGlassSurface></div>
           {ozet && isCurrentMonth && projectedTotal !== null ? (
-            <CamGlassSurface enabled={camGlass}>
+            <div className='ht4-pace-slot'><CamGlassSurface enabled={camGlass}>
               <BudgetPaceCard
                 symbol={symbol}
                 projectedTotal={projectedTotal}
@@ -210,7 +214,7 @@ export const SpendingSummary: React.FC<{
                 projectedOverBudget={projectedOverBudget}
                 scheduledRemaining={ozet.scheduledRemaining}
               />
-            </CamGlassSurface>
+            </CamGlassSurface></div>
           ) : null}
         </div>
         <section className='ht2-card ht2-trend' aria-labelledby={chartId}>
@@ -317,7 +321,10 @@ export const SpendingSummary: React.FC<{
             )}
         </section>
       </div>
-      <section className='ht2-card'>
+      {showLocal && onOpenInstallments ? (
+        <UpcomingPaymentsPreview payments={reportData.futurePaymentsByMonth} symbol={symbol} onOpen={onOpenInstallments} />
+      ) : null}
+      <section className='ht2-card ht4-categories'>
         <div className='ht2-section-heading'>
           <h2>Kategoriler</h2>
           <span className='ht2-muted'>{categories.length} kategori</span>
