@@ -9,7 +9,15 @@ describe('Mobile report navigation positioning', () => {
     const portal = read('components/report/v2/ReportNavigationDock.tsx');
     const layout = read('components/report/v2/WebReportLayout.tsx');
     assert.match(portal, /createPortal\([\s\S]*document\.body/);
-    assert.match(layout, /<ReportNavigationDock>[\s\S]*fallback=\{navigationClassic\}[\s\S]*<LazyGlassTabBar[\s\S]*<\/ReportNavigationDock>/);
+    assert.match(layout, /<ReportNavigationDock compactOnly>[\s\S]*fallback=\{navigationClassic\}[\s\S]*<LazyGlassTabBar[\s\S]*<\/ReportNavigationDock>/);
+  });
+
+  it('keeps desktop navigation and payments out of shared views', () => {
+    const layout = read('components/report/v2/WebReportLayout.tsx');
+    const styles = read('components/report/v2/desktop-cockpit.css');
+    assert.match(layout, /!isSharedView \? \(\s*<nav className='ht4-desktop-nav'/);
+    assert.match(layout, /isSharedView \? undefined : \(\) => changeTab\('plan'\)/);
+    assert.match(styles, /@media \(min-width: 1000px\)\s*\{\s*\.ht4-compact-dock\s*\{\s*display:\s*none/);
   });
 
   it('only positions the dock and keeps safe-area spacing and modal behaviour', () => {

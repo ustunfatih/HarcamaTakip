@@ -19,7 +19,7 @@ describe('Cam Liquid Glass integration', () => {
     const layout = read('components/report/v2/WebReportLayout.tsx');
     const snapshot = read('components/vendor/onemorethink/dom-snapshot.ts');
     assert.match(layout, /data-glass-skip=\{isCam \? '' : undefined\}/);
-    assert.match(layout, /<ReportNavigationDock>[\s\S]*<LazyGlassTabBar/);
+    assert.match(layout, /<ReportNavigationDock compactOnly>[\s\S]*<LazyGlassTabBar/);
     assert.match(snapshot, /function imageCopy\(src: string\) \{[\s\S]*?if \(!isSameOrigin\(src\)\) return null[\s\S]*?new Image\(\)/);
     assert.doesNotMatch(snapshot, /crossOrigin =/);
     assert.match(read('vite.config.ts'), /startsWith\('@ui-sdk\/'\)\) return undefined/);

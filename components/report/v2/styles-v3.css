@@ -974,17 +974,17 @@
 }
 :root[data-style='cam'] .ht2-header .ht3-cam-icon { flex-shrink: 0; }
 @media (min-width: 1000px) {
-  :root:is([data-style='bento'], [data-style='kokpit']) .ht2-content-ana { max-width: 1120px; }
-  :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-grid {
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht2-app:not(.ht4-workspace) .ht2-content-ana { max-width: 1120px; }
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht2-app:not(.ht4-workspace) .ht3-overview-grid {
     display: grid;
     grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
     align-items: start;
     gap: 16px;
     margin-block-start: 16px;
   }
-  :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-metrics { min-width: 0; }
-  :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-metrics > .ht2-total { margin-block-start: 0; }
-  :root:is([data-style='bento'], [data-style='kokpit']) .ht3-overview-grid > .ht2-trend { min-width: 0; }
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht2-app:not(.ht4-workspace) .ht3-overview-metrics { min-width: 0; }
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht2-app:not(.ht4-workspace) .ht3-overview-metrics > .ht2-total { margin-block-start: 0; }
+  :root:is([data-style='bento'], [data-style='kokpit']) .ht2-app:not(.ht4-workspace) .ht3-overview-grid > .ht2-trend { min-width: 0; }
 }
 
 .ht3-navigation-dock > .ht2-navigation button:focus-visible {
