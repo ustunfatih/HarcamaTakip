@@ -1,3 +1,4 @@
+import { getSessionFromCookie, validateSession } from '../server/sessionManager.js';
 import { loadFamilySettings, saveFamilySettings, validateStatementDays } from '../server/familySettings.js';
 import { applyCredentialCors, handleCorsPreflight, requireMutationOrigin, sendJson, sendJsonError } from './_shared/httpSecurity.js';
 
@@ -25,6 +26,9 @@ const readRawBody = async (req) => {
 };
 
 export async function handler(req, res) {
+  if (process.env.GOOGLE_CLIENT_ID && req.method !== 'OPTIONS' && !validateSession(getSessionFromCookie(req.headers))) {
+    return sendJsonError(res,401,'Unauthorized','Giriş gerekli.');
+  }
   if (handleCorsPreflight(req, res, { methods: 'GET,PUT,OPTIONS' })) {
     return;
   }

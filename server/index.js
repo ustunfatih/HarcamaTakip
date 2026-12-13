@@ -1,3 +1,4 @@
+import {validateSession, getSessionFromCookie} from './sessionManager.js';
 import 'dotenv/config';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -237,6 +238,10 @@ const server = createServer((req, res) => {
   }
 
   // API routes - rate limited but no auth required
+  if (process.env.GOOGLE_CLIENT_ID && req.url === '/api/budgets' && !validateSession(getSessionFromCookie(req.headers))) {
+    decorateResponse(res).status(401).json({error:'Unauthorized'});
+    return;
+  }
   if (req.url === '/api/budgets' && req.method === 'GET') {
     getBudgets().then((budgets) => {
       decorateResponse(res).status(200).json(budgets);

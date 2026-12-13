@@ -14,6 +14,7 @@ import { useReportData } from './hooks/useReportData';
 import { useApiCacheStatus } from './hooks/useApiCacheStatus';
 import ReportConfig from './components/ReportConfig';
 import { ReportTabId } from './components/report/mobile/types';
+import { GoogleLogin } from './components/GoogleLogin';
 import { Login } from './components/Login';
 import { useAuth } from './hooks/useAuth';
 // Lazy-loaded so Framer Motion (~120KB) is only bundled when a report is shown
@@ -157,7 +158,7 @@ class LazyImportErrorBoundary extends React.Component<LazyImportErrorBoundaryPro
 }
 
 const App: React.FC = () => {
-  const { isAuthenticated, isLoading: isAuthLoading, error: authError, checkAuth } = useAuth();
+  const { isAuthenticated, isLoading: isAuthLoading, error: authError, googleClientId, checkAuth } = useAuth();
   const { isUpdateAvailable, applyUpdate } = useServiceWorker();
   const { shouldShowPrompt, dismissPrompt } = useIOSInstallPrompt();
 
@@ -347,6 +348,7 @@ const App: React.FC = () => {
     return <StartupScreen message="Oturumun kontrol ediliyor…" />;
   }
   if (!isAuthenticated) {
+    if (googleClientId) return <GoogleLogin clientId={googleClientId} done={checkAuth} />;
     return <Login initialError={authError} onLoginSuccess={() => { void checkAuth(); }} />;
   }
 

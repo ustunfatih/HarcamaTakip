@@ -66,7 +66,7 @@ const payeeStats = (expenses: Expense[]) =>
 /* ============ EasyUI ============ */
 
 /* 25 Avatar stack */
-const PeopleStack: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
+export const PeopleStack: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
   const [active, setActive] = useState<PersonKey | null>(null);
   const totals = PEOPLE.map((person) => ({
     ...person,
@@ -86,7 +86,8 @@ const PeopleStack: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expens
             style={{ '--ring': person.color, zIndex: active === person.key ? 10 : totals.length - i } as React.CSSProperties}
             onMouseEnter={() => setActive(person.key)}
             onFocus={() => setActive(person.key)}
-            onClick={() => setActive(active === person.key ? null : person.key)}
+            onClick={() => setActive(person.key)}
+            onBlur={() => setActive(null)}
             aria-label={`${person.name}: ${formatCurrency(person.total, symbol)}`}
           >
             {person.emoji}
@@ -165,170 +166,6 @@ const SpotlightSearch: React.FC<{ expenses: Expense[]; symbol: string }> = ({ ex
 };
 
 /* 27 Selection basket */
-/* 28 Folder cards */
-const FolderCards: React.FC<{ expenses: Expense[]; categories: CategoryTotal[]; symbol: string }> = ({ expenses, categories, symbol }) => {
-  const [open, setOpen] = useState<string | null>(null);
-  const top = categories.slice(0, 4);
-  const items = open ? expenses.filter((item) => item.categoryId === open).sort((a, b) => b.amount - a.amount).slice(0, 4) : [];
-  return (
-    <div className='mx-folders'>
-      {top.map((category) => (
-        <button
-          key={category.id}
-          type='button'
-          className='mx-folder'
-          data-open={open === category.id}
-          onClick={() => setOpen(open === category.id ? null : category.id)}
-          style={{ '--tint': category.color } as React.CSSProperties}
-        >
-          <span className='mx-folder-back' />
-          <span className='mx-folder-papers'>
-            {(open === category.id ? items : [0, 1, 2]).map((item, i) => (
-              <span key={i} className='mx-paper' style={{ '--n': i } as React.CSSProperties}>
-                {typeof item === 'object' ? <><b>{item.payee}</b><em>{compact(item.amount, symbol)}</em></> : null}
-              </span>
-            ))}
-          </span>
-          <span className='mx-folder-front'>
-            <Folder size={14} />
-            <b>{category.name}</b>
-            <small>{compact(category.total, symbol)}</small>
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-};
-
-/* 29 Month timeline */
-const MonthTimeline: React.FC<{ expenses: Expense[]; days: DayTotal[]; monthlyBudget: number | null; symbol: string }> = (
-  { expenses, days, monthlyBudget, symbol },
-) => {
-  const [openAt, setOpenAt] = useState<number | null>(null);
-  const events = useMemo(() => {
-    const list: { date: string; title: string; text: string; tone: 'pos' | 'neg' | 'accent' }[] = [];
-    let running = 0;
-    let half = false;
-    let full = false;
-    days.forEach((day) => {
-      running += day.total;
-      if (monthlyBudget && !half && running >= monthlyBudget / 2) {
-        half = true;
-        list.push({ date: day.date, title: 'Bütçenin yarısı', text: `${formatCurrency(running, symbol)} ile yarı yolu geçtin.`, tone: 'accent' });
-      }
-      if (monthlyBudget && !full && running >= monthlyBudget) {
-        full = true;
-        list.push({ date: day.date, title: 'Bütçe doldu', text: 'Aylık limit bu gün aşıldı.', tone: 'neg' });
-      }
-    });
-    const biggest = [...expenses].sort((a, b) => b.amount - a.amount)[0];
-    if (biggest) list.push({ date: biggest.date, title: 'En büyük fiş', text: `${biggest.payee} · ${formatCurrency(biggest.amount, symbol)}`, tone: 'neg' });
-    const zero = days.find((day) => day.total === 0);
-    if (zero) list.push({ date: zero.date, title: 'İlk harcamasız gün', text: 'Cüzdan dinlendi.', tone: 'pos' });
-    const firstNew = [...groupBy(expenses, (item) => item.payee).entries()].filter(([, l]) => l.length === 1).map(([, l]) => l[0]).sort((a, b) => b.amount - a.amount)[0];
-    if (firstNew) list.push({ date: firstNew.date, title: 'Yeni yer', text: `${firstNew.payee}'e ilk kez gittin.`, tone: 'accent' });
-    return list.sort((a, b) => a.date.localeCompare(b.date));
-  }, [expenses, days, monthlyBudget, symbol]);
-  const progress = days.length && days[days.length - 1] ? 100 : 0;
-  return (
-    <ol className='mx-timeline' style={{ '--progress': `${progress}%` } as React.CSSProperties}>
-      {events.map((event, i) => (
-        <li key={i} data-tone={event.tone} data-open={openAt === i}>
-          <button type='button' onClick={() => setOpenAt(openAt === i ? null : i)}>
-            <span className='mx-node' />
-            <span className='mx-tl-date'>{dayLabel(event.date)}</span>
-            <b>{event.title}</b>
-          </button>
-          <p>{event.text}</p>
-        </li>
-      ))}
-    </ol>
-  );
-};
-
-/* 30 Circular orbit */
-const CategoryOrbit: React.FC<{ categories: CategoryTotal[]; symbol: string }> = ({ categories, symbol }) => {
-  const [paused, setPaused] = useState(false);
-  const [focus, setFocus] = useState<CategoryTotal | null>(null);
-  const list = categories.slice(0, 7);
-  const max = Math.max(...list.map((item) => item.total), 1);
-  const total = sum(categories.map((item) => item.total));
-  return (
-    <div className='mx-orbit' data-paused={paused || reduced()} onMouseEnter={() => setPaused(true)} onMouseLeave={() => { setPaused(false); setFocus(null); }}>
-      <div className='mx-orbit-ring' />
-      <div className='mx-orbit-spin'>
-        {list.map((item, i) => {
-          const size = 26 + (item.total / max) * 34;
-          return (
-            <button
-              key={item.id}
-              type='button'
-              className='mx-planet'
-              style={{ '--a': `${(i / list.length) * 360}deg`, '--size': `${size}px`, background: item.color } as React.CSSProperties}
-              onMouseEnter={() => setFocus(item)}
-              onClick={() => setFocus(item)}
-              aria-label={`${item.name}: ${formatCurrency(item.total, symbol)}`}
-            >
-              <span>{item.name.slice(0, 2)}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className='mx-orbit-core'>
-        <small>{focus ? focus.name : 'Toplam'}</small>
-        <strong>{compact(focus ? focus.total : total, symbol)}</strong>
-      </div>
-    </div>
-  );
-};
-
-/* 31 Depth corridor */
-const WeekCorridor: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, symbol }) => {
-  const weeks = useMemo(() => {
-    const list: { start: string; total: number; days: DayTotal[] }[] = [];
-    days.forEach((day, i) => {
-      if (i % 7 === 0) list.push({ start: day.date, total: 0, days: [] });
-      list[list.length - 1].total += day.total;
-      list[list.length - 1].days.push(day);
-    });
-    return list.reverse();
-  }, [days]);
-  const [front, setFront] = useState(0);
-  return (
-    <div className='mx-corridor' onWheel={(event) => setFront(Math.max(0, Math.min(weeks.length - 1, front + Math.sign(event.deltaY))))}>
-      {weeks.map((week, i) => {
-        const depth = i - front;
-        if (depth < 0 || depth > 3) return null;
-        const max = Math.max(...week.days.map((day) => day.total), 1);
-        return (
-          <button
-            key={week.start}
-            type='button'
-            className='mx-layer'
-            style={{ '--d': depth, zIndex: 10 - depth } as React.CSSProperties}
-            onClick={() => setFront(depth === 0 ? Math.min(front + 1, weeks.length - 1) : i)}
-          >
-            <span className='mx-layer-head'>
-              <b>{dayLabel(week.start)} haftası</b>
-              <em>{formatCurrency(week.total, symbol)}</em>
-            </span>
-            <span className='mx-layer-bars'>
-              {week.days.map((day) => <i key={day.date} style={{ height: `${Math.max((day.total / max) * 100, 4)}%` }} />)}
-            </span>
-          </button>
-        );
-      })}
-      <div className='mx-corridor-nav'>
-        <button type='button' disabled={front === 0} onClick={() => setFront(front - 1)}>Yeni</button>
-        <span>{front + 1} / {weeks.length}</span>
-        <button type='button' disabled={front >= weeks.length - 1} onClick={() => setFront(front + 1)}>Eski</button>
-      </div>
-    </div>
-  );
-};
-
-/* 32 Peek card */
-/* 33 Smart comparison */
 const SmartCompare: React.FC<{ categories: CategoryTotal[]; previous: Record<string, number>; symbol: string }> = ({ categories, previous, symbol }) => {
   const [onlyDiff, setOnlyDiff] = useState(true);
   const rows = categories.map((item) => {
@@ -362,248 +199,6 @@ const SmartCompare: React.FC<{ categories: CategoryTotal[]; previous: Record<str
   );
 };
 
-/* 34 Thinking orb */
-const ThinkingOrb: React.FC = () => {
-  const ref = useRef<HTMLCanvasElement | null>(null);
-  const [step, setStep] = useState(0);
-  const steps = ['İşlemler okunuyor', 'Kategoriler karşılaştırılıyor', 'Alışkanlıklar aranıyor', 'Özet yazılıyor'];
-  useEffect(() => {
-    const timer = window.setInterval(() => setStep((value) => (value + 1) % steps.length), 1800);
-    return () => window.clearInterval(timer);
-  }, [steps.length]);
-  useEffect(() => {
-    const canvas = ref.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return undefined;
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = 180 * dpr;
-    canvas.height = 180 * dpr;
-    ctx.scale(dpr, dpr);
-    const points = Array.from({ length: 260 }, (_, i) => {
-      const y = 1 - (i / 259) * 2;
-      const r = Math.sqrt(1 - y * y);
-      const t = i * 2.39996;
-      return { x: Math.cos(t) * r, y, z: Math.sin(t) * r };
-    });
-    const ink = getComputedStyle(canvas).color;
-    let frame = 0;
-    let raf = 0;
-    const draw = () => {
-      frame += 1;
-      const a = frame * 0.012;
-      const wobble = 1 + Math.sin(frame * 0.04) * 0.06;
-      ctx.clearRect(0, 0, 180, 180);
-      points.forEach((p, i) => {
-        const x = p.x * Math.cos(a) - p.z * Math.sin(a);
-        const z = p.x * Math.sin(a) + p.z * Math.cos(a);
-        const swirl = 1 + Math.sin(p.y * 4 + frame * 0.05 + i * 0.01) * 0.08;
-        const s = 62 * wobble * swirl;
-        ctx.globalAlpha = 0.15 + ((z + 1) / 2) * 0.85;
-        ctx.fillStyle = ink;
-        ctx.beginPath();
-        ctx.arc(90 + x * s, 90 + p.y * s, 0.8 + (z + 1) * 0.9, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      if (!reduced()) raf = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(raf);
-  }, []);
-  return (
-    <div className='mx-orb'>
-      <canvas ref={ref} style={{ width: 180, height: 180 }} aria-hidden='true' />
-      <p key={step}><Sparkles size={14} /> {steps[step]}…</p>
-    </div>
-  );
-};
-
-/* 35 Pull to refresh */
-/* 36 Undo toast */
-/* 37 Gliding calendar */
-const GlideCalendar: React.FC<{ days: DayTotal[]; symbol: string }> = ({ days, symbol }) => {
-  const [from, setFrom] = useState<string | null>(null);
-  const [to, setTo] = useState<string | null>(null);
-  const [hover, setHover] = useState<string | null>(null);
-  const lead = days.length ? weekdayIndex(days[0].date) : 0;
-  const end = to ?? (from ? hover : null);
-  const [a, b] = from && end ? [from, end].sort() : [from, from];
-  const inRange = (date: string) => Boolean(a && b && date >= a && date <= b);
-  const total = sum(days.filter((day) => inRange(day.date)).map((day) => day.total));
-  return (
-    <>
-      <div className='mx-cal'>
-        {['P', 'S', 'Ç', 'P', 'C', 'C', 'P'].map((label, i) => <small key={i}>{label}</small>)}
-        {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} />)}
-        {days.map((day) => (
-          <button
-            key={day.date}
-            type='button'
-            data-range={inRange(day.date)}
-            data-edge={day.date === a || day.date === b}
-            onMouseEnter={() => setHover(day.date)}
-            onClick={() => {
-              if (!from || to) {
-                setFrom(day.date);
-                setTo(null);
-              } else setTo(day.date);
-            }}
-          >
-            {Number(day.date.slice(8))}
-          </button>
-        ))}
-      </div>
-      <p className='mx-cal-foot'>
-        <Calendar size={14} />
-        {a && b ? `${dayLabel(a)} – ${dayLabel(b)} · ${formatCurrency(total, symbol)}` : 'Bir başlangıç, bir bitiş günü seç.'}
-      </p>
-    </>
-  );
-};
-
-/* 38 Animated tabs + rolling badge */
-/* ============ Mebius ============ */
-
-/* 39 Sankey */
-const Sankey: React.FC<{ expenses: Expense[]; categories: CategoryTotal[]; symbol: string }> = ({ expenses, categories, symbol }) => {
-  const [hover, setHover] = useState<string | null>(null);
-  const accounts = [...groupBy(expenses, (item) => item.account).entries()]
-    .map(([name, list]) => ({ name, total: sum(list.map((item) => item.amount)) }))
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 4);
-  const cats = categories.slice(0, 5);
-  const total = sum(accounts.map((item) => item.total)) || 1;
-  const H = 220;
-  const gap = 6;
-  const layout = (list: { name: string; total: number }[]) => {
-    const scale = (H - gap * (list.length - 1)) / (sum(list.map((item) => item.total)) || 1);
-    let y = 0;
-    return list.map((item) => {
-      const h = item.total * scale;
-      const node = { ...item, y, h };
-      y += h + gap;
-      return node;
-    });
-  };
-  const left = layout(accounts);
-  const right = layout(cats.map((item) => ({ name: item.name, total: item.total })));
-  const flows: { from: string; to: string; value: number; color: string }[] = [];
-  accounts.forEach((account) => cats.forEach((cat) => {
-    const value = sum(expenses.filter((item) => item.account === account.name && item.categoryId === cat.id).map((item) => item.amount));
-    if (value > 0) flows.push({ from: account.name, to: cat.name, value, color: cat.color });
-  }));
-  const leftUsed = new Map<string, number>();
-  const rightUsed = new Map<string, number>();
-  const lScale = (H - gap * (left.length - 1)) / total;
-  const rScale = (H - gap * (right.length - 1)) / (sum(cats.map((item) => item.total)) || 1);
-  return (
-    <svg className='mx-sankey' viewBox={`0 0 320 ${H}`} role='img' aria-label='Hesaplardan kategorilere para akışı'>
-      {flows.map((flow) => {
-        const l = left.find((node) => node.name === flow.from)!;
-        const r = right.find((node) => node.name === flow.to)!;
-        const lh = flow.value * lScale;
-        const rh = flow.value * rScale;
-        const ly = l.y + (leftUsed.get(flow.from) || 0);
-        const ry = r.y + (rightUsed.get(flow.to) || 0);
-        leftUsed.set(flow.from, (leftUsed.get(flow.from) || 0) + lh);
-        rightUsed.set(flow.to, (rightUsed.get(flow.to) || 0) + rh);
-        const dim = hover && hover !== flow.from && hover !== flow.to;
-        return (
-          <path
-            key={`${flow.from}-${flow.to}`}
-            d={`M100,${ly} C160,${ly} 160,${ry} 220,${ry} L220,${ry + rh} C160,${ry + rh} 160,${ly + lh} 100,${ly + lh} Z`}
-            fill={flow.color}
-            opacity={dim ? 0.08 : 0.38}
-          >
-            <title>{`${flow.from} → ${flow.to}: ${formatCurrency(flow.value, symbol)}`}</title>
-          </path>
-        );
-      })}
-      {left.map((node) => (
-        <g key={node.name} onMouseEnter={() => setHover(node.name)} onMouseLeave={() => setHover(null)}>
-          <rect x='92' y={node.y} width='8' height={Math.max(node.h, 2)} rx='3' className='mx-sankey-node' />
-          <text x='86' y={node.y + node.h / 2} textAnchor='end' dominantBaseline='middle'>{node.name.slice(0, 13)}</text>
-        </g>
-      ))}
-      {right.map((node, i) => (
-        <g key={node.name} onMouseEnter={() => setHover(node.name)} onMouseLeave={() => setHover(null)}>
-          <rect x='220' y={node.y} width='8' height={Math.max(node.h, 2)} rx='3' fill={cats[i].color} />
-          <text x='234' y={node.y + node.h / 2} dominantBaseline='middle'>{node.name.slice(0, 12)}</text>
-        </g>
-      ))}
-    </svg>
-  );
-};
-
-/* 40 Glass cylinders */
-/* 41 Daily range candles */
-/* 42 Hex heatmap */
-const HexMap: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
-  const stats = useMemo(() => payeeStats(expenses).slice(0, 37), [expenses]);
-  const [focus, setFocus] = useState<number | null>(null);
-  const max = Math.max(...stats.map((item) => item.total), 1);
-  const order = [...stats.keys()];
-  const cols = 7;
-  return (
-    <>
-      <div className='mx-hex' onMouseLeave={() => setFocus(null)}>
-        {order.map((i) => {
-          const item = stats[i];
-          const row = Math.floor(i / cols);
-          return (
-            <button
-              key={item.name}
-              type='button'
-              style={{ '--c': item.color, '--o': 0.25 + (item.total / max) * 0.75, gridColumn: `${(i % cols) * 2 + (row % 2) + 1} / span 2`, gridRow: `${row + 1}` } as React.CSSProperties}
-              data-focus={focus === i}
-              onMouseEnter={() => setFocus(i)}
-              onClick={() => setFocus(i)}
-              aria-label={`${item.name}: ${formatCurrency(item.total, symbol)}`}
-            />
-          );
-        })}
-      </div>
-      <p className='mx-cal-foot'>{focus !== null ? `${stats[focus].name} · ${formatCurrency(stats[focus].total, symbol)} · ${stats[focus].count} kez` : 'Her petek bir satıcı; renk kategori, koyuluk tutar.'}</p>
-    </>
-  );
-};
-
-/* 43 Savings goal */
-const SavingsGoal: React.FC<{ days: DayTotal[]; monthlyBudget: number | null; daysInMonth: number; symbol: string }> = ({ days, monthlyBudget, daysInMonth, symbol }) => {
-  const [goal, setGoal] = useState(20000);
-  const spent = sum(days.map((day) => day.total));
-  const budget = monthlyBudget ?? spent * (daysInMonth / Math.max(days.length, 1)) * 1.1;
-  const projected = spent * (daysInMonth / Math.max(days.length, 1));
-  const saved = Math.max(budget - projected, 0);
-  const share = Math.min((saved / goal) * 100, 100);
-  const months = saved > 0 ? Math.ceil(goal / saved) : null;
-  const segments = 24;
-  return (
-    <>
-      <div className='lab-hero-row'>
-        <div>
-          <small>🏖️ Tatil hedefi</small>
-          <strong className='lab-hero'>{pct(share)}</strong>
-        </div>
-        <div className='lab-hero-side'>
-          <small>Hedef</small>
-          <strong>{formatCurrency(goal, symbol)}</strong>
-        </div>
-      </div>
-      <div className='mx-goal'>
-        {Array.from({ length: segments }, (_, i) => <i key={i} data-on={i < Math.round((share / 100) * segments)} style={{ transitionDelay: `${i * 25}ms` }} />)}
-      </div>
-      <input className='mx-range' type='range' min={5000} max={100000} step={5000} value={goal} onChange={(event) => setGoal(Number(event.target.value))} aria-label='Hedef tutarı' />
-      <div className='mx-goal-foot'>
-        <div><small>Bu ay artacak</small><b>{formatCurrency(saved, symbol)}</b></div>
-        <div><small>Hedefe</small><b>{months ? `${months} ay` : '—'}</b></div>
-      </div>
-    </>
-  );
-};
-
-/* ============ Own ideas ============ */
-
-/* 44 Person race */
 const PersonRace: React.FC<{ expenses: Expense[]; days: DayTotal[]; symbol: string }> = ({ expenses, days, symbol }) => {
   const [frame, setFrame] = useState(days.length);
   const [playing, setPlaying] = useState(false);
@@ -681,55 +276,6 @@ const ForecastCone: React.FC<{ days: DayTotal[]; daysInMonth: number; monthlyBud
   );
 };
 
-/* 46 No-spend streak */
-const Streaks: React.FC<{ expenses: Expense[]; days: DayTotal[]; categories: CategoryTotal[] }> = ({ expenses, days, categories }) => {
-  // The current streak comes from the selected range; the record looks at all time once it has loaded.
-  const history = useLabHistory<HTMLDivElement>();
-  const end = days[days.length - 1]?.date ?? '';
-  const allDays = useMemo(
-    () => (history.status === 'ready' && end ? dailyTotals(history.expenses.filter((item) => item.date <= end), end) : null),
-    [history.status, history.expenses, end],
-  );
-  const streakFor = (list: DayTotal[], predicate: (date: string) => boolean) => {
-    let current = 0;
-    let best = 0;
-    list.forEach((day) => {
-      if (predicate(day.date)) {
-        current += 1;
-        best = Math.max(best, current);
-      } else current = 0;
-    });
-    return { current, best };
-  };
-  const dates = groupBy(expenses, (item) => item.date);
-  const allDates = useMemo(() => (allDays ? groupBy(history.expenses, (item) => item.date) : null), [allDays, history.expenses]);
-  const row = (label: string, emoji: string, free: (list: Expense[] | undefined) => boolean) => {
-    const now = streakFor(days, (date) => free(dates.get(date)));
-    const record = allDays && allDates ? streakFor(allDays, (date) => free(allDates.get(date))).best : now.best;
-    return { label, emoji, current: now.current, best: Math.max(record, now.best) };
-  };
-  const rows = [
-    row('Harcamasız gün', '💸', (list) => !list),
-    ...categories.slice(0, 3).map((category) =>
-      row(`${category.name}sız gün`, '🎯', (list) => !(list || []).some((item) => item.categoryId === category.id))),
-  ];
-  return (
-    <div className='mx-streaks' ref={history.ref}>
-      {rows.map((row) => (
-        <div key={row.label} className='mx-streak' data-hot={row.current >= 2}>
-          <span className='mx-flame'>{row.current >= 2 ? '🔥' : row.emoji}</span>
-          <div>
-            <b>{row.current} gün</b>
-            <small>{row.label} serisi</small>
-          </div>
-          <em>Rekor {row.best}</em>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-/* 47 Payee bubbles (tiny physics) */
 const Bubbles: React.FC<{ expenses: Expense[]; symbol: string }> = ({ expenses, symbol }) => {
   const stats = useMemo(() => payeeStats(expenses).slice(0, 16), [expenses]);
   const [focus, setFocus] = useState<string | null>(null);
@@ -834,90 +380,15 @@ const Treemap: React.FC<{ expenses: Expense[]; categories: CategoryTotal[]; symb
   );
 };
 
-/* 50 Spending weather */
-const Weather: React.FC<{ expenses: Expense[]; days: DayTotal[]; monthlyBudget: number | null; daysInMonth: number; symbol: string }> = ({ expenses, days, monthlyBudget, daysInMonth, symbol }) => {
-  const today = days[days.length - 1];
-  const avg = sum(days.map((day) => day.total)) / Math.max(days.length, 1);
-  const allowance = monthlyBudget ? monthlyBudget / daysInMonth : avg;
-  const ratio = (today?.total ?? 0) / (allowance || 1);
-  const top = [...groupBy(expenses.filter((item) => item.date === today?.date), (item) => item.categoryName).entries()].sort((a, b) => sum(b[1].map((i) => i.amount)) - sum(a[1].map((i) => i.amount)))[0]?.[0];
-  const sky = ratio === 0
-    ? { icon: '☀️', title: 'Güneşli', text: 'Bugün hiç harcama yok. Cüzdan güneşleniyor.' }
-    : ratio < 0.6
-    ? { icon: '🌤️', title: 'Az bulutlu', text: `Hafif ${top ? top.toLocaleLowerCase('tr-TR') : 'harcama'} esintisi bekleniyor.` }
-    : ratio < 1.1
-    ? { icon: '⛅', title: 'Parçalı harcamalı', text: `Gün boyu ${top ? top.toLocaleLowerCase('tr-TR') : 'harcama'} bulutları, ama limit sınırında.` }
-    : ratio < 2
-    ? { icon: '🌧️', title: 'Sağanak', text: `${top ?? 'Harcama'} sağanağı günlük hakkı aştı. Şemsiye önerilir.` }
-    : { icon: '⛈️', title: 'Fırtına', text: `Büyük ${top ? top.toLocaleLowerCase('tr-TR') : 'harcama'} fırtınası. Yarın sakinlik bekleniyor.` };
-  const week = days.slice(-5).map((day) => {
-    const r = day.total / (allowance || 1);
-    return { date: day.date, icon: r === 0 ? '☀️' : r < 0.6 ? '🌤️' : r < 1.1 ? '⛅' : r < 2 ? '🌧️' : '⛈️', total: day.total };
-  });
-  return (
-    <div className='mx-weather' data-sky={ratio === 0 ? 'sun' : ratio < 1.1 ? 'cloud' : 'rain'}>
-      <div className='mx-weather-now'>
-        <span className='mx-weather-icon'>{sky.icon}</span>
-        <div>
-          <small>{today ? dayLabel(today.date, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Bugün'}</small>
-          <strong>{sky.title}</strong>
-          <p>{sky.text}</p>
-        </div>
-      </div>
-      <div className='mx-weather-week'>
-        {week.map((day) => (
-          <div key={day.date}>
-            <small>{dayLabel(day.date, { weekday: 'short' })}</small>
-            <span>{day.icon}</span>
-            <b>{compact(day.total, symbol)}</b>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-/* ============ section ============ */
-
 export const moreCards = (
   { expenses, days, categories, previousByCategory, monthlyBudget, daysInMonth, symbol }: MoreLabProps,
 ): LabCard[] => (
   [
-    <Card index={25} title='Aile avatarları' source='EasyUI · Avatar Stack' idea='Kişi seçicinin yerine: üzerine gelinen kişi öne çıkar, payı ve tutarı görünür.'>
-      <PeopleStack expenses={expenses} symbol={symbol} />
-    </Card>,
     <Card index={26} title='Spot arama' source='EasyUI · Spotlight Search / Command Menu' idea='⌘K ile tüm işlemlerde anlık arama. Sadece sayı yazınca o tutarın üstündeki işlemleri gösterir.'>
       <SpotlightSearch expenses={expenses} symbol={symbol} />
     </Card>,
-    <Card index={28} title='Kategori klasörleri' source='EasyUI · macOS Folder Cards' idea='Her kategori bir klasör; açınca en büyük işlemler kâğıt gibi dışarı çıkar.'>
-      <FolderCards expenses={expenses} categories={categories} symbol={symbol} />
-    </Card>,
-    <Card index={29} title='Ayın zaman çizelgesi' source='EasyUI · Interactive Timeline' idea='Ayın önemli anları: bütçenin yarısı, en büyük fiş, ilk harcamasız gün, yeni yerler. Taksitler için de uyar.'>
-      <MonthTimeline expenses={expenses} days={days} monthlyBudget={monthlyBudget} symbol={symbol} />
-    </Card>,
-    <Card index={30} title='Kategori yörüngesi' source='EasyUI · Circular Orbit' idea='Kategoriler toplamın etrafında dönen gezegenler; büyüklük tutara göre. Üzerine gelince durur.'>
-      <CategoryOrbit categories={categories} symbol={symbol} />
-    </Card>,
-    <Card index={31} title='Hafta koridoru' source='EasyUI · Depth Corridor' idea='Haftalar 3D derinlikte üst üste; kaydırdıkça geçmişe yürürsün.'>
-      <WeekCorridor days={days} symbol={symbol} />
-    </Card>,
     <Card index={33} title='Akıllı karşılaştırma' source='EasyUI · Smart Comparison' idea='Önceki dönemle kategori kategori; anahtar açıkken sadece belirgin değişenler.'>
       <SmartCompare categories={categories} previous={previousByCategory} symbol={symbol} />
-    </Card>,
-    <Card index={34} title='Düşünen küre' source='EasyUI · Thinking Orb' idea='AI özeti hazırlanırken dönen parçacık küresi ve adım adım durum metni.'>
-      <ThinkingOrb />
-    </Card>,
-    <Card index={37} title='Kayan takvim' source='EasyUI · Calendar' idea='Tarih aralığı seçerken bant imleci izler; seçilen aralığın toplamı anında görünür.'>
-      <GlideCalendar days={days} symbol={symbol} />
-    </Card>,
-    <Card index={39} title='Para akışı' source='Mebius · Finance Overview (akış)' idea='Hangi karttan hangi kategoriye ne kadar aktı? Bir düğüme gelince yalnız onun akışları kalır.'>
-      <Sankey expenses={expenses} categories={categories} symbol={symbol} />
-    </Card>,
-    <Card index={42} title='Satıcı peteği' source='Mebius · Budget overview (altıgen)' idea='Her altıgen bir satıcı; renk kategori, koyuluk tutar.'>
-      <HexMap expenses={expenses} symbol={symbol} />
-    </Card>,
-    <Card index={43} title='Birikim hedefi' source='Mebius · Saving progress / Sales Target' idea='Bütçeden artan paranın bir hedefe katkısı. Hedefi kaydırıcıyla değiştir.'>
-      <SavingsGoal days={days} monthlyBudget={monthlyBudget} daysInMonth={daysInMonth} symbol={symbol} />
     </Card>,
     <Card index={44} title='Aile yarışı' source='Kendi fikrim' idea='Ay boyunca kim ne kadar harcadı, gün gün yarış olarak oynatılır.'>
       <PersonRace expenses={expenses} days={days} symbol={symbol} />
@@ -925,17 +396,11 @@ export const moreCards = (
     <Card index={45} title='Tahmin konisi' source='Kendi fikrim' idea='Ay sonu tahmini tek sayı yerine genişleyen bir aralık; günlük dalgalanmadan hesaplanır.'>
       <ForecastCone days={days} daysInMonth={daysInMonth} monthlyBudget={monthlyBudget} symbol={symbol} />
     </Card>,
-    <Card index={46} title='Seriler' source='Kendi fikrim' period={'Seri: dönem · Rekor: tümü'} idea='Duolingo tarzı: harcamasız ve “restoransız” gün serileri, en iyi rekorla.'>
-      <Streaks expenses={expenses} days={days} categories={categories} />
-    </Card>,
     <Card index={47} title='Satıcı baloncukları' source='Kendi fikrim' idea='Her satıcı bir baloncuk; birbirini iterek yerleşir.'>
       <Bubbles expenses={expenses} symbol={symbol} />
     </Card>,
     <Card index={49} title='Ağaç haritası' source='Kendi fikrim' idea='Kategoriler alan olarak; dokununca kategorinin içindeki satıcılara yakınlaşır.'>
       <Treemap expenses={expenses} categories={categories} symbol={symbol} />
-    </Card>,
-    <Card index={50} title='Harcama hava durumu' source='Kendi fikrim' idea='Günün harcamasını hava durumu diliyle anlatan esprili kart ve 5 günlük “tahmin”.'>
-      <Weather expenses={expenses} days={days} monthlyBudget={monthlyBudget} daysInMonth={daysInMonth} symbol={symbol} />
     </Card>,
   ]
 );

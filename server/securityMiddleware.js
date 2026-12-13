@@ -97,16 +97,16 @@ export const applyCSPHeader = (res, nonce) => {
   // unsafe-eval: dev only (Vite HMR uses eval-based source maps; production builds do not)
   // unsafe-inline for script-src: removed — inline scripts are in external files (/theme-init.js, /favicon-init.js)
   const scriptSrc = isDev
-    ? `script-src 'self' 'unsafe-inline' 'unsafe-eval'`
-    : `script-src 'self'`;
+    ? `script-src 'self' https://accounts.google.com 'unsafe-inline' 'unsafe-eval'`
+    : `script-src 'self' https://accounts.google.com`;
 
   const cspDirectives = [
-    `default-src 'self'`,
+    `default-src 'self'`, `frame-src https://accounts.google.com`,
     scriptSrc,
-    `style-src 'self' 'unsafe-inline'`,
+    `style-src 'self' https://accounts.google.com 'unsafe-inline'`,
     `img-src 'self' data: https:`,
     `font-src 'self' data:`,
-    `connect-src 'self' https://api.ynab.com https://generativelanguage.googleapis.com`,
+    `connect-src 'self' https://accounts.google.com https://api.ynab.com https://generativelanguage.googleapis.com`,
     `base-uri 'self'`,
     `form-action 'self'`,
     `frame-ancestors 'none'`,
