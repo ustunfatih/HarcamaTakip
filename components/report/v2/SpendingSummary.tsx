@@ -1,3 +1,4 @@
+import { SummaryCharts } from '../../lab/ChartLab';
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight } from 'lucide-react';
 import {
@@ -321,6 +322,7 @@ export const SpendingSummary: React.FC<{
             )}
         </section>
       </div>
+      {showLocal && <SummaryCharts reportData={reportData} effectiveBudget={effectiveBudget} />}
       {showLocal && onOpenInstallments ? (
         <UpcomingPaymentsPreview payments={reportData.futurePaymentsByMonth} symbol={symbol} onOpen={onOpenInstallments} />
       ) : null}

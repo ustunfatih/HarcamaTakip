@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-type AuthState = { isAuthenticated: boolean; isLoading: boolean; error: string | null };
+type AuthState = { googleClientId?: string; isAuthenticated: boolean; isLoading: boolean; error: string | null };
 
 const requestWithTimeout = async (url: string, init?: RequestInit) => {
   const controller = new AbortController();
@@ -20,7 +20,7 @@ export function useAuth() {
     try {
       const response = await requestWithTimeout('/api/auth/status');
       const body = await response.json().catch(() => ({}));
-      setState({ isAuthenticated: response.ok && body.authenticated === true, isLoading: false, error: null });
+      setState({ googleClientId: body.googleClientId, isAuthenticated: response.ok && body.authenticated === true, isLoading: false, error: null });
     } catch {
       setState({ isAuthenticated: false, isLoading: false, error: 'Sunucuya bağlanılamadı. Tekrar deneyin.' });
     }

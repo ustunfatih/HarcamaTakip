@@ -1,7 +1,8 @@
+import { allowed } from './googleIdentity.js';
 import crypto from 'node:crypto';
 
 const COOKIE_NAME = 'harcama_session';
-const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_DURATION_MS = (process.env.GOOGLE_CLIENT_ID ? 180 : 30) * 24 * 60 * 60 * 1000;
 
 const secret = () => {
   if (!process.env.SESSION_SECRET) throw new Error('SESSION_SECRET not configured');
@@ -16,9 +17,9 @@ const safeEqual = (left, right) => {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 
-export const createSession = () => {
+export const createSession = (email) => {
   const payload = Buffer.from(JSON.stringify({
-    iat: Date.now(),
+    email, iat: Date.now(),
     exp: Date.now() + SESSION_DURATION_MS,
     nonce: crypto.randomBytes(16).toString('hex'),
   })).toString('base64url');
@@ -31,6 +32,7 @@ export const validateSession = (token) => {
     const [payload, signature] = token.split('.');
     if (!payload || !signature || !safeEqual(signature, sign(payload))) return false;
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (process.env.GOOGLE_CLIENT_ID && !allowed(decoded.email, process.env)) return false;
     return typeof decoded.exp === 'number' && Date.now() <= decoded.exp;
   } catch {
     return false;
@@ -41,7 +43,7 @@ export const getSessionFromCookie = (headers = {}) => {
   const cookieHeader = headers.cookie || headers.Cookie || '';
   const value = cookieHeader.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${COOKIE_NAME}=`));
   if (!value) return null;
-  return decodeURIComponent(value.slice(COOKIE_NAME.length + 1));
+  try { return decodeURIComponent(value.slice(COOKIE_NAME.length + 1)); } catch { return null; }
 };
 
 export const createSessionCookie = (token) => [

@@ -33,12 +33,12 @@
   <!-- unsafe-inline removed from script-src: inline scripts extracted to /public/*.js -->
   <meta http-equiv="Content-Security-Policy" content="
     default-src 'self';
-    script-src 'self';
-    style-src 'self' 'unsafe-inline';
+    script-src 'self' https://accounts.google.com;
+    style-src 'self' https://accounts.google.com 'unsafe-inline';
     font-src 'self';
     img-src 'self' data: blob: https:;
-    connect-src 'self' https://api.ynab.com https://generativelanguage.googleapis.com;
-    frame-src 'none';
+    connect-src 'self' https://accounts.google.com https://api.ynab.com https://generativelanguage.googleapis.com;
+    frame-src https://accounts.google.com;
     object-src 'none';
     base-uri 'self';
     form-action 'self';
@@ -60,7 +60,7 @@
   <!-- Custom CSS -->
   <link rel="stylesheet" href="./index.css">
 
-  <!-- Prevent Flash of Wrong Theme (extracted to external file to satisfy CSP script-src 'self') -->
+  <!-- Prevent Flash of Wrong Theme (extracted to external file to satisfy CSP script-src 'self' https://accounts.google.com) -->
   <script src="/theme-init.js"></script>
 
 </head>

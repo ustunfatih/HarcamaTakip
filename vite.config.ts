@@ -91,7 +91,25 @@ function ynabApiDevMiddleware(): Plugin {
   return {
     name: 'harcama-takip-dev-api',
     apply: 'serve' as const,
-    configureServer(server) {
+    async configureServer(server) {
+      await import('dotenv/config')
+      server.middlewares.use(async (req, res, next) => {
+        if (!req.url?.startsWith('/api/')) return next()
+        if (req.url.startsWith('/api/auth/')) {
+          const auth = await server.ssrLoadModule('/server/authHandler.js')
+          const action = req.url.slice(10)
+          const fn = new Map([['login',auth.handleLogin],['status',auth.handleAuthStatus],['logout',auth.handleLogout]]).get(action)
+          if (!fn) return next()
+          const response = Object.assign(res, {
+            status(code:number) { res.statusCode = code; return response },
+            json(body:unknown) { res.setHeader('Content-Type','application/json'); res.end(JSON.stringify(body)) }
+          })
+          await fn(req,response)
+          return
+        }
+        const {requireAuth} = await server.ssrLoadModule('/server/authMiddleware.js')
+        await requireAuth(req,res,()=>next())
+      })
       server.middlewares.use(async (req: IncomingMessage, res: ServerResponse, next) => {
         if (!req.url?.startsWith('/api/ynab')) {
           next()

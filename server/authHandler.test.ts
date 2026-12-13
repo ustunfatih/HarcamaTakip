@@ -7,6 +7,7 @@ const loadAuthHandler = async () => {
 };
 
 const originalEnvironment = {
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
   ACCESS_CODE: process.env.ACCESS_CODE,
   MOBILE_DEV_TOKEN: process.env.MOBILE_DEV_TOKEN,
   PWA_AUTO_LOGIN: process.env.PWA_AUTO_LOGIN,
@@ -20,6 +21,7 @@ const restoreEnvironmentValue = (key: keyof typeof originalEnvironment) => {
 };
 
 afterEach(() => {
+  restoreEnvironmentValue('GOOGLE_CLIENT_ID');
   restoreEnvironmentValue('ACCESS_CODE');
   restoreEnvironmentValue('MOBILE_DEV_TOKEN');
   restoreEnvironmentValue('PWA_AUTO_LOGIN');
@@ -42,7 +44,7 @@ const login = async (accessCode: unknown) => {
       if (name === 'Set-Cookie') result.cookie = value;
     },
   };
-  await handleLogin({ method: 'POST', body: { accessCode } }, response);
+  await handleLogin({ method: 'POST', headers: {}, body: { accessCode } }, response);
   return result;
 };
 
@@ -135,5 +137,20 @@ describe('PWA automatic login', () => {
     if (result.body?.authenticated !== false || result.cookie) {
       throw new Error('Expected login barrier to remain enabled');
     }
+  });
+});
+
+describe('Google-only web access', () => {
+  it('rejects old cookies and bypasses neither with an access code nor automatic login', async () => {
+    process.env.SESSION_SECRET = 'test-session-secret';
+    process.env.ACCESS_CODE = 'old-code';
+    process.env.PWA_AUTO_LOGIN = 'true';
+    const legacy = await login('old-code');
+    if (!legacy.cookie) throw new Error('Expected a legacy session for this test');
+    process.env.GOOGLE_CLIENT_ID = 'example.apps.googleusercontent.com';
+    const status = await authStatus(legacy.cookie);
+    if (status.body?.authenticated !== false || status.cookie) throw new Error('Accepted legacy session');
+    const attempt = await login('old-code');
+    if (attempt.statusCode !== 403 || attempt.cookie) throw new Error('Accepted legacy login');
   });
 });
