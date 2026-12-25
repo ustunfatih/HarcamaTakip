@@ -1,3 +1,4 @@
+import { categorySummary } from './categorySummary';
 import { SummaryCharts } from '../../lab/ChartLab';
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight } from 'lucide-react';
@@ -71,37 +72,15 @@ export const SpendingSummary: React.FC<{
     item.categoryId === categoryId
   );
   const symbol = reportData.currencySymbol || '₺';
-  const categories = useMemo(
-    () =>
-      reportData.categories.filter((item) => item.totalAmount > 0).sort((
-        a,
-        b,
-      ) => b.totalAmount - a.totalAmount),
-    [reportData.categories],
-  );
+  const { categories, categoryTotal, chartTotal, unallocatedAmount, otherCategories, otherAmount, details, summary } =
+    useMemo(() => categorySummary(reportData.categories, reportData.totalSpent),
+      [reportData.categories, reportData.totalSpent]);
   const categoryColors = useMemo(() => assignCategoryColors(categories), [categories]);
-  const categoryTotal = categories.reduce(
-    (sum, item) => sum + item.totalAmount,
-    0,
-  );
-  const chartTotal = Math.max(categoryTotal, reportData.totalSpent, 0);
-  const otherCategories = categories.slice(5);
-  const donutCategories = categories.slice(0, 5).map((item) => ({
-    id: item.categoryId,
-    name: item.categoryName,
-    amount: item.totalAmount,
-    color: categoryColors.get(item.categoryId) ?? 'var(--ledger-ink-3)',
-    isOther: false,
+  const donutCategories = summary.map(item => ({
+    ...item,
+    color: item.isOther ? 'var(--ledger-ink-3)' : categoryColors.get(item.id) ?? 'var(--ledger-ink-3)',
   }));
-  const unallocatedAmount = Math.max(0, chartTotal - categoryTotal);
-  const otherAmount = otherCategories.reduce((sum, item) => sum + item.totalAmount, 0)
-    + unallocatedAmount;
-  if (otherAmount > 0) {
-    donutCategories.push({
-      id: 'other', name: 'Diğer', amount: otherAmount,
-      color: 'var(--ledger-ink-3)', isOther: true,
-    });
-  }
+  const rows = showAllCategories ? details : donutCategories;
   const currentLabel = reportData.comparisonConfig?.currentLabel ||
     'Seçili dönem';
   const previousLabel = reportData.comparisonConfig?.previousLabel ||
@@ -351,7 +330,7 @@ export const SpendingSummary: React.FC<{
         {otherAmount > 0 ? (
           <p className='ht2-muted ht3-donut-note'>
             Grafikteki “Diğer”
-            {otherCategories.length > 0 ? `, listede 6. sıradan itibaren ${otherCategories.length} kategoriyi` : ''}
+            {otherCategories.length > 0 ? `, en düşük harcamalı ${otherCategories.length} kategoriyi` : ''}
             {unallocatedAmount > 0 ? `${otherCategories.length > 0 ? ' ve' : ','} kategorilere dağıtılmayan tutarı` : ''}
             {' içerir.'}{!hideDetails ? ' Dokununca ayrıntılarını görürsün.' : ''}
           </p>
@@ -364,50 +343,50 @@ export const SpendingSummary: React.FC<{
         {categories.length === 0
           ? <p className='ht2-empty'>Bu dönemde kategori harcaması yok.</p>
           : null}
-        {(showAllCategories ? categories : categories.slice(0, 5)).map((item) => {
+        {rows.map((item) => {
           const content = (
             <>
               <span
                 className='ht2-category-dot'
-                style={{ background: categoryColors.get(item.categoryId) }}
+                style={{ background: item.isOther ? 'var(--ledger-ink-3)' : categoryColors.get(item.id) }}
               />
               <span className='ht2-category-name'>
-                {item.categoryName}
+                {item.name}
                 <small>
-                  %{(chartTotal ? item.totalAmount / chartTotal * 100 : 0)
+                  %{(chartTotal ? item.amount / chartTotal * 100 : 0)
                     .toLocaleString('tr-TR', { maximumFractionDigits: 1 })}
                 </small>
               </span>
-              <strong>{formatCurrency(item.totalAmount, symbol)}</strong>
+              <strong>{formatCurrency(item.amount, symbol)}</strong>
               {!hideDetails
                 ? <ChevronRight size={17} aria-hidden='true' />
                 : null}
               <span className='ht3-share' aria-hidden='true'>
-                <i style={{ width: `${categories[0] ? item.totalAmount / categories[0].totalAmount * 100 : 0}%` }} />
+                <i style={{ width: `${rows[0] ? item.amount / rows[0].amount * 100 : 0}%` }} />
               </span>
             </>
           );
           return hideDetails
             ? (
-              <div key={item.categoryId} className='ht2-category-row'>
+              <div key={item.id} className='ht2-category-row'>
                 {content}
               </div>
             )
             : (
               <button
-                key={item.categoryId}
+                key={item.id}
                 type='button'
                 className='ht2-category-row'
-                onClick={() => openCategory(item.categoryId)}
-                aria-label={`${item.categoryName}, ${
-                  formatCurrency(item.totalAmount, symbol)
-                }. Satıcı detaylarını aç`}
+                onClick={item.isOther ? openOtherCategories : () => openCategory(item.id)}
+                aria-label={`${item.name}, ${
+                  formatCurrency(item.amount, symbol)
+                }. ${item.isOther ? 'Diğer kategorileri aç' : 'Satıcı detaylarını aç'}`}
               >
                 {content}
               </button>
             );
         })}
-        {categories.length > 5 ? (
+        {otherCategories.length > 0 ? (
           <button
             type='button'
             className='ht2-text-button'
