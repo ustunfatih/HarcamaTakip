@@ -1,0 +1,16 @@
+{
+  "name": "harcama-v4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node server.mjs",
+    "sync": "node sync.mjs",
+    "test": "node --test *.test.mjs backend/*.test.mjs cloud/*.test.mjs",
+    "release": "node build.mjs && node cloud/release.mjs",
+    "sync:live": "node sync.mjs && node cloud/publish.mjs"
+  },
+  "dependencies": {
+    "jose": "^6.1.0"
+  }
+}

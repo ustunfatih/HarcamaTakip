@@ -1,0 +1,130 @@
+.trend,
+.history-chart {
+  container: period / inline-size;
+}
+.period-difference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+}
+.compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  text-align: left;
+  gap: 5px 9px;
+  font-size: 0.915em;
+  color: var(--muted);
+}
+.delta-context {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+button.compare:hover .delta-context {
+  color: var(--accent);
+}
+.delta-context svg,
+.delta svg {
+  flex: none;
+}
+.delta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 5px 9px;
+  color: var(--muted);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.delta[data-direction='1'] {
+  color: var(--red);
+}
+.delta[data-direction='-1'] {
+  color: var(--green);
+}
+.delta > span {
+  white-space: nowrap;
+}
+.delta-rate {
+  font-weight: 540;
+  font-size: 0.94em;
+  opacity: 0.91;
+}
+.delta-rate::before {
+  content: '(';
+}
+.delta-rate::after {
+  content: ')';
+}
+.delta-switch {
+  display: var(--delta-controls, none);
+  flex: none;
+}
+.delta-switch .seg {
+  margin: 0;
+  padding: 4px;
+}
+.delta-switch .seg button {
+  min-width: 36px;
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 0.86em;
+}
+.tip .delta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: inherit;
+  background: none;
+  border-top: 1px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 0;
+  justify-content: start;
+  padding: 5px 0 0;
+}
+.tip .delta > span {
+  font-size: inherit;
+  font-weight: inherit;
+}
+@container period (max-width:25em) {
+  .period-difference,
+  .tip {
+    --single-delta: none;
+    --delta-controls: block;
+  }
+  .period-difference {
+    margin-top: 7px;
+  }
+  .compare {
+    flex-direction: column;
+    align-items: flex-start;
+    font-size: 0.87em;
+  }
+  .delta-context {
+    font-size: 0.96em;
+  }
+}
+@container lab4 (max-width:42em) {
+  .lab4-head,
+  .lab4-table {
+    --single-delta: none;
+    --delta-controls: block;
+  }
+}
+.delta[data-unit='0'] .delta-rate,
+.delta[data-unit='1'] .delta-amount,
+.delta-rate::before,
+.delta-rate::after {
+  display: var(--single-delta, inline);
+}
+.delta[data-unit='1'] .delta-rate {
+  font-size: 1em;
+  font-weight: 650;
+  opacity: 1;
+}

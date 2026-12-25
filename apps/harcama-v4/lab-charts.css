@@ -1,0 +1,448 @@
+.lab4 {
+  container: lab4 / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.lab4 .empty-message {
+  flex: 1;
+  min-height: 140px;
+  align-content: center;
+  text-align: center;
+}
+.lab4-head,
+.lab4-metrics,
+.lab4-axis,
+.lab4-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.lab4-metrics {
+  align-items: flex-end;
+  margin-bottom: 4px;
+}
+.lab4-metrics > div {
+  display: grid;
+  gap: 3px;
+}
+.lab4-metrics > div + div {
+  text-align: end;
+}
+.lab4-metrics strong {
+  font-size: clamp(1.55em, 6cqi, 2.35em);
+  line-height: 1.16;
+  letter-spacing: -0.048em;
+}
+.lab4-metrics b {
+  font-size: 1.16em;
+  letter-spacing: -0.025em;
+}
+.lab4-key,
+.lab4-key > *,
+.lab4-dates,
+.lab4-all,
+.lab4-help summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+}
+.lab4-key,
+.lab4-dates {
+  flex-wrap: wrap;
+  gap: 5px 15px;
+  font-size: 0.89em;
+}
+.lab4-key i,
+.lab4-category i {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--chart);
+}
+.lab4-key .ghost {
+  background: var(--prev);
+  opacity: 0.68;
+}
+.lab4-key .over {
+  background: var(--red);
+}
+.lab4-key .high {
+  background: var(--c1);
+}
+.lab4-controls {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: auto;
+}
+.lab4-controls > span {
+  font-size: 0.94em;
+  color: var(--muted);
+}
+.lab4-controls .lab4-range {
+  flex: 1;
+  min-width: 70px;
+  min-height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+
+/* The entire plot is one slider, with the exact day and price below it. */
+.lab4-flow,
+.lab4-cone {
+  position: relative;
+  min-height: 165px;
+  flex: 1;
+  background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 25%);
+}
+.lab4-flow {
+  display: flex;
+  gap: clamp(2px, 0.8cqi, 6px);
+}
+.lab4-flow > span {
+  position: relative;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+}
+.lab4-flow span i,
+.lab4-flow span b {
+  position: absolute;
+  bottom: 0;
+  width: min(100%, 42px);
+  background: color-mix(in srgb, var(--prev) 40%, transparent);
+  border-radius: 7px 7px 3px 3px;
+}
+.lab4-flow span b {
+  width: min(67%, 28px);
+  background: var(--chart);
+  transform-origin: center bottom;
+  animation: grow-bar 0.33s var(--ease);
+}
+.lab4-flow [data-over='true'] b {
+  background: var(--c1);
+}
+.lab4-flow[data-planned='true'] [data-over='true'] b {
+  background: var(--red);
+}
+.lab4-flow [data-active='true']::before {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+  border-radius: 8px;
+  outline: 1.5px solid var(--ink);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.lab4-flow em {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed var(--muted);
+}
+.lab4-flow input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: crosshair;
+}
+.lab4-flow:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+}
+.lab4-flow + .lab4-key {
+  margin-top: 6px;
+}
+.lab4-day {
+  border-top: 1px solid var(--line);
+  padding-bottom: 0;
+}
+.lab4-day > svg {
+  color: var(--accent);
+}
+
+/* Rank reorders the rows. Each person's fill is measured against today's leader. */
+.lab4-all {
+  font-size: 0.88em;
+  padding: 6px 10px;
+  border-radius: 20px;
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.lab4-race-date {
+  color: var(--muted);
+  margin-top: -7px;
+}
+.lab4-race {
+  position: relative;
+  min-height: 14.5em;
+  flex: 1;
+}
+.lab4-race > div {
+  height: calc(100% / 3);
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  transition: transform 0.26s var(--ease);
+}
+.lab4-race .lab4-head {
+  font-weight: 570;
+  gap: 2px 8px;
+}
+.lab4-track {
+  height: 13px;
+  border-radius: 8px;
+  background: var(--soft);
+  margin-top: 8px;
+  overflow: hidden;
+}
+.lab4-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: transform 0.2s var(--ease);
+  transform-origin: left;
+}
+
+/* Observed spending, the projected path and its widening range. */
+.lab4-cone svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lab4-cone polygon {
+  fill: var(--chart);
+  fill-opacity: 0.2;
+}
+.lab4-cone polyline,
+.lab4-cone line {
+  stroke: var(--chart);
+  fill: none;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.lab4-cone .lab4-projection {
+  stroke-width: 2.3;
+  stroke-dasharray: 5 6;
+}
+.lab4-cone .lab4-cap {
+  stroke-width: 1.6;
+  stroke-dasharray: 2 5;
+  stroke: var(--red);
+}
+.lab4-point {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 3px solid var(--chart);
+  background: var(--solid);
+  transform: translate(-50%, -50%);
+}
+.lab4-axis {
+  margin-top: -6px;
+}
+.lab4-key .projected,
+.lab4-key .budget {
+  border-top: 2px dashed var(--chart);
+  background: none;
+  border-radius: 0;
+  width: 18px;
+  height: 0;
+}
+.lab4-key .budget {
+  border-color: var(--red);
+  border-top-style: dotted;
+}
+.lab4-key button {
+  min-height: 32px;
+}
+.lab4-key button[aria-pressed='false'] {
+  text-decoration: line-through;
+}
+.lab4-help {
+  color: var(--muted);
+  font-size: 0.92em;
+}
+.lab4-help summary {
+  color: var(--accent);
+  cursor: pointer;
+  min-height: 32px;
+}
+.lab4-help summary::-webkit-details-marker {
+  display: none;
+}
+.lab4-help p {
+  margin-top: 5px;
+}
+
+/* Category comparison collapses into a pair of amounts on narrow cards. */
+.lab4-dates {
+  gap: 5px 10px;
+}
+.lab4-dates + .choice {
+  padding: 0;
+  min-height: 44px;
+  font-size: 0.94em;
+}
+.lab4-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.65fr);
+  align-items: center;
+  gap: 8px;
+  text-align: right;
+  width: 100%;
+  font-size: 0.96em;
+  font-weight: 530;
+}
+.lab4-table + .lab4-table {
+  margin-top: -14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.lab4-table:last-child {
+  padding-bottom: 0;
+}
+.lab4-table > :first-child {
+  text-align: left;
+}
+.lab4-labels {
+  font-size: 0.85em;
+  padding-bottom: 9px;
+  color: var(--muted);
+}
+.lab4-previous {
+  color: var(--muted);
+}
+.lab4-category,
+.lab4-current {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.lab4-current {
+  justify-content: end;
+}
+.lab4-current svg {
+  display: none;
+}
+.lab4-table > .delta {
+  justify-self: end;
+  min-width: 0;
+  font-size: 0.94em;
+}
+@container lab4 (max-width:42em) {
+  .lab4-table {
+    grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.15fr);
+  }
+}
+@media (hover: hover) {
+  button.lab4-table:hover .lab4-category {
+    color: var(--accent);
+  }
+}
+@container lab4 (max-width: 36em) {
+  .lab4-table {
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+  }
+  .lab4-labels {
+    display: none;
+  }
+  .lab4-category {
+    grid-column: 1 / 3;
+    font-weight: 640;
+  }
+  .lab4-previous {
+    grid-column: 1;
+    grid-row: 2;
+    text-align: left;
+  }
+  .lab4-current {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: start;
+  }
+  .lab4-previous,
+  .lab4-current {
+    font-size: 0.94em;
+  }
+  .lab4-current svg {
+    display: inline;
+    flex: none;
+    color: var(--muted);
+  }
+  .lab4-table > .delta {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}
+@container lab4 (max-width: 410px) {
+  .lab4-key {
+    gap: 5px 10px;
+  }
+  .lab4-metrics {
+    align-items: start;
+    gap: 10px;
+  }
+  .lab4-metrics > div + div {
+    text-align: left;
+  }
+  .lab4-metrics b {
+    font-size: 1em;
+  }
+  .lab4-flow,
+  .lab4-cone {
+    min-height: 134px;
+  }
+  .lab4-controls {
+    gap: 7px;
+  }
+  .lab4-controls .btn {
+    padding: 0 11px;
+  }
+  .lab4-controls .lab4-range {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .lab4-race {
+    min-height: 14em;
+  }
+}
+@container lab4 (max-width: 28em) {
+  .lab4-table {
+    grid-template-columns: auto 1fr auto;
+  }
+  .lab4-category {
+    grid-column: 1 / 3;
+  }
+  .lab4-current {
+    grid-column: 2 / 4;
+  }
+  .lab4-table > .delta {
+    grid-row: 1;
+  }
+}

@@ -1,0 +1,200 @@
+@import './fonts.css';
+.frame {
+  --font: Sora, system-ui, sans-serif;
+  --bg: #f4f6fa;
+  --ink: #121723;
+  --muted: #656f82;
+  --card: #fff;
+  --solid: #fff;
+  --soft: #f2f4f8;
+  --line: #e6eaf0;
+  --accent: #2257ed;
+  --on-accent: #fff;
+  --green: #078053;
+  --red: #bc3937;
+  --tint: #eaf0ff;
+  --chart: #3267ff;
+  --prev: #a8b5cf;
+  --hero-a: #204de3;
+  --hero-b: #376aff;
+  --hero-c: #82aeff;
+  --hero-ink: white;
+  --c0: #356bff;
+  --c1: #a287fa;
+  --c2: #ffa038;
+  --c3: #29c5af;
+  --c4: #fb708b;
+  --c5: #79c4f9;
+  --member-1: #3776ed;
+  --member-2: #9a65df;
+  --member-3: #ef8829;
+  --shadow: 0 2px 5px #1a345a05, 0 6px 18px #142d5803;
+  --ease: cubic-bezier(0.2, 0.78, 0.22, 1);
+  --radius: 25px;
+  --gap: 22px;
+  --pad: 27px;
+  --weight: 650;
+  --edge: color-mix(in srgb, var(--line) 76%, transparent);
+  --stripe: linear-gradient(90deg, var(--hero-a), var(--hero-b));
+  --backdrop: none;
+  color: var(--ink);
+  background: var(--bg);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 480;
+  letter-spacing: -0.016em;
+  font-synthesis: none;
+}
+.frame[data-dark='true'] {
+  --member-1: #6ea6ff;
+  --member-2: #ca98fc;
+  --member-3: #ffad60;
+  color-scheme: dark;
+  --bg: #131516;
+  --ink: #f7f8f8;
+  --muted: #a9b0b8;
+  --solid: #202324;
+  --card: var(--solid);
+  --soft: #2c3032;
+  --line: #363a3c;
+  --accent: #bbf46f;
+  --on-accent: #17220a;
+  --green: #64e7ac;
+  --red: #ff8585;
+  --tint: #35412a;
+  --chart: #b8f56b;
+  --prev: #888e9a;
+  --hero-a: #b0e468;
+  --hero-b: #bbf46f;
+  --hero-c: #e8ffc8;
+  --hero-ink: #162400;
+  --c0: #b8f56b;
+  --c1: #ffb080;
+  --c2: #a697fa;
+  --c3: #5bdbda;
+  --c4: #ff8099;
+  --c5: #779cfa;
+  --shadow: 0 5px 18px #0001;
+}
+.frame[data-theme='pop'] {
+  --bg: #fff4ed;
+  --ink: #291610;
+  --muted: #805d51;
+  --line: #f4e2d9;
+  --accent: #c23816;
+  --tint: #ffe3d7;
+  --soft: #fdf1eb;
+  --chart: #ef512d;
+  --prev: #d4a794;
+  --hero-a: #ae250d;
+  --hero-b: #dc4420;
+  --hero-c: #ffa76f;
+  --c0: #f35732;
+  --c1: #a976ef;
+  --c2: #ffb129;
+  --c3: #fb7990;
+  --c4: #7d95f3;
+  --c5: #79c5b1;
+  --radius: 30px;
+}
+.frame[data-glass='true'] {
+  --radius: 29px;
+  --shadow: inset 0 1px 1px #fff7, inset 0 -1px 1px #fff4, 0 8px 32px #31478910;
+  --edge: #ffffffac;
+  --backdrop: blur(24px) saturate(145%);
+}
+.frame[data-theme='lagoon'] {
+  --bg: #dceefd;
+  --ink: #0e2045;
+  --muted: #475e7a;
+  --line: #7c9ab62e;
+  --soft: #e2ebfa9e;
+  --solid: #f6fbff;
+  --accent: #184ac8;
+  --tint: #cfdeff;
+  --card: #f6fbff9e;
+  --chart: #155aff;
+  --prev: #7c99c9;
+  --hero-a: #1639c0d9;
+  --hero-b: #3055e0bd;
+  --hero-c: #64cbffd6;
+  --wall:
+    radial-gradient(ellipse at 91% 24%, #a7f6ff 0%, transparent 42%),
+    radial-gradient(ellipse at 15% 87%, #97c9ff 6%, transparent 55%),
+    radial-gradient(ellipse at 10% 10%, #d3ddff 0%, transparent 54%),
+    linear-gradient(156deg, #91bafa 24%, #ebe4ff 58%, #9fe4ff 80%);
+}
+.frame[data-theme='night'] {
+  --bg: #080d24;
+  --ink: #f2f7ff;
+  --muted: #bdc9ed;
+  --line: #b4bde329;
+  --soft: #748ce225;
+  --solid: #162144;
+  --accent: #81e7ff;
+  --tint: #6ad5ff2b;
+  --card: #101936a8;
+  --chart: #70ede9;
+  --prev: #8795c2;
+  --edge: #bfd5ff4a;
+  --on-accent: #061e39;
+  --shadow: inset 0 1px 1px #fff4, 0 8px 32px #04051d25;
+  --hero-a: #2038aac4;
+  --hero-b: #5348cbab;
+  --hero-c: #5eabffc9;
+  --hero-ink: white;
+  --c0: #68deda;
+  --c1: #b791ff;
+  --c2: #688eff;
+  --c3: #f490c9;
+  --c4: #ffc06f;
+  --c5: #95bcf5;
+  --wall:
+    radial-gradient(ellipse at 85% -8%, #0c999e 0%, transparent 49%),
+    radial-gradient(ellipse at 4% 73%, #492091, transparent 50%),
+    linear-gradient(147deg, #11113d 21%, #122f78 50%, #070920 82%);
+}
+.frame[data-large='true'] {
+  font-size: 17px;
+}
+.frame[data-quiet='true'] *,
+.frame[data-quiet='true'] *:before,
+.frame[data-quiet='true'] *:after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .frame[data-theme] {
+    --card: var(--solid);
+    --backdrop: none;
+    --edge: var(--line);
+    --wall: none;
+  }
+  .frame[data-glass] .remaining {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .frame .dialog,
+  .frame .dock,
+  .frame .topbar {
+    background: var(--solid);
+  }
+}
+@media (prefers-contrast: more) {
+  .frame[data-theme] {
+    --muted: var(--ink);
+    --edge: var(--muted);
+    --prev: var(--muted);
+  }
+}
